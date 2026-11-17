@@ -66,7 +66,7 @@ architecte                    sous-agent                       utilisateur
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `P1.1` | Init Next.js 14 + TS strict + Tailwind/Shadcn/Lucide, design system claymorphic, `formatFCFA()` | 1.1, 1.3, 1.5 | `§4` `RG-029` `UI-01` `UI-03` `UI-04` `NFR-07` `NFR-05` | — | ☐ |
-| `P1.2` | Schéma Prisma **v2.2** + migration initiale + seed idempotent (§14) | 1.2 | `§12` `§14` | `P1.1` | ▶ |
+| `P1.2` | Schéma Prisma **v2.2** + migration initiale + seed idempotent (§14) | 1.2 | `§12` `§14` | `P1.1` | ✅ |
 | `P1.3` | i18n `next-intl` : `/locales/fr.json` + `en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | 1.4 | `I18N-01` `I18N-02` `I18N-04` | `P1.1` | ☐ |
 | `P1.4` | Auth : PIN 4-6 chiffres bcrypt + email/mot de passe Admin + session JWT + rôles + middleware + bascule ≤ 2 s | 1.6, 1.7, 1.8 | `FCT-101`…`FCT-106` `NFR-04` `SEC-05` | `P1.2` `P1.3` | ☐ |
 | `P1.5` | Shell responsive (Bottom Nav mobile + dual-panel desktop) + PWA Serwist (manifest, icônes PNG, splash) | 1.9, 1.10 | `UI-07` `UI-08` `UI-09` `FCT-901` `CTX-07` | `P1.1` `P1.3` | ☐ |
