@@ -1,0 +1,178 @@
+# PLAN.md — Plan de réalisation KWAMÉ POS Super-App
+
+> Plan d'exécution derived du CDC v2.3 (`CAHIER_DES_CHARGES.md` §16). **28 sous-lots** répartis
+> sur 6 phases, chacun validé explicitement avant de passer au suivant.
+> L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
+
+---
+
+## 1. Règles de conduite
+
+| # | Règle | Source |
+| :--- | :--- | :--- |
+| 1 | **Un sous-lot à la fois.** Chaque sous-lot a un agent responsable unique et une validation humaine explicite | CDC §16.1 |
+| 2 | Le projet reste **buildable à chaque sous-lot** (`npm run build` sans erreur) | CDC §16.1 |
+| 3 | **Zéro placeholder, zéro `// TODO`, zéro `FIXME`** dans le code livré | `NFR-05`, `AC-14` |
+| 4 | Chaque exigence livrée est **traçable** : identifiant `RG-`/`FCT-`/`NFR-`/`UI-`/`I18N-`/`SEC-`/`CTX-` cité dans le rapport du sous-lot | CDC §16.1 |
+| 5 | Toute divergence avec le CDC est **remontée avant implémentation** | CDC §16.1, `MASTER_PROMPT` |
+| 6 | **Zéro commit** sans validation humaine du sous-lot | protocole projet |
+
+## 2. Équipe
+
+| Agent | Rôle | Sous-lots | Exigences |
+| :--- | :--- | :---: | :---: |
+| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 28 | 120 (transverse) |
+| `p1-socle` | Socle technique, base de données, i18n, auth, PWA | 5 | 19 |
+| `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | 4 | 19 |
+| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 8 | 50 |
+| `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 4 | 22 |
+| `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | 3 | 10 |
+| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | 4 | 120 (revue) |
+
+> La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
+
+## 3. Protocole de validation étape par étape
+
+```
+architecte                    sous-agent                       utilisateur
+    │                                                                │
+    ├─ 1. sélection du 1er sous-lot ☐ dont les dépendances sont ✅     │
+    ├─ 2. délégation (task) ────────────────────────────────────────► │
+    │                              implémentation + rapport 4 parties  │
+    │◄──────────────────────────────────────────────────────────────┤ │
+    ├─ 3. contrôles : tsc · lint · build · prisma validate · 0 TODO  │
+    ├─ 4. vérification traçabilité + conformité CDC                   │
+    ├─ 5. mise à jour SUIVI.md                                         │
+    ├─ 6. POINT DE VALIDATION ───────────────────────────────────────►│
+    │                              « Validez-vous ce sous-lot ? »      │
+    │◄──────────────────────────────────────────────────────────────┤ │
+    ├─ 7a. si OUI : ☐→✅ dans PLAN.md + SUIVI.md + 1 commit git       │
+    └─ 7b. si NON : correction déléguée, retour à l'étape 3           │
+```
+
+- Commandes de contrôle (à exécuter par l'architecte **et** par le sous-agent) :
+  `npx tsc --noEmit` · `npm run lint` · `npm run build` · `npx prisma validate` ·
+  `rg -n "TODO|FIXME|placeholder" . --glob '!node_modules' --glob '!.git'` → **0 occurrence**.
+- Format de commit : `feat(P3.2): <intitulé court> — <FCT-xxx>, <RG-xxx>` (jamais de `push`).
+- Commandes raccourcies : `/lot` (démarrer le prochain sous-lot), `/valider` (contrôler et
+  présenter le point de validation).
+
+---
+
+## 4. Plan par phase
+
+### Phase 1 — Socle technique & fondations (19 exigences) · agent `p1-socle`
+
+| ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P1.1` | Init Next.js 14 + TS strict + Tailwind/Shadcn/Lucide, design system claymorphic, `formatFCFA()` | 1.1, 1.3, 1.5 | `§4` `RG-029` `UI-01` `UI-03` `UI-04` `NFR-07` `NFR-05` | — | ☐ |
+| `P1.2` | Schéma Prisma **v2.2** + migration initiale + seed idempotent (§14) | 1.2 | `§12` `§14` | `P1.1` | ☐ |
+| `P1.3` | i18n `next-intl` : `/locales/fr.json` + `en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | 1.4 | `I18N-01` `I18N-02` `I18N-04` | `P1.1` | ☐ |
+| `P1.4` | Auth : PIN 4-6 chiffres bcrypt + email/mot de passe Admin + session JWT + rôles + middleware + bascule ≤ 2 s | 1.6, 1.7, 1.8 | `FCT-101`…`FCT-106` `NFR-04` `SEC-05` | `P1.2` `P1.3` | ☐ |
+| `P1.5` | Shell responsive (Bottom Nav mobile + dual-panel desktop) + PWA Serwist (manifest, icônes PNG, splash) | 1.9, 1.10 | `UI-07` `UI-08` `UI-09` `FCT-901` `CTX-07` | `P1.1` `P1.3` | ☐ |
+
+**Gate P1** — [ ] `npm run build` sans erreur, `npm run lint` sans avertissement, `tsc --noEmit` = 0 ·
+[ ] `npx prisma validate` = 0 erreur ; migration appliquée ; seed rejoué 3 fois sans doublon ·
+[ ] Connexion PIN fonctionnelle pour les 4 utilisateurs du seed, en FR et en EN ·
+[ ] Bascule FR↔EN instantanée sans rechargement · [ ] Application installable sur Android (icône + splash) ·
+[ ] Cibles tactiles ≥ 48 px, contrastes AA
+
+### Phase 2 — Inventaire, stock & prix (19 exigences) · agent `p2-stock`
+
+| ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P2.1` | CRUD produit complet, badges 🟢🟡🔴, recherche / filtres / tri par rentabilité | 2.1, 2.10 | `FCT-502` `FCT-501` `RG-003` | `P1.2` | ☐ |
+| `P2.2` | Pack ↔ détail, **décomposition automatique** (`PACK_BREAKDOWN`), mouvements transactionnels | 2.2, 2.3, 2.4 | `FCT-503` `RG-002` `CTX-06` `RG-001` `NFR-03` | `P2.1` | ☐ |
+| `P2.3` | Lots **FEFO**, alerte **J-30** + suggestion de remise, pertes typées valorisées au prix d'achat | 2.5, 2.6 | `RG-005` `RG-006` `RG-007` `FCT-505` `FCT-504` `RG-004` `CTX-02` | `P2.2` | ☐ |
+| `P2.4` | Historique des mouvements, inventaire physique (`ADJUSTMENT`), fournisseurs + bons de commande + dettes | 2.7, 2.8, 2.9 | `FCT-506` `FCT-507` `FCT-601` `FCT-602` `FCT-603` `RG-030` | `P2.3` | ☐ |
+
+**Gate P2** — [ ] La vente d'un produit en rupture décompose le carton parent et la vente se poursuit ·
+[ ] Stock, vente et mouvement écrits dans **une seule transaction** (rollback vérifié) ·
+[ ] Consommation **FEFO** (lot le plus proche soldé en premier) · [ ] Alerte **J-30** visible sur
+`LOT-NIDO-001` · [ ] Toute sortie par perte exige un motif et est valorisée au prix d'achat
+
+### Phase 3 — Terminal POS, caisse & encaissement (50 exigences) · agent `p3-caisse`
+
+| ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P3.1` | Grille produits 3D, filtres catégories, recherche instantanée, scan code-barres + douchette | 3.1, 3.2 | `FCT-302` `FCT-303` `CTX-08` `UI-05` `UI-06` | `P1.5` `P2.1` | ☐ |
+| `P3.2` | Panier (ajout, incrément, quantité décimale, remise ligne, note), gestes swipe, Bottom Sheet / dual-panel | 3.3, 3.4, 3.5 | `FCT-304` `FCT-305` `FCT-306` `FCT-301` `RG-014` `UI-07` `UI-08` | `P3.1` | ☐ |
+| `P3.3` | Prix de gros automatique + badge, retour prix détail sous PIN Manager, tickets suspendus | 3.6, 3.7 | `RG-008` `FCT-309` `CTX-09` `RG-013` `FCT-307` | `P3.2` `P2.2` | ☐ |
+| `P3.4` | Remise ticket, **PIN Manager** superposé, `AuditLog`, annulation article/vente | 3.8, 3.9 | `RG-009` `RG-010` `FCT-308` `SEC-01` `SEC-02` `NFR-06` | `P3.3` | ☐ |
+| `P3.5` | Shift + fond de caisse, Pay-In/Pay-Out, **Blind Close**, **Rapport Z**, historique shifts | 3.10→3.14 | `RG-020`…`RG-024` `FCT-201`…`FCT-205` `SEC-03` | `P3.4` | ☐ |
+| `P3.6` | Encaissement **Cash** (coupures 500→10 000, monnaie avant validation) + **MoMo/OM** + flottants séparés | 3.15, 3.16 | `RG-011` `RG-012` `FCT-402` `FCT-403` `RG-025` `CTX-05` | `P3.5` | ☐ |
+| `P3.7` | Encaissement **Crédit** (client + plafond + échéance) + **Split Payment** | 3.17, 3.18 | `RG-015` `RG-016` `FCT-404` `FCT-405` `CTX-04` `RG-019` | `P3.6` | ☐ |
+| `P3.8` | Validation « Cha-Ching », **reçu ESC/POS 42 colonnes** + partage WhatsApp, remboursement, client optionnel | 3.19→3.21 | `FCT-406` `FCT-407` `FCT-408` `FCT-310` `I18N-03` | `P3.7` | ☐ |
+
+**Gate P3** — [ ] **Vente complète en moins de 30 secondes** (scan → panier → split Cash+MoMo →
+reçu) chronométrée · [ ] Ticket suspendu repris à l'identique (articles, remises, client) ·
+[ ] Prix de gros automatique + badge visible · [ ] Remise > 10 % **refusée** sans PIN Manager et
+**tracée** · [ ] À la clôture le caissier **ne voit pas** le montant attendu ; Rapport Z Admin
+avec écart · [ ] Écart ⇒ note explicative + alerte Admin · [ ] Crédit au-delà du plafond
+**bloqué** avec message explicite · [ ] Reçu imprimé **identique** à `TEMPLATE_RECU.md` ·
+[ ] **0 TODO / 0 placeholder** sur les fichiers de la phase
+
+### Phase 4 — Clients, dettes, dépenses & analytics (22 exigences) · agent `p4-client`
+
+| ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P4.1` | CRUD client, fidélité paramétrable, vue dettes triable 🟢🟡🔴 + jauge de plafond, > 30 j en tête | 4.1, 4.2, 4.3 | `FCT-701` `FCT-702` `FCT-703` `RG-029` `RG-018` | `P3.8` | ☐ |
+| `P4.2` | Remboursements partiels + reçu, **relance WhatsApp** bilingue 1 clic, historique client | 4.4, 4.5, 4.6 | `RG-017` `FCT-704` `FCT-705` `FCT-706` `I18N-03` `CTX-04` | `P4.1` | ☐ |
+| `P4.3` | Dépenses, dashboard Admin (CA, **marge nette réelle**, pertes par cause, seuil de rentabilité, dettes) | 4.7, 4.8 | `FCT-801` `FCT-802` `RG-026` `RG-027` `RG-028` `RG-030` | `P4.1` | ☐ |
+| `P4.4` | Graphiques Recharts, exports CSV/PDF, consultation du journal d'audit (lecture seule) | 4.9, 4.10, 4.11 | `FCT-803` `FCT-804` `FCT-805` `SEC-04` | `P4.3` | ☐ |
+
+**Gate P4** — [ ] Crédit `encours + montant > creditLimit` **bloqué** avec message explicite ·
+[ ] Remboursement partiel ⇒ statut `PARTIAL`, dette **absente** de la trésorerie disponible ·
+[ ] Relance WhatsApp pré-remplie, **en français** pour un client FR et **en anglais** pour un
+client EN · [ ] Marge nette du dashboard **identique** au calcul manuel (vente témoin :
+**1 250 FCFA**) · [ ] Seuil de rentabilité affiché et recalculé sur charges réelles ·
+[ ] Journal d'audit consultable et **non modifiable / non supprimable**
+
+### Phase 5 — Offline, PWA & synchronisation (10 exigences) · agent `p5-offline`
+
+| ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P5.1` | BDD locale Dexie.js (catalogue, clients, ventes), persistance immédiate, caisse complète hors-ligne | 5.1, 5.6 | `FCT-902` `NFR-02` `CTX-03` | `P3.8` | ☐ |
+| `P5.2` | File de synchronisation horodatée + résolution de conflit « dernier horodatage gagne » | 5.2, 5.3 | `FCT-903` | `P5.1` | ☐ |
+| `P5.3` | Indicateur réseau permanent 🌐/⚠️ + **Mode ENEO Outage** OLED en 1 clic | 5.4, 5.5 | `FCT-904` `FCT-905` `UI-09` `CTX-01` | `P5.2` | ☐ |
+
+**Gate P5** — [ ] **5 ventes complètes** hors-ligne synchronisées **sans perte** (5 ventes côté
+serveur, même total, aucun article perdu) · [ ] Conflit de stock tranché par « dernier horodatage
+gagne » · [ ] Indicateur réseau reflète l'état réel et le nombre de ventes en attente ·
+[ ] Mode ENEO Outage atteint en **1 clic**, OLED noir lisible · [ ] Application toujours
+installable et lançable hors-ligne
+
+### Phase 6 — Recette, durcissement & livraison (120 exigences revues) · agent `p6-recette`
+
+| ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P6.1` | Revue de couverture des **120 exigences** + recette des **14 critères** `AC-01`→`AC-14` | 6.1, 6.2 | `§16.9` + 14 `AC-xx` | `P4.4` `P5.3` | ☐ |
+| `P6.2` | Durcissement anti-fraude, **performance mesurée**, accessibilité tactile | 6.3, 6.4, 6.5 | `SEC-01`…`SEC-05` `NFR-06` `NFR-01` `CTX-08` `NFR-07` `UI-07` | `P6.1` | ☐ |
+| `P6.3` | Contrôle qualité : **0 TODO/FIXME/placeholder**, `tsc`/lint/build au vert | 6.6, 6.7 | `NFR-05` `AC-14` | `P6.2` | ☐ |
+| `P6.4` | Documentation (guide caissier FR/EN, guide admin, README) + dossier de sign-off | 6.8, 6.9 | `§3.1` `CRITERES_ACCEPTATION.md` §5 | `P6.3` | ☐ |
+
+**Gate P6** — [ ] Les 14 `AC-01`→`AC-14` validés dans `CRITERES_ACCEPTATION.md` ·
+[ ] Journal de recette sans anomalie bloquante (`❌`) · [ ] Recherche automatisée : **0**
+occurrence de `TODO`, `FIXME`, `placeholder` · [ ] TypeScript strict compile, lint sans
+avertissement, build réussi · [ ] Performances **mesurées** conformes à `NFR-01` ·
+[ ] Sign-off signé (Développeur / Recetteur / Administrateur)
+
+---
+
+## 5. Points de validation — récapitulatif
+
+| Gate | Critères cumulés | Sous-lot de clôture | Statut |
+| :--- | :--- | :--- | :--- |
+| P1 | `tsc` 0 · lint 0 · build OK · `prisma validate` 0 · seed ×3 sans doublon · PIN 4 utilisateurs FR/EN · bascule i18n sans rechargement · installable Android · 48 px + AA | `P1.5` | ☐ |
+| P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ☐ |
+| P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8` | ☐ |
+| P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ |
+| P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ☐ |
+| P6 | 14/14 `AC` · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ☐ |
+
+## 6. Critères d'arrêt (le projet est bloqué si)
+
+- Un `AC-xx` de `CRITERES_ACCEPTATION.md` est non conforme → correction requise avant livraison.
+- Un seuil chiffré (30 s, 5 ventes, J-30, 10 %) n'est pas tenu → le sous-lot est rejaté.
+- Un écart au CDC n'a pas été remonté et validé → l'architecte suspend le sous-lot.
+- `prisma validate`, `tsc --noEmit`, `npm run lint` ou `npm run build` échoue → sous-lot rejeté.

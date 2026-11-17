@@ -1,0 +1,288 @@
+# ✅ CRITÈRES D'ACCEPTATION & RECETTE — KWAMÉ POS SUPER-APP
+
+| Méta-information | Valeur |
+| :--- | :--- |
+| **Document** | Critères d'acceptation (recette fonctionnelle) |
+| **Projet** | Kwamé POS Super-App |
+| **Version** | 1.0 |
+| **Statut** | ☐ En attente de recette |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.3 — Consolidée, Complète & Valide |
+| **Périmètre** | 14 critères répartis en 7 domaines fonctionnels |
+| **Exécutant** | Agent IA (MiniMax) via OpenCode |
+
+> 🚫 **Le projet n'est livré que si chaque case est cochée.**
+> Un seul critère non validé bloque la livraison.
+
+---
+
+## 📖 SOMMAIRE
+
+1. [Règles de validation](#1️⃣-règles-de-validation)
+2. [Vue d'ensemble](#2️⃣-vue-densemble)
+3. [Checklist de recette](#3️⃣-checklist-de-recette)
+   - [A. Caisse & Encaissement](#a--caisse--encaissement)
+   - [B. Stock, Prix & Périssabilité](#b--stock-prix--périssabilité)
+   - [C. Crédit, Dettes & Fidélité](#c--crédit-dettes--fidélité)
+   - [D. Sécurité & Anti-fraude](#d--sécurité--anti-fraude)
+   - [E. Bilinguisme FR/EN](#e--bilinguisme-fren)
+   - [F. Offline, PWA & Réseau](#f--offline-pwa--réseau)
+   - [G. Analytics & Qualité](#g--analytics--qualité)
+4. [Journal de recette](#4️⃣-journal-de-recette)
+5. [Sign-off](#5️⃣-sign-off)
+
+---
+
+## 1️⃣ RÈGLES DE VALIDATION
+
+| Règle | Description |
+| :--- | :--- |
+| **Binaire** | Chaque critère est validé ou non. Aucun « conforme à 80 % ». |
+| **Bloquant** | Un seul critère non validé (`❌`) bloque la livraison du projet. |
+| **Source de vérité** | Toute contestation renvoie au `CAHIER_DES_CHARGES.md` v2.3, jamais à une interprétation personnelle. |
+| **Traçabilité** | Chaque critère cite les exigences qui le fondent (`RG-`, `FCT-`, `SEC-`, `NFR-`, `I18N-`, `CTX-`). |
+| **Seuils chiffrés** | Les valeurs chiffrées (30 s, 5 ventes, J-30, 10 %) sont des **seuils bloquants**. |
+| **Traçabilité corrective** | Toute non-conformité est consignée dans le journal de recette (section 4) avant correction. |
+
+**Légende des statuts**
+
+| Symbole | Statut | Signification |
+| :--- | :--- | :--- |
+| ☐ | À valider | Critère non encore recette |
+| ✅ | Validé | Critère conforme, vérifié par un témoin |
+| ❌ | Non conforme | Anomalie bloquante → correction requise avant livraison |
+| ⚠️ | Conforme avec réserve | Validé sous réserve d'une correction non bloquante |
+
+---
+
+## 2️⃣ VUE D'ENSEMBLE
+
+| ID | Critère de recette | Domaine | Exigences liées | Statut |
+| :--- | :--- | :--- | :--- | :---: |
+| **AC-01** | Vente complète en moins de 30 secondes | Caisse | `FCT-303` `FCT-405` `FCT-406` `NFR-01` | ☐ |
+| **AC-02** | Ticket suspendu puis repris à l'identique | Caisse | `RG-013` `FCT-307` | ☐ |
+| **AC-03** | Décomposition automatique carton → détail | Stock | `RG-002` `FCT-503` `CTX-06` | ☐ |
+| **AC-04** | Prix de gros appliqué automatiquement au seuil | Stock | `RG-008` `FCT-309` `CTX-09` | ☐ |
+| **AC-05** | Vente à crédit bloquée au-delà du plafond | Crédit | `RG-015` `RG-016` `FCT-404` `CTX-04` | ☐ |
+| **AC-06** | Fermeture à l'aveugle + rapport Z avec écart | Caisse | `RG-021` `RG-023` `FCT-203` `FCT-204` `SEC-03` | ☐ |
+| **AC-07** | Remise > 10 % refusée sans PIN Manager + AuditLog | Sécurité | `RG-009` `SEC-01` `SEC-02` `NFR-06` | ☐ |
+| **AC-08** | Relance WhatsApp pré-remplie dans la langue du client | Crédit | `FCT-705` `I18N-03` `CTX-04` | ☐ |
+| **AC-09** | 5 ventes hors-ligne synchronisées sans perte | Offline & PWA | `FCT-902` `FCT-903` `NFR-02` `CTX-03` | ☐ |
+| **AC-10** | Bascule FR/EN instantanée sur tout l'écran de caisse | Bilinguisme | `I18N-01` `I18N-02` `I18N-03` | ☐ |
+| **AC-11** | Alerte péremption J-30 visible | Stock | `RG-007` `FCT-505` | ☐ |
+| **AC-12** | Marge nette du dashboard cohérente avec une vente test | Analytics & Qualité | `RG-026` `RG-028` `FCT-802` | ☐ |
+| **AC-13** | PWA installée sur Android + mode ENEO Outage | Offline & PWA | `FCT-901` `FCT-905` `UI-09` `CTX-01` | ☐ |
+| **AC-14** | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité | `NFR-05` | ☐ |
+
+---
+
+## 3️⃣ CHECKLIST DE RECETTE
+
+> Chaque critère reprend **le libellé contractuel d'origine**, inchangé. Les étapes de
+> vérification ci-dessous ne font qu'expliciter la manière de le constater sur le terrain.
+
+### A. 🧾 Caisse & Encaissement
+
+#### ☐ AC-01 — Vente complète en moins de 30 secondes
+
+- **Critère** : Vente complète (scan → panier → split Cash+MoMo → reçu) en moins de 30 secondes.
+- **Vérification** :
+  1. Scanner un code-barres → l'article s'ajoute au panier (bip + vibration).
+  2. Ajouter un second article et ajuster une quantité.
+  3. Encaisser en **Split Payment** : une partie **Cash**, une partie **MTN MoMo** (référence de transaction saisie).
+  4. Valider → son « Cha-Ching », animation de succès, **reçu** généré (ESC/POS + partage WhatsApp).
+  5. Chronométrer l'ensemble : **total < 30 s**.
+- **Exigences** : `FCT-303` · `FCT-304` · `FCT-405` · `FCT-406` · `FCT-407` · `NFR-01` · `CTX-05`
+- **Statut** : ☐ À valider
+
+#### ☐ AC-02 — Ticket suspendu puis repris à l'identique
+
+- **Critère** : Ticket suspendu puis repris à l'identique.
+- **Vérification** :
+  1. Constituer un ticket avec ≥ 2 articles, une remise et un client associé.
+  2. Suspendre le ticket (nommage obligatoire).
+  3. Le reprendre via « Tickets (N) ».
+  4. Comparer l'état restauré à l'état d'origine : **articles, remises et client identiques**.
+- **Exigences** : `RG-013` · `FCT-307`
+- **Statut** : ☐ À valider
+
+#### ☐ AC-06 — Fermeture de caisse à l'aveugle + rapport Z avec écart
+
+- **Critère** : Fermeture de caisse à l'aveugle + rapport Z avec écart.
+- **Vérification** :
+  1. Ouvrir un shift avec un **fond de caisse** obligatoire.
+  2. Encaisser des ventes Cash et effectuer un Pay-In / Pay-Out (motif obligatoire).
+  3. Clôturer : le caissier saisit le montant compté **sans jamais voir `expectedCash`** (Blind Close).
+  4. Consulter le **Rapport Z** (Admin) : CA du shift, ventes par mode de paiement, fond initial, attendu, compté, **écart**, Pay-In/Out.
+  5. En cas d'écart ≠ 0 : **note explicative obligatoire** + alerte Admin.
+- **Exigences** : `RG-021` · `RG-022` · `RG-023` · `FCT-203` · `FCT-204` · `SEC-03`
+- **Statut** : ☐ À valider
+
+---
+
+### B. 📦 Stock, Prix & Périssabilité
+
+#### ☐ AC-03 — Décomposition automatique carton → détail
+
+- **Critère** : Décomposition automatique carton → détail déclenchée sur vente en rupture.
+- **Vérification** :
+  1. Produit détail en **rupture** (stock = 0) alors que le carton parent est disponible.
+  2. Ajouter le produit détail au panier depuis la caisse.
+  3. Observer : `-1 carton` et `+packSize` unités, mouvement **`PACK_BREAKDOWN`** enregistré.
+  4. La vente **se poursuit normalement** (aucun blocage).
+- **Exigences** : `RG-002` · `FCT-503` · `CTX-06`
+- **Statut** : ☐ À valider
+
+#### ☐ AC-04 — Prix de gros appliqué automatiquement au seuil
+
+- **Critère** : Prix de gros appliqué automatiquement au seuil.
+- **Vérification** :
+  1. Produit configuré avec `wholesalePrice` et `wholesaleMinQty` (ex. 10).
+  2. Ajouter **9** unités → prix détail.
+  3. Atteindre **10** unités → bascule automatique au **prix de gros** + badge « Prix gros appliqué ».
+  4. Tenter un retour au prix détail → refusé sans **validation PIN Manager**.
+- **Exigences** : `RG-008` · `FCT-309` · `CTX-09`
+- **Statut** : ☐ À valider
+
+#### ☐ AC-11 — Alerte péremption J-30 visible
+
+- **Critère** : Alerte péremption J-30 visible.
+- **Vérification** :
+  1. Enregistrer un lot avec une date de péremption à **30 jours**.
+  2. Vérifier que l'**alerte J-30** apparaît dans le stock et sur le produit concerné.
+  3. Vérifier la suggestion de remise proposée pour écouler le lot.
+- **Exigences** : `RG-007` · `FCT-505`
+- **Statut** : ☐ À valider
+
+---
+
+### C. 💳 Crédit, Dettes & Fidélité
+
+#### ☐ AC-05 — Vente à crédit bloquée au-delà du plafond
+
+- **Critère** : Vente à crédit bloquée au-delà du plafond.
+- **Vérification** :
+  1. Client du jeu de données `Ibrahim Sali` : `creditLimit = 25 000`, encours = **22 000**.
+  2. Encaisser une vente crédit de **4 000** → **vente bloquée** (22 000 + 4 000 > 25 000), message explicite au caissier.
+  3. Encaisser une vente crédit de **2 000** → **vente acceptée** (22 000 + 2 000 = 24 000 ≤ 25 000).
+  4. Vérifier qu'un crédit sans client identifié ou sans date d'échéance est refusé.
+- **Exigences** : `RG-015` · `RG-016` · `FCT-404` · `CTX-04`
+- **Statut** : ☐ À valider
+
+#### ☐ AC-08 — Relance WhatsApp pré-remplie dans la langue du client
+
+- **Critère** : Relance WhatsApp ouverte avec message pré-rempli dans la langue du client.
+- **Vérification** :
+  1. Ouvrir la vue dettes → bouton de relance **1 clic**.
+  2. Vérifier le lien `wa.me/<tel>?text=...` : **message pré-rempli**.
+  3. Vérifier la langue du message : `preferredLang = FR` → français, `preferredLang = EN` → anglais.
+- **Exigences** : `FCT-705` · `I18N-03` · `CTX-04`
+- **Statut** : ☐ À valider
+
+---
+
+### D. 🔐 Sécurité & Anti-fraude
+
+#### ☐ AC-07 — Remise > 10 % refusée sans PIN Manager + trace AuditLog
+
+- **Critère** : Remise > 10 % refusée sans PIN Manager + trace dans AuditLog.
+- **Vérification** :
+  1. Appliquer une remise **> 10 %** (au niveau ligne puis au niveau ticket).
+  2. Sans validation PIN Manager → **remise refusée**.
+  3. Avec validation PIN Manager → remise acceptée **et** `AuditLog` généré (utilisateur, horodatage, motif).
+  4. Vérifier que le journal d'audit **ne peut être ni modifié ni supprimé** depuis l'UI.
+- **Exigences** : `RG-009` · `SEC-01` · `SEC-02` · `NFR-06`
+- **Statut** : ☐ À valider
+
+---
+
+### E. 🌍 Bilinguisme FR/EN
+
+#### ☐ AC-10 — Bascule FR/EN instantanée sur tout l'écran de caisse
+
+- **Critère** : Bascule FR/EN instantanée sur tout l'écran de caisse.
+- **Vérification** :
+  1. Vérifier la présence permanente du sélecteur 🇫🇷 / 🇬🇧.
+  2. Basculer → **aucun rechargement** de la page.
+  3. Contrôler l'ensemble de l'écran de caisse : menus, boutons, erreurs, validations, tableaux de bord.
+  4. Contrôler les **reçus imprimés** et les **messages WhatsApp** dans les deux langues.
+- **Exigences** : `I18N-01` · `I18N-02` · `I18N-03`
+- **Statut** : ☐ À valider
+
+---
+
+### F. 📡 Offline, PWA & Réseau
+
+#### ☐ AC-09 — 5 ventes hors-ligne synchronisées sans perte
+
+- **Critère** : 5 ventes réalisées hors-ligne, synchronisées sans perte au retour réseau.
+- **Vérification** :
+  1. Couper le réseau → l'indicateur affiche « Hors-ligne — N ventes en attente ».
+  2. Réaliser **5 ventes complètes** (scan, panier, paiement, reçu).
+  3. Rétablir le réseau → la file de synchronisation se vide.
+  4. Vérifier côté serveur : **5 ventes présentes**, aucun article perdu, total identique.
+  5. Vérifier la résolution de conflit stock : « dernier horodatage gagne ».
+- **Exigences** : `FCT-902` · `FCT-903` · `FCT-904` · `NFR-02` · `CTX-03`
+- **Statut** : ☐ À valider
+
+#### ☐ AC-13 — PWA installée sur Android + mode ENEO Outage fonctionnel
+
+- **Critère** : Application installée en PWA sur Android + mode ENEO Outage fonctionnel.
+- **Vérification** :
+  1. Installer la PWA sur Android (ajout à l'écran d'accueil) : **icône + splash screen** présents.
+  2. Lancer hors-ligne → catalogue, clients et ventes fonctionnent (IndexedDB).
+  3. Activer le **Mode ENEO Outage** en **1 clic** → thème OLED noir haute visibilité.
+- **Exigences** : `FCT-901` · `FCT-902` · `FCT-905` · `UI-09` · `CTX-01`
+- **Statut** : ☐ À valider
+
+---
+
+### G. 📈 Analytics & Qualité
+
+#### ☐ AC-12 — Marge nette du dashboard cohérente avec une vente test
+
+- **Critère** : Marge nette du dashboard cohérente avec une vente test connue.
+- **Vérification** :
+  1. Effectuer une vente dont le coût unitaire et le prix de gros sont connus.
+  2. Comparer la marge nette affichée au calcul attendu :
+     `marge brute = Σ (unitPrice − unitCost) × quantity`, puis
+     `marge nette = total encaissé − Σ (unitCost × quantity)` (remises déduites, réparties au prorata des lignes).
+  3. **Vente témoin** (scénario du reçu de référence) : marge brute 1 650 − remise 400 →
+     **marge nette attendue = 1 250 FCFA** (coût de revient 10 250, CA encaissé 11 500).
+  4. Vérifier que le `unitCost` est **figé au moment de la vente**.
+  5. Vérifier qu'une perte (péremption, casse, ENEO, vol) est **déduite de la marge nette** dans le bénéfice net.
+- **Exigences** : `RG-026` · `RG-027` · `RG-028` · `FCT-802`
+- **Statut** : ☐ À valider
+
+#### ☐ AC-14 — Aucun `// TODO` ni placeholder dans le code livré
+
+- **Critère** : Aucun `// TODO` ni placeholder dans le code livré.
+- **Vérification** :
+  1. Rechercher les marqueurs `TODO`, `FIXME`, `placeholder` sur l'ensemble du code source livré : **0 occurrence**.
+  2. Vérifier la compilation **TypeScript strict** sans erreur.
+  3. Vérifier que le build de production se termine sans échec.
+- **Exigences** : `NFR-05` · `MASTER_PROMPT` contrainte 6
+- **Statut** : ☐ À valider
+
+---
+
+## 4️⃣ JOURNAL DE RECETTE
+
+> À remplir au fur et à mesure de la recette. **Toute anomalie doit être consignée ici.**
+
+| # | Critère | Date | Anomalie constatée | Gravité | Ticket | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
+| — | — | — | — | — | — | — |
+
+---
+
+## 5️⃣ SIGN-OFF
+
+> La livraison n'est autorisée que lorsque **les 14 critères** sont cochés ✅.
+
+| Rôle | Nom | Date | Signature | Avis |
+| :--- | :--- | :--- | :--- | :--- |
+| Développeur | — | — | — | — |
+| Testeur / Recetteur | — | — | — | — |
+| Administrateur (Manager) | — | — | — | — |
+
+**Récapitulatif :** 14 / 14 critères validés — ☐ Oui ☐ Non

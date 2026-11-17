@@ -1,0 +1,1373 @@
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.3 CONSOLIDÉE & COMPLÈTE
+
+# 🇨🇲 KWAMÉ POS SUPER-APP
+
+---
+
+| Méta-information | Valeur |
+| :--- | :--- |
+| **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
+| **Projet** | Kwamé POS Super-App |
+| **Version** | **2.3** — Consolidée, Complète & Valide |
+| **Statut** | ✅ Document de référence contractuel |
+| **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
+| **Exécutant** | Agent IA (MiniMax) via OpenCode |
+| **Documents liés** | `CRITERES_ACCEPTATION.md` · `MASTER_PROMPT.md` · `TEMPLATE_RECU.md` |
+
+### 🧾 Historique des révisions
+
+| Version | Date | Nature | Détail |
+| :--- | :--- | :--- | :--- |
+| 2.0 | 01/06/2025 | Consolidation | Sections 1 à 12 rédigées. Schéma Prisma fourni **non validé**. Sections 13 à 17 annoncées mais absentes. |
+| 2.1 | 01/06/2025 | Complétion & validation | Schéma Prisma **corrigé et validé** (`prisma validate` = 0 erreur, format canonique `prisma format`) · Sections **13, 14, 15, 16, 17** rédigées · Bloc de code Prisma refermé (il ne l'était pas) |
+| 2.2 | 17/11/2026 | Corrections de cohérence | 10 corrections de cohérence inter-documents (marge nette, format du reçu, schéma Prisma étendu, domaines, seed, traçabilité) — détail ci-dessous |
+| **2.3** | 17/11/2026 | **Stack PWA modernisée** | `next-pwa` (abandonné) remplacé par **`Serwist`** + **garde-fous Service Worker** (`§4.1`) + **périmètre du format WebP** levé (`UI-01`, `FCT-901`) — détail ci-dessous |
+
+### 🔧 Corrections appliquées en v2.1
+
+| # | Défaut constaté en v2.0 | Correctif v2.1 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le **bloc de code Prisma n'était jamais refermé** (le document s'arrêtait net sur le modèle `AuditLog`) | Fence fermante ajoutée | Tout le contenu inséré après était rendu en code brut |
+| 2 | **Enums sur une seule ligne** (`enum Role { ADMIN MANAGER CASHIER }`) → **syntaxe Prisma invalide**, le schéma ne pouvait pas être validé ni migré | Enums réécrits sur plusieurs lignes | Débloque la Phase 1 |
+| 3 | Montants en `Float` (arrondis binaires) | `Decimal @db.Decimal(12, 2)` pour tous les montants ; `Float` **conservé pour les quantités** (`RG-014`) | Élimine les écarts de caisse dus à l'arrondi |
+| 4 | `Product.childProductId` sans clé étrangère | Relation auto-référencée `Product.childProduct` ↔ `Product.parentPacks` | Intégrité référentielle de la décomposition carton→détail (`RG-002`) |
+| 5 | `StockMovement` sans lien vers la vente | `StockMovement.saleId` + contre-relation `Sale.stockMovements` | Traçabilité vente → mouvement de stock (`RG-001`) |
+| 6 | `PurchaseOrderItem.productId` sans relation | Relation `Product` ajoutée | Intégrité des lignes de commande d'achat (`FCT-602`) |
+| 7 | `AuditLog` mutabilité non documentée | Modèle documenté **append-only** (`SEC-01`) | Clarification de la contrainte anti-fraude |
+| 8 | Sections 13 à 17 annoncées mais absentes | Rédaction complète | Le CDC peut enfin servir de feuille de route exécutable |
+
+### 🔧 Corrections appliquées en v2.2
+
+| # | Défaut constaté en v2.1 | Correctif v2.2 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `RG-026` définissait la marge **nette** sans déduction des remises : la marge du dashboard (1 650 FCFA) ne se réconciliait pas avec l'encaissement (11 500 − 10 250 = 1 250 FCFA) | `RG-026` complété (marge brute / marge nette, remise de ticket répartie au prorata des lignes) et `RG-028` aligné ; `AC-12` attend **1 250 FCFA** | Marge nette = total encaissé − coût de revient |
+| 2 | `§13.1` règle 8 exigeait `nameFr`/`nameEn` sur le **produit**, champs absents du modèle `Product` | Règle 8 alignée sur le schéma : le nom est rendu **tel que stocké** (`Product.name`) ; `nameFr`/`nameEn` restent propres aux **catégories** (`I18N-04`) | Règle conforme au schéma |
+| 3 | Le reçu annonçait 32 colonnes / 32 tirets alors que `TEMPLATE_RECU.md` faisait 40 à 42 caractères (alignement droit 40/41/42) | Format de référence fixé à **42 colonnes / 42 tirets** (58 mm, police condensée) ; séparateurs et bord droit corrigés dans les **deux** fichiers | Reçu imprimable sans retour à la ligne |
+| 4 | `§12` était annoncé « complet » mais ne portait aucun support des **flottants MoMo/OM** (`RG-025`, `FCT-403`), des **paramètres boutique** (`§1.3`) ni de la **règle de fidélité** (`FCT-702`) | Ajout de `Shift.momoFloat` / `Shift.orangeFloat` et du modèle `ShopSettings` | Exigences enfin adossées à la base |
+| 5 | `StockMovement.userId` et `ShiftCashMovement` (absent) n'avaient **aucune clé étrangère** vers `User`, alors que `NFR-06` exige la trace utilisateur | Relations `User` ⇄ `StockMovement` / `ShiftCashMovement` créées (`onDelete: SetNull`) | Auditabilité des mouvements de stock et de caisse |
+| 6 | Les **lots de réception** n'étaient rattachés à aucun bon de commande (`FCT-602`) | `ProductBatch.purchaseOrderId` + contre-relation `PurchaseOrder.batches` | Traçabilité lot ⇄ commande d'achat |
+| 7 | Le reçu affiche un delta de fidélité (`+11`) **non stocké** (seul le solde client l'était) | `Sale.loyaltyPointsEarned` ajouté | Delta de fidélité rejouable et auditable |
+| 8 | `Sale.taxAmount` existait sans **aucune exigence de taxe** dans le CDC | Champ supprimé du schéma | Zéro champ mort |
+| 9 | Les tableaux `AC` annonçaient « 7 domaines » mais listaient **9 libellés** de domaine distincts | Colonne `Domaine` harmonisée sur les **7 sections de checklist** (A → G) dans le CDC et dans `CRITERES_ACCEPTATION.md` | Correspondance exacte §15 ⇄ checklist |
+| 10 | `AC-05` exigeait un client `creditLimit 50 000 / encours 40 000` **absent du seed** ; le lot `LOT-NIDO-001` (24 u.) contredisait `currentStock = 0` | Scénario `AC-05` recalé sur `Ibrahim Sali` (25 000 / 22 000) ; lot J-30 porté par `Carton Nido` (12 / 12) + invariant `Σ lots = currentStock` | Recette exécutable sur le jeu de données du seed |
+
+### 🔧 Corrections appliquées en v2.3
+
+| # | Défaut constaté en v2.2 | Correctif v2.3 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | La stack imposée reposait sur `next-pwa` : projet **abandonné** (dernière version 5.6.0, février 2021, conçu pour Next 12), incompatible Turbopack, et surtout **cah-cache agressivement le HTML/RSC** — sur un POS, un shell périmé = logique de prix, de remise et de stock **périmée** | Remplacement par **`Serwist`** (`@serwist/next`, stratégie `injectManifest`) et ajout de la section **`§4.1` — 8 garde-fous Service Worker** (précache limité au shell, `NetworkFirst` + repli `/pos`, `NetworkOnly` sur les écritures, données métier hors SW, cache versionné par `buildId`, WebP en `CacheFirst` borné, manifest Android OLED, build webpack) | Supprime le risque de caisse sur shell périmé et rend la PWA maintenable |
+| 2 | Les renvois de version divergeaient après les corrections v2.2 | Version du CDC portée à **v2.3** ; renvois actualisés dans `MASTER_PROMPT.md`, `CRITERES_ACCEPTATION.md` et l'annexe. Le **schéma Prisma reste en v2.2** (aucun changement de modèle) | Traçabilité documentaire |
+| 3 | `UI-01` imposait « **WebP uniquement** » sans périmètre → ambiguïté bloquante en Phase 1 : les **icônes d'installation PWA** doivent être en **PNG** (iconset `maskable` Android), les visuels 3D in-app restant en WebP | Périmètre explicitement fixé dans `UI-01`, `FCT-901`, `§4` et `§4.1` (garde-fou 7) : **WebP = visuels 3D in-app uniquement**, **PNG = icônes PWA + splash** | Plus de contradiction à l'implémentation |
+
+---
+
+## 📖 SOMMAIRE
+
+1. Contexte & Vision du projet
+2. Glossaire métier (anti-incompréhension)
+3. Périmètre du projet (Inclus / Exclus)
+4. Stack technique obligatoire
+5. Contraintes contextuelles Cameroun
+6. Règles de gestion numérotées (RG)
+7. Exigences fonctionnelles numérotées (FCT) — 9 modules
+8. Exigences non-fonctionnelles (NFR)
+9. Exigences UI/UX & 3D (UI)
+10. Exigences multilingues (I18N)
+11. Exigences de sécurité & anti-fraude (SEC)
+12. Schéma de base de données complet (Prisma v2.2)
+13. Modèles de documents (reçu, relance WhatsApp, rapport Z)
+14. Données d'amorçage (Seed)
+15. Critères d'acceptation & recette → `CRITERES_ACCEPTATION.md`
+16. Feuille de route de développement (PHASES 1 → 6)
+17. Master Prompt d'exécution → `MASTER_PROMPT.md`
+
+---
+
+## 1️⃣ CONTEXTE & VISION DU PROJET
+
+### 1.1. Contexte
+Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de première nécessité (riz, huile, lait, Maggi, pain, poulet, boissons, produits ménagers…). Le commerçant fait face à des réalités de terrain que les logiciels occidentaux (Loyverse, Square) ne gèrent pas : **coupures ENEO**, **crédit de quartier (carnet de dettes)**, **paiements Mobile Money**, **vente au détail à partir de cartons**, **bilinguisme FR/EN**.
+
+### 1.2. Vision
+> **« Kwamé POS »** = une application PWA de classe mondiale, équivalente à **Loyverse POS** en fonctionnalités, mais **conçue pour le Cameroun**, fonctionnant **100 % hors-ligne**, avec une **interface tactile 3D Claymorphic** ultra-ergonomique.
+
+### 1.3. Nom du projet
+- **Nom** : Kwamé POS Super-App
+- **Symbolique** : Kwame Nkrumah (autonomie africaine) + Kwame = « né un samedi », jour du grand marché en Afrique de l'Ouest.
+- **Avantages** : Bilingue naturel (même prononciation FR/EN), court, mémorisable, pan-africain.
+- **Paramétrabilité** : Le nom de la boutique reste modifiable dans les paramètres de l'application.
+
+### 1.4. Objectifs mesurables
+| Objectif | Indicateur |
+| :--- | :--- |
+| Zéro perte de vente par coupure réseau/ENEO | Vente possible 100 % offline |
+| Zéro rupture invisible | Alertes stock avant rupture |
+| Maîtrise du crédit de quartier | 100 % des dettes tracées + relances WhatsApp |
+| Connaissance de la rentabilité | Marge nette réelle calculée à chaque vente |
+| Protection anti-fraude | 100 % des annulations/remises auditées |
+
+---
+
+## 2️⃣ GLOSSAIRE MÉTIER (ANTI-INCOMPRÉHENSION)
+
+> ⚠️ **En cas de doute sur un terme, ce glossaire fait foi.**
+
+| Terme | Définition précise |
+| :--- | :--- |
+| **Ticket ouvert / suspendu** | Vente enregistrée temporairement (nommée) puis reprise plus tard. Équivalent Loyverse « Open Tickets ». |
+| **Shift** | Session de caisse d'un caissier, de l'ouverture (fond de caisse) à la fermeture (comptage). |
+| **Blind Close** | Fermeture de caisse « à l'aveugle » : le caissier saisit le montant compté **sans voir** le montant théorique attendu. |
+| **Rapport Z** | Rapport de fin de shift : ventes, encaissements, écarts de caisse. |
+| **Fond de caisse** | Montant en espèces présent au démarrage du shift pour rendre la monnaie. |
+| **Pay-In / Pay-Out** | Entrée / sortie exceptionnelle d'espèces en cours de shift (avec motif obligatoire). |
+| **Pack Breakdown** | Conversion automatique d'un carton en unités détail (ex : 1 carton Nido = 24 boîtes). |
+| **FEFO** | *First Expired, First Out* : les lots les plus proches de la péremption sont vendus en priorité. |
+| **Float MoMo** | Solde disponible sur le compte Mobile Money — **séparé** de la caisse espèces. |
+| **Split Payment** | Paiement fractionné d'une même vente sur plusieurs modes (ex : 2 000 Cash + 3 000 MoMo). |
+| **Prix de gros** | Tarif réduit appliqué automatiquement au-delà d'une quantité seuil. |
+| **Seuil d'alerte** | Niveau de stock déclenchant la notification « à réapprovisionner ». |
+| **Plafond de crédit** | Montant maximal de dette autorisé par client. |
+| **Carnet de dettes** | Registre des crédits clients avec échéances et remboursements échelonnés. |
+| **Mode ENEO Outage** | Mode sombre OLED haute visibilité pour économiser la batterie lors des coupures. |
+| **Claymorphism** | Style graphique 3D doux, arrondi, aux couleurs pastel (type « pâte à modeler »). |
+
+---
+
+## 3️⃣ PÉRIMÈTRE DU PROJET
+
+### ✅ 3.1. INCLUS (Version 1)
+- Caisse POS complète (style Loyverse) : ventes, tickets ouverts, remises, remboursements.
+- Gestion des shifts avec fermeture à l'aveugle et rapport Z.
+- Stock : multi-unités, décomposition carton→détail, lots & péremption (FEFO), alertes.
+- Prix gros/détail automatique.
+- Clients : fidélité, carnet de dettes, relances WhatsApp.
+- Fournisseurs : commandes d'achat + dettes fournisseurs.
+- Paiements : Cash, MTN MoMo, Orange Money, Crédit, Split.
+- Dépenses opérationnelles (Loyer, ENEO, Camwater, Transport…).
+- Analytics : marge nette réelle, seuil de rentabilité, rapports.
+- PWA installable + 100 % offline avec synchronisation.
+- Bilinguisme FR/EN + interface tactile 3D responsive.
+- Impression thermique ESC/POS + scan code-barres par caméra.
+- Journal d'audit anti-fraude.
+
+### ❌ 3.2. EXCLUS (Version 1 — réservé pour évolutions futures)
+- Vérification automatique des paiements MoMo/OM via API officielle (la référence est saisie manuellement en v1).
+- Multi-boutiques / réseau de franchises.
+- Comptabilité générale complète (bilan, compte de résultat OHADA).
+- Application mobile native (la PWA couvre ce besoin en v1).
+- E-commerce / vente en ligne avec livraison.
+- Gestion de la paie des employés.
+
+---
+
+## 4️⃣ STACK TECHNIQUE OBLIGATOIRE
+
+| Couche | Technologie | Justification |
+| :--- | :--- | :--- |
+| Framework | **Next.js 14+** (App Router, Server Actions) | Full-stack, performant, PWA-ready |
+| Langage | **TypeScript strict** | Zéro erreur de typage, code maintenable |
+| UI | **Tailwind CSS + Shadcn UI + Lucide Icons** | Design system cohérent et responsive |
+| Animations | **Framer Motion** | Transitions fluides 60 FPS |
+| Assets visuels | **Illustrations 3D Claymorphic (WebP)** | Légères, modernes, adaptées mobiles d'entrée de gamme — **hors icônes d'installation PWA**, qui restent en PNG (`UI-01`) |
+| i18n | **next-intl** | FR/EN natif |
+| BDD serveur | **PostgreSQL + Prisma ORM** | Transactions ACID (indispensable pour le stock) |
+| BDD locale | **Dexie.js** (IndexedDB) | Mode offline |
+| PWA | **Serwist** (`@serwist/next`, Service Worker `injectManifest`) | Installable + hors-ligne — **précache maîtrisé** du shell applicatif |
+| Scan | **@zxing/library** | Code-barres via caméra (évite l'achat d'une douchette) |
+| Impression | **Web Bluetooth / WebUSB ESC/POS** | Imprimantes thermiques 58/80 mm |
+| Audio/Haptique | **Web Audio API + navigator.vibrate** | Retours sensoriels |
+| Auth | **NextAuth.js** + PIN hashé | Connexion rapide multi-caissiers |
+| Devise | Helper `formatFCFA()` | Format `15 000 FCFA`, sans décimales |
+
+### 4.1. Garde-fous Service Worker (spécificités POS)
+
+> ⚠️ **Pourquoi `next-pwa` a été abandonné** : dernière version **5.6.0 (février 2021)**, conçue
+> pour Next 12, non compatible Turbopack, et surtout **cah-cache agressivement le HTML/RSC**. Sur
+> un POS, un shell périmé signifie une **logique de prix, de remise et de stock périmée** — c'est
+> un risque de caisse, pas un détail technique. Il est remplacé par **`Serwist`** (`@serwist/next`),
+> successeur maintenu de l'intégration Workbox/Next.js, stratégie **`injectManifest`** : le
+> développeur **contrôle précisément** ce qui est précaché.
+
+| # | Garde-fou | Raison |
+| :--- | :--- | :--- |
+| 1 | **Précache limité au shell** (`/pos`, layout, chunks) — aucun HTML de page métier | Un shell périmé = logique de caisse périmée |
+| 2 | **Navigation** en `NetworkFirst` avec timeout 3 s, puis repli sur le shell `/pos` en cache | Coupure ENEO : l'écran de caisse reste accessible (`CTX-01`) |
+| 3 | **Écritures (Server Actions, POST) en `NetworkOnly`** — jamais de cache, jamais de réessai automatique | Pas de double encaissement ; idempotence assurée par `Sale.invoiceNo` unique (`RG-001`) |
+| 4 | **Données métier hors Service Worker** (Dexie.js / IndexedDB) | Le SW ne sert que la coquille ; la file de synchronisation reste maître des données (`FCT-903`) |
+| 5 | **Cache versionné par `buildId`** + purge des anciens caches au démarrage | Un POS installé ne conserve pas un bundle périmé |
+| 6 | **Images 3D WebP** : `CacheFirst`, `maxEntries` ≈ 60, expiration 30 j — **jamais** précachées | Des centaines d'images WebP satureraient le stockage mobile |
+| 7 | **Manifest Android** : `start_url: "/pos"`, `display: "standalone"`, `theme_color` / `background_color` `#09090B`, icônes **PNG** 192/512 + `maskable` (le WebP est réservé aux visuels 3D in-app, `UI-01`) | Installabilité + thème OLED du Mode ENEO Outage (`UI-09`, `CTX-01`) |
+| 8 | **Build webpack** (pas de Turbopack) pour la génération du Service Worker | `injectManifest` s'exécute au moment du build |
+
+---
+
+## 5️⃣ CONTRAINTES CONTEXTUELLES CAMEROUN (CTX)
+
+| ID | Contrainte | Réponse du système |
+| :--- | :--- | :--- |
+| **CTX-01** | Coupures électriques ENEO fréquentes | Mode offline 100 % + Mode sombre « ENEO Outage » économisant la batterie |
+| **CTX-02** | Décongélation des produits frais lors des coupures | Mouvement de stock dédié `LOSS_DAMAGED` intégré au calcul de rentabilité |
+| **CTX-03** | Internet instable | Synchronisation automatique dès retour réseau, sans perte de données |
+| **CTX-04** | Crédit de quartier culturel (« note pour moi ») | Carnet de dettes avec plafonds + relances WhatsApp |
+| **CTX-05** | Paiements mobiles dominants | MTN MoMo + Orange Money natifs, avec référence de transaction |
+| **CTX-06** | Vente au détail depuis des cartons | Décomposition automatique Pack → Unité |
+| **CTX-07** | Bilinguisme officiel | Interface et reçus en FR et EN |
+| **CTX-08** | Smartphones d'entrée de gamme | Assets 3D légers (WebP), pas de moteur 3D temps réel, 60 FPS garanti |
+| **CTX-09** | Clients demandant le « prix de gros » | Double tarification automatique par seuil de quantité |
+| **CTX-10** | Risque de vol interne (caissiers) | Blind Close + AuditLog + PIN Manager pour actions sensibles |
+
+---
+
+## 6️⃣ RÈGLES DE GESTION (RG) — LE CŒUR MÉTIER
+
+> ⚠️ **Ces règles sont non négociables. Toute dérogation constatée = bug à corriger.**
+
+### 6.1. Règles de stock
+- **RG-001** : Toute vente validée décrémente le stock de manière **transactionnelle** (vente + stock + mouvement = tout ou rien).
+- **RG-002** : Si un produit détail est en rupture **mais** qu'un carton parent est disponible → décomposition automatique : `-1 carton`, `+packSize unités`, mouvement `PACK_BREAKDOWN` enregistré, puis la vente se poursuit normalement.
+- **RG-003** : Stock `≤ seuil d'alerte` → badge 🟡 « Stock limite ». Stock `= 0` → badge 🔴 « Rupture » et le produit est visuellement grisé en caisse (mais reste visible).
+- **RG-004** : Sorties par type `LOSS_EXPIRED`, `LOSS_DAMAGED`, `LOSS_STOLEN` exigent un **motif obligatoire** et valorisent la perte au **prix d'achat**.
+- **RG-005** : À la réception d'une commande fournisseur, chaque lot périssable reçoit un **n° de lot + date de péremption**.
+- **RG-006** : Les ventes de produits périssables consomment les lots en **FEFO** (premier périmé, premier sorti).
+- **RG-007** : Alerte automatique **30 jours avant péremption** + suggestion de remise pour écouler le lot.
+
+### 6.2. Règles de prix & vente
+- **RG-008** : Si `quantité ≥ wholesaleMinQty` → le **prix de gros** s'applique automatiquement à la ligne, avec indicateur visuel « Prix gros appliqué ». Le caissier peut revenir au prix détail uniquement avec **validation PIN Manager**.
+- **RG-009** : Une remise > 10 % d'une ligne ou du ticket exige une **validation PIN Manager** et génère un `AuditLog`.
+- **RG-010** : Annulation d'un article déjà saisi ou d'une vente validée → **PIN Manager obligatoire** + `AuditLog` avec motif.
+- **RG-011** : Toute vente doit avoir au moins un article et un paiement complet avant d'être marquée `PAID`.
+- **RG-012** : La monnaie à rendre (`changeGiven = amountTendered - totalAmount`) est calculée et affichée **avant** validation.
+- **RG-013** : Un ticket suspendu conserve tous ses articles, remises et client associé. Sa reprise restaure l'état exact.
+- **RG-014** : Les quantités décimales sont autorisées (ex : `1.5 kg`, `0.5 L`).
+
+### 6.3. Règles de crédit client
+- **RG-015** : Vente à crédit **bloquée** si `encours client + montant vente > creditLimit`. Message explicite affiché au caissier.
+- **RG-016** : Toute vente à crédit exige un **client identifié** (pas de crédit anonyme) et une **date d'échéance**.
+- **RG-017** : Les remboursements sont **partiels autorisés**. `statut = PARTIAL` tant que `paidAmount < totalAmount`.
+- **RG-018** : Dette non soldée après échéance → `OVERDUE` 🔴. > 30 jours → urgente, remontée en tête de liste.
+- **RG-019** : Le total des dettes clients apparaît dans le tableau de bord et **n'est jamais comptabilisé** dans la trésorerie disponible.
+
+### 6.4. Règles de caisse (Shifts)
+- **RG-020** : Aucune vente possible sans shift ouvert. L'ouverture exige la saisie du **fond de caisse**.
+- **RG-021** : **Blind Close** : à la fermeture, le caissier saisit le montant compté **sans voir** `expectedCash`. L'écart n'est visible que par l'Admin dans le rapport Z.
+- **RG-022** : `expectedCash = startingCash + ventes Cash + Pay-In − Pay-Out`.
+- **RG-023** : Tout écart (`actualCash ≠ expectedCash`) exige une **note explicative obligatoire** et alerte l'Admin.
+- **RG-024** : Tout Pay-Out exige un motif (ration, transport, glace…) et est déduit de la trésorerie du shift, **pas** des dépenses comptables (double comptage interdit).
+- **RG-025** : Les espèces boutique et le **Float MoMo/OM** sont suivis dans des **soldes séparés** — jamais fusionnés.
+
+### 6.5. Règles financières & rentabilité
+- **RG-026** : La **marge brute** se calcule au niveau de chaque ligne vendue : `(unitPrice − unitCost) × quantity`. Le `unitCost` est **figé au moment de la vente**. La **remise de ticket** (`Sale.discountAmount`) est répartie **au prorata** des montants de ligne ; la **marge nette** vaut alors `Σ (unitPrice × quantity) − remises − Σ (unitCost × quantity)`, soit **total encaissé − coût de revient**. Sans ce prorata, la marge du dashboard ne serait pas réconciliable avec le total encaissé.
+- **RG-027** : Le seuil de rentabilité mensuel = `charges fixes / taux de marge brute`. Affiché en temps réel.
+- **RG-028** : Les pertes (péremption, casse, ENEO, vol) sont déduites de la **marge nette** (marge brute − remises) dans le calcul du **bénéfice net**.
+- **RG-029** : Tous les montants sont affichés en **FCFA**, sans décimales, avec séparateur de milliers (espace) : `15 000 FCFA`.
+- **RG-030** : Les dettes fournisseurs (stock reçu non payé) sont suivies et distinguées des dettes clients.
+
+---
+
+## 7️⃣ EXIGENCES FONCTIONNELLES (FCT) — 9 MODULES
+
+### 🧩 MODULE 1 — Authentification & Utilisateurs
+- **FCT-101** : Connexion caissier par **PIN 4-6 chiffres** sur pavé numérique tactile géant.
+- **FCT-102** : Connexion Admin par email + mot de passe.
+- **FCT-103** : **Bascule rapide** de caissier en ≤ 2 secondes sans fermer la session caisse.
+- **FCT-104** : 3 rôles : `ADMIN` (tout), `MANAGER` (validations + rapports), `CASHIER` (caisse + dettes).
+- **FCT-105** : Routes protégées par middleware : `/pos`, `/debts` (tous) ; `/admin/*`, `/analytics`, `/inventory`, `/suppliers` (Admin/Manager).
+- **FCT-106** : Le PIN est stocké **hashé** (bcrypt), jamais en clair.
+
+### 🧩 MODULE 2 — Shifts & Caisse
+- **FCT-201** : Écran d'ouverture : fond de caisse obligatoire (pavé tactile + coupures rapides).
+- **FCT-202** : Boutons **Pay-In / Pay-Out** en cours de shift (montant + motif obligatoire).
+- **FCT-203** : Fermeture à l'aveugle conforme à `RG-021`/`RG-023`.
+- **FCT-204** : Génération du **Rapport Z** : CA du shift, ventes par mode de paiement, fond initial, attendu, compté, écart, liste des Pay-In/Out. Exportable/imprimable.
+- **FCT-205** : Historique des shifts consultable par l'Admin.
+
+### 🧩 MODULE 3 — Terminal POS (Cœur de l'application)
+- **FCT-301** : Layout adaptatif : Desktop/Tablette = grille produits (65 %) + panier fixe (35 %) ; Mobile = grille plein écran + **panier en Bottom Sheet** coulissant avec badge du total.
+- **FCT-302** : Grille produits avec **visuels 3D Claymorphic**, filtres par catégories colorées 3D, recherche instantanée (nom + code-barres).
+- **FCT-303** : Scan code-barres via **caméra** (`@zxing/library`) + compatibilité douchette USB (émulation clavier). Bip sonore + vibration à chaque scan réussi.
+- **FCT-304** : Clic produit → ajout au panier (+ vibration 50 ms + bip). Produit déjà présent → incrémentation.
+- **FCT-305** : Clic sur une ligne du panier → popover : modifier quantité (décimales OK), remise ligne (FCFA ou %), note libre.
+- **FCT-306** : Sur mobile : **Swipe gauche = supprimer**, **Swipe droit = remise rapide** (−5 %, −10 %).
+- **FCT-307** : **Tickets ouverts** : bouton « Suspendre » (nommage obligatoire) + bouton « Tickets (N) » listant, reprenant, fusionnant ou supprimant les tickets en attente.
+- **FCT-308** : Remise globale ticket (FCFA ou %) selon `RG-009`.
+- **FCT-309** : Application automatique du **prix de gros** selon `RG-008` avec badge visuel.
+- **FCT-310** : Association optionnelle d'un client (recherche par nom/téléphone) → affichage de ses points fidélité et de son encours.
+
+### 🧩 MODULE 4 — Encaissement (Checkout)
+- **FCT-401** : Bouton géant « PAYER — X XXX FCFA » ouvrant la modale d'encaissement.
+- **FCT-402** : **Cash** : boutons coupures camerounaises `500 / 1 000 / 2 000 / 5 000 / 10 000 FCFA` + saisie libre + calcul monnaie en temps réel (`RG-012`).
+- **FCT-403** : **MTN MoMo / Orange Money** : champ référence de transaction + mise à jour du Float MoMo/OM (`RG-025`).
+- **FCT-404** : **Crédit** : sélection client obligatoire + contrôle plafond (`RG-015`) + date d'échéance.
+- **FCT-405** : **Split Payment** : addition de plusieurs modes avec contrôle que la somme = total exact.
+- **FCT-406** : Validation → son « Cha-Ching » + animation 3D de succès (pièce/confettis) + génération du reçu.
+- **FCT-407** : Reçu : impression **ESC/POS** (thermique 58/80 mm Bluetooth/USB) **et** partage **WhatsApp** en 1 clic.
+- **FCT-408** : Remboursement d'une vente (`REFUNDED`) avec PIN Manager + réintégration du stock + `AuditLog`.
+
+### 🧩 MODULE 5 — Inventaire & Stock
+- **FCT-501** : Liste produits : recherche, filtre catégorie, filtre « stock faible », tri par rentabilité. Badges 🟢/🟡/🔴 selon `RG-003`.
+- **FCT-502** : CRUD produit complet : nom, code-barres, catégorie, unité, prix achat/vente/gros + seuil gros, seuil d'alerte, image 3D, produit parent/enfant + `packSize`.
+- **FCT-503** : Config **Pack → Détail** : liaison parent/enfant (ex : Carton Nido ↔ Boîte Nido, `packSize=24`).
+- **FCT-504** : Ajustements de stock typés avec motif obligatoire (`RG-004`).
+- **FCT-505** : Gestion des **lots FEFO** : réception avec n° de lot + date de péremption ; alerte J-30 (`RG-007`).
+- **FCT-506** : Historique complet des mouvements par produit (traçabilité).
+- **FCT-507** : Inventaire physique : saisie des quantités comptées → écarts générés automatiquement en `ADJUSTMENT`.
+
+### 🧩 MODULE 6 — Fournisseurs & Achats
+- **FCT-601** : CRUD fournisseurs (nom, téléphone, société, solde impayé).
+- **FCT-602** : **Bons de commande** : création, réception (met à jour le stock + les lots), suivi payé/impayé.
+- **FCT-603** : Dettes fournisseurs : solde par fournisseur, paiements échelonnés, total global au dashboard.
+
+### 🧩 MODULE 7 — Clients, Fidélité & Carnet de Dettes
+- **FCT-701** : CRUD clients : nom, téléphone (unique), quartier, langue préférée, plafond de crédit.
+- **FCT-702** : **Fidélité** : règle paramétrable (défaut : 1 000 FCFA = 1 point) ; conversion en remise à la caisse.
+- **FCT-703** : Vue dettes : liste triable par statut 🟢 En cours / 🟡 Échéance proche / 🔴 En retard ; jauge visuelle du plafond consommé.
+- **FCT-704** : Remboursements échelonnés (`RG-017`) avec mode de paiement + reçu de remboursement.
+- **FCT-705** : **Relance WhatsApp 1 clic** : lien `wa.me/<tel>?text=...` avec message pré-rempli dans la langue du client.
+- **FCT-706** : Historique complet par client : achats, dettes, remboursements, points.
+
+### 🧩 MODULE 8 — Dépenses & Analytics
+- **FCT-801** : Saisie des dépenses : loyer, ENEO, Camwater, transport, ration, salaires, divers.
+- **FCT-802** : Dashboard Admin : CA (jour/semaine/mois), **marge nette réelle** (`RG-026`), pertes par cause (dont ENEO), ventes par mode de paiement, top 5 produits rentables, **seuil de rentabilité** (`RG-027`), total dettes clients, total dettes fournisseurs, écarts de caisse récents.
+- **FCT-803** : Graphiques (Recharts) : évolution CA, répartition paiements, marges par catégorie.
+- **FCT-804** : Export **CSV/PDF** des rapports.
+- **FCT-805** : Consultation du **journal d'audit** (filtrable par utilisateur/action/date).
+
+### 🧩 MODULE 9 — Offline, PWA & Synchronisation
+- **FCT-901** : L'application est **installable** (PWA) sur Android/iOS/Desktop avec icône et splash screen. Les **icônes d'installation** et la **raster de splash** sont en **PNG** (exigées par Android pour l'iconset `maskable`) ; les **visuels 3D in-app** restent en **WebP** (`UI-01`).
+- **FCT-902** : Catalogue produits, clients et ventes fonctionnent **100 % hors-ligne** via IndexedDB (Dexie.js).
+- **FCT-903** : File de synchronisation : chaque vente offline est horodatée et poussée au serveur au retour réseau, avec résolution de conflit **« dernier horodatage gagne »** pour le stock.
+- **FCT-904** : Indicateur réseau permanent : 🌐 « En ligne » / ⚠️ « Hors-ligne — N ventes en attente ».
+- **FCT-905** : **Mode ENEO Outage** : bascule 1 clic vers thème OLED noir haute visibilité.
+
+---
+
+## 8️⃣ EXIGENCES NON FONCTIONNELLES (NFR)
+
+- **NFR-01** : **Performance** : ajout au panier < 100 ms ; recherche produit < 200 ms sur 1 000 produits ; 60 FPS sur smartphone d'entrée de gamme.
+- **NFR-02** : **Fiabilité** : aucune vente perdue, même en coupure brutale (persistance IndexedDB immédiate à chaque ligne).
+- **NFR-03** : **Intégrité** : opérations vente + stock + paiement en transaction unique (Prisma `$transaction`).
+- **NFR-04** : **Sécurité** : PIN et mots de passe hashés (bcrypt) ; sessions JWT ; aucune donnée sensible en clair côté client.
+- **NFR-05** : **Maintenabilité** : TypeScript strict, composants modulaires, **aucun placeholder ni `// TODO`** dans le code livré.
+- **NFR-06** : **Auditabilité** : toute action sensible (annulation, remise > seuil, suppression, ajustement stock) trace utilisateur + horodatage + motif.
+- **NFR-07** : **Accessibilité tactile** : cibles ≥ 48×48 px, contrastes AA, utilisable à une main sur mobile.
+
+---
+
+## 9️⃣ EXIGENCES UI/UX & 3D (UI)
+
+- **UI-01** : Style visuel : **Claymorphism 3D** — illustrations WebP légères pour catégories (🥖 boulangerie, 🥛 frais, 🌾 épicerie, 🍾 boissons, 🧴 ménage), produits, états vides (carton 3D vide pour rupture), succès (pièce 3D + confettis), dettes (coffre-fort 3D). **Périmètre de la contrainte WebP** : elle s'applique **exclusivement aux visuels 3D in-app** (catégories, produits, états, animations). Les **icônes d'installation PWA** et la **raster de splash** (manifeste) restent en **PNG**, format exigé par Android pour l'iconset `maskable` — aucune illustration 3D n'est utilisée à cet effet.
+- **UI-02** : **Pas de moteur 3D temps réel** (Three.js interdit en v1) : uniquement des images 3D pré-rendues pour garantir la fluidité sur smartphones modestes.
+- **UI-03** : Palette : Vert Émeraude `#059669` (prospérité), Ambre `#F59E0B` (accent), Noir OLED `#09090B` (mode ENEO).
+- **UI-04** : Typographie : Inter ou Plus Jakarta Sans ; chiffres tabulaires pour les montants.
+- **UI-05** : **Retour haptique** : vibration 50 ms sur ajout panier ; vibration double sur erreur (crédit refusé).
+- **UI-06** : **Retour sonore** : bip scan/ajout, « Cha-Ching » encaissement, alerte erreur — avec interrupteur ON/OFF dans les paramètres.
+- **UI-07** : Mobile : Bottom Navigation (`Caisse / Stock / Dettes / Plus`) + Bottom Sheet panier + gestures swipe (`FCT-306`).
+- **UI-08** : Tablette/Desktop : dual-panel POS, sidebar admin repliable.
+- **UI-09** : Mode sombre complet + **Mode ENEO Outage** OLED.
+
+---
+
+## 🔟 EXIGENCES MULTILINGUES (I18N)
+
+- **I18N-01** : **Français (défaut) + Anglais**, via `next-intl` avec fichiers `/locales/fr.json` et `/locales/en.json`.
+- **I18N-02** : `LanguageSwitcher` 🇫🇷/🇬🇧 visible en permanence, bascule instantanée sans rechargement.
+- **I18N-03** : Couverture 100 % : menus, boutons, erreurs, validations, tableaux de bord, **reçus imprimés**, **messages WhatsApp** (selon `Customer.preferredLang`).
+- **I18N-04** : Catégories stockées en double : `nameFr` + `nameEn` (affichage selon la langue active). Le **nom du produit** (`Product.name`) n'est **pas** traduit : il est rendu tel que stocké, comme dans le reçu de référence.
+
+---
+
+## 1️⃣1️⃣ SÉCURITÉ & ANTI-FRAUDE (SEC)
+
+- **SEC-01** : Journal `AuditLog` inaltérable (pas de suppression/modification possible via l'UI) pour : annulation article/vente, remise > 10 %, ouverture manuelle du tiroir, ajustement stock, modification prix, remboursement.
+- **SEC-02** : Actions sensibles = modale de **validation PIN Manager** superposée, sans quitter l'écran de caisse.
+- **SEC-03** : **Blind Close** systématique (`RG-021`).
+- **SEC-04** : Rapport hebdomadaire des anomalies : écarts de caisse, annulations fréquentes par caissier, remises excessives.
+- **SEC-05** : Middleware de protection des routes par rôle (`FCT-105`).
+
+---
+
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.2)
+
+```prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  CASHIER
+}
+
+enum Language {
+  FR
+  EN
+}
+
+enum PaymentMethod {
+  CASH
+  MOMO
+  ORANGE_MONEY
+  CREDIT
+  SPLIT
+}
+
+enum MovementType {
+  PURCHASE_IN
+  SALE_OUT
+  LOSS_EXPIRED
+  LOSS_DAMAGED
+  LOSS_STOLEN
+  PACK_BREAKDOWN
+  ADJUSTMENT
+}
+
+enum TicketStatus {
+  OPEN
+  PAID
+  CANCELLED
+  REFUNDED
+}
+
+enum DebtStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  name               String
+  email              String?             @unique
+  phone              String?
+  pinCode            String // Hash bcrypt
+  role               Role                @default(CASHIER)
+  language           Language            @default(FR)
+  active             Boolean             @default(true)
+  shifts             Shift[]
+  sales              Sale[]
+  auditLogs          AuditLog[]
+  stockMovements     StockMovement[]
+  shiftCashMovements ShiftCashMovement[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+}
+
+model Register {
+  id        String   @id @default(cuid())
+  name      String
+  isOpen    Boolean  @default(false)
+  shifts    Shift[]
+  sales     Sale[]
+  createdAt DateTime @default(now())
+}
+
+model Shift {
+  id             String              @id @default(cuid())
+  registerId     String
+  register       Register            @relation(fields: [registerId], references: [id])
+  cashierId      String
+  cashier        User                @relation(fields: [cashierId], references: [id])
+  openedAt       DateTime            @default(now())
+  closedAt       DateTime?
+  startingCash   Decimal             @db.Decimal(12, 2)
+  momoFloat      Decimal             @default(0) @db.Decimal(12, 2) // Float MTN MoMo, separe du cash (RG-025)
+  orangeFloat    Decimal             @default(0) @db.Decimal(12, 2) // Float Orange Money, separe du cash (RG-025)
+  expectedCash   Decimal?            @db.Decimal(12, 2) // Masqué au caissier (Blind Close)
+  actualCash     Decimal?            @db.Decimal(12, 2)
+  cashDifference Decimal?            @db.Decimal(12, 2)
+  notes          String?
+  cashMovements  ShiftCashMovement[]
+  sales          Sale[]
+}
+
+model ShiftCashMovement {
+  id        String   @id @default(cuid())
+  shiftId   String
+  shift     Shift    @relation(fields: [shiftId], references: [id])
+  type      String // "PAY_IN" | "PAY_OUT"
+  amount    Decimal  @db.Decimal(12, 2)
+  reason    String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+}
+
+model Supplier {
+  id             String          @id @default(cuid())
+  name           String
+  phone          String
+  company        String?
+  address        String?
+  unpaidBalance  Decimal         @default(0) @db.Decimal(12, 2)
+  products       Product[]
+  purchaseOrders PurchaseOrder[]
+  createdAt      DateTime        @default(now())
+}
+
+model Category {
+  id         String    @id @default(cuid())
+  nameFr     String
+  nameEn     String
+  color      String?   @default("#059669")
+  image3dUrl String?
+  products   Product[]
+}
+
+model Product {
+  id                 String              @id @default(cuid())
+  name               String
+  barcode            String?             @unique
+  categoryId         String
+  category           Category            @relation(fields: [categoryId], references: [id])
+  supplierId         String?
+  supplier           Supplier?           @relation(fields: [supplierId], references: [id])
+  unit               String              @default("pièce") // kg | L | sac | boîte | carton
+  costPrice          Decimal             @db.Decimal(12, 2)
+  sellPrice          Decimal             @db.Decimal(12, 2)
+  wholesalePrice     Decimal?            @db.Decimal(12, 2)
+  wholesaleMinQty    Float?              @default(10)
+  trackStock         Boolean             @default(true)
+  currentStock       Float               @default(0)
+  alertThreshold     Float               @default(5)
+  image3dUrl         String?
+  isParentPack       Boolean             @default(false)
+  childProductId     String?
+  childProduct       Product?            @relation("PackBreakdown", fields: [childProductId], references: [id], onDelete: SetNull)
+  parentPacks        Product[]           @relation("PackBreakdown")
+  packSize           Float?
+  batches            ProductBatch[]
+  movements          StockMovement[]
+  saleItems          SaleItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+}
+
+model ProductBatch {
+  id              String         @id @default(cuid())
+  productId       String
+  product         Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  batchNumber     String
+  quantity        Float
+  expirationDate  DateTime
+  createdAt       DateTime       @default(now())
+}
+
+model StockMovement {
+  id        String       @id @default(cuid())
+  productId String
+  product   Product      @relation(fields: [productId], references: [id])
+  saleId    String?
+  sale      Sale?        @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  type      MovementType
+  quantity  Float
+  unitCost  Decimal      @db.Decimal(12, 2)
+  reason    String?
+  userId    String?
+  user      User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime     @default(now())
+}
+
+model PurchaseOrder {
+  id          String              @id @default(cuid())
+  supplierId  String
+  supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  totalAmount Decimal             @db.Decimal(12, 2)
+  paidAmount  Decimal             @default(0) @db.Decimal(12, 2)
+  isFullyPaid Boolean             @default(false)
+  items       PurchaseOrderItem[]
+  batches     ProductBatch[]
+  createdAt   DateTime            @default(now())
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product       @relation(fields: [productId], references: [id])
+  quantity        Float
+  unitCost        Decimal       @db.Decimal(12, 2)
+}
+
+model Customer {
+  id            String   @id @default(cuid())
+  name          String
+  phone         String   @unique
+  address       String?
+  preferredLang Language @default(FR)
+  loyaltyPoints Int      @default(0)
+  creditLimit   Decimal  @default(50000) @db.Decimal(12, 2)
+  debts         Debt[]
+  sales         Sale[]
+  createdAt     DateTime @default(now())
+}
+
+model Sale {
+  id                  String          @id @default(cuid())
+  invoiceNo           String          @unique // REC-YYYYMMDD-XXXX
+  registerId          String
+  register            Register        @relation(fields: [registerId], references: [id])
+  shiftId             String
+  shift               Shift           @relation(fields: [shiftId], references: [id])
+  cashierId           String
+  cashier             User            @relation(fields: [cashierId], references: [id])
+  customerId          String?
+  customer            Customer?       @relation(fields: [customerId], references: [id])
+  status              TicketStatus    @default(PAID)
+  ticketName          String?
+  subTotal            Decimal         @db.Decimal(12, 2)
+  discountAmount      Decimal         @default(0) @db.Decimal(12, 2)
+  totalAmount         Decimal         @db.Decimal(12, 2)
+  paymentMethod       PaymentMethod
+  amountTendered      Decimal         @default(0) @db.Decimal(12, 2)
+  changeGiven         Decimal         @default(0) @db.Decimal(12, 2)
+  loyaltyPointsEarned Int             @default(0) // Points gagnes sur cette vente (FCT-702)
+  items               SaleItem[]
+  payments            PaymentDetail[]
+  stockMovements      StockMovement[]
+  debt                Debt?
+  createdAt           DateTime        @default(now())
+}
+
+model SaleItem {
+  id         String  @id @default(cuid())
+  saleId     String
+  sale       Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product @relation(fields: [productId], references: [id])
+  quantity   Float
+  unitCost   Decimal @db.Decimal(12, 2) // Figé à la vente (RG-026)
+  unitPrice  Decimal @db.Decimal(12, 2) // Détail ou gros appliqué (RG-008)
+  discount   Decimal @default(0) @db.Decimal(12, 2)
+  totalPrice Decimal @db.Decimal(12, 2)
+}
+
+model PaymentDetail {
+  id        String        @id @default(cuid())
+  saleId    String
+  sale      Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  method    PaymentMethod
+  amount    Decimal       @db.Decimal(12, 2)
+  reference String?
+}
+
+model Debt {
+  id          String        @id @default(cuid())
+  customerId  String
+  customer    Customer      @relation(fields: [customerId], references: [id])
+  saleId      String?       @unique
+  sale        Sale?         @relation(fields: [saleId], references: [id])
+  totalAmount Decimal       @db.Decimal(12, 2)
+  paidAmount  Decimal       @default(0) @db.Decimal(12, 2)
+  dueDate     DateTime
+  status      DebtStatus    @default(PENDING)
+  payments    DebtPayment[]
+  createdAt   DateTime      @default(now())
+}
+
+model DebtPayment {
+  id        String        @id @default(cuid())
+  debtId    String
+  debt      Debt          @relation(fields: [debtId], references: [id])
+  amount    Decimal       @db.Decimal(12, 2)
+  method    PaymentMethod
+  reference String?
+  createdAt DateTime      @default(now())
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  title       String
+  category    String // Loyer | ENEO | Camwater | Transport | Salaires | Divers
+  amount      Decimal  @db.Decimal(12, 2)
+  description String?
+  date        DateTime @default(now())
+}
+
+// Journal d'audit INALTÉRABLE (SEC-01) : append-only.
+// Contrainte applicative : aucune route / action ne permet update ni delete sur ce modèle.
+// La lecture est réservée au rôle ADMIN/MANAGER (FCT-805, SEC-05).
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String // VOID_ITEM | CANCEL_SALE | OVERRIDE_DISCOUNT | REFUND | STOCK_ADJUST | PRICE_CHANGE
+  details   String
+  createdAt DateTime @default(now())
+}
+
+model ShopSettings {
+  id                String   @id @default(cuid())
+  shopName          String   @default("KWAME POS")
+  shopArea          String?
+  shopPhone         String?
+  loyaltyPointValue Int      @default(1000) // FCFA regles par point de fidelite (FCT-702)
+  currency          String   @default("FCFA")
+  updatedAt         DateTime @updatedAt
+}
+```
+
+> ⚠️ **Note de version (v2.1)** — Le schéma ci-dessus a été corrigé et **validé par `prisma validate`**.
+> Corrections appliquées :
+> 1. **Montants en `Decimal @db.Decimal(12, 2)`** au lieu de `Float` (les `Float` sont conservés **uniquement pour les quantités**, afin de supporter les quantités décimales de `RG-014`). Un `Float` binaire ne peut pas représenter exactement les centimes → risque d'écart de caisse.
+> 2. **Enums réécrits** sur plusieurs lignes (la syntaxe `enum Role { ADMIN MANAGER CASHIER }` sur une seule ligne est **invalide** en Prisma : le schéma d'origine échouait à `prisma validate`).
+> 3. **Relation parent/enfant** (`Product.childProduct` ↔ `Product.parentPacks`, `onDelete: SetNull`) : `childProductId` n'était qu'une chaîne sans clé étrangère → aucune intégrité référentielle sur la décomposition carton→détail (`RG-002`).
+> 4. **`StockMovement.saleId`** ajouté : les mouvements de stock sont désormais rattachés à la vente qui les a disobedés (`RG-001`).
+> 5. **`PurchaseOrderItem.productId`** doté de sa relation `Product` (ligne de commande d'achat → article).
+> 6. **`AuditLog`** documenté comme **append-only** (`SEC-01`) : aucune route/action applicative ne permet `update` ni `delete`.
+
+> ⚠️ **Note de version (v2.2)** — Le schéma ci-dessus a été **complété** pour porter les
+> exigences qui n'avaient aucun support en base. Il reste **valide** (`prisma validate` = 0 erreur,
+> format canonique `prisma format`).
+> 1. **Flottants MoMo / OM** (`Shift.momoFloat`, `Shift.orangeFloat`) : les soldes Mobile Money
+>    sont suivis **séparément** de la caisse espèces (`RG-025`, `FCT-403`).
+> 2. **`ShopSettings`** (nouveau modèle, ligne unique) : nom de boutique, quartier, téléphone
+>    (`§1.3`, variables `{shopName}` `{shopArea}` `{shopPhone}` du reçu) et **règle de fidélité
+>    paramétrable** (`FCT-702` : 1 000 FCFA = 1 point par défaut).
+> 3. **`StockMovement.userId`** et **`ShiftCashMovement.userId`** : relations réelles vers `User`
+>    (`onDelete: SetNull`) — la trace utilisateur exigée par `NFR-06` est désormais garantie.
+> 4. **`ProductBatch.purchaseOrderId`** : un lot est rattaché au bon de commande qui l'a
+>    introduit (`FCT-602`).
+> 5. **`Sale.loyaltyPointsEarned`** : le delta de points affiché sur le reçu (`+11`) est stocké
+>    avec la vente, et rejouable.
+> 6. **`Sale.taxAmount` supprimé** : aucune exigence du CDC n'impose de taxe ; le champ était
+>    un champ mort. `totalAmount` reste la seule référence de montant.
+
+### 12.1. Correspondance exigence ↔ modèle
+
+| Exigence | Modèle(s) Prisma | Champ(s) clé |
+| :--- | :--- | :--- |
+| `RG-001` | `Sale` + `SaleItem` + `StockMovement` | `saleId` |
+| `RG-002` | `Product` | `isParentPack`, `childProductId`, `packSize` |
+| `RG-006` | `ProductBatch` | `expirationDate` (FEFO) |
+| `RG-008` | `Product` | `wholesalePrice`, `wholesaleMinQty` |
+| `RG-015` | `Customer` + `Debt` | `creditLimit`, `paidAmount` |
+| `RG-019` / `RG-030` | `Debt` + `Supplier` | `unpaidBalance` |
+| `RG-021` | `Shift` | `expectedCash` (masqué au caissier) |
+| `RG-026` | `SaleItem` + `Sale` | `unitCost` (figé à la vente), `discountAmount` (prorata sur les lignes) |
+| `RG-025` | `Shift` | `momoFloat`, `orangeFloat` (soldes séparés de la caisse espèces) |
+| `RG-029` | tous montants | `Decimal` + helper `formatFCFA()` |
+| `SEC-01` | `AuditLog` | append-only |
+| `NFR-06` | `AuditLog` + `StockMovement` + `ShiftCashMovement` | `userId`, `createdAt`, `reason` |
+| `FCT-702` | `ShopSettings` | `loyaltyPointValue` (1 000 FCFA = 1 point) |
+| `FCT-403` | `Shift` + `PaymentDetail` | `momoFloat`, `orangeFloat`, `reference` |
+| `FCT-602` | `ProductBatch` | `purchaseOrderId` (lot ⇄ bon de commande) |
+| `§1.3` / `§13.1` | `ShopSettings` | `shopName`, `shopArea`, `shopPhone` |
+
+---
+
+## 1️⃣3️⃣ MODÈLES DE DOCUMENTS (REÇU, RELANCE, RAPPORT Z)
+
+> Ces modèles font foi pour tout ce qui est **imprimé** ou **partagé**. Le format du reçu de
+> référence est figé dans `TEMPLATE_RECU.md`.
+
+### 13.1. Reçu de vente — ESC/POS (58 mm / 80 mm)
+
+Le reçu thermique existe en **deux largeurs**. La structure est identique ; seule la largeur de ligne change.
+
+| Largeur | Imprimante | Colonnes max | Usage |
+| :--- | :--- | :---: | :--- |
+| 58 mm | Thermique standard (police condensée) | 42 | Boutique de quartier (**défaut**) |
+| 80 mm | Thermique grand format | 48 | Magasin / comptoir |
+
+**Structure (version 58 mm, 42 colonnes)** — identique octet pour octet à `TEMPLATE_RECU.md` (source unique du format) :
+
+```
+==========================================
+           KWAMÉ POS SUPER-APP
+     [Quartier] — Tél : [6XX XXX XXX]
+==========================================
+Ticket : REC-20250601-0042
+Date : 01/06/2025 18:34 | Caissier : Marie
+------------------------------------------
+Riz Dinor 5kg .......... 2 x 3 800 = 7 600
+Huile 1L ............... 1 x 1 100 = 1 100
+Lait Nido (Prix gros) ... 10 x 320 = 3 200
+------------------------------------------
+Sous-total ................... 11 900 FCFA
+Remise ......................... -400 FCFA
+TOTAL ........................ 11 500 FCFA
+Paiement : Cash 15 000 | Rendu : 3 500
+Points fidélité : +11 (Total : 47)
+------------------------------------------
+   Merci de votre visite ! / Thank you!
+==========================================
+```
+
+**Variables du reçu**
+
+| Variable | Source | Format |
+| :--- | :--- | :--- |
+| `{shopName}` | `Register` / paramètres boutique | Texte libre, modifiable (`§1.3`) |
+| `{shopArea}` | Paramètres boutique | Quartier / adresse |
+| `{shopPhone}` | Paramètres boutique | `6XX XXX XXX` |
+| `{invoiceNo}` | `Sale.invoiceNo` | `REC-YYYYMMDD-XXXX` |
+| `{date}` | `Sale.createdAt` | `JJ/MM/AAAA HH:MM` |
+| `{cashier}` | `User.name` | Texte |
+| `{items}` | `SaleItem` + `Product` | `nom .... q x PU = total` |
+| `{subTotal}` | `Sale.subTotal` | `11 900 FCFA` (`formatFCFA`) |
+| `{discount}` | `Sale.discountAmount` | `-400 FCFA` |
+| `{total}` | `Sale.totalAmount` | `11 500 FCFA` |
+| `{payments}` | `PaymentDetail[]` | `Cash 15 000`, `MTN MoMo 3 000` |
+| `{change}` | `Sale.changeGiven` | `3 500` |
+| `{loyalty}` | `Sale.loyaltyPointsEarned` + `Customer.loyaltyPoints` | `+11 (Total : 47)` |
+
+**Règles de rendu impératives**
+
+| # | Règle | Source |
+| :--- | :--- | :--- |
+| 1 | Montants en **FCFA sans décimales**, séparateur de milliers = espace insécable (`15 000 FCFA`) | `RG-029` |
+| 2 | Lignes articles alignées par **points de conduite** jusqu'à la **colonne 42** (bord droit unique) | `TEMPLATE_RECU.md` |
+| 3 | Le libellé `Prix gros` est affiché **entre parenthèses** après le nom du produit | `RG-008` |
+| 4 | La ligne `TOTAL` est imprimée en **double hauteur / gras** (commande ESC/POS `0x1D 0x21 0x11`) | — |
+| 5 | Les lignes de séparation font **42 tirets** (58 mm) ou **48 tirets** (80 mm) | — |
+| 6 | **En-tête et pied de page bilingues** (identiques FR/EN) | `I18N-03` |
+| 7 | Les **libellés de lignes** (Ticket, Date, Caissier, Sous-total, Remise, TOTAL, Paiement, Rendu, Points fidélité) suivent la **langue de la session** (`User.language`) | `I18N-01` |
+| 8 | Le **nom du produit** est rendu **tel que stocké** (`Product.name`) ; seuls les **libellés** suivent la langue active. Les **catégories** portent `nameFr`/`nameEn` (`Category.nameFr` / `Category.nameEn`) | `I18N-04` |
+| 9 | L'impression est **non bloquante** : l'échec d'impression n'annule pas la vente | `FCT-406` |
+
+### 13.2. Message de relance WhatsApp
+
+**Construction du lien** (`FCT-705`)
+
+```
+https://wa.me/<numéro_E164_sans_plus>?text=<message_encodé>
+```
+
+| Élément | Règle |
+| :--- | :--- |
+| Numéro | Format international **sans `+` et sans espaces** (ex. `237699887766`) ; le préfixe `00` est converti en `237` |
+| Encodage | `encodeURIComponent(message)` → les accents sont émis en UTF-8 (`%C3%A9`) |
+| Cible | Ouverture dans l'application WhatsApp (mobile) ou `web.whatsapp.com` (desktop) |
+| Langue | `Customer.preferredLang` — **jamais** la langue de l'interface (`I18N-03`) |
+| Nombre de chiffres | Le numéro doit être valide au format camerounais `6XXXXXXXX` ou `2XXXXXXXX` |
+
+**Modèle FR — Rappel (avant ou à l'échéance)**
+
+```
+Bonjour {prenom},
+Nous vous rappelons que votre solde de {montant} FCFA est à régler avant le {dateEcheance}.
+Passez à la boutique {boutique} quand vous le pouvez. Merci beaucoup.
+```
+
+**Modèle EN — Reminder**
+
+```
+Dear {firstName},
+A friendly reminder that your balance of {amount} FCFA is due on {dueDate}.
+Please drop by {shop} when convenient. Thank you.
+```
+
+**Modèle FR — Urgent (dette échue depuis plus de 30 jours)**
+
+```
+Bonjour {prenom},
+Sauf erreur de notre part, votre dette de {montant} FCFA reste impayée depuis le {dateEcheance}.
+Nous vous recontactons pour convenir ensemble d'un remboursement.
+Merci de nous joindre au {telephone}. Bonne journée.
+```
+
+**Modèle EN — Urgent**
+
+```
+Dear {firstName},
+Unless we are mistaken, your balance of {amount} FCFA has been outstanding since {dueDate}.
+We are reaching out to agree on a repayment plan.
+Please contact us on {phone}. Thank you.
+```
+
+**Règles de relance**
+
+| # | Règle | Source |
+| :--- | :--- | :--- |
+| 1 | Le déclencheur « Rappel » s'applique aux dettes `PENDING` / `PARTIAL` **non échues ou échues depuis moins de 30 jours** ; « Urgent » au-delà de 30 jours | `RG-018` |
+| 2 | La relance est un **lien pré-rempli en 1 clic** — aucun texte à saisir par le caissier | `FCT-705` |
+| 3 | La dette est affichée **au-dessus du seuil de 30 jours** dans la liste, donc relance urgente en priorité | `RG-018` |
+| 4 | Un lien de relance **n'est jamais envoyé automatiquement** : c'est le caissier qui l'ouvre et l'envoie | `RG-016` |
+
+### 13.3. Rapport Z (fin de shift)
+
+Rapport **Admin** de fin de shift (`FCT-204`, `RG-021` à `RG-024`). Exportable et imprimable.
+
+| Bloc | Contenu | Visible par |
+| :--- | :--- | :--- |
+| 1. Identité | Boutique, caisse, nom du caissier, `openedAt` → `closedAt`, identifiant du shift | Admin |
+| 2. Chiffre d'affaires | CA total du shift, nombre de ventes, panier moyen | Admin |
+| 3. Encaissements par mode | Cash, MTN MoMo, Orange Money, Crédit, Split (sous-total Cash + MoMo + OM) | Admin |
+| 4. Caisse | **Fond initial**, **attendu** (`expectedCash`), **compté** (`actualCash`), **écart** (`cashDifference`) | Admin |
+| 5. Mouvements de caisse | Liste des Pay-In / Pay-Out avec motif et horodatage | Admin |
+| 6. Dettes du shift | Ventes à crédit du shift, avec encours client | Admin |
+| 7. Alertes | Écarts de caisse, remises > 10 %, annulations, actions sensibles du shift | Admin |
+
+> 🔒 **Blind Close** : le bloc 4 n'est **jamais** affiché au caissier pendant la clôture (`RG-021`).
+> Le caissier saisit uniquement le montant compté. L'écart n'est révélé qu'à l'Admin
+> et déclenche une **note explicative obligatoire** (`RG-023`).
+
+**Formule de l'écart**
+
+```
+expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
+écart        = actualCash − expectedCash
+```
+
+---
+
+## 1️⃣4️⃣ DONNÉES D'AMORÇAGE (SEED)
+
+> Jeu de données initiales exécuté par `prisma db seed`. **Idempotent** : ré-exécutable sans
+> dupliquer les lignes (upsert par code-barres, par téléphone client, par nom de catégorie).
+
+### 14.1. Principes
+
+| # | Principe |
+| :--- | :--- |
+| 1 | Le seed reproduit **exactement** le scénario du reçu de référence (`TEMPLATE_RECU.md`, §14.8) |
+| 2 | Les **PIN sont hashés en bcrypt** (`FCT-106`) — le tableau ci-dessous ne montre que les PIN en clair, à titre de documentation |
+| 3 | ⚠️ **PIN de démonstration** : ils doivent être changés avant toute mise en production |
+| 4 | Les stocks, lots et dettes sont initialisés à des valeurs réalistes pour un quartier au Cameroun |
+| 5 | Un produit détail volontairement **en rupture** est fourni pour tester la décomposition carton→détail (`RG-002`) |
+| 6 | Un lot à **J-30** est fourni pour tester l'alerte de péremption (`RG-007`) |
+| 7 | Les **clients ont des langues préférées distinctes** pour tester la relance bilingue (`I18N-03`) |
+
+### 14.2. Utilisateurs
+
+| Rôle | Nom | Identifiant | PIN démo | Langue |
+| :--- | :--- | :--- | :---: | :--- |
+| `ADMIN` | Admin Kwamé | `admin@kwame.cm` | `1234` | FR |
+| `MANAGER` | Marie Fotso | `marie@kwame.cm` | `1111` | FR |
+| `CASHIER` | Jean Bikoi | `jean@kwame.cm` | `2222` | FR |
+| `CASHIER` | Awa Njoya | `awa@kwame.cm` | `3333` | EN |
+
+`register` : une caisse `Caisse 1` — **aucun shift ouvert** au démarrage (le caissier ouvre son shift avec son fond de caisse, `RG-020`).
+
+### 14.3. Catégories (5)
+
+| `nameFr` | `nameEn` | Emoji | Couleur | Rôle |
+| :--- | :--- | :---: | :--- | :--- |
+| Boulangerie | Bakery | 🥖 | `#F59E0B` (Ambre) | Frais de boulangerie |
+| Frais | Fresh Dairy | 🥛 | `#10B981` (Émeraude clair) | Chaîne du froid |
+| Épicerie | Grocery | 🌾 | `#059669` (Vert Émeraude) | Sec, base de l'épicerie |
+| Boissons | Beverages | 🍾 | `#FBBF24` (Ambre clair) | Liquides, sucreries |
+| Ménage | Household | 🧴 | `#1E293B` (Ardoise OLED) | Hygiène, entretien |
+
+> Les couleurs de catégorie restent dans la famille de palette définie par `UI-03`
+> (Vert Émeraude `#059669`, Ambre `#F59E0B`, Noir OLED `#09090B`) — le Noir OLED `#09090B` est
+> réservé au Mode ENEO Outage et ne doit pas être utilisé comme couleur de catégorie.
+
+### 14.4. Fournisseurs (4)
+
+| Nom | Téléphone | Contact | Dette initiale |
+| :--- | :--- | :--- | ---: |
+| Grossiste Épicerie du Centre | 677 00 11 22 | M. Etoga | 0 |
+| SODIPRA Distribution | 699 44 55 66 | Mme Kamdem | 125 000 |
+| Minoterie de la Sanaga | 678 77 88 99 | M. Tchoupo | 0 |
+| Boissons Nyong & Fils | 690 12 34 56 | Mme Eyenga | 48 500 |
+
+### 14.5. Produits (20)
+
+> `Coût` = `costPrice`, `Détail` = `sellPrice`, `Gros` = `wholesalePrice`,
+> `Seuil` = `wholesaleMinQty`, `Stock` = `currentStock`, `Alerte` = `alertThreshold`.
+> Les quantités décimales sont autorisées (`RG-014`) : les produits vendus au kilo sont en `kg`.
+
+| # | Produit | Catégorie | Unité | Coût | Détail | Gros | Seuil | Stock | Alerte | Code-barres |
+| :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| 1 | Riz Dinor 5kg | Épicerie | sac | 3 200 | 3 800 | — | 10 | 40 | 5 | 6134001234501 |
+| 2 | Huile Palme 1L | Épicerie | L | 950 | 1 100 | 1 050 | 12 | 60 | 8 | 6134001234502 |
+| 3 | Lait Nido (boîte) | Frais | boîte | 290 | 350 | 320 | 10 | **0** | 6 | 6134001234503 |
+| 4 | Carton Nido (24 boîtes) | Frais | carton | 6 500 | 7 200 | 6 900 | 4 | 12 | 3 | 6134001234504 |
+| 5 | Maggi Cube x100 | Épicerie | paquet | 1 800 | 2 100 | — | 10 | 25 | 4 | 6134001234505 |
+| 6 | Sucre 1kg | Épicerie | kg | 620 | 750 | 700 | 10 | 35 | 6 | 6134001234506 |
+| 7 | Sel de Guérewol 1kg | Épicerie | kg | 280 | 400 | — | 10 | 45 | 8 | 6134001234507 |
+| 8 | Riz parfumé 25kg | Épicerie | sac | 14 000 | 16 500 | 15 500 | 4 | 8 | 2 | 6134001234508 |
+| 9 | Huile 5L | Épicerie | bidon | 4 500 | 5 400 | 5 100 | 6 | 18 | 3 | 6134001234509 |
+| 10 | Baguette de pain | Boulangerie | pièce | 100 | 150 | — | 12 | 60 | 15 | 6134001234510 |
+| 11 | Pain de mie 500g | Boulangerie | paquet | 1 250 | 1 600 | 1 500 | 6 | 14 | 4 | 6134001234511 |
+| 12 | Croissant | Boulangerie | pièce | 180 | 250 | — | 12 | 30 | 8 | 6134001234512 |
+| 13 | Yaourt 500ml | Frais | pot | 300 | 400 | 370 | 10 | 22 | 6 | 6134001234513 |
+| 14 | Fromage râpé 200g | Frais | sachet | 1 100 | 1 400 | — | 8 | 9 | 3 | 6134001234514 |
+| 15 | Tomates fraîches | Frais | kg | 250 | 400 | — | 10 | 18 | 5 | 6134001234515 |
+| 16 | Pommes de terre | Frais | kg | 200 | 320 | — | 10 | 50 | 10 | 6134001234516 |
+| 17 | Bière Flag 33cl | Boissons | bouteille | 350 | 500 | 450 | 12 | 48 | 12 | 6134001234517 |
+| 18 | Sucrerie 33cl | Boissons | bouteille | 150 | 250 | — | 12 | 60 | 15 | 6134001234518 |
+| 19 | Eau 1,5L | Boissons | bouteille | 200 | 300 | — | 12 | 72 | 18 | 6134001234519 |
+| 20 | Gaz 12kg | Épicerie | bouteille | 5 200 | 6 500 | 6 200 | 4 | 6 | 2 | 6134001234520 |
+
+**Relation carton → détail (test `RG-002`)**
+
+| Parent | `isParentPack` | `childProductId` | `packSize` | Enfant |
+| :--- | :---: | :--- | ---: | :--- |
+| Carton Nido (24 boîtes) #4 | `true` | Lait Nido (boîte) #3 | **24** | Lait Nido (boîte) #3 |
+
+> Avec ce jeu de données : ajouter « Lait Nido (boîte) » en caisse, dont le stock est **0**,
+> déclenche la décomposition automatique `-1 carton` (lot `LOT-NIDO-001` : 12 → 11) / `+24 unités`
+> avec mouvement `PACK_BREAKDOWN`, et la vente se poursuit normalement.
+
+**Lots de départ (`ProductBatch`)**
+
+| Produit | N° de lot | Quantité | Péremption | Effet attendu |
+| :--- | :--- | ---: | :--- | :--- |
+| Carton Nido (24 boîtes) #4 | `LOT-NIDO-001` | 12 | **J-30** (date du jour + 30 j) | Affiche l'alerte de péremption `RG-007` ; la décomposition carton→détail prélève 1 carton de ce lot |
+| Riz Dinor 5kg #1 | `LOT-DINOR-001` | 40 | J+180 | Consommation FEFO normale |
+| Huile Palme 1L #2 | `LOT-HUILE-001` | 60 | J+240 | Consommation FEFO normale |
+| Yaourt 500ml #13 | `LOT-YAOURT-001` | 22 | J+20 | Consommation FEFO normale |
+| Fromage râpé 200g #14 | `LOT-FROMAGE-001` | 9 | J+12 | Consommation FEFO normale |
+| Tomates fraîches #15 | `LOT-TOMATE-001` | 18 | J+7 | Consommation FEFO — **lot soldé en premier** |
+| Pommes de terre #16 | `LOT-POMME-001` | 50 | J+45 | Consommation FEFO normale |
+
+> **Invariants de stock du jeu d'amorçage**
+> 1. Tout produit **portant un lot** vérifie `Σ (quantités des lots) = currentStock`.
+> 2. Tout produit **périssable** (catégorie `Frais`) en stock porte **au moins un lot**
+>    (`RG-005`) et se vend en **FEFO** (`RG-006`) — le lot le plus proche de la péremption
+>    (`LOT-TOMATE-001`, J+7) est donc soldé en premier.
+> 3. **Exception documentée** : `Lait Nido (boîte)` #3 est à **0 boîte loose** et ne porte
+>    **pas** de lot propre — les 24 boîtes sont physiquement **dans les cartons**, suivies par
+>    `LOT-NIDO-001`. La décomposition carton→détail prélève 1 carton sur ce lot et crée
+>    **24 unités loose** qui héritent de sa date de péremption.
+
+### 14.6. Clients (6)
+
+| Nom | Téléphone | Quartier | Langue | Plafond | Points | Dette en cours |
+| :--- | :--- | :--- | :---: | ---: | ---: | ---: |
+| Marthe Ngo Bassong | 677 11 22 33 | Bamboushe | FR | 50 000 | **36** | 12 000 |
+| Jean Tchoumi | 699 44 55 66 | Bonapriso | EN | 100 000 | 12 | 0 |
+| Awa Fotso | 678 77 88 99 | Mvan | FR | 30 000 | 3 | 8 500 |
+| Paul Etoga | 690 12 34 56 | Bonamoussadi | EN | 80 000 | 25 | 35 000 |
+| Clarisse Mengue | 655 00 11 22 | Akwa | FR | 50 000 | 5 | 0 |
+| Ibrahim Sali | 694 44 55 66 | Makepe | EN | 25 000 | 0 | 22 000 |
+
+> La moitié des clients ont `preferredLang = EN` → la relance WhatsApp est automatiquement
+> rédigée en anglais (`I18N-03`, `FCT-705`).
+
+### 14.7. Dépenses d'amorçage
+
+| Titre | Catégorie | Montant | Date |
+| :--- | :--- | ---: | :--- |
+| Loyer du shop | Loyer | 25 000 | 1er du mois courant |
+| Facture ENEO | ENEO | 12 500 | 5 du mois courant |
+| Facture Camwater | Camwater | 3 000 | 5 du mois courant |
+
+> Ces charges fixes alimentent le calcul du **seuil de rentabilité mensuel**
+> (`charges fixes / taux de marge brute`, `RG-027`).
+
+### 14.8. Scénario de démonstration (recette)
+
+Le jeu de données est calibré pour reproduire **au FCFA près** le reçu de référence de `TEMPLATE_RECU.md` :
+
+| Ligne | Calcul | Montant |
+| :--- | :--- | ---: |
+| Riz Dinor 5kg | 2 × 3 800 (détail) | 7 600 |
+| Huile Palme 1L | 1 × 1 100 (détail) | 1 100 |
+| Lait Nido (boîte) | 10 × 320 (**prix gros**, seuil 10 atteint) | 3 200 |
+| Décomposition carton→détail | stock Nido = 0 → `-1 carton` (lot `LOT-NIDO-001` 12 → 11) / `+24 unités` (mouvement `PACK_BREAKDOWN`) | — |
+| **Sous-total** | | **11 900 FCFA** |
+| Remise ticket | −400 (sous le seuil de 10 % → pas de PIN Manager) | −400 |
+| **TOTAL** | | **11 500 FCFA** |
+| Paiement | Cash 15 000 | 15 000 |
+| **Rendu** | 15 000 − 11 500 | **3 500 FCFA** |
+| Points fidélité | ⌊11 500 / 1 000⌋ = 11 (client à 36 → 47) | +11 |
+| **Coût de revient** | 2 × 3 200 + 1 × 950 + 10 × 290 | 10 250 |
+| **Marge brute** | (3 800 − 3 200) × 2 + (1 100 − 950) × 1 + (320 − 290) × 10 | 1 650 |
+| **Marge nette** | 11 500 − 10 250 (remise de 400 déduite, `RG-026`) | **1 250 FCFA** |
+
+### 14.9. Exécution
+
+```bash
+npx prisma db seed        # ou : npm run db:seed
+```
+
+| Contrôle | Attendu |
+| :--- | :--- |
+| Seed rejoué 3 fois | Aucune erreur, aucun doublon (idempotent) |
+| Comptage produits | 20 produits, 5 catégories, 4 fournisseurs, 6 clients, 4 utilisateurs |
+| `prisma validate` | 0 erreur |
+
+---
+
+## 1️⃣5️⃣ CRITÈRES D'ACCEPTATION & RECETTE
+
+> 📄 **Ce document est externalisé dans le fichier `CRITERES_ACCEPTATION.md`** (14 critères,
+> 7 domaines, checklist de recette, journal de recette et sign-off).
+> Il fait partie intégrante du présent CDC et le complète : le CDC définit **ce qui** doit
+> être fait, le fichier de recette définit **comment** on vérifie que c'est fait.
+
+**Rappel des 14 critères de recette**
+
+| ID | Critère | Domaine |
+| :--- | :--- | :--- |
+| `AC-01` | Vente complète (scan → panier → split Cash+MoMo → reçu) en moins de 30 secondes | Caisse |
+| `AC-02` | Ticket suspendu puis repris à l'identique | Caisse |
+| `AC-03` | Décomposition automatique carton → détail déclenchée sur vente en rupture | Stock |
+| `AC-04` | Prix de gros appliqué automatiquement au seuil | Stock |
+| `AC-05` | Vente à crédit bloquée au-delà du plafond | Crédit |
+| `AC-06` | Fermeture de caisse à l'aveugle + rapport Z avec écart | Caisse |
+| `AC-07` | Remise > 10 % refusée sans PIN Manager + trace dans AuditLog | Sécurité |
+| `AC-08` | Relance WhatsApp ouverte avec message pré-rempli dans la langue du client | Crédit |
+| `AC-09` | 5 ventes réalisées hors-ligne, synchronisées sans perte au retour réseau | Offline & PWA |
+| `AC-10` | Bascule FR/EN instantanée sur tout l'écran de caisse | Bilinguisme |
+| `AC-11` | Alerte péremption J-30 visible | Stock |
+| `AC-12` | Marge nette du dashboard cohérente avec une vente test connue | Analytics & Qualité |
+| `AC-13` | Application installée en PWA sur Android + mode ENEO Outage fonctionnel | Offline & PWA |
+| `AC-14` | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité |
+
+> ⚠️ **Règle de couverture** : ces 14 critères sont le **noyau bloquant** de la recette
+> (voir `CRITERES_ACCEPTATION.md` §1). Ils sont complétés par la **matrice de couverture des
+> 120 exigences** ci-dessous : une exigence non couverte par `AC-xx` doit être vérifiée
+> par le test unitaire ou la démonstration de phase correspondante.
+
+---
+
+## 1️⃣6️⃣ FEUILLE DE ROUTE DE DÉVELOPPEMENT (PHASES 1 → 6)
+
+### 16.1. Règles de conduite
+
+| # | Règle |
+| :--- | :--- |
+| 1 | **Une phase à la fois.** À la fin de chaque phase : livrable → **point de validation** → **attente de confirmation explicite** avant d'engager la phase suivante |
+| 2 | Le projet reste **buildable à chaque phase** (`npm run build` sans erreur) et démontrable |
+| 3 | **Zéro placeholder, zéro `// TODO`** dans le code livré (`NFR-05`) |
+| 4 | Chaque exigence livrée est **traçable** : identifiant `RG-`/`FCT-`/`NFR-`/`UI-`/`I18N-`/`SEC-`/`CTX-` cité dans le rapport de phase |
+| 5 | Toute divergence avec le CDC est **remontée avant implémentation**, jamais interprétée (`MASTER_PROMPT`, SOURCE DE VÉRITÉ) |
+
+### 16.2. Vue d'ensemble
+
+| Phase | Intitulé | Modules FCT | Exigences livrées |
+| :--- | :--- | :--- | ---: |
+| **1** | Socle technique & fondations | Module 1 | 19 |
+| **2** | Inventaire, stock & prix | Modules 5, 6 | 19 |
+| **3** | Terminal POS, caisse & encaissement | Modules 2, 3, 4 | 50 |
+| **4** | Clients, dettes, dépenses & analytics | Modules 7, 8 | 22 |
+| **5** | Offline, PWA & synchronisation | Module 9 | 10 |
+| **6** | Recette, durcissement & livraison | Transverse | 120 (revue complète) |
+
+### 16.3. PHASE 1 — Socle technique & fondations
+
+**Objectif** : un projet Next.js fonctionnel, typé, bilingue, connecté à PostgreSQL, installable, avec l'authentification opérationnelle.
+
+| # | Livrable | Exigences | Détail |
+| :--- | :--- | :--- | :--- |
+| 1.1 | Initialisation Next.js 14 (App Router) + TypeScript strict + Tailwind + Shadcn UI + Lucide | `§4` | `strict: true`, `noUncheckedIndexedAccess` |
+| 1.2 | Schéma Prisma **v2.2** + migration initiale + seed `§14` | `§12` | `prisma validate` = 0 erreur |
+| 1.3 | Helper `formatFCFA()` (milliers, espace insécable, sans décimales) | `RG-029` | Utilisé partout |
+| 1.4 | i18n `next-intl` : `/locales/fr.json` + `/locales/en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | `I18N-01` `I18N-02` `I18N-04` | Bascule sans rechargement |
+| 1.5 | Design system claymorphic : tokens, ombres 3D, boutons ≥ 48 px | `UI-01` `UI-03` `UI-04` `NFR-07` | WebP pour les visuels 3D in-app, pas de Three.js (`UI-02`) — icônes PWA en PNG (`UI-01`) |
+| 1.6 | Auth : PIN 4-6 chiffres (bcrypt) + email/mot de passe Admin + session JWT | `FCT-101` `FCT-102` `FCT-106` `NFR-04` | Pavé tactile géant |
+| 1.7 | Rôles `ADMIN` / `MANAGER` / `CASHIER` + middleware de protection des routes | `FCT-104` `FCT-105` `SEC-05` | `/pos`, `/debts` ; `/admin/*`, `/analytics`, `/inventory`, `/suppliers` |
+| 1.8 | Bascule rapide de caissier ≤ 2 s sans fermer la session | `FCT-103` | — |
+| 1.9 | Shell responsive : Bottom Navigation mobile + dual-panel desktop | `UI-07` `UI-08` | — |
+| 1.10 | PWA : manifest, icône (**PNG** 192/512 + `maskable`), splash (**PNG**), **Serwist** (`@serwist/next`, `app/sw.ts` en `injectManifest`) | `FCT-901` `UI-09` | Installable Android/Desktop · garde-fous `§4.1` |
+
+**Point de validation P1**
+- [ ] `npm run build` sans erreur, `npm run lint` sans avertissement, `tsc --noEmit` = 0 erreur
+- [ ] `npx prisma validate` = 0 erreur ; migration appliquée ; seed rejoué 3 fois sans doublon
+- [ ] Connexion PIN fonctionnelle pour les 4 utilisateurs du seed, en FR et en EN
+- [ ] Bascule FR↔EN instantanée sur l'ensemble de l'écran, sans rechargement de page
+- [ ] Application installable sur Android (icône + splash screen)
+- [ ] Cibles tactiles ≥ 48 px, contrastes AA
+
+### 16.4. PHASE 2 — Inventaire, stock & prix (Modules 5 & 6)
+
+**Objectif** : le stock est fiable, traçable et exploitable (lots, FEFO, alertes, seuils, packs).
+
+| # | Livrable | Exigences | Détail |
+| :--- | :--- | :--- | :--- |
+| 2.1 | CRUD produit complet (nom, code-barres, catégorie, unité, coûts, seuils, image) | `FCT-502` | `RG-003` badges 🟢🟡🔴 |
+| 2.2 | Config Pack → Détail (parent/enfant, `packSize`) | `FCT-503` | `RG-002` |
+| 2.3 | **Décomposition automatique** carton → détail sur vente en rupture | `RG-002` `CTX-06` | Mouvement `PACK_BREAKDOWN` |
+| 2.4 | Mouvements de stock transactionnels (vente + stock + mouvement = tout ou rien) | `RG-001` `NFR-03` | Prisma `$transaction` |
+| 2.5 | Lots + **FEFO** + alerte **J-30** + suggestion de remise | `RG-005` `RG-006` `RG-007` `FCT-505` | `CTX-02` (pertes ENEO) |
+| 2.6 | Ajustements de stock typés avec motif obligatoire, valorisés au prix d'achat | `RG-004` `FCT-504` | `LOSS_EXPIRED` `LOSS_DAMAGED` `LOSS_STOLEN` |
+| 2.7 | Historique complet des mouvements par produit | `FCT-506` | Traces `saleId` |
+| 2.8 | Inventaire physique → écarts générés en `ADJUSTMENT` | `FCT-507` | — |
+| 2.9 | Fournisseurs : CRUD, bons de commande, réception (stock + lots), dettes | `FCT-601` `FCT-602` `FCT-603` | `RG-030` |
+| 2.10 | Recherche / filtres / tri par rentabilité | `FCT-501` | — |
+
+**Point de validation P2**
+- [ ] La vente d'un produit en rupture décompose automatiquement le carton parent (`-1 carton`, `+packSize`) et la vente se poursuit
+- [ ] Le stock, la vente et le mouvement sont écrits dans **une seule transaction** (rollback vérifié)
+- [ ] La vente consomme les lots en **FEFO** (lot le plus proche de la péremption soldé en premier)
+- [ ] L'alerte **J-30** est visible sur le lot `LOT-NIDO-001`
+- [ ] Toute sortie de stock par perte exige un motif et est valorisée au prix d'achat
+
+### 16.5. PHASE 3 — Terminal POS, caisse & encaissement (Modules 2, 3, 4)
+
+**Objectif** : le caissier encaisse vite, sans erreur, et la caisse est incontrôlable par l'Admin.
+
+| # | Livrable | Exigences | Détail |
+| :--- | :--- | :--- | :--- |
+| 3.1 | Grille produits 3D + filtres catégories + recherche instantanée (nom + code-barres) | `FCT-302` | `CTX-08` (assets WebP, 60 FPS) |
+| 3.2 | Scan code-barres caméra (`@zxing/library`) + douchette USB (émulation clavier) | `FCT-303` | Bip + vibration (`UI-05` `UI-06`) |
+| 3.3 | Panier : ajout, incrément, modification quantité décimale, remise ligne, note | `FCT-304` `FCT-305` `RG-014` | — |
+| 3.4 | Gestes mobile : swipe gauche = supprimer, swipe droite = remise rapide (−5 %, −10 %) | `FCT-306` | — |
+| 3.5 | Panier en Bottom Sheet mobile + dual-panel desktop | `FCT-301` `UI-07` `UI-08` | — |
+| 3.6 | **Prix de gros automatique** au seuil + badge « Prix gros appliqué » | `RG-008` `FCT-309` `CTX-09` | Retour au prix détail = PIN Manager |
+| 3.7 | Tickets suspendus : nommage obligatoire, reprise/ fusion / suppression | `RG-013` `FCT-307` | État restauré à l'identique |
+| 3.8 | Remise ticket + **PIN Manager** + `AuditLog` au-delà de 10 % | `RG-009` `FCT-308` `SEC-01` `SEC-02` | `NFR-06` |
+| 3.9 | Modale **PIN Manager** superposée (sans quitter l'écran de caisse) | `SEC-02` | Annulation article/vente (`RG-010`) |
+| 3.10 | Shift : ouverture avec **fond de caisse** obligatoire | `RG-020` `FCT-201` | Vente impossible sans shift |
+| 3.11 | Pay-In / Pay-Out avec motif obligatoire | `FCT-202` `RG-024` | Déduit du shift, pas des dépenses |
+| 3.12 | **Blind Close** : montant compté sans afficher `expectedCash` | `RG-021` `FCT-203` `SEC-03` | — |
+| 3.13 | **Rapport Z** conforme `§13.3` | `RG-022` `RG-023` `FCT-204` | Écart → note obligatoire + alerte Admin |
+| 3.14 | Historique des shifts (Admin) | `FCT-205` | — |
+| 3.15 | Encaissement : Cash (coupures 500→10 000), monnaie calculée **avant** validation | `RG-012` `FCT-402` | `RG-011` vente incomplète refusée |
+| 3.16 | Encaissement MTN MoMo / Orange Money + référence + Float MoMo séparé | `FCT-403` `RG-025` `CTX-05` | Vérification API **hors périmètre v1** (`§3.2`) |
+| 3.17 | Encaissement **Crédit** : client obligatoire + contrôle plafond + échéance | `RG-015` `RG-016` `FCT-404` `CTX-04` | Dettes jamais en trésorerie (`RG-019`) |
+| 3.18 | **Split Payment** : plusieurs modes, somme = total exact | `FCT-405` | — |
+| 3.19 | Validation : son « Cha-Ching » + animation 3D succès + **reçu** ESC/POS + partage WhatsApp | `FCT-406` `FCT-407` | Format `§13.1` |
+| 3.20 | Remboursement (`REFUNDED`) : PIN Manager + réintégration du stock + `AuditLog` | `FCT-408` | — |
+| 3.21 | Client optionnel sur la vente (points fidélité + encours affichés) | `FCT-310` | — |
+
+**Point de validation P3**
+- [ ] **Vente complète en moins de 30 secondes** (scan → panier → split Cash+MoMo → reçu), chronométrée
+- [ ] Ticket suspendu puis repris : articles, remises et client **identiques**
+- [ ] Le prix de gros s'applique automatiquement au seuil et le badge est visible
+- [ ] Une remise > 10 % est **refusée** sans PIN Manager et **tracée** dans l'AuditLog
+- [ ] À la clôture, le caissier **ne voit pas** le montant attendu ; le Rapport Z Admin affiche l'écart
+- [ ] Un écart de caisse exige une note explicative et déclenche une alerte Admin
+- [ ] Une vente à crédit au-delà du plafond est **bloquée** avec message explicite
+- [ ] Le reçu imprimé correspond au format `TEMPLATE_RECU.md` (structure, alignement, FCFA sans décimales)
+- [ ] Le compteur d'actions est à **0 TODO / 0 placeholder** sur les fichiers de la phase
+
+### 16.6. PHASE 4 — Clients, dettes, dépenses & analytics (Modules 7 & 8)
+
+**Objectif** : le crédit de quartier est maîtrisé et la rentabilité est connue au franc près.
+
+| # | Livrable | Exigences | Détail |
+| :--- | :--- | :--- | :--- |
+| 4.1 | CRUD client (nom, tél. unique, quartier, langue, plafond) | `FCT-701` | — |
+| 4.2 | Fidélité paramétrable (1 000 FCFA = 1 point par défaut) + conversion en remise | `FCT-702` `RG-029` | — |
+| 4.3 | Vue dettes triable 🟢🟡🔴 + jauge du plafond consommé | `FCT-703` `RG-018` | > 30 j remonté en tête |
+| 4.4 | Remboursements **partiels** (statut `PARTIAL`) avec reçu de remboursement | `RG-017` `FCT-704` | — |
+| 4.5 | **Relance WhatsApp** 1 clic, message pré-rempli **dans la langue du client** | `FCT-705` `I18N-03` | Modèles `§13.2` |
+| 4.6 | Historique complet par client (achats, dettes, remboursements, points) | `FCT-706` | — |
+| 4.7 | Saisie des dépenses (loyer, ENEO, Camwater, transport, ration, salaires, divers) | `FCT-801` | — |
+| 4.8 | Dashboard Admin : CA jour/semaine/mois, **marge nette réelle**, pertes par cause (dont ENEO), ventes par mode, top 5 produits, seuil de rentabilité, dettes clients, dettes fournisseurs, écarts récents | `FCT-802` `RG-026` `RG-027` `RG-028` | `RG-030` |
+| 4.9 | Graphiques Recharts (CA, paiements, marges par catégorie) | `FCT-803` | — |
+| 4.10 | Export **CSV / PDF** des rapports | `FCT-804` | — |
+| 4.11 | Consultation du journal d'audit (filtrable par utilisateur/action/date) | `FCT-805` `SEC-04` | Journal **append-only** |
+
+**Point de validation P4**
+- [ ] Une vente à crédit dépassant `encours + montant > creditLimit` est bloquée avec message explicite
+- [ ] Un remboursement partiel laisse la dette en `PARTIAL` ; la dette n'apparaît **pas** dans la trésorerie disponible
+- [ ] La relance WhatsApp s'ouvre pré-remplie, **en français** pour un client FR et **en anglais** pour un client EN
+- [ ] La marge nette du dashboard est **identique au calcul manuel** de la vente test `AC-12`
+- [ ] Le seuil de rentabilité mensuel est affiché et recalculé à partir des charges réelles et du taux de marge brute
+- [ ] Le journal d'audit est consultable et **non modifiable / non supprimable** depuis l'UI
+
+### 16.7. PHASE 5 — Offline, PWA & synchronisation (Module 9)
+
+**Objectif** : la coupure ENEO n'arrête pas la boutique et ne coûte aucune vente.
+
+| # | Livrable | Exigences | Détail |
+| :--- | :--- | :--- | :--- |
+| 5.1 | BDD locale **Dexie.js** (IndexedDB) : catalogue, clients, ventes | `FCT-902` `CTX-03` | Persistance à chaque ligne (`NFR-02`) |
+| 5.2 | File de synchronisation : chaque vente offline horodatée, poussée au retour réseau | `FCT-903` | — |
+| 5.3 | Résolution de conflit stock « **dernier horodatage gagne** » | `FCT-903` | — |
+| 5.4 | Indicateur réseau permanent 🌐 « En ligne » / ⚠️ « Hors-ligne — N ventes en attente » | `FCT-904` | — |
+| 5.5 | **Mode ENEO Outage** : bascule 1 clic vers thème OLED noir `#09090B` | `FCT-905` `UI-09` `CTX-01` | — |
+| 5.6 | Fonctionnement hors-ligne de la **caisse complète** (scan, panier, paiement, reçu, impression) | `NFR-02` `FCT-902` | — |
+
+**Point de validation P5**
+- [ ] **5 ventes complètes** réalisées hors-ligne sont synchronisées **sans perte** au retour réseau (contrôle serveur : 5 ventes, même total, aucun article perdu)
+- [ ] Le conflit de stock est tranché par « dernier horodatage gagne »
+- [ ] L'indicateur réseau reflète l'état réel et le nombre de ventes en attente
+- [ ] Le Mode ENEO Outage est atteint en **1 clic** et rend lisible l'ensemble de l'interface en OLED noir
+- [ ] L'application reste **installable** et se lance hors-ligne
+
+### 16.8. PHASE 6 — Recette, durcissement & livraison
+
+**Objectif** : prouver la conformité, verrouiller la qualité, livrer.
+
+| # | Livrable | Exigences | Détail |
+| :--- | :--- | :--- | :--- |
+| 6.1 | Revue de couverture : les **120 exigences** sont routées vers un test, une démo de phase ou une preuve | §16.9 | Aucun angle mort |
+| 6.2 | Recette des **14 critères `AC-01` → `AC-14`** | `CRITERES_ACCEPTATION.md` | Journal de recette rempli |
+| 6.3 | Durcissement anti-fraude : aucune action sensible sans PIN Manager, AuditLog complet | `SEC-01`…`SEC-05` `NFR-06` | — |
+| 6.4 | Performance : ajout panier < 100 ms, recherche < 200 ms sur 1 000 produits, 60 FPS | `NFR-01` `CTX-08` | Mesuré, pas estimé |
+| 6.5 | Accessibilité tactile : cibles ≥ 48 px, contrastes AA, utilisable à une main | `NFR-07` `UI-07` | — |
+| 6.6 | **0 `// TODO`, 0 `FIXME`, 0 placeholder** dans tout le code livré | `NFR-05` `AC-14` | Recherche automatisée |
+| 6.7 | `tsc --noEmit` = 0 erreur, `npm run lint` = 0 avertissement, `npm run build` = succès | `NFR-05` | — |
+| 6.8 | Documentation : guide caissier FR/EN, guide admin, README | `§3.1` | — |
+| 6.9 | Sign-off de la recette | `CRITERES_ACCEPTATION.md` §5 | 14/14 |
+
+**Point de validation P6**
+- [ ] Les 14 critères `AC-01` → `AC-14` sont cochés ✅ dans `CRITERES_ACCEPTATION.md`
+- [ ] Le journal de recette ne contient aucune anomalie bloquante (`❌`)
+- [ ] Recherche automatisée : **0** occurrence de `TODO`, `FIXME`, `placeholder`
+- [ ] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi
+- [ ] Performances mesurées conformes à `NFR-01`
+- [ ] Sign-off signé (Développeur / Recetteur / Administrateur)
+
+### 16.9. Matrice de couverture des 120 exigences par phase
+
+| Famille | Total | P1 | P2 | P3 | P4 | P5 | P6 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `RG` — Règles de gestion | 30 | 1 | 7 | 13 | 9 | — | revue |
+| `FCT` — Exigences fonctionnelles | 55 | 6 | 10 | 23 | 11 | 5 | revue |
+| `NFR` — Non fonctionnelles | 7 | 3 | — | 3 | — | 1 | revue |
+| `UI` — UI/UX & 3D | 9 | 4 | — | 4 | — | 1 | revue |
+| `I18N` — Multilingue | 4 | 3 | — | — | — | 1 | revue |
+| `SEC` — Sécurité & anti-fraude | 5 | 1 | — | 3 | 1 | — | revue |
+| `CTX` — Contexte Cameroun | 10 | 1 | 2 | 4 | 1 | 2 | revue |
+| **Total** | **120** | **19** | **19** | **50** | **22** | **10** | **120 revus** |
+
+**Détail des exigences livrées par phase**
+
+| Phase | Exigences |
+| :--- | :--- |
+| **P1** | `FCT-101`…`FCT-106` · `NFR-04` `NFR-05` `NFR-07` · `UI-01`…`UI-04` · `I18N-01` `I18N-02` `I18N-04` · `SEC-05` · `CTX-07` · `RG-029` |
+| **P2** | `FCT-501`…`FCT-507` `FCT-601`…`FCT-603` · `RG-001`…`RG-007` · `CTX-02` `CTX-06` |
+| **P3** | `FCT-201`…`FCT-205` `FCT-301`…`FCT-310` `FCT-401`…`FCT-408` · `RG-008`…`RG-014` `RG-020`…`RG-025` · `NFR-01` `NFR-03` `NFR-06` · `UI-05`…`UI-08` · `SEC-01` `SEC-02` `SEC-03` · `CTX-05` `CTX-08` `CTX-09` `CTX-10` |
+| **P4** | `FCT-701`…`FCT-706` `FCT-801`…`FCT-805` · `RG-015`…`RG-019` `RG-026`…`RG-028` `RG-030` · `SEC-04` · `CTX-04` |
+| **P5** | `FCT-901`…`FCT-905` · `NFR-02` · `UI-09` · `I18N-03` · `CTX-01` `CTX-03` |
+| **P6** | Revue transversale : les 120 exigences, avec preuve pour chacune |
+
+---
+
+## 1️⃣7️⃣ MASTER PROMPT D'EXÉCUTION
+
+> 📄 **Ce document est externalisé dans le fichier `MASTER_PROMPT.md`** — il est le contrat
+> d'exécution de l'agent IA et fait partie intégrante du présent CDC.
+
+**Rappel des contraintes absolues**
+
+| # | Contrainte |
+| :--- | :--- |
+| 1 | Respecter **TOUTES** les Règles de Gestion `RG-001` à `RG-030` sans exception |
+| 2 | Stack imposée : Next.js 14 App Router, TypeScript strict, Tailwind + Shadcn UI, `next-intl` (FR/EN), PostgreSQL + Prisma (schéma `§12`), Dexie.js, `Serwist` (Service Worker), `@zxing/library`, Framer Motion, Web Audio / Vibration API |
+| 3 | UI : Claymorphism 3D (**visuels 3D in-app en WebP, icônes d'installation PWA en PNG ; pas de Three.js**), responsive (mobile Bottom Sheet + swipe / tablette-desktop dual-panel), Mode ENEO Outage OLED, cibles tactiles ≥ 48 px |
+| 4 | Cameroun : FCFA sans décimales, MTN MoMo + Orange Money + Split, carnet de dettes + relances WhatsApp bilingues, décomposition carton→détail, offline 100 % avec synchro au retour réseau |
+| 5 | Anti-fraude : Blind Close, PIN Manager pour annulations/remises > 10 %, AuditLog inaltérable |
+| 6 | **ZÉRO placeholder, ZÉRO `// TODO`. Code de production complet uniquement** |
+
+**Règle de sources**
+> Le Cahier des Charges de Référence v2.3 fait FOI. Chaque exigence y est identifiée
+> (`RG-xxx`, `FCT-xxx`, `NFR-xx`, `UI-xx`, `I18N-xx`, `SEC-xx`, `CTX-xx`).
+> En cas de doute, applique **la règle citée**, jamais une interprétation personnelle.
+
+**Ordre d'exécution**
+> Suis strictement les **PHASES 1 à 6** de la feuille de route (`§16`). À la fin de chaque
+> phase, présente le point de validation correspondant et **attends ma confirmation**
+> avant de continuer.
+
+**Point de départ** : `PHASE 1 — Socle technique & fondations` (`§16.3`).
+
+---
+
+## 📎 ANNEXE — Index des fichiers du projet
+
+| Fichier | Contenu | Statut |
+| :--- | :--- | :--- |
+| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.3 |
+| `CRITERES_ACCEPTATION.md` | 14 critères de recette, journal, sign-off | v1.0 — ☐ non validé |
+| `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
+| `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |
