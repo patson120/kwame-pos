@@ -9,9 +9,9 @@
 | **Projet** | Kwamé POS Super-App |
 | **CDC de référence** | v2.3 (schéma Prisma v2.2) |
 | **Créé le** | 17/11/2026 |
-| **Sous-lots validés** | **0 / 28** |
-| **Phase courante** | Phase 1 — Socle technique & fondations |
-| **Prochain sous-lot** | `P1.1` — Init Next.js 14 + TS strict + design system + `formatFCFA()` |
+| **Sous-lots validés** | **0 / 28** (1 en attente de validation) |
+| **Phase courante** | Phase 1 — Socle technique & fondations (`P1.2` livré, en attente de validation) |
+| **Prochain sous-lot** | `P1.2` — validation utilisateur, puis `P1.1` — Init Next.js 14 + TS strict + design system + `formatFCFA()` |
 
 ---
 
@@ -24,7 +24,7 @@
 | ID | Intitulé court | Statut | Date | Commit | Validé par |
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `P1.1` | Next.js 14 + TS strict + design system + `formatFCFA()` | ☐ | — | — | — |
-| `P1.2` | Prisma v2.2 + migration + seed idempotent | ☐ | — | — | — |
+| `P1.2` | Prisma v2.2 + migration + seed idempotent | ▶ | 17/11/2026 | `b4dae23` | en attente |
 | `P1.3` | i18n FR/EN + `LanguageSwitcher` | ☐ | — | — | — |
 | `P1.4` | Auth PIN bcrypt + email Admin + JWT + rôles + middleware | ☐ | — | — | — |
 | `P1.5` | Shell responsive + PWA Serwist (manifest, icônes PNG, splash) | ☐ | — | — | — |
@@ -104,7 +104,9 @@
 | 2 | 17/11/2026 | Stack PWA | Décision | `next-pwa` abandonné (5.6.0, 2021) et cache HTML agressif → risque de shell périmé | Remplacement par **Serwist** (`injectManifest`) + 8 garde-fous SW (`§4.1`) — CDC **v2.3** | ✅ |
 | 3 | 17/11/2026 | `UI-01` | Correction | « WebP uniquement » sans périmètre → ambiguïté sur les icônes PWA | Périmètre fixé : **WebP = visuels 3D in-app**, **PNG = icônes PWA + splash** | ✅ |
 | 4 | 17/11/2026 | Organisation projet | Décision | Équipe d'agents et plan à valider étape par étape | 7 agents (1 orchestrateur + 6 de phase), 28 sous-lots, 1 commit par lot validé, `architecte` en agent par défaut | ✅ |
-| 5 | 17/11/2026 | `P1.1` | Point de validation | — | — | ☐ |
+| 5 | 17/11/2026 | Base de données | Décision | PostgreSQL 16 embarqué sans root (binaires Maven zonky dans `.pg/`, cluster `.pgdata/`) ; `scripts/db.sh` pour init/start/stop/status/reset | Base opérationnelle : `127.0.0.1:5432`, base `kwame`, user `kwame` | ✅ |
+| 6 | 17/11/2026 | `P1.2` | Livraison | `prisma/schema.prisma` extrait **verbatim** du CDC §12 (v2.2) · migration `20261117160602_init` appliquée · seed `§14` idempotent (4 exécutions, aucun doublon) · `prisma validate` = 0 erreur · `tsc --noEmit` = 0 erreur · `eslint` = 0 avertissement · **79/79** contrôles `npm run db:verify` | Commit `b4dae23` — **en attente de validation humaine** | ▶ |
+| 7 | 17/11/2026 | `P1.2` | Point de validation | Sous-lot livré hors séquence (prérequis demandé explicitement) : `P1.1` reste à faire | « Validez-vous le sous-lot `P1.2` ? » | ☐ |
 
 ---
 
@@ -122,4 +124,5 @@
 | Dépôt | Dépositaire initial | Modificateurs autorisés | Accord demandé | Date |
 | :--- | :--- | :--- | :--- | :--- |
 | `app/sw.ts`, `src/app/serwist.ts` | `p1-socle` | `p5-offline` (accord architecte requis) | — | — |
-| `prisma/seed.ts` | `p2-stock` | `p1-socle` (accord architecte requis) | — | — |
+| `prisma/schema.prisma`, `prisma/migrations/**` | `architecte` | `p1-socle` (accord architecte requis) | — | — |
+| `prisma/seed.ts` | `architecte` | `p2-stock` (accord architecte requis) | — | — |
