@@ -1,0 +1,242 @@
+import "dotenv/config";
+import { PrismaClient, Prisma, Role, Language, DebtStatus } from "@prisma/client";
+import bcrypt from "bcryptjs";
+
+const prisma = new PrismaClient();
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const failures: string[] = [];
+const checks: string[] = [];
+
+function check(label: string, condition: boolean, detail = ""): void {
+  if (condition) {
+    checks.push(label);
+    return;
+  }
+  failures.push(detail ? `${label} — ${detail}` : label);
+}
+
+function checkEqual(label: string, actual: unknown, expected: unknown): void {
+  check(label, actual === expected, `attendu ${String(expected)}, obtenu ${String(actual)}`);
+}
+
+function daysUntil(date: Date): number {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  return Math.round((target - start) / DAY_IN_MS);
+}
+
+async function main(): Promise<void> {
+  const [products, categories, suppliers, customers, users, batches, expenses, debts, registers, shifts, settings, logs] =
+    await Promise.all([
+      prisma.product.count(),
+      prisma.category.count(),
+      prisma.supplier.count(),
+      prisma.customer.count(),
+      prisma.user.count(),
+      prisma.productBatch.count(),
+      prisma.expense.count(),
+      prisma.debt.count(),
+      prisma.register.count(),
+      prisma.shift.count(),
+      prisma.shopSettings.count(),
+      prisma.auditLog.count(),
+    ]);
+
+  checkEqual("§14.9 · 20 produits", products, 20);
+  checkEqual("§14.3 · 5 catégories", categories, 5);
+  checkEqual("§14.4 · 4 fournisseurs", suppliers, 4);
+  checkEqual("§14.6 · 6 clients", customers, 6);
+  checkEqual("§14.2 · 4 utilisateurs", users, 4);
+  checkEqual("§14.5 · 7 lots de départ", batches, 7);
+  checkEqual("§14.7 · 3 dépenses", expenses, 3);
+  checkEqual("§14.6 · 4 dettes en cours", debts, 4);
+  checkEqual("§14.2 · 1 caisse", registers, 1);
+  checkEqual("§14.2 · aucun shift ouvert au démarrage", shifts, 0);
+  checkEqual("§12 · 1 ShopSettings", settings, 1);
+  checkEqual("SEC-01 · AuditLog vide à l'amorçage", logs, 0);
+
+  const register = await prisma.register.findFirstOrThrow();
+  checkEqual("§14.2 · caisse « Caisse 1 » fermée", register.isOpen, false);
+
+  const carton = await prisma.product.findUniqueOrThrow({ where: { barcode: "6134001234504" } });
+  const nido = await prisma.product.findUniqueOrThrow({ where: { barcode: "6134001234503" } });
+  checkEqual("§14.5 · carton parent isParentPack", carton.isParentPack, true);
+  checkEqual("§14.5 · carton → enfant Lait Nido", carton.childProductId, nido.id);
+  checkEqual("§14.5 · packSize = 24", carton.packSize, 24);
+  checkEqual("§14.5 · Lait Nido en rupture (stock 0)", nido.currentStock, 0);
+  checkEqual("§14.5 · Lait Nido ne porte pas de lot propre", await prisma.productBatch.count({ where: { productId: nido.id } }), 0);
+
+  const productsWithBatches = await prisma.product.findMany({
+    where: { batches: { some: {} } },
+    include: { batches: true },
+  });
+  for (const product of productsWithBatches) {
+    const sum = product.batches.reduce((total, batch) => total + batch.quantity, 0);
+    checkEqual(
+      `§14.5 · invariant Σ lots = currentStock (${product.name})`,
+      sum,
+      product.currentStock,
+    );
+  }
+
+  const lotNido = await prisma.productBatch.findFirstOrThrow({ where: { batchNumber: "LOT-NIDO-001" } });
+  checkEqual("§14.5 · LOT-NIDO-001 sur Carton Nido", lotNido.productId, carton.id);
+  checkEqual("§14.5 · LOT-NIDO-001 quantité 12", lotNido.quantity, 12);
+  checkEqual("RG-007 · LOT-NIDO-001 à J-30", daysUntil(lotNido.expirationDate), 30);
+
+  const lotTomate = await prisma.productBatch.findFirstOrThrow({ where: { batchNumber: "LOT-TOMATE-001" } });
+  checkEqual("RG-006 · lot FEFO le plus proche à J+7", daysUntil(lotTomate.expirationDate), 7);
+
+  const expectedCustomers = [
+    { phone: "677112233", lang: Language.FR, limit: 50000, points: 36, debt: 12000 },
+    { phone: "699445566", lang: Language.EN, limit: 100000, points: 12, debt: 0 },
+    { phone: "678778899", lang: Language.FR, limit: 30000, points: 3, debt: 8500 },
+    { phone: "690123456", lang: Language.EN, limit: 80000, points: 25, debt: 35000 },
+    { phone: "655001122", lang: Language.FR, limit: 50000, points: 5, debt: 0 },
+    { phone: "694445566", lang: Language.EN, limit: 25000, points: 0, debt: 22000 },
+  ];
+  for (const expected of expectedCustomers) {
+    const customer = await prisma.customer.findUniqueOrThrow({ where: { phone: expected.phone } });
+    checkEqual(`§14.6 · ${customer.name} langue`, customer.preferredLang, expected.lang);
+    checkEqual(`§14.6 · ${customer.name} plafond`, Number(customer.creditLimit), expected.limit);
+    checkEqual(`§14.6 · ${customer.name} points`, customer.loyaltyPoints, expected.points);
+    const outstanding = await prisma.debt.aggregate({
+      where: { customerId: customer.id },
+      _sum: { totalAmount: true, paidAmount: true },
+    });
+    const encours = Number(outstanding._sum.totalAmount ?? 0) - Number(outstanding._sum.paidAmount ?? 0);
+    checkEqual(`§14.6 · ${customer.name} encours`, encours, expected.debt);
+  }
+
+  const expectedSuppliers = [
+    { name: "Grossiste Épicerie du Centre", balance: 0 },
+    { name: "SODIPRA Distribution", balance: 125000 },
+    { name: "Minoterie de la Sanaga", balance: 0 },
+    { name: "Boissons Nyong & Fils", balance: 48500 },
+  ];
+  for (const expected of expectedSuppliers) {
+    const supplier = await prisma.supplier.findFirstOrThrow({ where: { name: expected.name } });
+    checkEqual(`§14.4 · dette ${supplier.name}`, Number(supplier.unpaidBalance), expected.balance);
+  }
+
+  const expectedUsers = [
+    { email: "admin@kwame.cm", pin: "1234", role: Role.ADMIN },
+    { email: "marie@kwame.cm", pin: "1111", role: Role.MANAGER },
+    { email: "jean@kwame.cm", pin: "2222", role: Role.CASHIER },
+    { email: "awa@kwame.cm", pin: "3333", role: Role.CASHIER },
+  ];
+  for (const expected of expectedUsers) {
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: expected.email } });
+    checkEqual(`§14.2 · rôle ${expected.email}`, user.role, expected.role);
+    check(
+      `FCT-106 · PIN hashé (bcrypt) pour ${expected.email}`,
+      /^\$2[aby]\$\d{2}\$/.test(user.pinCode),
+      `hash inattendu : ${user.pinCode.slice(0, 7)}…`,
+    );
+    check(
+      `FCT-106 · PIN démo vérifiable pour ${expected.email}`,
+      bcrypt.compareSync(expected.pin, user.pinCode),
+    );
+  }
+
+  const shop = await prisma.shopSettings.findFirstOrThrow();
+  checkEqual("FCT-702 · règle de fidélité 1 000 FCFA = 1 point", shop.loyaltyPointValue, 1000);
+  checkEqual("§12 · devise FCFA", shop.currency, "FCFA");
+
+  const decimalColumns = await prisma.$queryRaw<Array<{ table_name: string; column_name: string; data_type: string; numeric_precision: number | null; numeric_scale: number | null }>>(Prisma.sql`
+    SELECT table_name, column_name, data_type, numeric_precision, numeric_scale
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND data_type = 'numeric'
+  `);
+  const nonCompliantDecimals = decimalColumns.filter(
+    (column) => column.numeric_precision !== 12 || column.numeric_scale !== 2,
+  );
+  checkEqual(
+    "§12 v2.1 · tous les montants en Decimal(12,2)",
+    nonCompliantDecimals.map((column) => `${column.table_name}.${column.column_name}`).join(", "),
+    "",
+  );
+
+  const floatColumns = await prisma.$queryRaw<Array<{ table_name: string; column_name: string }>>(Prisma.sql`
+    SELECT table_name, column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND data_type IN ('double precision', 'real')
+  `);
+  const expectedFloatColumns = [
+    "Product.currentStock",
+    "Product.alertThreshold",
+    "Product.wholesaleMinQty",
+    "Product.packSize",
+    "ProductBatch.quantity",
+    "StockMovement.quantity",
+    "PurchaseOrderItem.quantity",
+    "SaleItem.quantity",
+  ].sort();
+  const actualFloatColumns = floatColumns
+    .map((column) => `${column.table_name}.${column.column_name}`)
+    .sort();
+  checkEqual("§12 v2.1 · Float réservé aux quantités", actualFloatColumns.join(", "), expectedFloatColumns.join(", "));
+
+  const auditColumns = await prisma.$queryRaw<Array<{ column_name: string }>>(Prisma.sql`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'AuditLog'
+  `);
+  const auditColumnNames = auditColumns.map((column) => column.column_name).sort();
+  checkEqual(
+    "SEC-01 · AuditLog append-only (pas de updatedAt)",
+    auditColumnNames.join(", "),
+    "action, createdAt, details, id, userId",
+  );
+
+  const saleColumns = await prisma.$queryRaw<Array<{ column_name: string }>>(Prisma.sql`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'Sale'
+  `);
+  const saleColumnNames = saleColumns.map((column) => column.column_name);
+  check("§12 v2.2 · champ mort taxAmount supprimé", !saleColumnNames.includes("taxAmount"));
+  check("FCT-702 · points gagnés stockés sur la vente", saleColumnNames.includes("loyaltyPointsEarned"));
+
+  const shiftColumns = await prisma.$queryRaw<Array<{ column_name: string }>>(Prisma.sql`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'Shift'
+  `);
+  const shiftColumnNames = shiftColumns.map((column) => column.column_name);
+  check("RG-025 · Float MoMo suivi séparément", shiftColumnNames.includes("momoFloat"));
+  check("RG-025 · Float Orange Money suivi séparément", shiftColumnNames.includes("orangeFloat"));
+
+  const debtStatuses = await prisma.debt.groupBy({ by: ["status"], _count: { _all: true } });
+  checkEqual(
+    "RG-018 · dettes en cours au statut PENDING",
+    debtStatuses.filter((group) => group.status === DebtStatus.PENDING).length,
+    1,
+  );
+
+  console.log(`Contrôles réussis : ${String(checks.length)}`);
+  for (const label of checks) {
+    console.log(`  ✓ ${label}`);
+  }
+  if (failures.length > 0) {
+    console.error(`\nContrôles en échec : ${String(failures.length)}`);
+    for (const failure of failures) {
+      console.error(`  ✗ ${failure}`);
+    }
+    process.exitCode = 1;
+  }
+}
+
+main()
+  .then(async () => {
+    await prisma.$disconnect();
+  })
+  .catch(async (error: unknown) => {
+    console.error(error);
+    await prisma.$disconnect();
+    process.exit(1);
+  });

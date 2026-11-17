@@ -59,17 +59,41 @@ Un rapport sans ces 4 parties est rejeté par l'architecte.
 | Agent | Dépôts |
 | :--- | :--- |
 | `p1-socle` | `prisma/**`, `src/lib/**`, `src/i18n/**`, `src/components/ui/**`, `src/app/(auth)/**`, `src/middleware.ts`, `public/**`, `app/sw.ts`, `src/app/serwist.ts` |
-| `p2-stock` | `src/app/(inventory)/**`, `src/server/stock/**`, `src/server/purchase/**`, `src/components/inventory/**`, `prisma/seed.ts` |
+| `p2-stock` | `src/app/(inventory)/**`, `src/server/stock/**`, `src/server/purchase/**`, `src/components/inventory/**` |
 | `p3-caisse` | `src/app/(pos)/**`, `src/server/sales/**`, `src/server/cash/**`, `src/components/pos/**`, `src/app/api/pos/**` |
 | `p4-client` | `src/app/(admin)/**`, `src/server/customers/**`, `src/server/analytics/**`, `src/app/api/admin/**` |
 | `p5-offline` | `src/lib/offline/**`, `src/components/offline/**` (+ `app/sw.ts` **sur accord de l'architecte**) |
-| `p6-recette` | `tests/**`, `scripts/**`, `docs/**` |
-| `architecte` | `PLAN.md`, `SUIVI.md`, `AGENTS.md`, `opencode.json`, `.opencode/**` |
+| `p6-recette` | `tests/**`, `scripts/**` (hors `scripts/db.sh` et `scripts/verify-db.ts`), `docs/**` |
+| `architecte` | `PLAN.md`, `SUIVI.md`, `AGENTS.md`, `opencode.json`, `.opencode/**`, `scripts/db.sh`, `scripts/verify-db.ts`, `prisma/**` |
 
 > Un dépôt partagé (`app/sw.ts`, `prisma/seed.ts`) ne peut être modifié par un second agent
 > **qu'après accord explicite de l'architecte**, consigné dans `SUIVI.md`.
 
-## 6. Règle d'or
+## 6. Base de données locale
+
+PostgreSQL 16 **embarqué** (aucun droit root requis) : binaires dans `.pg/`, cluster dans
+`.pgdata/` — les deux sont ignorés par git. La variable `DATABASE_URL` vit dans `.env`
+(git-ignoré) ; `.env.example` est la version versionnée.
+
+| Action | Commande |
+| :--- | :--- |
+| Initialiser le cluster (une seule fois) | `PG_PASSWORD=kwame_dev_2026 scripts/db.sh init` |
+| Démarrer le serveur | `scripts/db.sh start` |
+| Arrêter le serveur | `scripts/db.sh stop` |
+| État du serveur | `scripts/db.sh status` |
+| Migrer + amorcer en une fois | `npm run db:up` |
+| Appliquer les migrations | `npm run db:deploy` |
+| Réamorcer les données | `npm run db:seed` |
+| Vérifier la base face au CDC §14 | `npm run db:verify` |
+| Explorateur de données | `npm run db:studio` |
+
+- La base `kwame` est créée automatiquement par `prisma migrate dev` / `prisma migrate reset`.
+- Le schéma `prisma/schema.prisma` est **verbatim** le bloc Prisma du CDC §12 : toute
+  modification passe par une correction du CDC validée, puis une migration.
+- Tout agent qui touche au schéma doit fournir une migration Prisma (`prisma/migrations/**`)
+  et laisser `prisma validate` à 0 erreur.
+
+## 7. Règle d'or
 
 > Un sous-agent **n'écrit pas** dans `CAHIER_DES_CHARGES.md`, `CRITERES_ACCEPTATION.md`,
 > `MASTER_PROMPT.md` ou `TEMPLATE_RECU.md`. S'il pense qu'une règle doit changer, il le

@@ -22,6 +22,10 @@ dist/
 coverage/
 .nyc_output/
 
+# PostgreSQL local (cluster + binaires embarqués)
+.pg/
+.pgdata/
+
 # Divers
 .DS_Store
 *.pem

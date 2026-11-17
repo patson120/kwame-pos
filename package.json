@@ -1,0 +1,40 @@
+{
+  "name": "kwame-pos-super-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:reset": "prisma migrate reset --force",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
+    "db:up": "scripts/db.sh start && prisma migrate deploy && prisma db seed",
+    "db:validate": "prisma validate",
+    "db:verify": "tsx scripts/verify-db.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "5.22.0",
+    "bcryptjs": "2.4.3",
+    "dotenv": "16.4.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.18.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "22.10.7",
+    "eslint": "9.18.0",
+    "prisma": "5.22.0",
+    "tsx": "4.19.2",
+    "typescript": "5.7.3",
+    "typescript-eslint": "8.21.0"
+  }
+}
