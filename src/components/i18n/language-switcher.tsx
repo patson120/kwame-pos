@@ -26,6 +26,15 @@ const FLAGS: Readonly<Record<Locale, string>> = {
 export interface LanguageSwitcherProps {
   /** Classes Tailwind additionnelles (positionnement dans le shell). */
   readonly className?: string;
+  /**
+   * Mode **compact** : le libellé de la langue n'est affiché qu'à partir de
+   * 640 px (le drapeau suffit sur les petits écrans).
+   *
+   * Le libellé reste **annoncé** par le `aria-label` du bouton : le sélecteur
+   * de langue ne perd jamais son sens, quel que soit le format (`I18N-02`,
+   * `NFR-07`).
+   */
+  readonly compact?: boolean;
 }
 
 /**
@@ -46,7 +55,7 @@ export interface LanguageSwitcherProps {
  * Le composant est un composant **client** : il a besoin de `useLocale()`,
  * `useTranslations()` et de l'accès au routeur de l'App Router.
  */
-export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
+export function LanguageSwitcher({ className, compact = false }: LanguageSwitcherProps) {
   const t = useTranslations("languageSwitcher");
   const tErrors = useTranslations("errors");
   const locale = normalizeLocale(useLocale()) ?? defaultLocale;
@@ -114,7 +123,9 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
             className={cn("gap-2", isBusy && "opacity-60")}
           >
             <span aria-hidden="true">{FLAGS[candidate]}</span>
-            <span>{t(candidate)}</span>
+            <span className={cn(compact && "hidden sm:inline")}>
+              {t(candidate)}
+            </span>
           </Button>
         );
       })}

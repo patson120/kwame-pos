@@ -1,0 +1,10 @@
+{
+  "swSrc": "src/app/sw.ts",
+  "swDest": "public/sw.js",
+  "swUrl": "/sw.js",
+  "scope": "/",
+  "register": true,
+  "reloadOnOnline": false,
+  "cacheOnNavigation": false,
+  "globPublicPatterns": ["icons/**/*"]
+}

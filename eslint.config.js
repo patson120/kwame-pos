@@ -21,7 +21,7 @@ const kwame = {
 
 export default tseslint.config(
   {
-    ignores: ["node_modules/**", ".next/**", ".pg/**", ".pgdata/**", "coverage/**", "next-env.d.ts", "eslint.config.js"],
+    ignores: ["node_modules/**", ".next/**", ".pg/**", ".pgdata/**", "coverage/**", "next-env.d.ts", "eslint.config.js", "public/sw.js", "public/sw.js.map"],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

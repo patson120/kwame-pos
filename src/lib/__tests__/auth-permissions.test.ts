@@ -214,7 +214,7 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
   it("exige une session sur toute route non publique", () => {
     expect(resolveAccess("/pos", null)).toBe("unauthenticated");
     expect(resolveAccess("/admin", null)).toBe("unauthenticated");
-    expect(resolveAccess("/stock", null)).toBe("unauthenticated");
+    expect(resolveAccess("/inventory", null)).toBe("unauthenticated");
   });
 
   it("laisse passer les routes publiques, authentifiées ou non", () => {

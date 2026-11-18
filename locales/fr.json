@@ -701,5 +701,18 @@
       "empty": "Aucune modification enregistrée.",
       "rejected": "Refusée"
     }
+  },
+  "shell": {
+    "navigation": "Navigation principale",
+    "adminNavigation": "Navigation d'administration",
+    "moreNavigation": "Autres destinations",
+    "openMenu": "Ouvrir le menu",
+    "collapseSidebar": "Replier la barre latérale",
+    "expandSidebar": "Déployer la barre latérale",
+    "switchCashier": "Changer de caissier",
+    "sessionPanel": "Poste de caisse",
+    "role": "Rôle",
+    "mainPanel": "Contenu principal",
+    "sidePanel": "Panneau latéral"
   }
 }

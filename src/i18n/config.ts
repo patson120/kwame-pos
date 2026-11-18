@@ -18,7 +18,7 @@
  *  - **aucun middleware i18n** n'est installé — `next-intl/navigation` n'est pas
  *    utilisé, et le middleware de `src/middleware.ts` reste entièrement
  *    réservé à l'authentification et aux rôles (sous-lot **P1.4**) ;
- *  - les routes publiques restent stables : `/`, `/pos`, `/stock`, `/login`…
+ *  - les routes publiques restent stables : `/`, `/pos`, `/inventory`, `/login`…
  *
  * Ce point est un **choix technique** du sous-lot, **soumis à validation
  * humaine** : il n'a pas encore été arbitré. Il est justifié par la

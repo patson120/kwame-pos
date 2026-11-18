@@ -9,6 +9,14 @@ out/
 build/
 dist/
 
+# Service Worker compilé (Serwist, P1.5) — artefact de build, régénéré par
+# `npm run build`. Les icônes PNG d'installation (`public/icons/`) sont, elles,
+# versionnées.
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js
+public/swe-worker-*.js.map
+
 # Environnement (secrets)
 .env
 .env.local

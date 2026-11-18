@@ -701,5 +701,18 @@
       "empty": "No change recorded.",
       "rejected": "Refused"
     }
+  },
+  "shell": {
+    "navigation": "Main navigation",
+    "adminNavigation": "Administration navigation",
+    "moreNavigation": "Other destinations",
+    "openMenu": "Open the menu",
+    "collapseSidebar": "Collapse the sidebar",
+    "expandSidebar": "Expand the sidebar",
+    "switchCashier": "Switch cashier",
+    "sessionPanel": "Cash register",
+    "role": "Role",
+    "mainPanel": "Main content",
+    "sidePanel": "Side panel"
   }
 }

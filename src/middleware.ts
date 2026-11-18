@@ -1,5 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  SHELL_SCOPE_APP,
+  SHELL_SCOPE_BARE,
+  SHELL_SCOPE_HEADER,
+  isShellBarePath,
+} from "@/lib/shell/scope";
 import { isPublicPath, resolveAccess } from "@/server/auth/permissions";
 import { readSessionClaims } from "@/server/auth/session-token";
 
@@ -58,16 +64,26 @@ export async function middleware(
   request: NextRequest,
 ): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
+  const requestHeaders = new Headers(request.headers);
+
+  // Portée du shell : le layout racine habille la page de la charpente de
+  // l'application — sauf pour les écrans d'authentification, qui restent nus.
+  // La décision est prise ici, **côté serveur** : aucun paramètre d'URL ne
+  // peut faire apparaître une zone sensible.
+  requestHeaders.set(
+    SHELL_SCOPE_HEADER,
+    isShellBarePath(pathname) ? SHELL_SCOPE_BARE : SHELL_SCOPE_APP,
+  );
 
   if (isPublicPath(pathname)) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   const claims = await readSessionClaims(request);
   const decision = resolveAccess(pathname, claims?.capabilities ?? null);
 
   if (decision === "public" || decision === "allowed") {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   if (decision === "unauthenticated") {
@@ -90,6 +106,7 @@ export async function middleware(
   // demandée, avec un statut HTTP 403.
   return NextResponse.rewrite(new URL("/unauthorized", request.url), {
     status: 403,
+    request: { headers: requestHeaders },
   });
 }
 
@@ -97,11 +114,14 @@ export async function middleware(
  * Périmètre d'application du middleware.
  *
  * Sont exclus : les points d'entrée Auth.js (`/api/auth/**` — le handler
- * gère lui-même l'authentification), les assets statiques et les fichiers du
- * dossier `public/`.
+ * gère lui-même l'authentification), les assets statiques, les fichiers du
+ * dossier `public/`, et le **Service Worker** (`/sw.js` et sa source map) :
+ * celui-ci est une ressource technique, servie à la racine, et ne doit
+ * jamais être redirigé vers la page de connexion — sans quoi l'installation
+ * de l'application (`FCT-901`) serait impossible.
  */
 export const config = {
   matcher: [
-    "/((?!api/auth|_next/static|_next/image|favicon.ico|robots.txt|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2|webmanifest|txt)$).*)",
+    "/((?!api/auth|_next/static|_next/image|favicon.ico|robots.txt|sw\\.js|sw\\.js\\.map|swe-worker-.*\\.js|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2|webmanifest|txt)$).*)",
   ],
 };

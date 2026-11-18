@@ -1,8 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+
+import { AppShell } from "@/components/shell/app-shell";
+import type { ShellUser } from "@/components/shell/types";
+import { SHELL_SCOPE_BARE, SHELL_SCOPE_HEADER } from "@/lib/shell/scope";
+import { auth } from "@/server/auth/config";
+import { registerSessionLocaleProvider } from "@/server/auth/session-locale";
 
 import "./globals.css";
 
@@ -21,9 +28,9 @@ import "./globals.css";
  *
  * Deux déclarations distinctes sont nécessaires : `next/font/local` attribue un
  * seul nom de famille à l'ensemble des `@font-face` qu'il génère, de sorte que
- * deux fichiers déclarés dans le même appel partagent la même famille et que le
- * navigateur ne retienne que la dernière. La police étendue est donc déclarée
- * dans sa propre famille (`--font-inter-latin-ext`), assortie d'une
+ * deux fichiers déclarés dans le même appel partagent la même famille et que
+ * le navigateur ne retienne que la dernière. La police étendue est donc
+ * déclarée dans sa propre famille (`--font-inter-latin-ext`), assortie d'une
  * `unicode-range` restreinte aux seuls caractères absents du sous-ensemble
  * `latin` : le rendu FR/EN reste couvert par Inter, les caractères latins
  * étendus basculent proprement sur le fichier `latin-ext`.
@@ -65,6 +72,17 @@ const interLatinExt = localFont({
  * Le titre et la description sont visibles par l'utilisateur (onglet du
  * navigateur, partage de lien) : ils passent donc par les traductions, comme
  * tout texte d'interface.
+ *
+ * ## Manifeste d'installation — `FCT-901`, garde-fou §4.1 n° 7
+ *
+ * Le manifeste est produit par la **route de métadonnées** `src/app/manifest.ts`
+ * (servie à `/manifest.webmanifest`) : sa description suit la **langue
+ * active** de la requête. Il déclare `start_url: "/pos"`,
+ * `display: "standalone"`, `theme_color` / `background_color` `#09090B` et
+ * des icônes **PNG** 192 / 512 + `maskable` (installation Android, `UI-01`).
+ *
+ * L'écran de démarrage iOS (`appleWebApp.startupImage`) est la raster **PNG**
+ * `public/icons/splash-1024.png`.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("meta");
@@ -72,6 +90,37 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("title"),
     description: t("description"),
+    applicationName: t("title"),
+    appleWebApp: {
+      capable: true,
+      title: t("title"),
+      statusBarStyle: "black-translucent",
+      startupImage: "/icons/splash-1024.png",
+    },
+    icons: {
+      icon: [
+        {
+          url: "/icons/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+        },
+        {
+          url: "/icons/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+        },
+      ],
+      apple: [
+        {
+          url: "/icons/apple-touch-icon.png",
+          sizes: "180x180",
+          type: "image/png",
+        },
+      ],
+    },
+    formatDetection: {
+      telephone: false,
+    },
   };
 }
 
@@ -118,18 +167,59 @@ export const dynamic = "force-dynamic";
  * middleware i18n) : voir le choix technique de routage documenté dans
  * `src/i18n/config.ts` (point de validation n° 17, ① — en attente
  * d'arbitrage).
+ *
+ * ## Câblage de l'authentification — corollaire `SUIVI.md` #19 / #20
+ *
+ * Le layout racine **charge la configuration d'authentification** (`auth()`) :
+ * le module `src/server/auth/config.ts` enregistre alors le **fournisseur de
+ * locale de session** (`setSessionLocaleProvider`, livré en `P1.3`), qui
+ * permet à la langue de profil de l'utilisateur authentifié (`User.language`)
+ * de servir de défaut lorsque aucun choix explicite n'a été exprimé.
+ *
+ * L'enregistrement est **idempotent** : il est rappelé explicitement ici,
+ * avant toute résolution de locale, pour que l'ordre d'évaluation des modules
+ * ne puisse pas inverser la chaîne de résolution.
+ *
+ * ## Charpente du shell — `UI-07`, `UI-08`
+ *
+ * Le layout habille les pages authentifiées de la charpente du shell
+ * (barre latérale, navigation basse, sélecteur de langue, bouton « Changer de
+ * caissier »). Les écrans d'authentification restent nus : le middleware
+ * publie à cet effet l'en-tête `x-kwame-shell-scope` (voir
+ * `src/lib/shell/scope.ts`).
  */
 export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  // Avant `getLocale()` : le fournisseur de locale de session doit être
+  // enregistré pour que la chaîne cookie → session → français soit complète.
+  registerSessionLocaleProvider();
+
   const locale = await getLocale();
   const messages = await getMessages();
+  const shellScope = headers().get(SHELL_SCOPE_HEADER);
+  const session = await auth();
+  const sessionUser = session?.user;
+
+  const user: ShellUser | null = sessionUser
+    ? {
+        name: sessionUser.name,
+        role: sessionUser.role,
+        capabilities: sessionUser.capabilities,
+      }
+    : null;
+
+  const isShellVisible = user !== null && shellScope !== SHELL_SCOPE_BARE;
 
   return (
     <html lang={locale} className={`${inter.variable} ${interLatinExt.variable}`}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
+          {isShellVisible ? (
+            <AppShell user={user}>{children}</AppShell>
+          ) : (
+            children
+          )}
         </NextIntlClientProvider>
       </body>
     </html>
