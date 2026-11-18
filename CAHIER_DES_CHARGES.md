@@ -81,6 +81,7 @@
 | :--- | :--- | :--- | :--- |
 | 1 | Les droits des 3 rôles étaient **figés dans le code** (`FCT-104` : 3 rôles, `FCT-105` : routes par rôle) : il était impossible d'**ajouter** ou de **retirer** un droit à un rôle sans modifier le code et redéployer — le gerant d'une boutique doit pouvoir adapter les droits de son personnel | Ajout de **6 exigences `FCT-114`→`FCT-119`** (« Permissions de rôle configurables ») : catalogue de permissions nommées, **matrice rôle → permission stockée en base et modifiable par l'`ADMIN`**, application effective via la session JWT (middleware + logique serveur), **garde-fou d'auto-protection**, traçabilité `AuditLog`, interface `/admin/roles`. `FCT-104`/`FCT-105` deviennent la **matrice par défaut** (matrice de référence `§14.4`), désormais **modifiable** | Les droits deviennent **paramétrables en production**, sans redéploiement ; la matrice par défaut reste conforme au CDC |
 | 2 | Aucun support en base pour les droits | Nouveau modèle **`RolePermission`** (clé composite `[role, capability]`, champ `granted`) — **schéma Prisma porté en v2.4**. Le **catalogue** des permissions reste dans le **code** (typé, non dérivable) ; la base ne porte que les **octrois** | Pas de dérive entre le code et la base ; le catalogue reste vérifiable par le compilateur |
+| 3 | Le livrable 1.10 situait le Service Worker dans `app/sw.ts` (racine). Or Next.js 14 recherche `./app` **avant** `./src/app` : un dossier `app/` à la racine — même ne contenant que le SW — **prend la place de `src/app/`** et supprime **toutes** les routes App Router (constaté empiriquement lors de `P1.5` : le build ne listait plus que la 404 du Pages Router) | Le Service Worker est implanté dans **`src/app/sw.ts`** (avec `src/app/serwist.ts` + `src/app/serwist.json` pour la configuration) ; le dossier racine `app/` est **interdit** dans ce projet | Correction appliquée avant livraison ; la PWA est installée **sans** sacrifier les routes App Router |
 
 ---
 
@@ -1224,7 +1225,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 | Phase | Intitulé | Modules FCT | Exigences livrées |
 | :--- | :--- | :--- | ---: |
-| **1** | Socle technique & fondations | Module 1 | 32 |
+| **1** | Socle technique & fondations | Module 1 | 37 |
 | **2** | Inventaire, stock & prix | Modules 5, 6 | 19 |
 | **3** | Terminal POS, caisse & encaissement | Modules 2, 3, 4 | 50 |
 | **4** | Clients, dettes, dépenses & analytics | Modules 7, 8 | 22 |
@@ -1246,7 +1247,7 @@ npx prisma db seed        # ou : npm run db:seed
 | 1.7 | Rôles `ADMIN` / `MANAGER` / `CASHIER` + middleware de protection des routes | `FCT-104` `FCT-105` `SEC-05` | `/pos`, `/debts` ; `/admin/*`, `/analytics`, `/inventory`, `/suppliers` |
 | 1.8 | Bascule rapide de caissier ≤ 2 s sans fermer la session | `FCT-103` | — |
 | 1.9 | Shell responsive : Bottom Navigation mobile + dual-panel desktop | `UI-07` `UI-08` | — |
-| 1.10 | PWA : manifest, icône (**PNG** 192/512 + `maskable`), splash (**PNG**), **Serwist** (`@serwist/next`, `app/sw.ts` en `injectManifest`) | `FCT-901` `UI-09` | Installable Android/Desktop · garde-fous `§4.1` |
+| 1.10 | PWA : manifest, icône (**PNG** 192/512 + `maskable`), splash (**PNG**), **Serwist** (`@serwist/next`, `src/app/sw.ts` en `injectManifest`) | `FCT-901` `UI-09` | Installable Android/Desktop · garde-fous `§4.1` |
 | 1.11 | **Gestion des utilisateurs / employés** (CRUD, rôle, désactivation, PIN, mot de passe, `AuditLog`) | `FCT-107`→`FCT-113` `SEC-01` | Réservée à l'`ADMIN` (`MANAGER` en lecture seule) · auto-protection du dernier `ADMIN` |
 | 1.12 | **Permissions de rôle configurables** : catalogue de permissions, matrice rôle → permission stockée en base et modifiable par l'`ADMIN`, application via la session JWT, garde-fou d'auto-protection, `AuditLog`, écran `/admin/roles` | `FCT-114`→`FCT-119` `SEC-01` | Matrice par défaut `§14.4` · route → permission `§16.11` |
 
@@ -1419,7 +1420,7 @@ npx prisma db seed        # ou : npm run db:seed
 | `I18N` — Multilingue | 4 | 3 | — | — | — | 1 | revue |
 | `SEC` — Sécurité & anti-fraude | 5 | 1 | — | 3 | 1 | — | revue |
 | `CTX` — Contexte Cameroun | 10 | 1 | 2 | 4 | 1 | 2 | revue |
-| **Total** | **133** | **32** | **19** | **50** | **22** | **10** | **133 revus** |
+| **Total** | **133** | **37** | **19** | **50** | **22** | **10** | **133 revus** |
 
 **Détail des exigences livrées par phase**
 
