@@ -2,9 +2,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { InventoryManager } from "@/components/inventory/inventory-manager";
+import { PackBreakdownPanel } from "@/components/inventory/pack-breakdown-panel";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { INVENTORY_PAGE_SIZE, parseInventoryQuery } from "@/lib/inventory-query";
 import { auth } from "@/server/auth/config";
+import { listPackCandidates } from "@/server/stock/packs";
 import {
   listChildCandidates,
   listProductCategories,
@@ -12,7 +14,7 @@ import {
 } from "@/server/stock/products";
 
 /**
- * Écran du catalogue produit — `FCT-501`, `FCT-502`, `RG-003`.
+ * Écran du catalogue produit — `FCT-501`, `FCT-502`, `FCT-503`, `RG-003`.
  *
  * ## Rendu dynamique
  *
@@ -27,18 +29,27 @@ import {
  * contrôle ci-dessous est une **défense en profondeur** : il ne remplace pas
  * le middleware et ne le contourne pas.
  *
+ * ## La décomposition carton → détail
+ *
+ * Le panneau « Cartons et décomposition » (`FCT-503`, `RG-002`) propose
+ * la décomposition des **cartons parents** : il affiche le détail associé, la
+ * taille du pack, les stocks et le lot qui sera prélevé, puis exécute
+ * l'opération — dans **une seule transaction** — après confirmation
+ * explicite.
+ *
  * ## Le filtrage et le tri sont faits par le serveur
  *
- * L'état de recherche vit dans l'**URL** (`?q=…&category=…&stock=…&sort=…&
+ * L'état de recherche vit dans l'**URL** (`?q=…&category=…&stock=…&sort=…
  * page=…`) : il est interprété ici, puis appliqué **en base**. Le client ne
  * reçoit jamais le catalogue complet, mais **une page** de produits — le
  * tri par rentabilité est lui aussi calculé par PostgreSQL (`FCT-501`).
  *
  * ## Les écritures passent par des Server Actions
  *
- * La page ne fait **que lire**. La création, la modification et la
- * suppression sont des **Server Actions** (`src/server/stock/actions.ts`),
- * appelées depuis les composants clients (`NFR-03`).
+ * La page ne fait **que lire**. La création, la modification, la suppression
+ * et la décomposition sont des **Server Actions**
+ * (`src/server/stock/actions.ts`), appelées depuis les composants clients
+ * (`NFR-03`).
  */
 export const dynamic = "force-dynamic";
 
@@ -76,7 +87,7 @@ export default async function InventoryPage({
   const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const state = parseInventoryQuery(searchParams);
 
-  const [result, categories, childCandidates] = await Promise.all([
+  const [result, categories, childCandidates, packs] = await Promise.all([
     listProducts({
       search: state.search,
       categoryId: state.categoryId,
@@ -88,6 +99,7 @@ export default async function InventoryPage({
     }),
     listProductCategories(locale),
     listChildCandidates(),
+    listPackCandidates(),
   ]);
 
   const t = await getTranslations("products");
@@ -100,6 +112,8 @@ export default async function InventoryPage({
         </h2>
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </header>
+
+      <PackBreakdownPanel packs={packs} />
 
       <InventoryManager
         items={result.items}

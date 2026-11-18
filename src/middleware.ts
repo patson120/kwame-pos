@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
+  accessRefusalBody,
+  isProtocolMethod,
+} from "@/lib/access-protocol";
+import {
   SHELL_SCOPE_APP,
   SHELL_SCOPE_BARE,
   SHELL_SCOPE_HEADER,
@@ -15,13 +19,35 @@ import { readSessionClaims } from "@/server/auth/session-token";
  *
  * ## Règles appliquées
  *
- * | Situation | Réponse |
- * | :--- | :--- |
- * | Route publique (`/`, `/login`, `/unauthorized`) | laisse passer |
- * | Route protégée, session valide portant la **permission requise** | laisse passer |
- * | Route protégée, **aucune session** | redirection vers `/login?callbackUrl=…` |
- * | Route protégée, session valide **sans** la permission requise | page `/unauthorized` (403) |
- * | Route d'API protégée, aucune session | réponse `401` JSON |
+ * | Situation | Méthode | Réponse |
+ * | :--- | :--- | :--- |
+ * | Route publique (`/`, `/login`, `/unauthorized`) | — | laisse passer |
+ * | Route protégée, session valide portant la **permission requise** | — | laisse passer |
+ * | Route protégée, **aucune session** | `GET` | redirection vers `/login?callbackUrl=…` |
+ * | Route protégée, **aucune session** | **non-`GET`** | `403` **JSON** `{ "error": "unauthorized" }` |
+ * | Route protégée, session valide **sans** la permission requise | `GET` | page `/unauthorized` (403) |
+ * | Route protégée, session valide **sans** la permission requise | **non-`GET`** | `403` **JSON** `{ "error": "forbidden" }` |
+ * | Route d'API protégée, aucune session | — | réponse `401` JSON |
+ *
+ * ## `GET` → réécriture ; non-`GET` → refus JSON direct
+ *
+ * Le refus **doit** être rendu dans le protocole attendu par l'appelant :
+ *
+ * - une **navigation** (`GET`) attend une **page** : la réécriture de
+ *   `/unauthorized` avec le statut `403` est donc **conservée** — l'ergonomie
+ *   de l'utilisateur n'en souffre pas ;
+ * - une **requête non-`GET`** (Server Action, `POST`/`PUT`/`PATCH`/`DELETE`)
+ *   attend une **réponse protocolaire** (payload RSC ou JSON) : lui renvoyer
+ *   une page HTML est un désaccord de protocole qui, selon la version et le
+ *   chemin de traitement, peut faire ignorer la réponse, bloquer la requête
+ *   ou afficher une page brute à l'utilisateur. Le refus est donc renvoyé
+ *   **directement**, en JSON, avec le statut `403` — **jamais** par
+ *   `NextResponse.rewrite(...)`.
+ *
+ * Ce durcissement est indépendant de toute constatation de fuite : il
+ * supprime la seule réponse qui n'est pas dans le protocole de l'appelant.
+ * Les Server Actions des modules produits (`P2.1`) et cartons (`P2.2`)
+ * reçoivent ainsi un refus **exploitable**, que l'interface traduit.
  *
  * ## La permission est le seul critère — `FCT-116`
  *
@@ -96,6 +122,14 @@ export async function middleware(
       );
     }
 
+    // Une requête non-`GET` attend une réponse protocolaire (RSC ou JSON) :
+    // le refus est renvoyé directement, en JSON, sans réécriture de page.
+    if (isProtocolMethod(request.method)) {
+      return NextResponse.json(accessRefusalBody("unauthorized"), {
+        status: 403,
+      });
+    }
+
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
 
@@ -104,6 +138,14 @@ export async function middleware(
 
   // Permissions insuffisantes : la page 403 est servie à la place de la route
   // demandée, avec un statut HTTP 403.
+  //
+  // Une requête non-`GET` (Server Action, API) attend une réponse
+  // protocolaire : le refus est donc renvoyé **directement**, en JSON, avec
+  // le statut 403 — jamais par une réécriture de page HTML.
+  if (isProtocolMethod(request.method)) {
+    return NextResponse.json(accessRefusalBody("forbidden"), { status: 403 });
+  }
+
   return NextResponse.rewrite(new URL("/unauthorized", request.url), {
     status: 403,
     request: { headers: requestHeaders },

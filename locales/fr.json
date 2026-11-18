@@ -831,6 +831,7 @@
     "errors": {
       "unauthenticated": "Session expirée : reconnectez-vous.",
       "forbidden": "Action réservée aux profils autorisés sur le stock.",
+      "accessDenied": "Accès refusé : reconnectez-vous ou demandez l'autorisation à un administrateur.",
       "notFound": "Ce produit n'existe pas.",
       "invalidName": "Le nom est invalide (2 à 120 caractères, au moins une lettre).",
       "invalidBarcode": "Le code-barres est invalide (4 à 32 caractères alphanumériques).",
@@ -850,6 +851,51 @@
       "usedAsChild": "Ce produit est le détail d'un carton : supprimez d'abord ce carton.",
       "hasHistory": "Suppression refusée : ce produit possède un historique (ventes, mouvements, lots ou achats).",
       "unknown": "L'opération a échoué. Réessayez."
+    }
+  },
+  "packs": {
+    "title": "Cartons et décomposition",
+    "subtitle": "Ouvrir un carton parent pour libérer ses unités détail.",
+    "empty": "Aucun carton parent n'est configuré.",
+    "action": "Décomposer",
+    "packSummary": "Carton de {size} → {child}",
+    "parentStock": "Stock carton : {stock} {unit}",
+    "childStock": "Stock détail : {stock} {unit}",
+    "batchSummary": "Lot {batch} — {quantity} {unit}",
+    "dialog": {
+      "title": "Décomposer le carton",
+      "description": "« {name} » sera décomposé en {size} unités « {child} ».",
+      "warning": "Opération irréversible : le carton est consommé, les unités sont ajoutées au stock du détail, et deux mouvements PACK_BREAKDOWN sont enregistrés par carton.",
+      "quantity": "Nombre de cartons",
+      "quantityHint": "Cartons décomposés en une seule opération.",
+      "reason": "Motif (facultatif)",
+      "reasonHint": "Facultatif — le motif est enregistré tel que vous le saisissez. Sans motif, l'identifiant « {code} » est enregistré.",
+      "reasonResult": "Motif enregistré : {reason}",
+      "confirm": "Décomposer le carton",
+      "resultTitle": "Décomposition effectuée",
+      "parentResult": "Stock carton : {before} → {after} {unit}",
+      "childResult": "Stock détail : {before} → {after} {unit}",
+      "batchResult": "Lot {batch} : {before} → {after}",
+      "childBatchResult": "Lot du détail créé : {batch}",
+      "movements": "{count, plural, one {# mouvement PACK_BREAKDOWN enregistré} other {# mouvements PACK_BREAKDOWN enregistrés}}",
+      "cost": "Coût unitaire — carton : {parent} · détail : {child}",
+      "close": "Fermer"
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Action réservée aux profils autorisés sur le stock.",
+      "accessDenied": "Accès refusé : reconnectez-vous ou demandez l'autorisation à un administrateur.",
+      "notFound": "Ce carton n'existe pas.",
+      "notAPack": "Ce produit n'est pas un carton parent exploitable : détail ou taille de pack manquante.",
+      "parentUnavailable": "Le stock de ce carton est insuffisant pour une décomposition.",
+      "parentHasNoBatch": "Décomposition refusée : ce carton est suivi en stock mais ne porte aucun lot.",
+      "detailUnavailable": "Stock du produit détail insuffisant et aucun carton parent disponible.",
+      "stockChanged": "Le stock a changé pendant l'opération : celle-ci a été annulée.",
+      "invalidQuantity": "Le nombre de cartons à décomposer est invalide.",
+      "unknown": "L'opération a échoué. Réessayez."
+    },
+    "movementReasons": {
+      "packBreakdown": "Décomposition carton → détail"
     }
   },
   "shell": {

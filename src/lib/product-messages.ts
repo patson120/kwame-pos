@@ -17,6 +17,12 @@
 export type ProductErrorCode =
   | "unauthenticated"
   | "forbidden"
+  /**
+   * La requête a été **refusée par le middleware** avant d'atteindre la
+   * Server Action : celle-ci ne renvoie alors aucun résultat, et l'interface
+   * affiche ce refus de protocole — traduit (`FCT-105`, `SEC-05`).
+   */
+  | "access-denied"
   | "not-found"
   | "invalid-name"
   | "invalid-barcode"
@@ -46,6 +52,7 @@ export type ProductErrorCode =
 export const PRODUCT_ERROR_MESSAGE_KEYS = {
   unauthenticated: "errors.unauthenticated",
   forbidden: "errors.forbidden",
+  "access-denied": "errors.accessDenied",
   "not-found": "errors.notFound",
   "invalid-name": "errors.invalidName",
   "invalid-barcode": "errors.invalidBarcode",

@@ -831,6 +831,7 @@
     "errors": {
       "unauthenticated": "Session expired: please sign in again.",
       "forbidden": "This action is reserved for profiles authorised on stock.",
+      "accessDenied": "Access denied: sign in again or ask an administrator for authorisation.",
       "notFound": "This product does not exist.",
       "invalidName": "The name is invalid (2 to 120 characters, with at least one letter).",
       "invalidBarcode": "The barcode is invalid (4 to 32 alphanumeric characters).",
@@ -850,6 +851,51 @@
       "usedAsChild": "This product is the detail of a carton: delete that carton first.",
       "hasHistory": "Deletion refused: this product has a history (sales, movements, batches or purchases).",
       "unknown": "The operation failed. Please try again."
+    }
+  },
+  "packs": {
+    "title": "Cartons and breakdown",
+    "subtitle": "Open a parent carton to release its detail units.",
+    "empty": "No parent carton is configured.",
+    "action": "Break down",
+    "packSummary": "Carton of {size} → {child}",
+    "parentStock": "Carton stock: {stock} {unit}",
+    "childStock": "Detail stock: {stock} {unit}",
+    "batchSummary": "Batch {batch} — {quantity} {unit}",
+    "dialog": {
+      "title": "Break down the carton",
+      "description": "“{name}” will be broken down into {size} units of “{child}”.",
+      "warning": "Irreversible operation: the carton is consumed, the units are added to the detail stock, and two PACK_BREAKDOWN movements are recorded per carton.",
+      "quantity": "Number of cartons",
+      "quantityHint": "Cartons broken down in a single operation.",
+      "reason": "Reason (optional)",
+      "reasonHint": "Optional — the reason is recorded exactly as you type it. Without a reason, the identifier “{code}” is recorded.",
+      "reasonResult": "Recorded reason: {reason}",
+      "confirm": "Break down the carton",
+      "resultTitle": "Breakdown completed",
+      "parentResult": "Carton stock: {before} → {after} {unit}",
+      "childResult": "Detail stock: {before} → {after} {unit}",
+      "batchResult": "Batch {batch}: {before} → {after}",
+      "childBatchResult": "Detail batch created: {batch}",
+      "movements": "{count, plural, one {# PACK_BREAKDOWN movement recorded} other {# PACK_BREAKDOWN movements recorded}}",
+      "cost": "Unit cost — carton: {parent} · detail: {child}",
+      "close": "Close"
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "Action reserved for profiles authorised on stock.",
+      "accessDenied": "Access denied: sign in again or ask an administrator for authorisation.",
+      "notFound": "This carton does not exist.",
+      "notAPack": "This product is not a usable parent carton: missing detail or pack size.",
+      "parentUnavailable": "This carton does not have enough stock to be broken down.",
+      "parentHasNoBatch": "Breakdown refused: this carton is stock-tracked but carries no batch.",
+      "detailUnavailable": "Detail stock is insufficient and no parent carton is available.",
+      "stockChanged": "Stock changed during the operation: it was cancelled.",
+      "invalidQuantity": "The number of cartons to break down is invalid.",
+      "unknown": "The operation failed. Please try again."
+    },
+    "movementReasons": {
+      "packBreakdown": "Carton → detail breakdown"
     }
   },
   "shell": {

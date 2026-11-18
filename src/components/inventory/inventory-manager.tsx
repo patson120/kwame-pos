@@ -11,6 +11,7 @@ import { ProductFilters } from "@/components/inventory/product-filters";
 import { ProductFormDialog } from "@/components/inventory/product-form-dialog";
 import { ProductPagination } from "@/components/inventory/product-pagination";
 import { Button } from "@/components/ui/button";
+import { callServerAction } from "@/lib/action-result";
 import type { InventoryQueryState } from "@/lib/inventory-query";
 import type { ProductActionResult } from "@/lib/product-messages";
 import type {
@@ -96,13 +97,20 @@ export function InventoryManager({
   /**
    * Soumet la création d'un produit.
    *
+   * Le refus du middleware (avant exécution de l'action) est converti en
+   * résultat applicatif : l'interface affiche alors un message **traduit**,
+   * et non une page brute (`FCT-105`, `SEC-05`).
+   *
    * @param formData Données du formulaire.
    * @returns Le résultat de la Server Action.
    */
   async function handleCreate(
     formData: FormData,
   ): Promise<ProductActionResult> {
-    const result = await createProductAction(formData);
+    const result = await callServerAction(
+      () => createProductAction(formData),
+      { ok: false, code: "access-denied" },
+    );
 
     if (result.ok) {
       refresh(t("feedback.created"));
@@ -120,7 +128,10 @@ export function InventoryManager({
   async function handleUpdate(
     formData: FormData,
   ): Promise<ProductActionResult> {
-    const result = await updateProductAction(formData);
+    const result = await callServerAction(
+      () => updateProductAction(formData),
+      { ok: false, code: "access-denied" },
+    );
 
     if (result.ok) {
       refresh(t("feedback.updated"));
@@ -138,7 +149,10 @@ export function InventoryManager({
   async function handleDelete(
     formData: FormData,
   ): Promise<ProductActionResult> {
-    const result = await deleteProductAction(formData);
+    const result = await callServerAction(
+      () => deleteProductAction(formData),
+      { ok: false, code: "access-denied" },
+    );
 
     if (result.ok) {
       refresh(t("feedback.deleted"));
