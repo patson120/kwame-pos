@@ -60,7 +60,7 @@ Un rapport sans ces 4 parties est rejeté par l'architecte.
 
 | Agent | Dépôts |
 | :--- | :--- |
-| `p1-socle` | `prisma/**`, `src/lib/**`, `src/i18n/**`, `src/components/ui/**`, `src/app/(auth)/**`, `src/app/api/auth/**`, `src/server/auth/**`, `src/middleware.ts`, `public/**`, `app/sw.ts`, `src/app/serwist.ts` |
+| `p1-socle` | `prisma/**`, `src/lib/**`, `src/i18n/**`, `src/components/ui/**`, `src/components/admin/**`, `src/app/(auth)/**`, `src/app/admin/**`, `src/app/api/auth/**`, `src/server/auth/**`, `src/server/users/**`, `src/middleware.ts`, `public/**`, `app/sw.ts`, `src/app/serwist.ts` |
 | `p2-stock` | `src/app/(inventory)/**`, `src/server/stock/**`, `src/server/purchase/**`, `src/components/inventory/**` |
 | `p3-caisse` | `src/app/(pos)/**`, `src/server/sales/**`, `src/server/cash/**`, `src/components/pos/**`, `src/app/api/pos/**` |
 | `p4-client` | `src/app/(admin)/**`, `src/server/customers/**`, `src/server/analytics/**`, `src/app/api/admin/**` |

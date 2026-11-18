@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.5 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.6 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.5** — Consolidée, Complète & Valide |
+| **Version** | **2.6** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -22,6 +22,7 @@
 | 2.1 | 01/06/2025 | Complétion & validation | Schéma Prisma **corrigé et validé** (`prisma validate` = 0 erreur, format canonique `prisma format`) · Sections **13, 14, 15, 16, 17** rédigées · Bloc de code Prisma refermé (il ne l'était pas) |
 | 2.2 | 17/11/2026 | Corrections de cohérence | 10 corrections de cohérence inter-documents (marge nette, format du reçu, schéma Prisma étendu, domaines, seed, traçabilité) — détail ci-dessous |
 | **2.3** | 17/11/2026 | **Stack PWA modernisée** | `next-pwa` (abandonné) remplacé par **`Serwist`** + **garde-fous Service Worker** (`§4.1`) + **périmètre du format WebP** levé (`UI-01`, `FCT-901`) — détail ci-dessous |
+| **2.6** | 18/11/2026 | **Permissions de rôle configurables** | `FCT-104`/`FCT-105` fixaient les droits des 3 rôles dans le **code** (matrice statique) : impossible d'ajouter ou de retirer un droit à un rôle sans modifier et redéployer l'application — alors que le métier l'exige (un caissier qui encaisse mais ne gère pas les dettes, un manager qui valide sans gérer le stock…). Ajout de **6 exigences `FCT-114`→`FCT-119`**, du modèle `RolePermission` (schéma Prisma **v2.4**), de la matrice de référence `§14.4` et du critère **`AC-16`** — détail ci-dessous |
 | **2.5** | 18/11/2026 | **Module de gestion des utilisateurs/employés** | Le Module 1 s'intitulait « Authentification & **Utilisateurs** » mais ne couvrait que l'authentification (`FCT-101`→`FCT-106`) : aucune exigence ne portait sur la **gestion des comptes** (création, rôle, désactivation, PIN, mot de passe) alors que le seed §14 amorce 4 comptes et que `FCT-104` définit 3 rôles. Ajout de **7 exigences `FCT-107`→`FCT-113`** (sous-lot `P1.6`) et du critère de recette **`AC-15`** — détail ci-dessous |
 | **2.4** | 18/11/2026 | **Hachage des mots de passe** | `FCT-102` (connexion Admin par email + mot de passe) et `NFR-04` (« PIN **et mots de passe** hashés (bcrypt) ») exigeaient **deux** identifiants, mais `User` (§12) n'exposait qu'**un** champ de hachage (`pinCode`) : la gate P1 exigeant en outre le **PIN** pour les **4 utilisateurs du seed**, aucun champ unique ne pouvait satisfaire les deux. Ajout du champ nullable **`User.passwordHash`** (schéma Prisma porté à **v2.3**) — détail ci-dessous |
 
@@ -74,6 +75,13 @@
 | 1 | Le **Module 1** est intitulé « Authentification & **Utilisateurs** » mais ne couvrait que l'**authentification** (`FCT-101`→`FCT-106`) : aucune exigence ne portait sur la **gestion des comptes** (création, modification, désactivation, réinitialisation du PIN et du mot de passe), alors que le seed `§14.2` amorce 4 comptes, que `FCT-104` définit 3 rôles et que `NFR-04` impose le hachage des deux types d'identifiants | Ajout de **7 exigences `FCT-107`→`FCT-113`** dans le Module 1 (« Gestion des utilisateurs / employés »), du **sous-lot `P1.6`** dans le plan `§16`, et du critère de recette **`AC-15`** dans `CRITERES_ACCEPTATION.md`. **Aucun changement de schéma** : `User` (§12, v2.3) suffit | Le Module 1 devient cohérent avec son intitulé ; les 4 comptes du seed deviennent **gérables** en production (création, rôle, désactivation, PIN, mot de passe) au lieu d'être figés |
 | 2 | La **gate P1** (phase 1) ne prévoyait aucune preuve sur la gestion des comptes | Ajout à la gate P1 : « CRUD utilisateurs + réinitialisation PIN / mot de passe **tracés** dans `AuditLog` » (`FCT-107`→`FCT-113`, `SEC-01`) | La phase 1 est vérifiable de bout en bout |
 
+### 🔧 Corrections appliquées en v2.6
+
+| # | Défaut constaté en v2.5 | Correctif v2.6 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Les droits des 3 rôles étaient **figés dans le code** (`FCT-104` : 3 rôles, `FCT-105` : routes par rôle) : il était impossible d'**ajouter** ou de **retirer** un droit à un rôle sans modifier le code et redéployer — le gerant d'une boutique doit pouvoir adapter les droits de son personnel | Ajout de **6 exigences `FCT-114`→`FCT-119`** (« Permissions de rôle configurables ») : catalogue de permissions nommées, **matrice rôle → permission stockée en base et modifiable par l'`ADMIN`**, application effective via la session JWT (middleware + logique serveur), **garde-fou d'auto-protection**, traçabilité `AuditLog`, interface `/admin/roles`. `FCT-104`/`FCT-105` deviennent la **matrice par défaut** (matrice de référence `§14.4`), désormais **modifiable** | Les droits deviennent **paramétrables en production**, sans redéploiement ; la matrice par défaut reste conforme au CDC |
+| 2 | Aucun support en base pour les droits | Nouveau modèle **`RolePermission`** (clé composite `[role, capability]`, champ `granted`) — **schéma Prisma porté en v2.4**. Le **catalogue** des permissions reste dans le **code** (typé, non dérivable) ; la base ne porte que les **octrois** | Pas de dérive entre le code et la base ; le catalogue reste vérifiable par le compilateur |
+
 ---
 
 ## 📖 SOMMAIRE
@@ -89,7 +97,7 @@
 9. Exigences UI/UX & 3D (UI)
 10. Exigences multilingues (I18N)
 11. Exigences de sécurité & anti-fraude (SEC)
-12. Schéma de base de données complet (Prisma v2.3)
+12. Schéma de base de données complet (Prisma v2.4)
 13. Modèles de documents (reçu, relance WhatsApp, rapport Z)
 14. Données d'amorçage (Seed)
 15. Critères d'acceptation & recette → `CRITERES_ACCEPTATION.md`
@@ -295,6 +303,12 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 - **FCT-111** : Toute action sensible de gestion d'un compte (création, modification de rôle ou de langue, désactivation, réinitialisation de PIN ou de mot de passe) est **tracée** dans `AuditLog`, **append-only** (`SEC-01`).
 - **FCT-112** : **Garde-fous d'auto-protection** : l'`ADMIN` ne peut ni désactiver son propre compte, ni retirer le rôle `ADMIN` au **dernier** administrateur actif ; le `MANAGER` dispose d'un accès **en lecture seule** à la liste des utilisateurs.
 - **FCT-113** : Une modification de rôle ou de langue prend effet à la **prochaine connexion** de l'utilisateur (la session JWT porte le rôle au moment de son émission).
+- **FCT-114** : **Catalogue de permissions** : l'application définit un **catalogue de permissions nommées et typées** — des droits **métier**, jamais des routes : `checkout`, `debts`, `stock`, `purchases`, `discounts`, `cashClose`, `reports`, `management`, `users`, `settings`. Le rattachement **route → permission requise** est **structurel** (§16.11) et n'est pas modifiable par l'utilisateur.
+- **FCT-115** : **Matrice rôle → permission configurable** : les permissions accordées à `ADMIN`, `MANAGER` et `CASHIER` sont **stockées en base** et peuvent être **ajoutées ou retirées** par l'`ADMIN` (`FCT-119`). La matrice **par défaut** est celle de `FCT-104`/`FCT-105` (matrice de référence `§14.4`) et reste modifiable.
+- **FCT-116** : **Application effective** : les permissions accordées au rôle sont **inscrites dans la session JWT** au moment de la connexion et **appliquées** par le **middleware** (route → permission requise) **et** par la **logique serveur** (opérations sensibles). Un changement de matrice prend effet à la **prochaine connexion** (cohérent avec `FCT-113`).
+- **FCT-117** : **Garde-fou d'auto-protection** : la matrice ne peut pas être modifiée de telle sorte qu'aucun `ADMIN` actif ne conserve **à la fois** les permissions `management` **et** `users` — l'application deviendrait ingérable (plus personne ne pourrait administrer les comptes). Refus explicite, **tracé**.
+- **FCT-118** : **Traçabilité** : chaque octroi ou retrait de permission est **tracé** dans `AuditLog` (action `ROLE_PERMISSION_UPDATE` : rôle, permission, nouvel état), journal **append-only** (`SEC-01`).
+- **FCT-119** : **Interface** : écran **`/admin/roles`** — matrice `rôle × permissions` avec cases à cocher, cibles tactiles ≥ 48 px, libellés **traduits** (`I18N-01`). Accessible à l'`ADMIN` porteur de la permission `users` ; sinon **403**.
 
 ### 🧩 MODULE 2 — Shifts & Caisse
 - **FCT-201** : Écran d'ouverture : fond de caisse obligatoire (pavé tactile + coupures rapides).
@@ -408,7 +422,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ---
 
-## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.3)
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.4)
 
 ```prisma
 datasource db {
@@ -480,6 +494,15 @@ model User {
   shiftCashMovements ShiftCashMovement[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+}
+
+model RolePermission {
+  role       Role
+  capability String
+  granted    Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  @@id([role, capability])
 }
 
 model Register {
@@ -761,6 +784,9 @@ model ShopSettings {
 >    paramétrable** (`FCT-702` : 1 000 FCFA = 1 point par défaut).
 > 3. **`StockMovement.userId`** et **`ShiftCashMovement.userId`** : relations réelles vers `User`
 >    (`onDelete: SetNull`) — la trace utilisateur exigée par `NFR-06` est désormais garantie.
+> 7. **`RolePermission`** (amendement v2.6) : la matrice des droits accordés aux rôles est stockée
+>    en base (`role`, `capability`, `granted`, clé composite `[role, capability]`) ; le catalogue des
+>    permissions reste dans le code (`FCT-114`) — la base ne porte que les **octrois**.
 > 4. **`ProductBatch.purchaseOrderId`** : un lot est rattaché au bon de commande qui l'a
 >    introduit (`FCT-602`).
 > 5. **`Sale.loyaltyPointsEarned`** : le delta de points affiché sur le reçu (`+11`) est stocké
@@ -980,6 +1006,29 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 
 `register` : une caisse `Caisse 1` — **aucun shift ouvert** au démarrage (le caissier ouvre son shift avec son fond de caisse, `RG-020`).
 
+### 14.4. Matrice de permissions par défaut (rôle → permission)
+
+> Matrice **de référence** issue de `FCT-104` (rôles) et `FCT-105` (routes protégées) — **modifiable** par
+> l'`ADMIN` depuis `/admin/roles` (`FCT-115`). Elle est amorcée par le **seed** (§14) et constitue l'état
+> initial de la base ; toute modification ultérieure est **tracée** (`FCT-118`).
+
+| Permission | `ADMIN` | `MANAGER` | `CASHIER` | Droit métier |
+| :--- | :---: | :---: | :---: | :--- |
+| `checkout` | ✔ | ✔ | ✔ | Caisse : panier, encaissement |
+| `debts` | ✔ | ✔ | ✔ | Dettes clients et relance |
+| `stock` | ✔ | ✔ | — | Produits, lots, inventaire |
+| `purchases` | ✔ | ✔ | — | Achats, fournisseurs, dettes fournisseurs |
+| `discounts` | ✔ | ✔ | — | Remises (dont > 10 % avec PIN Manager) |
+| `cashClose` | ✔ | ✔ | — | Ouverture / fermeture de caisse, Pay-In/Out |
+| `reports` | ✔ | ✔ | — | Rapports, Rapport Z, historique |
+| `management` | ✔ | ✔ | — | Accès à l'administration (`/admin/*`), validations |
+| `users` | ✔ | — | — | Gestion des utilisateurs / employés (écriture) |
+| `settings` | ✔ | — | — | Paramètres de la boutique |
+
+> Lecture de `FCT-104` : `ADMIN` = tout · `MANAGER` = validations + rapports (et caisse/dettes) ·
+> `CASHIER` = caisse + dettes. Le `MANAGER` **voit** `/admin/users` (permission `management`) mais n'y
+> écrit pas (permission `users` absente) — cohérent avec `FCT-112`.
+
 ### 14.3. Catégories (5)
 
 | `nameFr` | `nameEn` | Emoji | Couleur | Rôle |
@@ -1125,7 +1174,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 ## 1️⃣5️⃣ CRITÈRES D'ACCEPTATION & RECETTE
 
-> 📄 **Ce document est externalisé dans le fichier `CRITERES_ACCEPTATION.md`** (15 critères,
+> 📄 **Ce document est externalisé dans le fichier `CRITERES_ACCEPTATION.md`** (16 critères,
 > 7 domaines, checklist de recette, journal de recette et sign-off).
 > Il fait partie intégrante du présent CDC et le complète : le CDC définit **ce qui** doit
 > être fait, le fichier de recette définit **comment** on vérifie que c'est fait.
@@ -1148,9 +1197,11 @@ npx prisma db seed        # ou : npm run db:seed
 | `AC-12` | Marge nette du dashboard cohérente avec une vente test connue | Analytics & Qualité |
 | `AC-13` | Application installée en PWA sur Android + mode ENEO Outage fonctionnel | Offline & PWA |
 | `AC-14` | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité |
+| `AC-15` | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité |
+| `AC-16` | Permissions de rôle configurables : ajout/retrait par l'ADMIN, appliqués par le middleware, tracés | Sécurité |
 | `AC-15` | Gestion des utilisateurs / employés : création, rôle, désactivation, PIN et mot de passe tracés dans `AuditLog` | Sécurité |
 
-> ⚠️ **Règle de couverture** : ces 15 critères sont le **noyau bloquant** de la recette
+> ⚠️ **Règle de couverture** : ces 16 critères sont le **noyau bloquant** de la recette
 > (voir `CRITERES_ACCEPTATION.md` §1). Ils sont complétés par la **matrice de couverture des
 > 120 exigences** ci-dessous : une exigence non couverte par `AC-xx` doit être vérifiée
 > par le test unitaire ou la démonstration de phase correspondante.
@@ -1173,12 +1224,12 @@ npx prisma db seed        # ou : npm run db:seed
 
 | Phase | Intitulé | Modules FCT | Exigences livrées |
 | :--- | :--- | :--- | ---: |
-| **1** | Socle technique & fondations | Module 1 | 26 |
+| **1** | Socle technique & fondations | Module 1 | 32 |
 | **2** | Inventaire, stock & prix | Modules 5, 6 | 19 |
 | **3** | Terminal POS, caisse & encaissement | Modules 2, 3, 4 | 50 |
 | **4** | Clients, dettes, dépenses & analytics | Modules 7, 8 | 22 |
 | **5** | Offline, PWA & synchronisation | Module 9 | 10 |
-| **6** | Recette, durcissement & livraison | Transverse | 127 (revue complète) |
+| **6** | Recette, durcissement & livraison | Transverse | 133 (revue complète) |
 
 ### 16.3. PHASE 1 — Socle technique & fondations
 
@@ -1197,12 +1248,14 @@ npx prisma db seed        # ou : npm run db:seed
 | 1.9 | Shell responsive : Bottom Navigation mobile + dual-panel desktop | `UI-07` `UI-08` | — |
 | 1.10 | PWA : manifest, icône (**PNG** 192/512 + `maskable`), splash (**PNG**), **Serwist** (`@serwist/next`, `app/sw.ts` en `injectManifest`) | `FCT-901` `UI-09` | Installable Android/Desktop · garde-fous `§4.1` |
 | 1.11 | **Gestion des utilisateurs / employés** (CRUD, rôle, désactivation, PIN, mot de passe, `AuditLog`) | `FCT-107`→`FCT-113` `SEC-01` | Réservée à l'`ADMIN` (`MANAGER` en lecture seule) · auto-protection du dernier `ADMIN` |
+| 1.12 | **Permissions de rôle configurables** : catalogue de permissions, matrice rôle → permission stockée en base et modifiable par l'`ADMIN`, application via la session JWT, garde-fou d'auto-protection, `AuditLog`, écran `/admin/roles` | `FCT-114`→`FCT-119` `SEC-01` | Matrice par défaut `§14.4` · route → permission `§16.11` |
 
 **Point de validation P1**
 - [ ] `npm run build` sans erreur, `npm run lint` sans avertissement, `tsc --noEmit` = 0 erreur
 - [ ] `npx prisma validate` = 0 erreur ; migration appliquée ; seed rejoué 3 fois sans doublon
 - [ ] Connexion PIN fonctionnelle pour les 4 utilisateurs du seed, en FR et en EN
 - [ ] CRUD utilisateurs (création, rôle, désactivation, PIN, mot de passe) opérationnel et **tracé** dans `AuditLog` (`FCT-107`→`FCT-113`)
+- [ ] Matrice rôle → permission **modifiable** par l'`ADMIN` et **appliquée** par le middleware, garde-fou d'auto-protection effectif, chaque modification **tracée** (`FCT-114`→`FCT-119`)
 - [ ] Bascule FR↔EN instantanée sur l'ensemble de l'écran, sans rechargement de page
 - [ ] Application installable sur Android (icône + splash screen)
 - [ ] Cibles tactiles ≥ 48 px, contrastes AA
@@ -1322,8 +1375,8 @@ npx prisma db seed        # ou : npm run db:seed
 
 | # | Livrable | Exigences | Détail |
 | :--- | :--- | :--- | :--- |
-| 6.1 | Revue de couverture : les **127 exigences** sont routées vers un test, une démo de phase ou une preuve | §16.9 | Aucun angle mort |
-| 6.2 | Recette des **15 critères `AC-01` → `AC-15`** | `CRITERES_ACCEPTATION.md` | Journal de recette rempli |
+| 6.1 | Revue de couverture : les **133 exigences** sont routées vers un test, une démo de phase ou une preuve | §16.9 | Aucun angle mort |
+| 6.2 | Recette des **16 critères `AC-01` → `AC-16`** | `CRITERES_ACCEPTATION.md` | Journal de recette rempli |
 | 6.3 | Durcissement anti-fraude : aucune action sensible sans PIN Manager, AuditLog complet | `SEC-01`…`SEC-05` `NFR-06` | — |
 | 6.4 | Performance : ajout panier < 100 ms, recherche < 200 ms sur 1 000 produits, 60 FPS | `NFR-01` `CTX-08` | Mesuré, pas estimé |
 | 6.5 | Accessibilité tactile : cibles ≥ 48 px, contrastes AA, utilisable à une main | `NFR-07` `UI-07` | — |
@@ -1333,14 +1386,29 @@ npx prisma db seed        # ou : npm run db:seed
 | 6.9 | Sign-off de la recette | `CRITERES_ACCEPTATION.md` §5 | 14/14 |
 
 **Point de validation P6**
-- [ ] Les 15 critères `AC-01` → `AC-15` sont cochés ✅ dans `CRITERES_ACCEPTATION.md`
+- [ ] Les 16 critères `AC-01` → `AC-16` sont cochés ✅ dans `CRITERES_ACCEPTATION.md`
 - [ ] Le journal de recette ne contient aucune anomalie bloquante (`❌`)
 - [ ] Recherche automatisée : **0** occurrence de `TODO`, `FIXME`, `placeholder`
 - [ ] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi
 - [ ] Performances mesurées conformes à `NFR-01`
 - [ ] Sign-off signé (Développeur / Recetteur / Administrateur)
 
-### 16.9. Matrice de couverture des 127 exigences par phase
+### 16.11. Rattachement structurel route → permission requise
+
+> Ce rattachement est **structurel** : il décrit **quelle permission** chaque route exige. Ce que
+> l'`ADMIN` modifie (`FCT-115`), c'est **quelles permissions chaque rôle possède** — jamais
+> le rattachement lui-même.
+
+| Route | Permission requise | Exigence d'origine |
+| :--- | :--- | :--- |
+| `/pos` | `checkout` | `FCT-105` (tous les rôles) |
+| `/debts` | `debts` | `FCT-105` (tous les rôles) |
+| `/admin/*` | `management` | `FCT-105` (Admin/Manager) |
+| `/analytics` | `reports` | `FCT-105` (Admin/Manager) |
+| `/inventory` | `stock` | `FCT-105` (Admin/Manager) |
+| `/suppliers` | `purchases` | `FCT-105` (Admin/Manager) |
+
+### 16.9. Matrice de couverture des 133 exigences par phase
 
 | Famille | Total | P1 | P2 | P3 | P4 | P5 | P6 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1351,7 +1419,7 @@ npx prisma db seed        # ou : npm run db:seed
 | `I18N` — Multilingue | 4 | 3 | — | — | — | 1 | revue |
 | `SEC` — Sécurité & anti-fraude | 5 | 1 | — | 3 | 1 | — | revue |
 | `CTX` — Contexte Cameroun | 10 | 1 | 2 | 4 | 1 | 2 | revue |
-| **Total** | **127** | **26** | **19** | **50** | **22** | **10** | **127 revus** |
+| **Total** | **133** | **32** | **19** | **50** | **22** | **10** | **133 revus** |
 
 **Détail des exigences livrées par phase**
 
@@ -1362,7 +1430,7 @@ npx prisma db seed        # ou : npm run db:seed
 | **P3** | `FCT-201`…`FCT-205` `FCT-301`…`FCT-310` `FCT-401`…`FCT-408` · `RG-008`…`RG-014` `RG-020`…`RG-025` · `NFR-01` `NFR-03` `NFR-06` · `UI-05`…`UI-08` · `SEC-01` `SEC-02` `SEC-03` · `CTX-05` `CTX-08` `CTX-09` `CTX-10` |
 | **P4** | `FCT-701`…`FCT-706` `FCT-801`…`FCT-805` · `RG-015`…`RG-019` `RG-026`…`RG-028` `RG-030` · `SEC-04` · `CTX-04` |
 | **P5** | `FCT-901`…`FCT-905` · `NFR-02` · `UI-09` · `I18N-03` · `CTX-01` `CTX-03` |
-| **P6** | Revue transversale : les 127 exigences, avec preuve pour chacune |
+| **P6** | Revue transversale : les 133 exigences, avec preuve pour chacune |
 
 ---
 
@@ -1401,6 +1469,6 @@ npx prisma db seed        # ou : npm run db:seed
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
 | `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.3 |
-| `CRITERES_ACCEPTATION.md` | 15 critères de recette, journal, sign-off | v1.1 — ☐ non validé |
+| `CRITERES_ACCEPTATION.md` | 16 critères de recette, journal, sign-off | v1.2 — ☐ non validé |
 | `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
 | `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |

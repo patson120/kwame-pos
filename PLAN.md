@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.5 (`CAHIER_DES_CHARGES.md` §16). **29 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.6 (`CAHIER_DES_CHARGES.md` §16). **30 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -21,8 +21,8 @@
 
 | Agent | Rôle | Sous-lots | Exigences |
 | :--- | :--- | :---: | :---: |
-| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 29 | 127 (transverse) |
-| `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs | 6 | 26 |
+| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 30 | 133 (transverse) |
+| `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | 7 | 32 |
 | `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | 4 | 19 |
 | `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 8 | 50 |
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 4 | 22 |
@@ -66,7 +66,7 @@ architecte                    sous-agent                       utilisateur
 
 ## 4. Plan par phase
 
-### Phase 1 — Socle technique & fondations (26 exigences) · agent `p1-socle`
+### Phase 1 — Socle technique & fondations (32 exigences) · agent `p1-socle`
 
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -75,13 +75,14 @@ architecte                    sous-agent                       utilisateur
 | `P1.3` | i18n `next-intl` : `/locales/fr.json` + `en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | 1.4 | `I18N-01` `I18N-02` `I18N-04` | `P1.1` | ✅ |
 | `P1.4` | Auth : PIN 4-6 chiffres bcrypt + email/mot de passe Admin + session JWT + rôles + middleware + bascule ≤ 2 s | 1.6, 1.7, 1.8 | `FCT-101`…`FCT-106` `NFR-04` `SEC-05` | `P1.2` `P1.3` | ✅ |
 | `P1.6` | **Gestion des utilisateurs / employés** : CRUD, rôle, désactivation, PIN, mot de passe, `AuditLog`, auto-protection du dernier `ADMIN` — **prioritaire sur `P1.5`** (demande du chef de projet, 18/11/2026) | 1.11 | `FCT-107`…`FCT-113` `SEC-01` | `P1.3` `P1.4` | ☐ |
+| `P1.7` | **Permissions de rôle configurables** : catalogue de permissions, matrice rôle → permission **modifiable par l'ADMIN**, application via la session JWT + middleware, garde-fou d'auto-protection, `AuditLog`, écran `/admin/roles` — **prioritaire sur `P1.5`** (demande du chef de projet, 18/11/2026) | 1.12 | `FCT-114`…`FCT-119` `SEC-01` | `P1.4` `P1.6` | ☐ |
 | `P1.5` | Shell responsive (Bottom Nav mobile + dual-panel desktop) + PWA Serwist (manifest, icônes PNG, splash) + **bouton « Changer de caissier »** (`FCT-103`) + **câblage du module d'authentification dans le layout racine** (garantie de la locale de session) + **entrée de navigation « Utilisateurs » → `/admin/users`** (`ADMIN`/`MANAGER`, `FCT-107`) | 1.9, 1.10 | `UI-07` `UI-08` `UI-09` `FCT-901` `CTX-07` `FCT-103` `I18N-01` | `P1.1` `P1.3` `P1.4` | ☐ |
 
 **Gate P1** — [ ] `npm run build` sans erreur, `npm run lint` sans avertissement, `tsc --noEmit` = 0 ·
 [ ] `npx prisma validate` = 0 erreur ; migration appliquée ; seed rejoué 3 fois sans doublon ·
 [ ] Connexion PIN fonctionnelle pour les 4 utilisateurs du seed, en FR et en EN ·
 [ ] Bascule FR↔EN instantanée sans rechargement · [ ] Application installable sur Android (icône + splash) ·
-[ ] Cibles tactiles ≥ 48 px, contrastes AA · [ ] CRUD utilisateurs (création, rôle, désactivation, PIN, mot de passe) opérationnel et **tracé** dans `AuditLog` (`FCT-107`…`FCT-113`), garde-fous d'auto-protection effectifs
+[ ] Cibles tactiles ≥ 48 px, contrastes AA · [ ] CRUD utilisateurs (création, rôle, désactivation, PIN, mot de passe) opérationnel et **tracé** dans `AuditLog` (`FCT-107`…`FCT-113`), garde-fous d'auto-protection effectifs · [ ] Matrice rôle → permission **modifiable** par l'ADMIN et **appliquée** par le middleware, garde-fou d'auto-protection effectif, chaque modification **tracée** (`FCT-114`…`FCT-119`)
 
 ### Phase 2 — Inventaire, stock & prix (19 exigences) · agent `p2-stock`
 
@@ -169,12 +170,12 @@ avertissement, build réussi · [ ] Performances **mesurées** conformes à `NFR
 
 | Gate | Critères cumulés | Sous-lot de clôture | Statut |
 | :--- | :--- | :--- | :--- |
-| P1 | `tsc` 0 · lint 0 · build OK · `prisma validate` 0 · seed ×3 sans doublon · PIN 4 utilisateurs FR/EN · bascule i18n sans rechargement · installable Android · 48 px + AA · **gestion des utilisateurs (CRUD + PIN + mot de passe + `AuditLog`)** | `P1.6` | ☐ |
+| P1 | `tsc` 0 · lint 0 · build OK · `prisma validate` 0 · seed ×3 sans doublon · PIN 4 utilisateurs FR/EN · bascule i18n sans rechargement · installable Android · 48 px + AA · **gestion des utilisateurs (CRUD + PIN + mot de passe + `AuditLog`)** · **permissions de rôle configurables** | `P1.7` | ☐ |
 | P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ☐ |
 | P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8` | ☐ |
 | P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ☐ |
-| P6 | **15/15 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ☐ |
+| P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ☐ |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)
 

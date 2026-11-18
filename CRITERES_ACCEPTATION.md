@@ -7,7 +7,7 @@
 | **Version** | 1.0 |
 | **Statut** | ☐ En attente de recette |
 | **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.3 — Consolidée, Complète & Valide |
-| **Périmètre** | 15 critères répartis en 7 domaines fonctionnels |
+| **Périmètre** | 16 critères répartis en 7 domaines fonctionnels |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
 
 > 🚫 **Le projet n'est livré que si chaque case est cochée.**
@@ -73,6 +73,7 @@
 | **AC-13** | PWA installée sur Android + mode ENEO Outage | Offline & PWA | `FCT-901` `FCT-905` `UI-09` `CTX-01` | ☐ |
 | **AC-14** | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité | `NFR-05` | ☐ |
 | **AC-15** | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité | `FCT-107` `FCT-108` `FCT-109` `FCT-110` `FCT-111` `FCT-112` `SEC-01` | ☐ |
+| **AC-16** | Permissions de rôle configurables : l'ADMIN ajoute/retire une permission à un rôle, le middleware l'applique, la modification est tracée | Sécurité | `FCT-114` `FCT-115` `FCT-116` `FCT-117` `FCT-118` `FCT-119` `SEC-01` | ☐ |
 
 ---
 
@@ -264,6 +265,21 @@
 - **Exigences** : `NFR-05` · `MASTER_PROMPT` contrainte 6
 - **Statut** : ☐ À valider
 
+#### ☐ AC-16 — Permissions de rôle configurables
+
+- **Critère** : L'`ADMIN` peut **ajouter** ou **retirer** une permission à un rôle ; la modification est **appliquée** par le middleware (route protégée) et par la logique serveur ; elle est **tracée** dans `AuditLog` ; le garde-fou d'auto-protection empêche de rendre l'application ingérable.
+- **Vérification** :
+  1. Ouvrir `/admin/roles` en `ADMIN` : la matrice `rôle × permissions` est affichée avec la **matrice par défaut** du CDC §14.4.
+  2. **Retirer** la permission `debts` au rôle `CASHIER`, puis **reconnecter** un caissier : l'accès à `/debts` est désormais **refusé** (403), la caisse `/pos` reste accessible.
+  3. **Rétablir** la permission : l'accès à `/debts` redevient possible.
+  4. Vérifier que le **journal d'audit** contient l'entrée `ROLE_PERMISSION_UPDATE` (rôle, permission, nouvel état) et qu'il n'est **ni modifiable ni supprimable**.
+  5. Vérifier le **garde-fou** : retirer `management` et `users` à l'ensemble des `ADMIN` est **refusé** avec un message explicite.
+  6. Vérifier qu'un `MANAGER` **sans** la permission `users` n'accède pas à `/admin/roles` (403).
+- **Exigences** : `FCT-114` · `FCT-115` · `FCT-116` · `FCT-117` · `FCT-118` · `FCT-119` · `SEC-01`
+- **Statut** : ☐ À valider
+
+---
+
 #### ☐ AC-15 — Gestion des utilisateurs / employés complète et tracée
 
 - **Critère** : L'`ADMIN` crée, modifie, désactive un compte, réinitialise un PIN et un mot de passe ; chaque action sensible est **tracée** dans `AuditLog` ; un compte désactivé ne peut plus se connecter ; les garde-fous d'auto-protection sont effectifs.
@@ -291,7 +307,7 @@
 
 ## 5️⃣ SIGN-OFF
 
-> La livraison n'est autorisée que lorsque **les 15 critères** sont cochés ✅.
+> La livraison n'est autorisée que lorsque **les 16 critères** sont cochés ✅.
 
 | Rôle | Nom | Date | Signature | Avis |
 | :--- | :--- | :--- | :--- | :--- |
@@ -299,4 +315,4 @@
 | Testeur / Recetteur | — | — | — | — |
 | Administrateur (Manager) | — | — | — | — |
 
-**Récapitulatif :** 15 / 15 critères validés — ☐ Oui ☐ Non
+**Récapitulatif :** 16 / 16 critères validés — ☐ Oui ☐ Non
