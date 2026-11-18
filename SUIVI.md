@@ -35,7 +35,7 @@
 
 | ID | Intitulé court | Statut | Date | Commit | Validé par |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| `P2.1` | CRUD produit + badges + recherche/tri | ▶ | 18/11/2026 | — (non commité) | en attente |
+| `P2.1` | CRUD produit + badges + recherche/tri | ✅ | 18/11/2026 | `141f51c` | utilisateur |
 | `P2.2` | Pack↔détail + décomposition + mouvements transactionnels | ☐ | — | — | — |
 | `P2.3` | Lots FEFO + J-30 + pertes typées | ☐ | — | — | — |
 | `P2.4` | Historique + inventaire physique + fournisseurs/BC/dettes | ☐ | — | — | — |
