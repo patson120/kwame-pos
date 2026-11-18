@@ -10,8 +10,8 @@
 | **CDC de référence** | **v2.6** (schéma Prisma **v2.4**) |
 | **Créé le** | 17/11/2026 |
 | **Sous-lots validés** | **4 / 30** |
-| **Phase courante** | Phase 1 — Socle technique & fondations (`P1.1` ✅ `P1.2` ✅ `P1.3` ✅ `P1.4` ✅ `P1.6` ✅ — `P1.7` **à démarrer**) |
-| **Prochain sous-lot** | `P1.7` — **Permissions de rôle configurables** : matrice rôle → permission modifiable par l'`ADMIN`, appliquée par le middleware (dépend de `P1.4` ✅ `P1.6` ✅) |
+| **Phase courante** | Phase 1 — Socle technique & fondations (`P1.1` ✅ `P1.2` ✅ `P1.3` ✅ `P1.4` ✅ `P1.6` ✅ `P1.7` ✅ — `P1.5` **à démarrer**) |
+| **Prochain sous-lot** | `P1.5` — Shell responsive (Bottom Nav mobile + dual-panel desktop) + PWA Serwist (manifest, icônes PNG, splash) + bouton « Changer de caissier » + navigation admin (dépend de `P1.1` ✅ `P1.3` ✅ `P1.4` ✅) |
 
 ---
 
@@ -28,7 +28,7 @@
 | `P1.3` | i18n FR/EN + `LanguageSwitcher` | ✅ | 18/11/2026 | `c746ae4` | utilisateur |
 | `P1.4` | Auth PIN bcrypt + email Admin + JWT + rôles + middleware | ✅ | 18/11/2026 | `e4c5b03` | utilisateur |
 | `P1.6` | Gestion des utilisateurs / employés (CRUD, PIN, mot de passe, AuditLog) | ✅ | 18/11/2026 | `ba62b7b` | utilisateur |
-| `P1.7` | Permissions de rôle configurables (matrice modifiable, JWT, middleware, AuditLog) | ▶ | 18/11/2026 | — (non commité) | en attente |
+| `P1.7` | Permissions de rôle configurables (matrice modifiable, JWT, middleware, AuditLog) | ✅ | 18/11/2026 | `c27bd02` | utilisateur |
 | `P1.5` | Shell responsive + PWA Serwist (manifest, icônes PNG, splash) | ☐ | — | — | — |
 
 ### Phase 2 — Inventaire, stock & prix · `p2-stock`
