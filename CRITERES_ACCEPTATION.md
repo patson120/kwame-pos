@@ -7,7 +7,7 @@
 | **Version** | 1.0 |
 | **Statut** | ☐ En attente de recette |
 | **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.3 — Consolidée, Complète & Valide |
-| **Périmètre** | 14 critères répartis en 7 domaines fonctionnels |
+| **Périmètre** | 15 critères répartis en 7 domaines fonctionnels |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
 
 > 🚫 **Le projet n'est livré que si chaque case est cochée.**
@@ -72,6 +72,7 @@
 | **AC-12** | Marge nette du dashboard cohérente avec une vente test | Analytics & Qualité | `RG-026` `RG-028` `FCT-802` | ☐ |
 | **AC-13** | PWA installée sur Android + mode ENEO Outage | Offline & PWA | `FCT-901` `FCT-905` `UI-09` `CTX-01` | ☐ |
 | **AC-14** | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité | `NFR-05` | ☐ |
+| **AC-15** | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité | `FCT-107` `FCT-108` `FCT-109` `FCT-110` `FCT-111` `FCT-112` `SEC-01` | ☐ |
 
 ---
 
@@ -263,6 +264,19 @@
 - **Exigences** : `NFR-05` · `MASTER_PROMPT` contrainte 6
 - **Statut** : ☐ À valider
 
+#### ☐ AC-15 — Gestion des utilisateurs / employés complète et tracée
+
+- **Critère** : L'`ADMIN` crée, modifie, désactive un compte, réinitialise un PIN et un mot de passe ; chaque action sensible est **tracée** dans `AuditLog` ; un compte désactivé ne peut plus se connecter ; les garde-fous d'auto-protection sont effectifs.
+- **Vérification** :
+  1. En `ADMIN`, créer un compte `CASHIER` (nom, e-mail, téléphone, rôle, langue) et vérifier qu'il apparaît dans la liste avec son rôle et son statut.
+  2. Réinitialiser son **PIN** : le PIN en clair n'est **jamais** relu après l'enregistrement ; la connexion avec le nouveau PIN fonctionne, l'ancien ne fonctionne plus.
+  3. Réinitialiser le **mot de passe** d'un compte `MANAGER` : le mot de passe n'est **jamais** renvoyé en clair ni journalisé.
+  4. **Désactiver** un compte : sa connexion par PIN **et** par e-mail échoue, et sa session en cours devient invalide.
+  5. Vérifier dans le **journal d'audit** que chaque action (création, changement de rôle, désactivation, réinitialisation) est tracée avec l'utilisateur, l'horodatage et la cible, et que le journal **ne peut être ni modifié ni supprimé**.
+  6. Vérifier les **garde-fous** : l'`ADMIN` ne peut pas désactiver son propre compte, ni rétrograder le **dernier** `ADMIN` actif ; le `MANAGER` voit la liste mais **aucun** bouton de modification.
+- **Exigences** : `FCT-107` · `FCT-108` · `FCT-109` · `FCT-110` · `FCT-111` · `FCT-112` · `SEC-01`
+- **Statut** : ☐ À valider
+
 ---
 
 ## 4️⃣ JOURNAL DE RECETTE
@@ -277,7 +291,7 @@
 
 ## 5️⃣ SIGN-OFF
 
-> La livraison n'est autorisée que lorsque **les 14 critères** sont cochés ✅.
+> La livraison n'est autorisée que lorsque **les 15 critères** sont cochés ✅.
 
 | Rôle | Nom | Date | Signature | Avis |
 | :--- | :--- | :--- | :--- | :--- |
@@ -285,4 +299,4 @@
 | Testeur / Recetteur | — | — | — | — |
 | Administrateur (Manager) | — | — | — | — |
 
-**Récapitulatif :** 14 / 14 critères validés — ☐ Oui ☐ Non
+**Récapitulatif :** 15 / 15 critères validés — ☐ Oui ☐ Non

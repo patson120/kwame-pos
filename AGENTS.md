@@ -7,7 +7,7 @@
 
 ## 1. Source de vérité
 
-- `CAHIER_DES_CHARGES.md` (**CDC v2.3**) fait **FOI**. Chaque exigence porte un identifiant
+- `CAHIER_DES_CHARGES.md` (**CDC v2.4**) fait **FOI**. Chaque exigence porte un identifiant
   unique : `RG-`, `FCT-`, `NFR-`, `UI-`, `I18N-`, `SEC-`, `CTX-`.
 - En cas de doute : **appliquer la règle citée**, jamais une interprétation personnelle.
 - Toute divergence avec le CDC est **remontée avant implémentation** (CDC §16.1 règle 5).
@@ -60,7 +60,7 @@ Un rapport sans ces 4 parties est rejeté par l'architecte.
 
 | Agent | Dépôts |
 | :--- | :--- |
-| `p1-socle` | `prisma/**`, `src/lib/**`, `src/i18n/**`, `src/components/ui/**`, `src/app/(auth)/**`, `src/middleware.ts`, `public/**`, `app/sw.ts`, `src/app/serwist.ts` |
+| `p1-socle` | `prisma/**`, `src/lib/**`, `src/i18n/**`, `src/components/ui/**`, `src/app/(auth)/**`, `src/app/api/auth/**`, `src/server/auth/**`, `src/middleware.ts`, `public/**`, `app/sw.ts`, `src/app/serwist.ts` |
 | `p2-stock` | `src/app/(inventory)/**`, `src/server/stock/**`, `src/server/purchase/**`, `src/components/inventory/**` |
 | `p3-caisse` | `src/app/(pos)/**`, `src/server/sales/**`, `src/server/cash/**`, `src/components/pos/**`, `src/app/api/pos/**` |
 | `p4-client` | `src/app/(admin)/**`, `src/server/customers/**`, `src/server/analytics/**`, `src/app/api/admin/**` |

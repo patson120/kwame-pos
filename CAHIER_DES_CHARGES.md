@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.3 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.5 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.3** — Consolidée, Complète & Valide |
+| **Version** | **2.5** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -22,6 +22,8 @@
 | 2.1 | 01/06/2025 | Complétion & validation | Schéma Prisma **corrigé et validé** (`prisma validate` = 0 erreur, format canonique `prisma format`) · Sections **13, 14, 15, 16, 17** rédigées · Bloc de code Prisma refermé (il ne l'était pas) |
 | 2.2 | 17/11/2026 | Corrections de cohérence | 10 corrections de cohérence inter-documents (marge nette, format du reçu, schéma Prisma étendu, domaines, seed, traçabilité) — détail ci-dessous |
 | **2.3** | 17/11/2026 | **Stack PWA modernisée** | `next-pwa` (abandonné) remplacé par **`Serwist`** + **garde-fous Service Worker** (`§4.1`) + **périmètre du format WebP** levé (`UI-01`, `FCT-901`) — détail ci-dessous |
+| **2.5** | 18/11/2026 | **Module de gestion des utilisateurs/employés** | Le Module 1 s'intitulait « Authentification & **Utilisateurs** » mais ne couvrait que l'authentification (`FCT-101`→`FCT-106`) : aucune exigence ne portait sur la **gestion des comptes** (création, rôle, désactivation, PIN, mot de passe) alors que le seed §14 amorce 4 comptes et que `FCT-104` définit 3 rôles. Ajout de **7 exigences `FCT-107`→`FCT-113`** (sous-lot `P1.6`) et du critère de recette **`AC-15`** — détail ci-dessous |
+| **2.4** | 18/11/2026 | **Hachage des mots de passe** | `FCT-102` (connexion Admin par email + mot de passe) et `NFR-04` (« PIN **et mots de passe** hashés (bcrypt) ») exigeaient **deux** identifiants, mais `User` (§12) n'exposait qu'**un** champ de hachage (`pinCode`) : la gate P1 exigeant en outre le **PIN** pour les **4 utilisateurs du seed**, aucun champ unique ne pouvait satisfaire les deux. Ajout du champ nullable **`User.passwordHash`** (schéma Prisma porté à **v2.3**) — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -59,6 +61,19 @@
 | 2 | Les renvois de version divergeaient après les corrections v2.2 | Version du CDC portée à **v2.3** ; renvois actualisés dans `MASTER_PROMPT.md`, `CRITERES_ACCEPTATION.md` et l'annexe. Le **schéma Prisma reste en v2.2** (aucun changement de modèle) | Traçabilité documentaire |
 | 3 | `UI-01` imposait « **WebP uniquement** » sans périmètre → ambiguïté bloquante en Phase 1 : les **icônes d'installation PWA** doivent être en **PNG** (iconset `maskable` Android), les visuels 3D in-app restant en WebP | Périmètre explicitement fixé dans `UI-01`, `FCT-901`, `§4` et `§4.1` (garde-fou 7) : **WebP = visuels 3D in-app uniquement**, **PNG = icônes PWA + splash** | Plus de contradiction à l'implémentation |
 
+### 🔧 Corrections appliquées en v2.4
+
+| # | Défaut constaté en v2.3 | Correctif v2.4 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `FCT-102` (connexion **Admin** par email + mot de passe) et `NFR-04` (« PIN **et mots de passe** hashés (bcrypt) ») imposent **deux** types d'identifiants distincts, mais le modèle `User` (§12) n'exposait qu'**un seul** champ de hachage, `pinCode` (commenté « Hash bcrypt »). Or la gate P1 exige la connexion **PIN** pour les **4 utilisateurs du seed**, dont l'`ADMIN` : il était impossible de stocker les deux hachages dans un champ unique sans casser `FCT-101`/`FCT-106` **ou** `FCT-102` | Ajout du champ **`passwordHash String?`** (**nullable**) au modèle `User` de `§12` : `pinCode` reste le hachage **bcrypt du PIN** (4-6 chiffres, `FCT-101`/`FCT-106`), `passwordHash` ne contient que le hachage **bcrypt du mot de passe**, réservé aux rôles `ADMIN` et `MANAGER`. Aucun autre modèle n'est modifié ; le **schéma Prisma est porté en v2.3**. Le seed `§14.2` documente un mot de passe de démonstration pour l'`ADMIN` | `FCT-102` et `NFR-04` deviennent **implémentables sans compromis** sur `FCT-101`/`FCT-106` ; champ nullable → aucun impact sur les 4 utilisateurs du seed ; la connexion PIN de l'ADMIN est préservée |
+
+### 🔧 Corrections appliquées en v2.5
+
+| # | Défaut constaté en v2.4 | Correctif v2.5 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le **Module 1** est intitulé « Authentification & **Utilisateurs** » mais ne couvrait que l'**authentification** (`FCT-101`→`FCT-106`) : aucune exigence ne portait sur la **gestion des comptes** (création, modification, désactivation, réinitialisation du PIN et du mot de passe), alors que le seed `§14.2` amorce 4 comptes, que `FCT-104` définit 3 rôles et que `NFR-04` impose le hachage des deux types d'identifiants | Ajout de **7 exigences `FCT-107`→`FCT-113`** dans le Module 1 (« Gestion des utilisateurs / employés »), du **sous-lot `P1.6`** dans le plan `§16`, et du critère de recette **`AC-15`** dans `CRITERES_ACCEPTATION.md`. **Aucun changement de schéma** : `User` (§12, v2.3) suffit | Le Module 1 devient cohérent avec son intitulé ; les 4 comptes du seed deviennent **gérables** en production (création, rôle, désactivation, PIN, mot de passe) au lieu d'être figés |
+| 2 | La **gate P1** (phase 1) ne prévoyait aucune preuve sur la gestion des comptes | Ajout à la gate P1 : « CRUD utilisateurs + réinitialisation PIN / mot de passe **tracés** dans `AuditLog` » (`FCT-107`→`FCT-113`, `SEC-01`) | La phase 1 est vérifiable de bout en bout |
+
 ---
 
 ## 📖 SOMMAIRE
@@ -74,7 +89,7 @@
 9. Exigences UI/UX & 3D (UI)
 10. Exigences multilingues (I18N)
 11. Exigences de sécurité & anti-fraude (SEC)
-12. Schéma de base de données complet (Prisma v2.2)
+12. Schéma de base de données complet (Prisma v2.3)
 13. Modèles de documents (reçu, relance WhatsApp, rapport Z)
 14. Données d'amorçage (Seed)
 15. Critères d'acceptation & recette → `CRITERES_ACCEPTATION.md`
@@ -273,6 +288,13 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 - **FCT-104** : 3 rôles : `ADMIN` (tout), `MANAGER` (validations + rapports), `CASHIER` (caisse + dettes).
 - **FCT-105** : Routes protégées par middleware : `/pos`, `/debts` (tous) ; `/admin/*`, `/analytics`, `/inventory`, `/suppliers` (Admin/Manager).
 - **FCT-106** : Le PIN est stocké **hashé** (bcrypt), jamais en clair.
+- **FCT-107** : **Gestion des utilisateurs / employés** : création, modification et **désactivation** des comptes, réservées à l'`ADMIN` — champs : nom, e-mail (unique), téléphone, rôle (`ADMIN` / `MANAGER` / `CASHIER`), langue (`FR` / `EN`), statut actif/inactif. Aucun identifiant n'est renvoyé en clair après enregistrement.
+- **FCT-108** : Attribution et **réinitialisation du PIN** (4 à 6 chiffres) par l'`ADMIN` : le PIN est stocké **hashé** (bcrypt) et n'est **jamais** affiché ni journalisé.
+- **FCT-109** : Attribution et **réinitialisation du mot de passe** (≥ 8 caractères) pour les rôles `ADMIN` et `MANAGER` : hachage bcrypt, **jamais** de mot de passe en clair ni en réponse.
+- **FCT-110** : Un compte **désactivé** ne peut **plus** s'authentifier (ni par PIN, ni par e-mail) et ses sessions en cours deviennent **invalides**.
+- **FCT-111** : Toute action sensible de gestion d'un compte (création, modification de rôle ou de langue, désactivation, réinitialisation de PIN ou de mot de passe) est **tracée** dans `AuditLog`, **append-only** (`SEC-01`).
+- **FCT-112** : **Garde-fous d'auto-protection** : l'`ADMIN` ne peut ni désactiver son propre compte, ni retirer le rôle `ADMIN` au **dernier** administrateur actif ; le `MANAGER` dispose d'un accès **en lecture seule** à la liste des utilisateurs.
+- **FCT-113** : Une modification de rôle ou de langue prend effet à la **prochaine connexion** de l'utilisateur (la session JWT porte le rôle au moment de son émission).
 
 ### 🧩 MODULE 2 — Shifts & Caisse
 - **FCT-201** : Écran d'ouverture : fond de caisse obligatoire (pavé tactile + coupures rapides).
@@ -386,7 +408,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ---
 
-## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.2)
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.3)
 
 ```prisma
 datasource db {
@@ -447,6 +469,7 @@ model User {
   email              String?             @unique
   phone              String?
   pinCode            String // Hash bcrypt
+  passwordHash       String? // Hash bcrypt (ADMIN/MANAGER) — FCT-102, NFR-04
   role               Role                @default(CASHIER)
   language           Language            @default(FR)
   active             Boolean             @default(true)
@@ -726,9 +749,11 @@ model ShopSettings {
 > 5. **`PurchaseOrderItem.productId`** doté de sa relation `Product` (ligne de commande d'achat → article).
 > 6. **`AuditLog`** documenté comme **append-only** (`SEC-01`) : aucune route/action applicative ne permet `update` ni `delete`.
 
-> ⚠️ **Note de version (v2.2)** — Le schéma ci-dessus a été **complété** pour porter les
-> exigences qui n'avaient aucun support en base. Il reste **valide** (`prisma validate` = 0 erreur,
-> format canonique `prisma format`).
+> ⚠️ **Note de version (v2.3 du schéma, amendement CDC v2.4)** — Le schéma ci-dessus a été **complété**
+> en v2.2 pour porter les exigences qui n'avaient aucun support en base, puis **complété en v2.3**
+> par l'amendement v2.4 : `User.passwordHash` (champ **nullable**, hachage bcrypt du mot de passe
+> `ADMIN`/`MANAGER`) s'ajoute à `User.pinCode` (hachage bcrypt du PIN). Il reste **valide**
+> (`prisma validate` = 0 erreur, format canonique `prisma format`).
 > 1. **Flottants MoMo / OM** (`Shift.momoFloat`, `Shift.orangeFloat`) : les soldes Mobile Money
 >    sont suivis **séparément** de la caisse espèces (`RG-025`, `FCT-403`).
 > 2. **`ShopSettings`** (nouveau modèle, ligne unique) : nom de boutique, quartier, téléphone
@@ -941,12 +966,17 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 
 ### 14.2. Utilisateurs
 
-| Rôle | Nom | Identifiant | PIN démo | Langue |
-| :--- | :--- | :--- | :---: | :--- |
-| `ADMIN` | Admin Kwamé | `admin@kwame.cm` | `1234` | FR |
-| `MANAGER` | Marie Fotso | `marie@kwame.cm` | `1111` | FR |
-| `CASHIER` | Jean Bikoi | `jean@kwame.cm` | `2222` | FR |
-| `CASHIER` | Awa Njoya | `awa@kwame.cm` | `3333` | EN |
+| Rôle | Nom | Identifiant | PIN démo | Mot de passe démo | Langue |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| `ADMIN` | Admin Kwamé | `admin@kwame.cm` | `1234` | `Admin@2026` | FR |
+| `MANAGER` | Marie Fotso | `marie@kwame.cm` | `1111` | — | FR |
+| `CASHIER` | Jean Bikoi | `jean@kwame.cm` | `2222` | — | FR |
+| `CASHIER` | Awa Njoya | `awa@kwame.cm` | `3333` | — | EN |
+
+> Le **mot de passe démo** n'existe que pour l'`ADMIN` (rôle `ADMIN`) : c'est l'identifiant de
+> connexion par **email + mot de passe** de `FCT-102`. Il est stocké **hashé en bcrypt** dans
+> `User.passwordHash` (amendement v2.4) ; le tableau ci-dessus ne montre que la valeur en clair,
+> à titre de documentation. ⚠️ **À changer avant toute mise en production** (comme les PIN).
 
 `register` : une caisse `Caisse 1` — **aucun shift ouvert** au démarrage (le caissier ouvre son shift avec son fond de caisse, `RG-020`).
 
@@ -1095,7 +1125,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 ## 1️⃣5️⃣ CRITÈRES D'ACCEPTATION & RECETTE
 
-> 📄 **Ce document est externalisé dans le fichier `CRITERES_ACCEPTATION.md`** (14 critères,
+> 📄 **Ce document est externalisé dans le fichier `CRITERES_ACCEPTATION.md`** (15 critères,
 > 7 domaines, checklist de recette, journal de recette et sign-off).
 > Il fait partie intégrante du présent CDC et le complète : le CDC définit **ce qui** doit
 > être fait, le fichier de recette définit **comment** on vérifie que c'est fait.
@@ -1118,8 +1148,9 @@ npx prisma db seed        # ou : npm run db:seed
 | `AC-12` | Marge nette du dashboard cohérente avec une vente test connue | Analytics & Qualité |
 | `AC-13` | Application installée en PWA sur Android + mode ENEO Outage fonctionnel | Offline & PWA |
 | `AC-14` | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité |
+| `AC-15` | Gestion des utilisateurs / employés : création, rôle, désactivation, PIN et mot de passe tracés dans `AuditLog` | Sécurité |
 
-> ⚠️ **Règle de couverture** : ces 14 critères sont le **noyau bloquant** de la recette
+> ⚠️ **Règle de couverture** : ces 15 critères sont le **noyau bloquant** de la recette
 > (voir `CRITERES_ACCEPTATION.md` §1). Ils sont complétés par la **matrice de couverture des
 > 120 exigences** ci-dessous : une exigence non couverte par `AC-xx` doit être vérifiée
 > par le test unitaire ou la démonstration de phase correspondante.
@@ -1142,16 +1173,16 @@ npx prisma db seed        # ou : npm run db:seed
 
 | Phase | Intitulé | Modules FCT | Exigences livrées |
 | :--- | :--- | :--- | ---: |
-| **1** | Socle technique & fondations | Module 1 | 19 |
+| **1** | Socle technique & fondations | Module 1 | 26 |
 | **2** | Inventaire, stock & prix | Modules 5, 6 | 19 |
 | **3** | Terminal POS, caisse & encaissement | Modules 2, 3, 4 | 50 |
 | **4** | Clients, dettes, dépenses & analytics | Modules 7, 8 | 22 |
 | **5** | Offline, PWA & synchronisation | Module 9 | 10 |
-| **6** | Recette, durcissement & livraison | Transverse | 120 (revue complète) |
+| **6** | Recette, durcissement & livraison | Transverse | 127 (revue complète) |
 
 ### 16.3. PHASE 1 — Socle technique & fondations
 
-**Objectif** : un projet Next.js fonctionnel, typé, bilingue, connecté à PostgreSQL, installable, avec l'authentification opérationnelle.
+**Objectif** : un projet Next.js fonctionnel, typé, bilingue, connecté à PostgreSQL, installable, avec l'authentification opérationnelle et la gestion des utilisateurs/employés.
 
 | # | Livrable | Exigences | Détail |
 | :--- | :--- | :--- | :--- |
@@ -1165,11 +1196,13 @@ npx prisma db seed        # ou : npm run db:seed
 | 1.8 | Bascule rapide de caissier ≤ 2 s sans fermer la session | `FCT-103` | — |
 | 1.9 | Shell responsive : Bottom Navigation mobile + dual-panel desktop | `UI-07` `UI-08` | — |
 | 1.10 | PWA : manifest, icône (**PNG** 192/512 + `maskable`), splash (**PNG**), **Serwist** (`@serwist/next`, `app/sw.ts` en `injectManifest`) | `FCT-901` `UI-09` | Installable Android/Desktop · garde-fous `§4.1` |
+| 1.11 | **Gestion des utilisateurs / employés** (CRUD, rôle, désactivation, PIN, mot de passe, `AuditLog`) | `FCT-107`→`FCT-113` `SEC-01` | Réservée à l'`ADMIN` (`MANAGER` en lecture seule) · auto-protection du dernier `ADMIN` |
 
 **Point de validation P1**
 - [ ] `npm run build` sans erreur, `npm run lint` sans avertissement, `tsc --noEmit` = 0 erreur
 - [ ] `npx prisma validate` = 0 erreur ; migration appliquée ; seed rejoué 3 fois sans doublon
 - [ ] Connexion PIN fonctionnelle pour les 4 utilisateurs du seed, en FR et en EN
+- [ ] CRUD utilisateurs (création, rôle, désactivation, PIN, mot de passe) opérationnel et **tracé** dans `AuditLog` (`FCT-107`→`FCT-113`)
 - [ ] Bascule FR↔EN instantanée sur l'ensemble de l'écran, sans rechargement de page
 - [ ] Application installable sur Android (icône + splash screen)
 - [ ] Cibles tactiles ≥ 48 px, contrastes AA
@@ -1289,8 +1322,8 @@ npx prisma db seed        # ou : npm run db:seed
 
 | # | Livrable | Exigences | Détail |
 | :--- | :--- | :--- | :--- |
-| 6.1 | Revue de couverture : les **120 exigences** sont routées vers un test, une démo de phase ou une preuve | §16.9 | Aucun angle mort |
-| 6.2 | Recette des **14 critères `AC-01` → `AC-14`** | `CRITERES_ACCEPTATION.md` | Journal de recette rempli |
+| 6.1 | Revue de couverture : les **127 exigences** sont routées vers un test, une démo de phase ou une preuve | §16.9 | Aucun angle mort |
+| 6.2 | Recette des **15 critères `AC-01` → `AC-15`** | `CRITERES_ACCEPTATION.md` | Journal de recette rempli |
 | 6.3 | Durcissement anti-fraude : aucune action sensible sans PIN Manager, AuditLog complet | `SEC-01`…`SEC-05` `NFR-06` | — |
 | 6.4 | Performance : ajout panier < 100 ms, recherche < 200 ms sur 1 000 produits, 60 FPS | `NFR-01` `CTX-08` | Mesuré, pas estimé |
 | 6.5 | Accessibilité tactile : cibles ≥ 48 px, contrastes AA, utilisable à une main | `NFR-07` `UI-07` | — |
@@ -1300,14 +1333,14 @@ npx prisma db seed        # ou : npm run db:seed
 | 6.9 | Sign-off de la recette | `CRITERES_ACCEPTATION.md` §5 | 14/14 |
 
 **Point de validation P6**
-- [ ] Les 14 critères `AC-01` → `AC-14` sont cochés ✅ dans `CRITERES_ACCEPTATION.md`
+- [ ] Les 15 critères `AC-01` → `AC-15` sont cochés ✅ dans `CRITERES_ACCEPTATION.md`
 - [ ] Le journal de recette ne contient aucune anomalie bloquante (`❌`)
 - [ ] Recherche automatisée : **0** occurrence de `TODO`, `FIXME`, `placeholder`
 - [ ] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi
 - [ ] Performances mesurées conformes à `NFR-01`
 - [ ] Sign-off signé (Développeur / Recetteur / Administrateur)
 
-### 16.9. Matrice de couverture des 120 exigences par phase
+### 16.9. Matrice de couverture des 127 exigences par phase
 
 | Famille | Total | P1 | P2 | P3 | P4 | P5 | P6 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1318,7 +1351,7 @@ npx prisma db seed        # ou : npm run db:seed
 | `I18N` — Multilingue | 4 | 3 | — | — | — | 1 | revue |
 | `SEC` — Sécurité & anti-fraude | 5 | 1 | — | 3 | 1 | — | revue |
 | `CTX` — Contexte Cameroun | 10 | 1 | 2 | 4 | 1 | 2 | revue |
-| **Total** | **120** | **19** | **19** | **50** | **22** | **10** | **120 revus** |
+| **Total** | **127** | **26** | **19** | **50** | **22** | **10** | **127 revus** |
 
 **Détail des exigences livrées par phase**
 
@@ -1329,7 +1362,7 @@ npx prisma db seed        # ou : npm run db:seed
 | **P3** | `FCT-201`…`FCT-205` `FCT-301`…`FCT-310` `FCT-401`…`FCT-408` · `RG-008`…`RG-014` `RG-020`…`RG-025` · `NFR-01` `NFR-03` `NFR-06` · `UI-05`…`UI-08` · `SEC-01` `SEC-02` `SEC-03` · `CTX-05` `CTX-08` `CTX-09` `CTX-10` |
 | **P4** | `FCT-701`…`FCT-706` `FCT-801`…`FCT-805` · `RG-015`…`RG-019` `RG-026`…`RG-028` `RG-030` · `SEC-04` · `CTX-04` |
 | **P5** | `FCT-901`…`FCT-905` · `NFR-02` · `UI-09` · `I18N-03` · `CTX-01` `CTX-03` |
-| **P6** | Revue transversale : les 120 exigences, avec preuve pour chacune |
+| **P6** | Revue transversale : les 127 exigences, avec preuve pour chacune |
 
 ---
 
@@ -1368,6 +1401,6 @@ npx prisma db seed        # ou : npm run db:seed
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
 | `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.3 |
-| `CRITERES_ACCEPTATION.md` | 14 critères de recette, journal, sign-off | v1.0 — ☐ non validé |
+| `CRITERES_ACCEPTATION.md` | 15 critères de recette, journal, sign-off | v1.1 — ☐ non validé |
 | `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
 | `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |
