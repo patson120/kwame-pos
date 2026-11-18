@@ -3,14 +3,17 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
 /**
  * Boîte de dialogue claymorphic (Radix Dialog).
  *
- * Le libellé accessible du bouton de fermeture est injectable : il est remplacé
- * par une clé `next-intl` dès le sous-lot P1.3 (i18n FR/EN).
+ * Le libellé accessible du bouton de fermeture est **internationalisé**
+ * (`I18N-03`) : il est lu dans le catalogue `common` via `useTranslations`, de
+ * sorte qu'aucun texte utilisateur littéral ne subsiste dans ce composant.
+ * Un appelant peut surcharger ce libellé via la prop `closeLabel`.
  */
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -36,42 +39,51 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 export interface DialogContentProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
-  /** Libellé accessible du bouton de fermeture (i18n : P1.3). */
+  /**
+   * Libellé accessible du bouton de fermeture.
+   *
+   * Par défaut, le libellé traduit `common.close` est utilisé ; la prop permet
+   * de le surcharger contextuellement.
+   */
   readonly closeLabel?: string;
 }
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, closeLabel = "Fermer", ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2",
-        "gap-4 rounded-3xl border border-border bg-card p-6 shadow-clay-lg",
-        "data-[state=closed]:animate-out data-[state=open]:animate-in",
-        "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-        "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close
+>(({ className, children, closeLabel, ...props }, ref) => {
+  const t = useTranslations("common");
+
+  return (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={ref}
         className={cn(
-          "absolute right-3 top-3 inline-flex min-h-touch min-w-touch items-center justify-center",
-          "rounded-2xl text-muted-foreground transition-colors duration-200 ease-clay",
-          "hover:bg-secondary hover:text-foreground",
+          "fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2",
+          "gap-4 rounded-3xl border border-border bg-card p-6 shadow-clay-lg",
+          "data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          className,
         )}
+        {...props}
       >
-        <X className="size-5" aria-hidden="true" />
-        <span className="sr-only">{closeLabel}</span>
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
+        {children}
+        <DialogPrimitive.Close
+          className={cn(
+            "absolute right-3 top-3 inline-flex min-h-touch min-w-touch items-center justify-center",
+            "rounded-2xl text-muted-foreground transition-colors duration-200 ease-clay",
+            "hover:bg-secondary hover:text-foreground",
+          )}
+        >
+          <X className="size-5" aria-hidden="true" />
+          <span className="sr-only">{closeLabel ?? t("close")}</span>
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  );
+});
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

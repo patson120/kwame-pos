@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import "./globals.css";
@@ -57,11 +59,21 @@ const interLatinExt = localFont({
   ],
 });
 
-export const metadata: Metadata = {
-  title: "KWAMÉ POS",
-  description:
-    "KWAMÉ POS Super-App — application de point de vente pour les commerces de proximité.",
-};
+/**
+ * Métadonnées du document — traduites dans la langue active (`I18N-01`).
+ *
+ * Le titre et la description sont visibles par l'utilisateur (onglet du
+ * navigateur, partage de lien) : ils passent donc par les traductions, comme
+ * tout texte d'interface.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+
+  return {
+    title: t("title"),
+    description: t("description"),
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -70,18 +82,55 @@ export const viewport: Viewport = {
 };
 
 /**
+ * Rendu **dynamique assumé** — point de validation n° 17, ④ — en attente
+ * d'arbitrage.
+ *
+ * La langue active est lue dans le cookie `KWAME_LOCALE` (et, à partir de
+ * P1.4, dans la session authentifiée) : le contenu dépend donc de la
+ * requête, pas du build. Le rendu est **explicitement** dynamique plutôt que
+ * d'être le produit d'un effet de bord : le choix est visible, assumé et
+ * documenté.
+ *
+ * Justification :
+ *  - `NFR-01` n'exige **aucune** page statique ; l'application est un point
+ *    de vente authentifié, dont les écrans (caisse, stock, dettes, tableaux de
+ *    bord) dépendent de l'utilisateur connecté et de l'état de la base ;
+ *  - la lecture du cookie est **isolée** dans `src/i18n/active-locale.ts`
+ *    (point d'injection unique) : le jour où le middleware de P1.4 injectera
+ *    la locale dans un en-tête, la bascule de source restera confinée à ce
+ *    module ;
+ *  - le cache serveur n'est pas requis pour ce produit : la base est locale
+ *    (PostgreSQL embarqué) et la fenêtre de fraîcheur de l'application est
+ *    déjà de l'ordre de la seconde.
+ */
+export const dynamic = "force-dynamic";
+
+/**
  * Layout racine de l'application (App Router).
  *
- * `lang="fr"` : le français est la langue par défaut (I18N-01). Le basculement
- * FR/EN et le provider `next-intl` arrivent en P1.3.
+ * `lang` reflète la **langue active** (`I18N-01`) : elle est résolue par
+ * `resolveActiveLocale()` (cookie → locale de session → français) et lue via
+ * `getLocale()`. Le `NextIntlClientProvider` reçoit la locale et les messages
+ * correspondants : les composants clients (`useTranslations`) et les composants
+ * serveur (`getTranslations`) partagent donc la même langue.
+ *
+ * La langue **n'est pas** portée par l'URL (ni segment `[locale]`, ni
+ * middleware i18n) : voir le choix technique de routage documenté dans
+ * `src/i18n/config.ts` (point de validation n° 17, ① — en attente
+ * d'arbitrage).
  */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+
   return (
-    <html lang="fr" className={`${inter.variable} ${interLatinExt.variable}`}>
+    <html lang={locale} className={`${inter.variable} ${interLatinExt.variable}`}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
-        {children}
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

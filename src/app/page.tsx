@@ -10,7 +10,9 @@ import {
   Type,
   Wallet,
 } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,116 +46,133 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * Vitrine du socle technique — sous-lot P1.1.
+ * Rendu dynamique — voir la justification dans `src/app/layout.tsx`
+ * (point de validation n° 17, ④ — en attente d'arbitrage) : la langue active
+ * est lue dans le cookie `KWAME_LOCALE`, le contenu de la page dépend donc de
+ * la requête.
+ */
+export const dynamic = "force-dynamic";
+
+/**
+ * Vitrine du socle technique — sous-lots P1.1 (design system) et P1.3 (i18n).
  *
  * Cette page ne décrit **aucune fonctionnalité métier** : elle présente les
  * fondations réellement livrées par la phase 1 (palette, typographie, primitives
  * tactiles, formatage FCFA, visuels 3D). Les modules de caisse, de stock et de
  * dettes sont livrés par les phases ultérieures du plan.
  *
- * Les libellés sont en français : le basculement FR/EN (`next-intl`) arrive en
- * P1.3 et reprendra ces libellés dans les fichiers de locale.
+ * Tous les libellés passent par `getTranslations("designSystem")` : la page est
+ * intégralement traduite et suit la langue active (`I18N-01`). Les classes
+ * Tailwind restent dans le composant (elles ne doivent pas être extraites d'un
+ * fichier JSON : le scanner Tailwind ne verrait pas les classes dynamiques).
  */
 
+/** Clé de traduction d'un échantillon de la palette de marque. */
+type PaletteKey =
+  | "emerald"
+  | "amber"
+  | "oled"
+  | "primary"
+  | "accent"
+  | "card"
+  | "muted"
+  | "destructive";
+
 interface PaletteSwatch {
+  readonly key: PaletteKey;
   readonly token: string;
-  readonly label: string;
   readonly hex: string;
-  readonly usage: string;
   readonly className: string;
 }
 
 /** Jetons de marque UI-03 (hexadécimaux exacts) et jetons sémantiques clés. */
 const PALETTE: readonly PaletteSwatch[] = [
   {
+    key: "emerald",
     token: "--brand-emerald",
-    label: "Vert émeraude",
     hex: "#059669",
-    usage: "Couleur de marque, croissance, action principale",
     className: "h-16 bg-brand-emerald",
   },
   {
+    key: "amber",
     token: "--brand-amber",
-    label: "Ambre",
     hex: "#F59E0B",
-    usage: "Accent, alertes positives, mise en avant",
     className: "h-16 bg-brand-amber",
   },
   {
+    key: "oled",
     token: "--brand-oled",
-    label: "Noir OLED",
     hex: "#09090B",
-    usage: "Fond du mode coupure ENEO, économie d'écran",
     className: "h-16 bg-brand-oled",
   },
   {
+    key: "primary",
     token: "--primary",
-    label: "Vert principal",
     hex: "#047756",
-    usage: "Boutons principaux, texte blanc conforme AA",
     className: "h-16 bg-primary",
   },
   {
+    key: "accent",
     token: "--accent",
-    label: "Ambre d'accent",
     hex: "#F59E0B",
-    usage: "Boutons d'accent, badges de statut",
     className: "h-16 bg-accent",
   },
   {
+    key: "card",
     token: "--card",
-    label: "Surface claire",
     hex: "#FFFFFF",
-    usage: "Cartes, panneaux, champs de saisie",
     className: "h-16 border border-border bg-card",
   },
   {
+    key: "muted",
     token: "--muted-foreground",
-    label: "Texte atténué",
     hex: "#61616B",
-    usage: "Textes secondaires, légendes",
     className: "h-16 bg-muted-foreground",
   },
   {
+    key: "destructive",
     token: "--destructive",
-    label: "Destructif",
     hex: "#C52020",
-    usage: "Annulation, rupture de stock, refus de paiement",
     className: "h-16 bg-destructive",
   },
 ];
 
+/** Clé de traduction d'un exemple de formatage monétaire. */
+type AmountExampleKey = "integer" | "decimal" | "rounded" | "refund" | "missing";
+
 interface AmountExample {
-  readonly label: string;
+  readonly key: AmountExampleKey;
   readonly value: number | string | null;
 }
 
 /** Illustrations de formatage — `formatFCFA()` (RG-029). */
 const AMOUNT_EXAMPLES: readonly AmountExample[] = [
-  { label: "Montant entier", value: 15000 },
-  { label: "Montant décimal (deux centimes)", value: "15000.50" },
-  { label: "Cents abandonnés (arrondi commercial)", value: 15000.49 },
-  { label: "Remboursement (montant négatif)", value: -15000 },
-  { label: "Valeur absente", value: null },
+  { key: "integer", value: 15000 },
+  { key: "decimal", value: "15000.50" },
+  { key: "rounded", value: 15000.49 },
+  { key: "refund", value: -15000 },
+  { key: "missing", value: null },
 ];
 
-export default function DesignSystemPage() {
+export default async function DesignSystemPage() {
+  const t = await getTranslations("designSystem");
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 py-10 sm:px-6 lg:px-8">
       <Reveal>
         <header className="flex flex-col gap-4">
-          <Badge variant="accent" className="w-fit">
-            Phase 1 — Socle technique
-          </Badge>
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Fondations du design system KWAMÉ POS
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Palette de marque, typographie Inter à chiffres tabulaires, primitives
-            tactiles de 48 px, ombres claymorphic et formatage FCFA. Cette page
-            présente uniquement les fondations techniques livrées : elle ne
-            décrit aucune fonctionnalité métier.
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-col gap-4">
+              <Badge variant="accent" className="w-fit">
+                {t("badge")}
+              </Badge>
+              <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                {t("title")}
+              </h1>
+            </div>
+            <LanguageSwitcher />
+          </div>
+          <p className="max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
         </header>
       </Reveal>
 
@@ -164,14 +183,16 @@ export default function DesignSystemPage() {
             className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Palette className="size-4" aria-hidden="true" />
-            Palette
+            {t("sections.palette")}
           </h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {PALETTE.map((swatch) => (
               <Card key={swatch.token} className="overflow-hidden">
                 <div className={swatch.className} aria-hidden="true" />
                 <CardContent className="flex flex-col gap-1 p-4">
-                  <span className="text-sm font-semibold">{swatch.label}</span>
+                  <span className="text-sm font-semibold">
+                    {t(`palette.${swatch.key}.label`)}
+                  </span>
                   <span className="font-mono text-xs text-muted-foreground">
                     {swatch.hex}
                   </span>
@@ -179,7 +200,7 @@ export default function DesignSystemPage() {
                     {swatch.token}
                   </span>
                   <span className="mt-1 text-xs text-muted-foreground">
-                    {swatch.usage}
+                    {t(`palette.${swatch.key}.usage`)}
                   </span>
                 </CardContent>
               </Card>
@@ -195,29 +216,33 @@ export default function DesignSystemPage() {
             className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Type className="size-4" aria-hidden="true" />
-            Typographie
+            {t("sections.typography")}
           </h2>
           <Card>
             <CardContent className="flex flex-col gap-5 p-6">
               <p className="font-display text-5xl font-semibold tracking-tight">
-                Aa Bb Cc
+                {t("typography.sample")}
               </p>
-              <p className="text-sm text-muted-foreground">
-                Inter (400 / 600) auto-hébergée — chiffres tabulaires pour les
-                montants
-              </p>
+              <p className="text-sm text-muted-foreground">{t("typography.font")}</p>
               <Separator />
               <Amount value={15000} className="text-3xl font-semibold" />
               <p className="text-sm text-muted-foreground">
-                <Amount value={15000} withCurrency={false} className="font-semibold" />{" "}
-                et{" "}
-                <Amount
-                  value={1234567}
-                  withCurrency={false}
-                  className="font-semibold"
-                />{" "}
-                occupent la même largeur de chiffre : les colonnes de montants ne
-                sautent pas.
+                {t.rich("typography.sameWidth", {
+                  first: () => (
+                    <Amount
+                      value={15000}
+                      withCurrency={false}
+                      className="font-semibold"
+                    />
+                  ),
+                  second: () => (
+                    <Amount
+                      value={1234567}
+                      withCurrency={false}
+                      className="font-semibold"
+                    />
+                  ),
+                })}
               </p>
             </CardContent>
           </Card>
@@ -231,17 +256,17 @@ export default function DesignSystemPage() {
             className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Coins className="size-4" aria-hidden="true" />
-            Montants en FCFA
+            {t("sections.amounts")}
           </h2>
           <Card>
             <CardContent className="flex flex-col divide-y divide-border">
               {AMOUNT_EXAMPLES.map((example) => (
                 <div
-                  key={example.label}
+                  key={example.key}
                   className="flex flex-wrap items-baseline justify-between gap-4 py-4"
                 >
                   <span className="text-sm text-muted-foreground">
-                    {example.label}
+                    {t(`amounts.examples.${example.key}`)}
                   </span>
                   <Amount value={example.value} className="text-xl font-semibold" />
                 </div>
@@ -258,24 +283,26 @@ export default function DesignSystemPage() {
             className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Boxes className="size-4" aria-hidden="true" />
-            Primitives tactiles
+            {t("sections.components")}
           </h2>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Boutons</CardTitle>
+                <CardTitle>{t("components.buttons.title")}</CardTitle>
                 <CardDescription>
-                  Cible tactile de 48 px minimum, exploitable à une main
+                  {t("components.buttons.description")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center gap-3">
-                <Button>Encaisser</Button>
-                <Button variant="accent">Ajouter</Button>
-                <Button variant="outline">Imprimer</Button>
-                <Button variant="ghost">Annuler</Button>
-                <Button variant="destructive">Rupture</Button>
-                <Button size="icon" aria-label="Ajouter une ligne">
+                <Button>{t("components.buttons.checkout")}</Button>
+                <Button variant="accent">{t("components.buttons.add")}</Button>
+                <Button variant="outline">{t("components.buttons.print")}</Button>
+                <Button variant="ghost">{t("components.buttons.cancel")}</Button>
+                <Button variant="destructive">
+                  {t("components.buttons.outOfStock")}
+                </Button>
+                <Button size="icon" aria-label={t("components.buttons.addLine")}>
                   <Plus aria-hidden="true" />
                 </Button>
               </CardContent>
@@ -283,31 +310,37 @@ export default function DesignSystemPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Badges</CardTitle>
+                <CardTitle>{t("components.badges.title")}</CardTitle>
                 <CardDescription>
-                  États non interactifs : encaissement, stock, promotion
+                  {t("components.badges.description")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center gap-3">
-                <Badge>Encaissé</Badge>
-                <Badge variant="accent">Promo</Badge>
-                <Badge variant="success">Disponible</Badge>
-                <Badge variant="warning">Péremption proche</Badge>
-                <Badge variant="destructive">Rupture</Badge>
-                <Badge variant="outline">Crédit</Badge>
+                <Badge>{t("components.badges.cashIn")}</Badge>
+                <Badge variant="accent">{t("components.badges.promo")}</Badge>
+                <Badge variant="success">{t("components.badges.available")}</Badge>
+                <Badge variant="warning">
+                  {t("components.badges.expiringSoon")}
+                </Badge>
+                <Badge variant="destructive">
+                  {t("components.badges.outOfStock")}
+                </Badge>
+                <Badge variant="outline">{t("components.badges.credit")}</Badge>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Saisie</CardTitle>
+                <CardTitle>{t("components.input.title")}</CardTitle>
                 <CardDescription>
-                  Champ de 48 px, ombre interne, police 16 px
+                  {t("components.input.description")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="montant-saisie">Montant encaissé</Label>
+                  <Label htmlFor="montant-saisie">
+                    {t("components.input.amountLabel")}
+                  </Label>
                   <Input
                     id="montant-saisie"
                     inputMode="numeric"
@@ -316,16 +349,24 @@ export default function DesignSystemPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="mode-paiement">Mode de paiement</Label>
+                  <Label htmlFor="mode-paiement">
+                    {t("components.input.paymentLabel")}
+                  </Label>
                   <Select defaultValue="especes">
                     <SelectTrigger id="mode-paiement">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="especes">Espèces</SelectItem>
-                      <SelectItem value="momo">MTN MoMo</SelectItem>
-                      <SelectItem value="orange">Orange Money</SelectItem>
-                      <SelectItem value="credit">Crédit</SelectItem>
+                      <SelectItem value="especes">
+                        {t("components.input.cash")}
+                      </SelectItem>
+                      <SelectItem value="momo">{t("components.input.momo")}</SelectItem>
+                      <SelectItem value="orange">
+                        {t("components.input.orangeMoney")}
+                      </SelectItem>
+                      <SelectItem value="credit">
+                        {t("components.input.credit")}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -334,9 +375,9 @@ export default function DesignSystemPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Chargement</CardTitle>
+                <CardTitle>{t("components.loading.title")}</CardTitle>
                 <CardDescription>
-                  Squelettes en creux, respiration douce
+                  {t("components.loading.description")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
@@ -346,7 +387,7 @@ export default function DesignSystemPage() {
                 <div className="flex items-center gap-3">
                   <Fingerprint className="size-6 text-brand-emerald" aria-hidden="true" />
                   <span className="text-sm text-muted-foreground">
-                    Pavé tactile de connexion caissier
+                    {t("components.loading.pinPad")}
                   </span>
                 </div>
               </CardContent>
@@ -355,33 +396,35 @@ export default function DesignSystemPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Boîte de dialogue</CardTitle>
-              <CardDescription>
-                Superposition floutée, ombre clay, fermeture à 48 px
-              </CardDescription>
+              <CardTitle>{t("components.dialog.title")}</CardTitle>
+              <CardDescription>{t("components.dialog.description")}</CardDescription>
             </CardHeader>
             <CardContent>
               <Dialog>
                 <DialogTrigger asChild>
                   <Button variant="outline">
                     <Wallet aria-hidden="true" />
-                    Confirmer le paiement
+                    {t("components.dialog.confirmPayment")}
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Confirmer le paiement</DialogTitle>
+                    <DialogTitle>
+                      {t("components.dialog.confirmPayment")}
+                    </DialogTitle>
                     <DialogDescription>
-                      Le montant sera enregistré dans le shift courant.
+                      {t("components.dialog.confirmPaymentDescription")}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="flex items-baseline justify-between rounded-2xl bg-secondary px-4 py-3">
-                    <span className="text-sm text-muted-foreground">Total</span>
+                    <span className="text-sm text-muted-foreground">
+                      {t("components.dialog.total")}
+                    </span>
                     <Amount value={15000} className="text-2xl font-semibold" />
                   </div>
                   <DialogFooter>
-                    <Button variant="ghost">Annuler</Button>
-                    <Button>Valider</Button>
+                    <Button variant="ghost">{t("components.dialog.cancel")}</Button>
+                    <Button>{t("components.dialog.validate")}</Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
@@ -397,31 +440,29 @@ export default function DesignSystemPage() {
             className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <ImageIcon className="size-4" aria-hidden="true" />
-            Visuels 3D
+            {t("sections.visuals")}
           </h2>
           <Card>
             <CardContent className="flex flex-col gap-6 p-6">
               <div className="flex flex-wrap items-center gap-6">
                 <Image
                   src="/visuals/clay-orb-emerald.webp"
-                  alt="Sphère claymorphic vert émeraude"
+                  alt={t("visuals.altEmeraldOrb")}
                   width={512}
                   height={512}
                   className="size-28"
                 />
                 <Image
                   src="/visuals/clay-coin-amber.webp"
-                  alt="Pièce claymorphic ambre"
+                  alt={t("visuals.altAmberCoin")}
                   width={512}
                   height={512}
                   className="size-28"
                 />
                 <div className="flex flex-col gap-1">
-                  <p className="text-sm font-semibold">WebP 512 × 512</p>
+                  <p className="text-sm font-semibold">{t("visuals.format")}</p>
                   <p className="max-w-xs text-sm text-muted-foreground">
-                    Illustrations claymorphic pré-rendues, légères pour les
-                    smartphones d’entrée de gamme. Aucun moteur 3D temps réel
-                    n’est embarqué.
+                    {t("visuals.description")}
                   </p>
                 </div>
               </div>
@@ -429,8 +470,7 @@ export default function DesignSystemPage() {
               <div className="flex items-center gap-3">
                 <Ruler className="size-5 text-muted-foreground" aria-hidden="true" />
                 <p className="text-sm text-muted-foreground">
-                  Toutes les surfaces interactives mesurent au moins 48 × 48 px
-                  et les textes respectent le contraste AA.
+                  {t("visuals.accessibility")}
                 </p>
               </div>
             </CardContent>

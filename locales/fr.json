@@ -1,0 +1,513 @@
+{
+  "meta": {
+    "title": "KWAMÉ POS",
+    "description": "KWAMÉ POS Super-App — application de point de vente pour les commerces de proximité."
+  },
+  "common": {
+    "appName": "KWAMÉ POS",
+    "loading": "Chargement…",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "validate": "Valider",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "add": "Ajouter",
+    "close": "Fermer",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "search": "Rechercher",
+    "print": "Imprimer",
+    "export": "Exporter",
+    "import": "Importer",
+    "yes": "Oui",
+    "no": "Non",
+    "none": "Aucun",
+    "all": "Tous",
+    "apply": "Appliquer",
+    "reset": "Réinitialiser",
+    "refresh": "Actualiser",
+    "retry": "Réessayer",
+    "duplicate": "Dupliquer",
+    "select": "Sélectionner",
+    "more": "Plus",
+    "actions": "Actions",
+    "currency": "FCFA",
+    "date": "Date",
+    "time": "Heure",
+    "datetime": "Date et heure",
+    "cashier": "Caissier",
+    "quantity": "Quantité",
+    "unitPrice": "Prix unitaire",
+    "total": "Total",
+    "subtotal": "Sous-total",
+    "discount": "Remise",
+    "payment": "Paiement",
+    "change": "Rendu",
+    "reference": "Référence",
+    "product": "Produit",
+    "category": "Catégorie",
+    "customer": "Client",
+    "supplier": "Fournisseur",
+    "stock": "Stock",
+    "sales": "Ventes",
+    "shop": "Boutique",
+    "amount": "Montant",
+    "price": "Prix",
+    "costPrice": "Prix d'achat",
+    "salePrice": "Prix de vente",
+    "margin": "Marge",
+    "profit": "Bénéfice",
+    "loss": "Perte",
+    "balance": "Solde",
+    "dueDate": "Échéance",
+    "status": "Statut",
+    "name": "Nom",
+    "email": "Adresse e-mail",
+    "phone": "Téléphone",
+    "address": "Adresse",
+    "createdAt": "Créé le",
+    "updatedAt": "Modifié le",
+    "required": "Obligatoire",
+    "optional": "Facultatif",
+    "today": "Aujourd'hui",
+    "week": "Semaine",
+    "month": "Mois",
+    "year": "Année",
+    "period": "Période",
+    "from": "Du",
+    "to": "Au",
+    "noResults": "Aucun résultat",
+    "emptyState": "Rien à afficher pour le moment",
+    "perPage": "Par page",
+    "page": "Page",
+    "of": "sur",
+    "showing": "Affichage de {from} à {to} sur {total}",
+    "language": "Langue",
+    "unit": {
+      "piece": "Pièce",
+      "kilogram": "Kilogramme",
+      "gram": "Gramme",
+      "liter": "Litre",
+      "meter": "Mètre",
+      "pack": "Paquet",
+      "carton": "Carton",
+      "sachet": "Sachet",
+      "bottle": "Bouteille",
+      "can": "Canette"
+    },
+    "paymentMethod": {
+      "cash": "Espèces",
+      "momo": "MTN MoMo",
+      "orangeMoney": "Orange Money",
+      "mobileMoney": "Mobile Money",
+      "credit": "Crédit",
+      "transfer": "Virement",
+      "other": "Autre"
+    },
+    "role": {
+      "admin": "Administrateur",
+      "cashier": "Caissier"
+    }
+  },
+  "nav": {
+    "home": "Accueil",
+    "pos": "Caisse",
+    "stock": "Stock",
+    "customers": "Clients",
+    "debts": "Dettes",
+    "dashboard": "Tableau de bord",
+    "settings": "Paramètres",
+    "more": "Plus",
+    "sales": "Ventes",
+    "purchases": "Achats",
+    "products": "Produits",
+    "categories": "Catégories",
+    "suppliers": "Fournisseurs",
+    "shifts": "Sessions de caisse",
+    "reports": "Rapports",
+    "users": "Utilisateurs",
+    "logout": "Se déconnecter"
+  },
+  "auth": {
+    "title": "Connexion caissier",
+    "adminTitle": "Connexion administrateur",
+    "pin": "Code PIN",
+    "pinHint": "Saisissez votre code PIN à 4 chiffres",
+    "pinLength": "Le code PIN doit contenir exactement {count} chiffres",
+    "pinPad": "Pavé tactile de saisie du code PIN",
+    "email": "Adresse e-mail",
+    "emailHint": "vous@boutique.cm",
+    "password": "Mot de passe",
+    "passwordHint": "Au moins {count} caractères",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "signInWithPin": "Valider le code PIN",
+    "signInWithEmail": "Se connecter avec l'e-mail",
+    "forgotPassword": "Mot de passe oublié ?",
+    "rememberMe": "Rester connecté",
+    "invalidPin": "Code PIN incorrect",
+    "invalidCredentials": "Identifiants incorrects",
+    "accountLocked": "Compte verrouillé, contactez l'administrateur",
+    "tooManyAttempts": "Trop de tentatives. Réessayez dans {seconds} secondes.",
+    "chooseLanguage": "Choisissez la langue de l'interface",
+    "welcome": "Bonjour {name}",
+    "signedInAs": "Connecté en tant que {role}",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous."
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Réessayez.",
+    "notFound": "Page introuvable",
+    "network": "Connexion impossible. Vérifiez votre réseau.",
+    "offline": "Mode hors ligne : l'opération sera synchronisée plus tard.",
+    "validation": "Veuillez vérifier les informations saisies.",
+    "forbidden": "Accès refusé.",
+    "unauthorized": "Session expirée, veuillez vous reconnecter.",
+    "server": "Le serveur est indisponible. Réessayez plus tard.",
+    "timeout": "L'opération a expiré.",
+    "conflict": "Cet enregistrement a été modifié par un autre utilisateur.",
+    "duplicate": "Cet enregistrement existe déjà.",
+    "notAllowed": "Cette action n'est pas autorisée.",
+    "writeFailed": "L'enregistrement a échoué.",
+    "readFailed": "La lecture des données a échoué.",
+    "imageTooLarge": "L'image est trop volumineuse.",
+    "unsupportedFormat": "Format de fichier non pris en charge.",
+    "insufficientStock": "Stock insuffisant pour {product}.",
+    "insufficientAmount": "Le montant reçu est inférieur au total.",
+    "noCashier": "Aucun caissier connecté.",
+    "shiftAlreadyClosed": "La session de caisse est déjà clôturée.",
+    "impossible": "Opération impossible."
+  },
+  "validations": {
+    "required": "Ce champ est obligatoire.",
+    "email": "Adresse e-mail invalide.",
+    "phone": "Numéro de téléphone invalide.",
+    "whatsappNumber": "Numéro WhatsApp invalide (format attendu : 6XXXXXXXX ou 2XXXXXXXX).",
+    "numeric": "Ce champ doit être numérique.",
+    "integer": "Ce champ doit être un nombre entier.",
+    "positive": "Ce champ doit être strictement positif.",
+    "nonNegative": "Ce champ ne peut pas être négatif.",
+    "min": "La valeur minimale est {min}.",
+    "max": "La valeur maximale est {max}.",
+    "minLength": "Ce champ doit contenir au moins {count} caractères.",
+    "maxLength": "Ce champ doit contenir au plus {count} caractères.",
+    "pinLength": "Le code PIN doit contenir exactement {count} chiffres.",
+    "passwordLength": "Le mot de passe doit contenir au moins {count} caractères.",
+    "date": "Date invalide.",
+    "futureDate": "La date ne peut pas être dans le futur.",
+    "pastDate": "La date ne peut pas être dans le passé.",
+    "quantity": "La quantité doit être supérieure à zéro.",
+    "price": "Le prix doit être supérieur à zéro.",
+    "name": "Le nom est trop court ou contient des caractères interdits.",
+    "unique": "Cette valeur est déjà utilisée.",
+    "sameValue": "La nouvelle valeur doit être différente de l'ancienne.",
+    "url": "Adresse web invalide.",
+    "acceptTerms": "Vous devez accepter les conditions d'utilisation."
+  },
+  "tables": {
+    "common": {
+      "actions": "Actions",
+      "total": "Total",
+      "empty": "Aucune donnée à afficher",
+      "noResults": "Aucun résultat"
+    },
+    "products": {
+      "title": "Produits",
+      "name": "Produit",
+      "sku": "Référence",
+      "category": "Catégorie",
+      "stock": "Stock",
+      "unit": "Unité",
+      "purchasePrice": "Prix d'achat",
+      "salePrice": "Prix de vente",
+      "margin": "Marge",
+      "value": "Valeur du stock",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "sales": {
+      "title": "Ventes",
+      "invoiceNo": "Ticket",
+      "date": "Date",
+      "cashier": "Caissier",
+      "customer": "Client",
+      "items": "Articles",
+      "subtotal": "Sous-total",
+      "discount": "Remise",
+      "total": "Total",
+      "payment": "Paiement",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "stock": {
+      "title": "Stock",
+      "product": "Produit",
+      "batch": "Lot",
+      "quantity": "Quantité",
+      "supplier": "Fournisseur",
+      "purchasePrice": "Prix d'achat",
+      "expiryDate": "Péremption",
+      "value": "Valeur",
+      "alert": "Alerte",
+      "actions": "Actions"
+    },
+    "customers": {
+      "title": "Clients",
+      "name": "Client",
+      "phone": "Téléphone",
+      "credit": "Crédit",
+      "loyaltyPoints": "Points fidélité",
+      "lastPurchase": "Dernier achat",
+      "preferredLang": "Langue préférée",
+      "actions": "Actions"
+    },
+    "debts": {
+      "title": "Dettes",
+      "customer": "Client",
+      "amount": "Montant dû",
+      "paid": "Déjà réglé",
+      "balance": "Solde",
+      "dueDate": "Échéance",
+      "age": "Âge",
+      "status": "Statut",
+      "reminder": "Relance",
+      "actions": "Actions"
+    },
+    "shifts": {
+      "title": "Sessions de caisse",
+      "cashier": "Caissier",
+      "openedAt": "Ouverture",
+      "closedAt": "Clôture",
+      "sales": "Ventes",
+      "cash": "Espèces",
+      "difference": "Écart",
+      "status": "Statut",
+      "actions": "Actions"
+    }
+  },
+  "dashboards": {
+    "title": "Tableau de bord",
+    "period": "Période",
+    "revenue": {
+      "title": "Chiffre d'affaires",
+      "today": "Aujourd'hui",
+      "week": "Cette semaine",
+      "month": "Ce mois",
+      "value": "CA {period}",
+      "trend": "Évolution par rapport à {period}"
+    },
+    "netMargin": {
+      "title": "Marge nette",
+      "value": "Marge nette",
+      "definition": "Marge nette = chiffre d'affaires - coût des marchandises vendues"
+    },
+    "lossesByCause": {
+      "title": "Pertes par cause",
+      "cause": "Cause",
+      "amount": "Montant",
+      "quantity": "Quantité",
+      "total": "Total des pertes",
+      "causes": {
+        "breakage": "Casse",
+        "expiry": "Péremption",
+        "theft": "Vol",
+        "loss": "Perte",
+        "other": "Autre"
+      }
+    },
+    "breakEven": {
+      "title": "Seuil de rentabilité",
+      "revenue": "Chiffre d'affaires",
+      "fixedCosts": "Charges fixes",
+      "variableCosts": "Charges variables",
+      "breakEvenPoint": "Seuil de rentabilité",
+      "marginOfSafety": "Marge de sécurité",
+      "achieved": "Seuil atteint",
+      "notAchieved": "Seuil non atteint"
+    },
+    "debts": {
+      "title": "Dettes clients",
+      "outstanding": "Encours total",
+      "overdue": "Échues",
+      "overdueDays": "Échues depuis plus de {days} jours",
+      "byCustomer": "Par client"
+    },
+    "salesCount": {
+      "title": "Nombre de ventes"
+    },
+    "averageBasket": {
+      "title": "Panier moyen"
+    },
+    "topProducts": {
+      "title": "Meilleures ventes",
+      "product": "Produit",
+      "quantity": "Quantité",
+      "revenue": "CA"
+    },
+    "stockValue": {
+      "title": "Valeur du stock"
+    },
+    "lowStock": {
+      "title": "Ruptures et stocks faibles",
+      "product": "Produit",
+      "threshold": "Seuil",
+      "current": "Stock actuel"
+    }
+  },
+  "receipt": {
+    "appName": "KWAMÉ POS SUPER-APP",
+    "shopLine": "{area} — Tél : {phone}",
+    "ticket": "Ticket",
+    "date": "Date",
+    "cashier": "Caissier",
+    "subtotal": "Sous-total",
+    "discount": "Remise",
+    "total": "TOTAL",
+    "payment": "Paiement",
+    "change": "Rendu",
+    "loyalty": "Points fidélité",
+    "loyaltyTotal": "Total : {total}",
+    "wholesalePrice": "Prix gros",
+    "items": "Articles",
+    "thanks": "Merci de votre visite !",
+    "thanksEn": "Thank you!",
+    "footer": "Merci de votre visite ! / Thank you!"
+  },
+  "whatsapp": {
+    "reminder": {
+      "label": "Rappel",
+      "body": "Bonjour {firstName},\nNous vous rappelons que votre solde de {amount} FCFA est à régler avant le {dueDate}.\nPassez à la boutique {shop} quand vous le pouvez. Merci beaucoup."
+    },
+    "urgent": {
+      "label": "Urgent",
+      "body": "Bonjour {firstName},\nSauf erreur de notre part, votre dette de {amount} FCFA reste impayée depuis le {dueDate}.\nNous vous recontactons pour convenir ensemble d'un remboursement.\nMerci de nous joindre au {phone}. Bonne journée."
+    },
+    "paymentLink": "Lien de paiement : {link}",
+    "openWhatsapp": "Ouvrir WhatsApp",
+    "share": "Partager sur WhatsApp",
+    "copyMessage": "Copier le message",
+    "emptyState": "Aucune dette à relancer."
+  },
+  "designSystem": {
+    "badge": "Phase 1 — Socle technique",
+    "title": "Fondations du design system KWAMÉ POS",
+    "intro": "Palette de marque, typographie Inter à chiffres tabulaires, primitives tactiles de 48 px, ombres claymorphic et formatage FCFA. Cette page présente uniquement les fondations techniques livrées : elle ne décrit aucune fonctionnalité métier.",
+    "sections": {
+      "palette": "Palette",
+      "typography": "Typographie",
+      "amounts": "Montants en FCFA",
+      "components": "Primitives tactiles",
+      "visuals": "Visuels 3D"
+    },
+    "palette": {
+      "emerald": {
+        "label": "Vert émeraude",
+        "usage": "Couleur de marque, croissance, action principale"
+      },
+      "amber": {
+        "label": "Ambre",
+        "usage": "Accent, alertes positives, mise en avant"
+      },
+      "oled": {
+        "label": "Noir OLED",
+        "usage": "Fond du mode coupure ENEO, économie d'écran"
+      },
+      "primary": {
+        "label": "Vert principal",
+        "usage": "Boutons principaux, texte blanc conforme AA"
+      },
+      "accent": {
+        "label": "Ambre d'accent",
+        "usage": "Boutons d'accent, badges de statut"
+      },
+      "card": {
+        "label": "Surface claire",
+        "usage": "Cartes, panneaux, champs de saisie"
+      },
+      "muted": {
+        "label": "Texte atténué",
+        "usage": "Textes secondaires, légendes"
+      },
+      "destructive": {
+        "label": "Destructif",
+        "usage": "Annulation, rupture de stock, refus de paiement"
+      }
+    },
+    "typography": {
+      "sample": "Aa Bb Cc",
+      "font": "Inter (400 / 600) auto-hébergée — chiffres tabulaires pour les montants",
+      "sameWidth": "<first></first> et <second></second> occupent la même largeur de chiffre : les colonnes de montants ne sautent pas."
+    },
+    "amounts": {
+      "title": "Illustrations de formatage — formatFCFA() (RG-029)",
+      "examples": {
+        "integer": "Montant entier",
+        "decimal": "Montant décimal (deux centimes)",
+        "rounded": "Cents abandonnés (arrondi commercial)",
+        "refund": "Remboursement (montant négatif)",
+        "missing": "Valeur absente"
+      }
+    },
+    "components": {
+      "buttons": {
+        "title": "Boutons",
+        "description": "Cible tactile de 48 px minimum, exploitable à une main",
+        "checkout": "Encaisser",
+        "add": "Ajouter",
+        "print": "Imprimer",
+        "cancel": "Annuler",
+        "outOfStock": "Rupture",
+        "addLine": "Ajouter une ligne"
+      },
+      "badges": {
+        "title": "Badges",
+        "description": "États non interactifs : encaissement, stock, promotion",
+        "cashIn": "Encaissé",
+        "promo": "Promo",
+        "available": "Disponible",
+        "expiringSoon": "Péremption proche",
+        "outOfStock": "Rupture",
+        "credit": "Crédit"
+      },
+      "input": {
+        "title": "Saisie",
+        "description": "Champ de 48 px, ombre interne, police 16 px",
+        "amountLabel": "Montant encaissé",
+        "paymentLabel": "Mode de paiement",
+        "cash": "Espèces",
+        "momo": "MTN MoMo",
+        "orangeMoney": "Orange Money",
+        "credit": "Crédit"
+      },
+      "loading": {
+        "title": "Chargement",
+        "description": "Squelettes en creux, respiration douce",
+        "pinPad": "Pavé tactile de connexion caissier"
+      },
+      "dialog": {
+        "title": "Boîte de dialogue",
+        "description": "Superposition floutée, ombre clay, fermeture à 48 px",
+        "confirmPayment": "Confirmer le paiement",
+        "confirmPaymentDescription": "Le montant sera enregistré dans le shift courant.",
+        "total": "Total",
+        "cancel": "Annuler",
+        "validate": "Valider"
+      }
+    },
+    "visuals": {
+      "altEmeraldOrb": "Sphère claymorphic vert émeraude",
+      "altAmberCoin": "Pièce claymorphic ambre",
+      "format": "WebP 512 × 512",
+      "description": "Illustrations claymorphic pré-rendues, légères pour les smartphones d'entrée de gamme. Aucun moteur 3D temps réel n'est embarqué.",
+      "accessibility": "Toutes les surfaces interactives mesurent au moins 48 × 48 px et les textes respectent le contraste AA."
+    }
+  },
+  "languageSwitcher": {
+    "label": "Langue de l'interface",
+    "fr": "Français",
+    "en": "English",
+    "switchToFr": "Passer en français",
+    "switchToEn": "Passer en anglais"
+  }
+}

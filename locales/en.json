@@ -1,0 +1,513 @@
+{
+  "meta": {
+    "title": "KWAMÉ POS",
+    "description": "KWAMÉ POS Super-App — point-of-sale application for neighbourhood businesses."
+  },
+  "common": {
+    "appName": "KWAMÉ POS",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "validate": "Validate",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "search": "Search",
+    "print": "Print",
+    "export": "Export",
+    "import": "Import",
+    "yes": "Yes",
+    "no": "No",
+    "none": "None",
+    "all": "All",
+    "apply": "Apply",
+    "reset": "Reset",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "duplicate": "Duplicate",
+    "select": "Select",
+    "more": "More",
+    "actions": "Actions",
+    "currency": "FCFA",
+    "date": "Date",
+    "time": "Time",
+    "datetime": "Date and time",
+    "cashier": "Cashier",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "total": "Total",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "payment": "Payment",
+    "change": "Change",
+    "reference": "Reference",
+    "product": "Product",
+    "category": "Category",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "stock": "Stock",
+    "sales": "Sales",
+    "shop": "Shop",
+    "amount": "Amount",
+    "price": "Price",
+    "costPrice": "Cost price",
+    "salePrice": "Sale price",
+    "margin": "Margin",
+    "profit": "Profit",
+    "loss": "Loss",
+    "balance": "Balance",
+    "dueDate": "Due date",
+    "status": "Status",
+    "name": "Name",
+    "email": "Email address",
+    "phone": "Phone number",
+    "address": "Address",
+    "createdAt": "Created on",
+    "updatedAt": "Updated on",
+    "required": "Required",
+    "optional": "Optional",
+    "today": "Today",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "noResults": "No results",
+    "emptyState": "Nothing to display for now",
+    "perPage": "Per page",
+    "page": "Page",
+    "of": "of",
+    "showing": "Showing {from} to {to} of {total}",
+    "language": "Language",
+    "unit": {
+      "piece": "Piece",
+      "kilogram": "Kilogram",
+      "gram": "Gram",
+      "liter": "Litre",
+      "meter": "Metre",
+      "pack": "Pack",
+      "carton": "Carton",
+      "sachet": "Sachet",
+      "bottle": "Bottle",
+      "can": "Can"
+    },
+    "paymentMethod": {
+      "cash": "Cash",
+      "momo": "MTN MoMo",
+      "orangeMoney": "Orange Money",
+      "mobileMoney": "Mobile Money",
+      "credit": "Credit",
+      "transfer": "Bank transfer",
+      "other": "Other"
+    },
+    "role": {
+      "admin": "Administrator",
+      "cashier": "Cashier"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "pos": "Checkout",
+    "stock": "Stock",
+    "customers": "Customers",
+    "debts": "Debts",
+    "dashboard": "Dashboard",
+    "settings": "Settings",
+    "more": "More",
+    "sales": "Sales",
+    "purchases": "Purchases",
+    "products": "Products",
+    "categories": "Categories",
+    "suppliers": "Suppliers",
+    "shifts": "Cash shifts",
+    "reports": "Reports",
+    "users": "Users",
+    "logout": "Sign out"
+  },
+  "auth": {
+    "title": "Cashier sign-in",
+    "adminTitle": "Administrator sign-in",
+    "pin": "PIN code",
+    "pinHint": "Enter your 4-digit PIN code",
+    "pinLength": "The PIN code must contain exactly {count} digits",
+    "pinPad": "PIN code touch pad",
+    "email": "Email address",
+    "emailHint": "you@shop.cm",
+    "password": "Password",
+    "passwordHint": "At least {count} characters",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signInWithPin": "Confirm the PIN code",
+    "signInWithEmail": "Sign in with email",
+    "forgotPassword": "Forgot your password?",
+    "rememberMe": "Keep me signed in",
+    "invalidPin": "Incorrect PIN code",
+    "invalidCredentials": "Incorrect credentials",
+    "accountLocked": "Account locked, please contact the administrator",
+    "tooManyAttempts": "Too many attempts. Try again in {seconds} seconds.",
+    "chooseLanguage": "Choose the interface language",
+    "welcome": "Hello {name}",
+    "signedInAs": "Signed in as {role}",
+    "sessionExpired": "Your session has expired. Please sign in again."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "Page not found",
+    "network": "Connection failed. Check your network.",
+    "offline": "Offline mode: the operation will be synced later.",
+    "validation": "Please check the information you entered.",
+    "forbidden": "Access denied.",
+    "unauthorized": "Session expired, please sign in again.",
+    "server": "The server is unavailable. Please try again later.",
+    "timeout": "The operation timed out.",
+    "conflict": "This record was modified by another user.",
+    "duplicate": "This record already exists.",
+    "notAllowed": "This action is not allowed.",
+    "writeFailed": "The record could not be saved.",
+    "readFailed": "The data could not be read.",
+    "imageTooLarge": "The image is too large.",
+    "unsupportedFormat": "Unsupported file format.",
+    "insufficientStock": "Not enough stock for {product}.",
+    "insufficientAmount": "The amount received is lower than the total.",
+    "noCashier": "No cashier signed in.",
+    "shiftAlreadyClosed": "The cash shift is already closed.",
+    "impossible": "Operation not possible."
+  },
+  "validations": {
+    "required": "This field is required.",
+    "email": "Invalid email address.",
+    "phone": "Invalid phone number.",
+    "whatsappNumber": "Invalid WhatsApp number (expected format: 6XXXXXXXX or 2XXXXXXXX).",
+    "numeric": "This field must be a number.",
+    "integer": "This field must be a whole number.",
+    "positive": "This field must be strictly positive.",
+    "nonNegative": "This field cannot be negative.",
+    "min": "The minimum value is {min}.",
+    "max": "The maximum value is {max}.",
+    "minLength": "This field must contain at least {count} characters.",
+    "maxLength": "This field must contain at most {count} characters.",
+    "pinLength": "The PIN code must contain exactly {count} digits.",
+    "passwordLength": "The password must contain at least {count} characters.",
+    "date": "Invalid date.",
+    "futureDate": "The date cannot be in the future.",
+    "pastDate": "The date cannot be in the past.",
+    "quantity": "The quantity must be greater than zero.",
+    "price": "The price must be greater than zero.",
+    "name": "The name is too short or contains forbidden characters.",
+    "unique": "This value is already in use.",
+    "sameValue": "The new value must differ from the previous one.",
+    "url": "Invalid web address.",
+    "acceptTerms": "You must accept the terms of use."
+  },
+  "tables": {
+    "common": {
+      "actions": "Actions",
+      "total": "Total",
+      "empty": "No data to display",
+      "noResults": "No results"
+    },
+    "products": {
+      "title": "Products",
+      "name": "Product",
+      "sku": "Reference",
+      "category": "Category",
+      "stock": "Stock",
+      "unit": "Unit",
+      "purchasePrice": "Cost price",
+      "salePrice": "Sale price",
+      "margin": "Margin",
+      "value": "Stock value",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "sales": {
+      "title": "Sales",
+      "invoiceNo": "Ticket",
+      "date": "Date",
+      "cashier": "Cashier",
+      "customer": "Customer",
+      "items": "Items",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "payment": "Payment",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "stock": {
+      "title": "Stock",
+      "product": "Product",
+      "batch": "Batch",
+      "quantity": "Quantity",
+      "supplier": "Supplier",
+      "purchasePrice": "Cost price",
+      "expiryDate": "Expiry date",
+      "value": "Value",
+      "alert": "Alert",
+      "actions": "Actions"
+    },
+    "customers": {
+      "title": "Customers",
+      "name": "Customer",
+      "phone": "Phone number",
+      "credit": "Credit",
+      "loyaltyPoints": "Loyalty points",
+      "lastPurchase": "Last purchase",
+      "preferredLang": "Preferred language",
+      "actions": "Actions"
+    },
+    "debts": {
+      "title": "Debts",
+      "customer": "Customer",
+      "amount": "Amount owed",
+      "paid": "Already paid",
+      "balance": "Balance",
+      "dueDate": "Due date",
+      "age": "Age",
+      "status": "Status",
+      "reminder": "Reminder",
+      "actions": "Actions"
+    },
+    "shifts": {
+      "title": "Cash shifts",
+      "cashier": "Cashier",
+      "openedAt": "Opened",
+      "closedAt": "Closed",
+      "sales": "Sales",
+      "cash": "Cash",
+      "difference": "Difference",
+      "status": "Status",
+      "actions": "Actions"
+    }
+  },
+  "dashboards": {
+    "title": "Dashboard",
+    "period": "Period",
+    "revenue": {
+      "title": "Revenue",
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "value": "Revenue {period}",
+      "trend": "Change compared with {period}"
+    },
+    "netMargin": {
+      "title": "Net margin",
+      "value": "Net margin",
+      "definition": "Net margin = revenue - cost of goods sold"
+    },
+    "lossesByCause": {
+      "title": "Losses by cause",
+      "cause": "Cause",
+      "amount": "Amount",
+      "quantity": "Quantity",
+      "total": "Total losses",
+      "causes": {
+        "breakage": "Breakage",
+        "expiry": "Expiry",
+        "theft": "Theft",
+        "loss": "Loss",
+        "other": "Other"
+      }
+    },
+    "breakEven": {
+      "title": "Break-even threshold",
+      "revenue": "Revenue",
+      "fixedCosts": "Fixed costs",
+      "variableCosts": "Variable costs",
+      "breakEvenPoint": "Break-even threshold",
+      "marginOfSafety": "Margin of safety",
+      "achieved": "Threshold reached",
+      "notAchieved": "Threshold not reached"
+    },
+    "debts": {
+      "title": "Customer debts",
+      "outstanding": "Total outstanding",
+      "overdue": "Overdue",
+      "overdueDays": "Overdue by more than {days} days",
+      "byCustomer": "By customer"
+    },
+    "salesCount": {
+      "title": "Number of sales"
+    },
+    "averageBasket": {
+      "title": "Average basket"
+    },
+    "topProducts": {
+      "title": "Best sellers",
+      "product": "Product",
+      "quantity": "Quantity",
+      "revenue": "Revenue"
+    },
+    "stockValue": {
+      "title": "Stock value"
+    },
+    "lowStock": {
+      "title": "Stock-outs and low stock",
+      "product": "Product",
+      "threshold": "Threshold",
+      "current": "Current stock"
+    }
+  },
+  "receipt": {
+    "appName": "KWAMÉ POS SUPER-APP",
+    "shopLine": "{area} — Tél : {phone}",
+    "ticket": "Ticket",
+    "date": "Date",
+    "cashier": "Cashier",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "TOTAL",
+    "payment": "Payment",
+    "change": "Change",
+    "loyalty": "Loyalty points",
+    "loyaltyTotal": "Total: {total}",
+    "wholesalePrice": "Wholesale price",
+    "items": "Items",
+    "thanks": "Merci de votre visite !",
+    "thanksEn": "Thank you!",
+    "footer": "Merci de votre visite ! / Thank you!"
+  },
+  "whatsapp": {
+    "reminder": {
+      "label": "Reminder",
+      "body": "Dear {firstName},\nA friendly reminder that your balance of {amount} FCFA is due on {dueDate}.\nPlease drop by {shop} when convenient. Thank you."
+    },
+    "urgent": {
+      "label": "Urgent",
+      "body": "Dear {firstName},\nUnless we are mistaken, your balance of {amount} FCFA has been outstanding since {dueDate}.\nWe are reaching out to agree on a repayment plan.\nPlease contact us on {phone}. Thank you."
+    },
+    "paymentLink": "Payment link: {link}",
+    "openWhatsapp": "Open WhatsApp",
+    "share": "Share on WhatsApp",
+    "copyMessage": "Copy the message",
+    "emptyState": "No debt to remind."
+  },
+  "designSystem": {
+    "badge": "Phase 1 — Technical foundation",
+    "title": "Foundations of the KWAMÉ POS design system",
+    "intro": "Brand palette, Inter typography with tabular figures, 48 px tactile primitives, claymorphic shadows and FCFA formatting. This page only presents the technical foundations delivered so far: it describes no business feature.",
+    "sections": {
+      "palette": "Palette",
+      "typography": "Typography",
+      "amounts": "Amounts in FCFA",
+      "components": "Tactile primitives",
+      "visuals": "3D visuals"
+    },
+    "palette": {
+      "emerald": {
+        "label": "Emerald green",
+        "usage": "Brand colour, growth, primary action"
+      },
+      "amber": {
+        "label": "Amber",
+        "usage": "Accent, positive alerts, highlighting"
+      },
+      "oled": {
+        "label": "OLED black",
+        "usage": "Background of the ENEO blackout mode, screen saving"
+      },
+      "primary": {
+        "label": "Primary green",
+        "usage": "Primary buttons, AA-compliant white text"
+      },
+      "accent": {
+        "label": "Accent amber",
+        "usage": "Accent buttons, status badges"
+      },
+      "card": {
+        "label": "Light surface",
+        "usage": "Cards, panels, input fields"
+      },
+      "muted": {
+        "label": "Muted text",
+        "usage": "Secondary text, captions"
+      },
+      "destructive": {
+        "label": "Destructive",
+        "usage": "Cancellation, stock-out, payment refusal"
+      }
+    },
+    "typography": {
+      "sample": "Aa Bb Cc",
+      "font": "Inter (400 / 600) self-hosted — tabular figures for amounts",
+      "sameWidth": "<first></first> and <second></second> occupy the same character width: amount columns never jump."
+    },
+    "amounts": {
+      "title": "Formatting samples — formatFCFA() (RG-029)",
+      "examples": {
+        "integer": "Whole amount",
+        "decimal": "Decimal amount (two cents)",
+        "rounded": "Dropped cents (commercial rounding)",
+        "refund": "Refund (negative amount)",
+        "missing": "Missing value"
+      }
+    },
+    "components": {
+      "buttons": {
+        "title": "Buttons",
+        "description": "Touch target of at least 48 px, usable with one hand",
+        "checkout": "Check out",
+        "add": "Add",
+        "print": "Print",
+        "cancel": "Cancel",
+        "outOfStock": "Stock-out",
+        "addLine": "Add a line"
+      },
+      "badges": {
+        "title": "Badges",
+        "description": "Non-interactive states: checkout, stock, promotion",
+        "cashIn": "Checked out",
+        "promo": "Promo",
+        "available": "Available",
+        "expiringSoon": "Expiring soon",
+        "outOfStock": "Stock-out",
+        "credit": "Credit"
+      },
+      "input": {
+        "title": "Input",
+        "description": "48 px field, inner shadow, 16 px font",
+        "amountLabel": "Amount collected",
+        "paymentLabel": "Payment method",
+        "cash": "Cash",
+        "momo": "MTN MoMo",
+        "orangeMoney": "Orange Money",
+        "credit": "Credit"
+      },
+      "loading": {
+        "title": "Loading",
+        "description": "Recessed skeletons, gentle breathing",
+        "pinPad": "Cashier sign-in touch pad"
+      },
+      "dialog": {
+        "title": "Dialog",
+        "description": "Blurred overlay, clay shadow, 48 px close target",
+        "confirmPayment": "Confirm the payment",
+        "confirmPaymentDescription": "The amount will be recorded in the current shift.",
+        "total": "Total",
+        "cancel": "Cancel",
+        "validate": "Validate"
+      }
+    },
+    "visuals": {
+      "altEmeraldOrb": "Emerald green claymorphic sphere",
+      "altAmberCoin": "Amber claymorphic coin",
+      "format": "WebP 512 × 512",
+      "description": "Pre-rendered claymorphic illustrations, light enough for entry-level smartphones. No real-time 3D engine is embedded.",
+      "accessibility": "Every interactive surface measures at least 48 × 48 px and all text meets AA contrast."
+    }
+  },
+  "languageSwitcher": {
+    "label": "Interface language",
+    "fr": "Français",
+    "en": "English",
+    "switchToFr": "Switch to French",
+    "switchToEn": "Switch to English"
+  }
+}
