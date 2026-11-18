@@ -25,7 +25,7 @@
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `P1.1` | Next.js 14 + TS strict + design system + `formatFCFA()` | ✅ | 18/11/2026 | `4994472` | utilisateur |
 | `P1.2` | Prisma v2.2 + migration + seed idempotent | ✅ | 17/11/2026 | `b4dae23` | utilisateur |
-| `P1.3` | i18n FR/EN + `LanguageSwitcher` | ✅ | 18/11/2026 | — (ce commit) | utilisateur |
+| `P1.3` | i18n FR/EN + `LanguageSwitcher` | ✅ | 18/11/2026 | `c746ae4` | utilisateur |
 | `P1.4` | Auth PIN bcrypt + email Admin + JWT + rôles + middleware | ☐ | — | — | — |
 | `P1.5` | Shell responsive + PWA Serwist (manifest, icônes PNG, splash) | ☐ | — | — | — |
 
