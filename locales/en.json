@@ -702,6 +702,156 @@
       "rejected": "Refused"
     }
   },
+  "products": {
+    "title": "Products",
+    "subtitle": "Catalogue, prices and stock status of the shop's products.",
+    "listTitle": "Catalogue",
+    "count": "{count, plural, =0 {No product} one {# product} other {# products}}",
+    "emptyList": "No product matches these filters.",
+    "create": "New product",
+    "badges": {
+      "inStock": "In stock",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock"
+    },
+    "filters": {
+      "search": "Search",
+      "searchHint": "Search by name or by barcode.",
+      "category": "Category",
+      "allCategories": "All categories",
+      "stock": "Stock status",
+      "allStock": "All stock levels",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock",
+      "sort": "Sort",
+      "reset": "Reset the filters"
+    },
+    "sort": {
+      "nameAsc": "Name (A → Z)",
+      "nameDesc": "Name (Z → A)",
+      "marginDesc": "Profitability (margin descending)",
+      "marginAsc": "Profitability (margin ascending)",
+      "stockAsc": "Stock ascending",
+      "stockDesc": "Stock descending",
+      "priceDesc": "Selling price descending",
+      "priceAsc": "Selling price ascending"
+    },
+    "columns": {
+      "stock": "Stock",
+      "costPrice": "Purchase price",
+      "sellPrice": "Selling price",
+      "margin": "Margin"
+    },
+    "stock": {
+      "quantity": "{quantity} {unit}",
+      "threshold": "Threshold: {threshold}"
+    },
+    "margin": {
+      "rate": "{rate} %",
+      "unavailable": "Rate unavailable"
+    },
+    "wholesale": {
+      "indicator": "Wholesale: {price} from {quantity}"
+    },
+    "pack": {
+      "indicator": "Carton of {size} → {child}",
+      "withoutChild": "no detail product"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "create": "Create the product",
+      "save": "Save the changes",
+      "cancel": "Cancel"
+    },
+    "form": {
+      "createTitle": "Create a product",
+      "createDescription": "Prices are entered in FCFA. A product created here is immediately available for sale.",
+      "editTitle": "Edit the product",
+      "editDescription": "Every price change is recorded in the audit log.",
+      "sectionIdentity": "Identity",
+      "sectionPricing": "Prices and thresholds",
+      "sectionPack": "Pack (carton → detail)",
+      "name": "Product name",
+      "nameHint": "Rendered exactly as entered, including on the receipt.",
+      "barcode": "Barcode",
+      "barcodeHint": "Optional — must be unique in the catalogue.",
+      "category": "Category",
+      "unit": "Sales unit",
+      "costPrice": "Purchase price (FCFA)",
+      "sellPrice": "Selling price (FCFA)",
+      "wholesalePrice": "Wholesale price (FCFA)",
+      "wholesalePriceHint": "Optional — must not exceed the selling price.",
+      "wholesaleMinQty": "Wholesale threshold",
+      "wholesaleMinQtyHint": "Quantity from which the wholesale price applies.",
+      "alertThreshold": "Alert threshold",
+      "alertThresholdHint": "Stock from which the product turns « Low stock ».",
+      "image": "3D visual",
+      "imageNone": "No visual",
+      "isParentPack": "This product is a parent carton",
+      "isParentPackHint": "A parent carton may point to a detail product.",
+      "childProduct": "Detail product",
+      "childProductHint": "Product broken down during a sale when the detail is out of stock.",
+      "packSize": "Pack size",
+      "packSizeHint": "Number of detail units contained in the carton."
+    },
+    "units": {
+      "piece": "Piece",
+      "sac": "Sack",
+      "kilogram": "Kilogram",
+      "liter": "Litre",
+      "carton": "Carton",
+      "tin": "Tin",
+      "pack": "Pack",
+      "pot": "Pot",
+      "sachet": "Sachet",
+      "bottle": "Bottle",
+      "jerrycan": "Jerrycan"
+    },
+    "visuals": {
+      "orb": "Emerald orb",
+      "coin": "Amber coin"
+    },
+    "delete": {
+      "title": "Delete the product",
+      "description": "The product « {name} » will be permanently deleted.",
+      "warning": "Deletion is refused when the product already has a history (sales, movements, batches, purchases): it must then be kept.",
+      "confirm": "Delete permanently"
+    },
+    "pagination": {
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageInfo": "Page {page} of {count}"
+    },
+    "feedback": {
+      "created": "The product has been created.",
+      "updated": "The product has been updated.",
+      "deleted": "The product has been deleted."
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "This action is reserved for profiles authorised on stock.",
+      "notFound": "This product does not exist.",
+      "invalidName": "The name is invalid (2 to 120 characters, with at least one letter).",
+      "invalidBarcode": "The barcode is invalid (4 to 32 alphanumeric characters).",
+      "duplicateBarcode": "This barcode is already used by another product.",
+      "invalidCategory": "Choose an existing category.",
+      "invalidUnit": "Choose a sales unit.",
+      "invalidCostPrice": "The purchase price must be a whole amount in FCFA.",
+      "invalidSellPrice": "The selling price must be a whole amount in FCFA.",
+      "invalidWholesalePrice": "The wholesale price must be a whole amount in FCFA.",
+      "invalidWholesaleMinQty": "The wholesale threshold must be a whole number greater than or equal to 1.",
+      "wholesaleInconsistent": "The wholesale price cannot exceed the selling price.",
+      "invalidAlertThreshold": "The alert threshold must be a positive or zero quantity.",
+      "invalidVisual": "Choose a visual proposed by the application.",
+      "invalidPackSize": "The pack size must be a quantity strictly greater than zero.",
+      "invalidChild": "This detail product is invalid: it cannot be the product itself nor a carton.",
+      "packIncomplete": "A parent carton requires a detail product and a pack size.",
+      "usedAsChild": "This product is the detail of a carton: delete that carton first.",
+      "hasHistory": "Deletion refused: this product has a history (sales, movements, batches or purchases).",
+      "unknown": "The operation failed. Please try again."
+    }
+  },
   "shell": {
     "navigation": "Main navigation",
     "adminNavigation": "Administration navigation",

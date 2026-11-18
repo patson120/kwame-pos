@@ -1,0 +1,115 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
+
+import { InventoryManager } from "@/components/inventory/inventory-manager";
+import { defaultLocale, isLocale } from "@/i18n/config";
+import { INVENTORY_PAGE_SIZE, parseInventoryQuery } from "@/lib/inventory-query";
+import { auth } from "@/server/auth/config";
+import {
+  listChildCandidates,
+  listProductCategories,
+  listProducts,
+} from "@/server/stock/products";
+
+/**
+ * Écran du catalogue produit — `FCT-501`, `FCT-502`, `RG-003`.
+ *
+ * ## Rendu dynamique
+ *
+ * L'écran dépend de la session (qui accède ?) et de l'état de la base (quels
+ * produits existent ?) : le rendu est donc **dynamique**.
+ *
+ * ## La protection de la route
+ *
+ * La route `/inventory` est protégée par la permission **`stock`** (§16.11) :
+ * c'est le **middleware** (`src/middleware.ts`) qui l'applique, et un profil
+ * sans cette permission reçoit une **page 403** (`/unauthorized`). Le
+ * contrôle ci-dessous est une **défense en profondeur** : il ne remplace pas
+ * le middleware et ne le contourne pas.
+ *
+ * ## Le filtrage et le tri sont faits par le serveur
+ *
+ * L'état de recherche vit dans l'**URL** (`?q=…&category=…&stock=…&sort=…&
+ * page=…`) : il est interprété ici, puis appliqué **en base**. Le client ne
+ * reçoit jamais le catalogue complet, mais **une page** de produits — le
+ * tri par rentabilité est lui aussi calculé par PostgreSQL (`FCT-501`).
+ *
+ * ## Les écritures passent par des Server Actions
+ *
+ * La page ne fait **que lire**. La création, la modification et la
+ * suppression sont des **Server Actions** (`src/server/stock/actions.ts`),
+ * appelées depuis les composants clients (`NFR-03`).
+ */
+export const dynamic = "force-dynamic";
+
+/**
+ * Paramètres de requête de la page.
+ */
+interface InventoryPageProps {
+  /** Paramètres d'URL de la requête courante. */
+  readonly searchParams: Readonly<Record<string, string | string[] | undefined>>;
+}
+
+/**
+ * Écran du catalogue produit.
+ *
+ * @param props Propriétés de la page.
+ * @returns L'écran.
+ */
+export default async function InventoryPage({
+  searchParams,
+}: InventoryPageProps) {
+  const session = await auth();
+  const user = session?.user;
+
+  if (!user) {
+    redirect("/login?callbackUrl=/inventory");
+  }
+
+  // Défense en profondeur : le middleware exige déjà la permission `stock`
+  // sur `/inventory` (`FCT-105`, `FCT-116`).
+  if (!user.capabilities.includes("stock")) {
+    redirect("/unauthorized");
+  }
+
+  const rawLocale = await getLocale();
+  const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+  const state = parseInventoryQuery(searchParams);
+
+  const [result, categories, childCandidates] = await Promise.all([
+    listProducts({
+      search: state.search,
+      categoryId: state.categoryId,
+      stockFilter: state.stockFilter,
+      sort: state.sort,
+      page: state.page,
+      pageSize: INVENTORY_PAGE_SIZE,
+      locale,
+    }),
+    listProductCategories(locale),
+    listChildCandidates(),
+  ]);
+
+  const t = await getTranslations("products");
+
+  return (
+    <section className="flex flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <h2 className="font-display text-2xl font-semibold tracking-tight">
+          {t("title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      </header>
+
+      <InventoryManager
+        items={result.items}
+        total={result.total}
+        page={result.page}
+        pageCount={result.pageCount}
+        state={state}
+        categories={categories}
+        childCandidates={childCandidates}
+      />
+    </section>
+  );
+}

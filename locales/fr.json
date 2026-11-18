@@ -702,6 +702,156 @@
       "rejected": "Refusée"
     }
   },
+  "products": {
+    "title": "Produits",
+    "subtitle": "Catalogue, prix et état de stock des produits de la boutique.",
+    "listTitle": "Catalogue",
+    "count": "{count, plural, =0 {Aucun produit} one {# produit} other {# produits}}",
+    "emptyList": "Aucun produit ne correspond à ces filtres.",
+    "create": "Nouveau produit",
+    "badges": {
+      "inStock": "En stock",
+      "lowStock": "Stock limite",
+      "outOfStock": "Rupture"
+    },
+    "filters": {
+      "search": "Recherche",
+      "searchHint": "Recherche par nom ou par code-barres.",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "stock": "État du stock",
+      "allStock": "Tous les stocks",
+      "lowStock": "Stock faible",
+      "outOfStock": "En rupture",
+      "sort": "Tri",
+      "reset": "Réinitialiser les filtres"
+    },
+    "sort": {
+      "nameAsc": "Nom (A → Z)",
+      "nameDesc": "Nom (Z → A)",
+      "marginDesc": "Rentabilité (marge décroissante)",
+      "marginAsc": "Rentabilité (marge croissante)",
+      "stockAsc": "Stock croissant",
+      "stockDesc": "Stock décroissant",
+      "priceDesc": "Prix de vente décroissant",
+      "priceAsc": "Prix de vente croissant"
+    },
+    "columns": {
+      "stock": "Stock",
+      "costPrice": "Prix d'achat",
+      "sellPrice": "Prix de vente",
+      "margin": "Marge"
+    },
+    "stock": {
+      "quantity": "{quantity} {unit}",
+      "threshold": "Seuil : {threshold}"
+    },
+    "margin": {
+      "rate": "{rate} %",
+      "unavailable": "Taux indisponible"
+    },
+    "wholesale": {
+      "indicator": "Gros : {price} à partir de {quantity}"
+    },
+    "pack": {
+      "indicator": "Carton de {size} → {child}",
+      "withoutChild": "détail non renseigné"
+    },
+    "actions": {
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "create": "Créer le produit",
+      "save": "Enregistrer les modifications",
+      "cancel": "Annuler"
+    },
+    "form": {
+      "createTitle": "Créer un produit",
+      "createDescription": "Les prix sont saisis en FCFA. Un produit créé ici est immédiatement disponible à la vente.",
+      "editTitle": "Modifier le produit",
+      "editDescription": "Toute modification de prix est tracée dans le journal d'audit.",
+      "sectionIdentity": "Identité",
+      "sectionPricing": "Prix et seuils",
+      "sectionPack": "Pack (carton → détail)",
+      "name": "Nom du produit",
+      "nameHint": "Rendu tel que saisi, y compris sur le ticket.",
+      "barcode": "Code-barres",
+      "barcodeHint": "Facultatif — doit être unique dans le catalogue.",
+      "category": "Catégorie",
+      "unit": "Unité de vente",
+      "costPrice": "Prix d'achat (FCFA)",
+      "sellPrice": "Prix de vente (FCFA)",
+      "wholesalePrice": "Prix de gros (FCFA)",
+      "wholesalePriceHint": "Facultatif — ne doit pas dépasser le prix de vente.",
+      "wholesaleMinQty": "Seuil de gros",
+      "wholesaleMinQtyHint": "Quantité à partir de laquelle le prix de gros s'applique.",
+      "alertThreshold": "Seuil d'alerte",
+      "alertThresholdHint": "Stock à partir duquel le produit passe en « Stock limite ».",
+      "image": "Visuel 3D",
+      "imageNone": "Sans visuel",
+      "isParentPack": "Ce produit est un carton parent",
+      "isParentPackHint": "Un carton parent peut pointer vers un produit détail.",
+      "childProduct": "Produit détail",
+      "childProductHint": "Produit décomposé lors d'une vente, quand le détail est en rupture.",
+      "packSize": "Taille du pack",
+      "packSizeHint": "Nombre d'unités détail contenues dans le carton."
+    },
+    "units": {
+      "piece": "Pièce",
+      "sac": "Sac",
+      "kilogram": "Kilogramme",
+      "liter": "Litre",
+      "carton": "Carton",
+      "tin": "Boîte",
+      "pack": "Paquet",
+      "pot": "Pot",
+      "sachet": "Sachet",
+      "bottle": "Bouteille",
+      "jerrycan": "Bidon"
+    },
+    "visuals": {
+      "orb": "Sphère émeraude",
+      "coin": "Pièce ambre"
+    },
+    "delete": {
+      "title": "Supprimer le produit",
+      "description": "Le produit « {name} » sera définitivement supprimé.",
+      "warning": "La suppression est refusée si le produit possède déjà un historique (ventes, mouvements, lots, achats) : il faut dans ce cas le conserver.",
+      "confirm": "Supprimer définitivement"
+    },
+    "pagination": {
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "pageInfo": "Page {page} sur {count}"
+    },
+    "feedback": {
+      "created": "Le produit a été créé.",
+      "updated": "Le produit a été modifié.",
+      "deleted": "Le produit a été supprimé."
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Action réservée aux profils autorisés sur le stock.",
+      "notFound": "Ce produit n'existe pas.",
+      "invalidName": "Le nom est invalide (2 à 120 caractères, au moins une lettre).",
+      "invalidBarcode": "Le code-barres est invalide (4 à 32 caractères alphanumériques).",
+      "duplicateBarcode": "Ce code-barres est déjà utilisé par un autre produit.",
+      "invalidCategory": "Choisissez une catégorie existante.",
+      "invalidUnit": "Choisissez une unité de vente.",
+      "invalidCostPrice": "Le prix d'achat doit être un montant entier en FCFA.",
+      "invalidSellPrice": "Le prix de vente doit être un montant entier en FCFA.",
+      "invalidWholesalePrice": "Le prix de gros doit être un montant entier en FCFA.",
+      "invalidWholesaleMinQty": "Le seuil de gros doit être un nombre entier supérieur ou égal à 1.",
+      "wholesaleInconsistent": "Le prix de gros ne peut pas dépasser le prix de vente.",
+      "invalidAlertThreshold": "Le seuil d'alerte doit être une quantité positive ou nulle.",
+      "invalidVisual": "Choisissez un visuel proposé par l'application.",
+      "invalidPackSize": "La taille du pack doit être une quantité strictement supérieure à zéro.",
+      "invalidChild": "Ce produit détail est invalide : il ne peut pas être le produit lui-même ni un carton.",
+      "packIncomplete": "Un carton parent exige un produit détail et une taille de pack.",
+      "usedAsChild": "Ce produit est le détail d'un carton : supprimez d'abord ce carton.",
+      "hasHistory": "Suppression refusée : ce produit possède un historique (ventes, mouvements, lots ou achats).",
+      "unknown": "L'opération a échoué. Réessayez."
+    }
+  },
   "shell": {
     "navigation": "Navigation principale",
     "adminNavigation": "Navigation d'administration",
