@@ -1,0 +1,90 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+import { isPublicPath, resolveAccess } from "@/server/auth/permissions";
+import { readSessionClaims } from "@/server/auth/session-token";
+
+/**
+ * Middleware de protection des routes par rôle — `FCT-105`, `SEC-05`.
+ *
+ * ## Règles appliquées
+ *
+ * | Situation | Réponse |
+ * | :--- | :--- |
+ * | Route publique (`/`, `/login`, `/unauthorized`) | laisse passer |
+ * | Route protégée, session valide, rôle suffisant | laisse passer |
+ * | Route protégée, **aucune session** | redirection vers `/login?callbackUrl=…` |
+ * | Route protégée, session valide, **rôle insuffisant** | page `/unauthorized` (403) |
+ * | Route d'API protégée, aucune session | réponse `401` JSON |
+ *
+ * ## Edge Runtime — contrainte structurante
+ *
+ * Le middleware s'exécute en **Edge Runtime** : son graphe d'imports ne doit
+ * contenir **ni Prisma, ni `bcryptjs`, ni la configuration Auth.js** (qui
+ * déclare le fournisseur `Credentials` et donc le hachage bcrypt — runtime
+ * Node). Le module n'importe ici que :
+ *
+ *  - `src/server/auth/permissions.ts` — carte des permissions (pur) ;
+ *  - `src/server/auth/session-token.ts` — lecture du jeton JWT via `jose`
+ *    (compatible Edge).
+ *
+ * Le hachage des identifiants reste dans le flux d'authentification
+ * (`src/server/auth/config.ts`), exécuté en runtime Node.
+ */
+
+/**
+ * Applique les règles de protection à une requête.
+ *
+ * @param request Requête entrante.
+ * @returns La réponse du middleware.
+ */
+export async function middleware(
+  request: NextRequest,
+): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+
+  if (isPublicPath(pathname)) {
+    return NextResponse.next();
+  }
+
+  const claims = await readSessionClaims(request);
+  const decision = resolveAccess(pathname, claims?.role ?? null);
+
+  if (decision === "public" || decision === "allowed") {
+    return NextResponse.next();
+  }
+
+  if (decision === "unauthenticated") {
+    // Une route d'API ne doit pas répondre par une redirection HTML : elle
+    // renvoie un `401` exploitable par le client.
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "unauthorized" },
+        { status: 401 },
+      );
+    }
+
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
+
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // Rôle insuffisant : la page 403 est servie à la place de la route demandée,
+  // avec un statut HTTP 403.
+  return NextResponse.rewrite(new URL("/unauthorized", request.url), {
+    status: 403,
+  });
+}
+
+/**
+ * Périmètre d'application du middleware.
+ *
+ * Sont exclus : les points d'entrée Auth.js (`/api/auth/**` — le handler
+ * gère lui-même l'authentification), les assets statiques et les fichiers du
+ * dossier `public/`.
+ */
+export const config = {
+  matcher: [
+    "/((?!api/auth|_next/static|_next/image|favicon.ico|robots.txt|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2|webmanifest|txt)$).*)",
+  ],
+};

@@ -108,7 +108,8 @@
     },
     "role": {
       "admin": "Administrateur",
-      "cashier": "Caissier"
+      "cashier": "Caissier",
+      "manager": "Manager"
     }
   },
   "nav": {
@@ -134,8 +135,6 @@
     "title": "Connexion caissier",
     "adminTitle": "Connexion administrateur",
     "pin": "Code PIN",
-    "pinHint": "Saisissez votre code PIN à 4 chiffres",
-    "pinLength": "Le code PIN doit contenir exactement {count} chiffres",
     "pinPad": "Pavé tactile de saisie du code PIN",
     "email": "Adresse e-mail",
     "emailHint": "vous@boutique.cm",
@@ -145,8 +144,6 @@
     "signOut": "Se déconnecter",
     "signInWithPin": "Valider le code PIN",
     "signInWithEmail": "Se connecter avec l'e-mail",
-    "forgotPassword": "Mot de passe oublié ?",
-    "rememberMe": "Rester connecté",
     "invalidPin": "Code PIN incorrect",
     "invalidCredentials": "Identifiants incorrects",
     "accountLocked": "Compte verrouillé, contactez l'administrateur",
@@ -154,7 +151,19 @@
     "chooseLanguage": "Choisissez la langue de l'interface",
     "welcome": "Bonjour {name}",
     "signedInAs": "Connecté en tant que {role}",
-    "sessionExpired": "Votre session a expiré. Reconnectez-vous."
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous.",
+    "pinHintRange": "Saisissez votre code PIN (4 à 6 chiffres)",
+    "pinFormat": "Le code PIN doit contenir entre {min} et {max} chiffres",
+    "pinClear": "Effacer le code PIN",
+    "pinDelete": "Effacer le dernier chiffre",
+    "pinDigit": "Chiffre {digit}",
+    "pinEmpty": "Aucun chiffre saisi",
+    "pinFilled": "{count} chiffre(s) saisi(s)",
+    "switchCashierTitle": "Changer de caissier",
+    "switchCashierHint": "Saisissez le code PIN du nouveau caissier. La session de caisse reste ouverte.",
+    "switchCashierSubmit": "Reprendre la caisse",
+    "unauthorizedTitle": "Accès refusé",
+    "unauthorizedHint": "Votre rôle ({role}) ne permet pas d'accéder à cette page."
   },
   "errors": {
     "generic": "Une erreur est survenue. Réessayez.",
@@ -192,7 +201,6 @@
     "max": "La valeur maximale est {max}.",
     "minLength": "Ce champ doit contenir au moins {count} caractères.",
     "maxLength": "Ce champ doit contenir au plus {count} caractères.",
-    "pinLength": "Le code PIN doit contenir exactement {count} chiffres.",
     "passwordLength": "Le mot de passe doit contenir au moins {count} caractères.",
     "date": "Date invalide.",
     "futureDate": "La date ne peut pas être dans le futur.",

@@ -30,16 +30,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 
-import {
-  LOCALE_COOKIE_MAX_AGE_SECONDS,
-  LOCALE_COOKIE_NAME,
-} from "./config";
-import {
-  selectLocale,
-  type LocaleSelectionResult,
-} from "./locale-action";
+import { writeLocaleCookie } from "@/lib/locale-cookie";
+
+import { selectLocale, type LocaleSelectionResult } from "./locale-action";
 
 /**
  * Bascule la langue active de l'application.
@@ -62,14 +56,7 @@ export async function setLocaleAction(
     return selection;
   }
 
-  cookies().set({
-    name: LOCALE_COOKIE_NAME,
-    value: selection.locale,
-    path: "/",
-    maxAge: LOCALE_COOKIE_MAX_AGE_SECONDS,
-    sameSite: "lax",
-    httpOnly: true,
-  });
+  writeLocaleCookie(selection.locale);
 
   // Invalidation globale du rendu mis en cache : la nouvelle langue est
   // prise en compte par le prochain rendu serveur, sans rechargement de page.

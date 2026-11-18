@@ -117,15 +117,24 @@ type UserSeed = {
   email: string;
   phone: string;
   pin: string;
+  /**
+   * Mot de passe de connexion par email (rôle `ADMIN`) — `FCT-102`.
+   *
+   * Stocké **hashé en bcrypt** dans `User.passwordHash` (amendement CDC v2.4).
+   * `null` = l'utilisateur n'a pas de connexion par mot de passe : il se
+   * connecte par PIN (`FCT-101`) ou n'a pas accès à l'application par ce canal.
+   */
+  password: string | null;
   role: Role;
   language: Language;
 };
 
 const users: UserSeed[] = [
-  { name: "Admin Kwamé", email: "admin@kwame.cm", phone: "699000001", pin: "1234", role: Role.ADMIN, language: Language.FR },
-  { name: "Marie Fotso", email: "marie@kwame.cm", phone: "699000002", pin: "1111", role: Role.MANAGER, language: Language.FR },
-  { name: "Jean Bikoi", email: "jean@kwame.cm", phone: "699000003", pin: "2222", role: Role.CASHIER, language: Language.FR },
-  { name: "Awa Njoya", email: "awa@kwame.cm", phone: "699000004", pin: "3333", role: Role.CASHIER, language: Language.EN },
+  // Mot de passe de démonstration `Admin@2026` — à changer avant production (§14.2).
+  { name: "Admin Kwamé", email: "admin@kwame.cm", phone: "699000001", pin: "1234", password: "Admin@2026", role: Role.ADMIN, language: Language.FR },
+  { name: "Marie Fotso", email: "marie@kwame.cm", phone: "699000002", pin: "1111", password: null, role: Role.MANAGER, language: Language.FR },
+  { name: "Jean Bikoi", email: "jean@kwame.cm", phone: "699000003", pin: "2222", password: null, role: Role.CASHIER, language: Language.FR },
+  { name: "Awa Njoya", email: "awa@kwame.cm", phone: "699000004", pin: "3333", password: null, role: Role.CASHIER, language: Language.EN },
 ];
 
 type CustomerSeed = {
@@ -205,10 +214,14 @@ async function upsertSupplier(seed: SupplierSeed): Promise<string> {
 
 async function upsertUser(seed: UserSeed): Promise<string> {
   const pinCode = bcrypt.hashSync(seed.pin, 10);
+  // Mot de passe haché en bcrypt — `null` si l'utilisateur n'a pas de
+  // connexion par email (amendement CDC v2.4, `FCT-102` / `NFR-04`).
+  const passwordHash = seed.password === null ? null : bcrypt.hashSync(seed.password, 10);
   const data = {
     name: seed.name,
     phone: seed.phone,
     pinCode,
+    passwordHash,
     role: seed.role,
     language: seed.language,
     active: true,

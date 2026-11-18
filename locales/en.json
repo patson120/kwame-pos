@@ -108,7 +108,8 @@
     },
     "role": {
       "admin": "Administrator",
-      "cashier": "Cashier"
+      "cashier": "Cashier",
+      "manager": "Manager"
     }
   },
   "nav": {
@@ -134,8 +135,6 @@
     "title": "Cashier sign-in",
     "adminTitle": "Administrator sign-in",
     "pin": "PIN code",
-    "pinHint": "Enter your 4-digit PIN code",
-    "pinLength": "The PIN code must contain exactly {count} digits",
     "pinPad": "PIN code touch pad",
     "email": "Email address",
     "emailHint": "you@shop.cm",
@@ -145,8 +144,6 @@
     "signOut": "Sign out",
     "signInWithPin": "Confirm the PIN code",
     "signInWithEmail": "Sign in with email",
-    "forgotPassword": "Forgot your password?",
-    "rememberMe": "Keep me signed in",
     "invalidPin": "Incorrect PIN code",
     "invalidCredentials": "Incorrect credentials",
     "accountLocked": "Account locked, please contact the administrator",
@@ -154,7 +151,19 @@
     "chooseLanguage": "Choose the interface language",
     "welcome": "Hello {name}",
     "signedInAs": "Signed in as {role}",
-    "sessionExpired": "Your session has expired. Please sign in again."
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "pinHintRange": "Enter your PIN code (4 to 6 digits)",
+    "pinFormat": "The PIN code must contain between {min} and {max} digits",
+    "pinClear": "Clear the PIN code",
+    "pinDelete": "Delete the last digit",
+    "pinDigit": "Digit {digit}",
+    "pinEmpty": "No digit entered",
+    "pinFilled": "{count} digit(s) entered",
+    "switchCashierTitle": "Switch cashier",
+    "switchCashierHint": "Enter the new cashier's PIN code. The cash shift stays open.",
+    "switchCashierSubmit": "Resume checkout",
+    "unauthorizedTitle": "Access denied",
+    "unauthorizedHint": "Your role ({role}) does not allow access to this page."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -192,7 +201,6 @@
     "max": "The maximum value is {max}.",
     "minLength": "This field must contain at least {count} characters.",
     "maxLength": "This field must contain at most {count} characters.",
-    "pinLength": "The PIN code must contain exactly {count} digits.",
     "passwordLength": "The password must contain at least {count} characters.",
     "date": "Invalid date.",
     "futureDate": "The date cannot be in the future.",

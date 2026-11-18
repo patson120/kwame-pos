@@ -122,10 +122,10 @@ async function main(): Promise<void> {
   }
 
   const expectedUsers = [
-    { email: "admin@kwame.cm", pin: "1234", role: Role.ADMIN },
-    { email: "marie@kwame.cm", pin: "1111", role: Role.MANAGER },
-    { email: "jean@kwame.cm", pin: "2222", role: Role.CASHIER },
-    { email: "awa@kwame.cm", pin: "3333", role: Role.CASHIER },
+    { email: "admin@kwame.cm", pin: "1234", role: Role.ADMIN, password: "Admin@2026" },
+    { email: "marie@kwame.cm", pin: "1111", role: Role.MANAGER, password: null },
+    { email: "jean@kwame.cm", pin: "2222", role: Role.CASHIER, password: null },
+    { email: "awa@kwame.cm", pin: "3333", role: Role.CASHIER, password: null },
   ];
   for (const expected of expectedUsers) {
     const user = await prisma.user.findUniqueOrThrow({ where: { email: expected.email } });
@@ -139,6 +139,21 @@ async function main(): Promise<void> {
       `FCT-106 · PIN démo vérifiable pour ${expected.email}`,
       bcrypt.compareSync(expected.pin, user.pinCode),
     );
+    // Amendement CDC v2.4 : `passwordHash` ne contient que le hachage bcrypt du
+    // mot de passe (ADMIN/MANAGER) ; il ne doit jamais contenir de clair.
+    if (expected.password === null) {
+      checkEqual(`§12 v2.3 · aucun mot de passe pour ${expected.email}`, user.passwordHash, null);
+    } else {
+      check(
+        `FCT-102 · mot de passe hashé (bcrypt) pour ${expected.email}`,
+        user.passwordHash !== null && /^\$2[aby]\$\d{2}\$/.test(user.passwordHash),
+        "passwordHash absent ou non bcrypt",
+      );
+      check(
+        `FCT-102 · mot de passe démo vérifiable pour ${expected.email}`,
+        user.passwordHash !== null && bcrypt.compareSync(expected.password, user.passwordHash),
+      );
+    }
   }
 
   const shop = await prisma.shopSettings.findFirstOrThrow();

@@ -56,6 +56,7 @@ model User {
   email              String?             @unique
   phone              String?
   pinCode            String // Hash bcrypt
+  passwordHash       String? // Hash bcrypt (ADMIN/MANAGER) — FCT-102, NFR-04
   role               Role                @default(CASHIER)
   language           Language            @default(FR)
   active             Boolean             @default(true)
