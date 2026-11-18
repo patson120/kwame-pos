@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Design system claymorphic — tokens sémantiques (UI-03), ombres 3D multi-couches,
+ * contrastes AA (NFR-07) et chiffres tabulaires (UI-04).
+ *
+ * Le thème sombre OLED (`#09090B`, Mode ENEO) est activé par la classe `dark`
+ * sur `<html>` : aucun composant ne dépend d'une media query, la bascule reste
+ * instantanée et pilotable par le code.
+ */
+@layer base {
+  :root {
+    /* Palette claire — fond « argile chaude » */
+    --background: 36 33% 95%;
+    --foreground: 240 6% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 10%;
+
+    /* Vert Émeraude de marque (#059669) assombri pour garantir le contraste AA
+       du texte blanc sur les surfaces interactives. */
+    --primary: 163 94% 24%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 36 24% 91%;
+    --secondary-foreground: 240 6% 16%;
+
+    --muted: 36 24% 92%;
+    --muted-foreground: 240 5% 40%;
+
+    /* Ambre de marque (UI-03) — triplet RGB exact : #F59E0B */
+    --accent: 245 158 11;
+    --accent-foreground: 240 10% 8%;
+
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Bordures : >= 3:1 face au fond (WCAG 1.4.11 — contraste des composants) */
+    --border: 28 12% 50%;
+    --input: 28 12% 52%;
+    --ring: 161 94% 30%;
+
+    /* Jetons de marque (UI-03) — triplets RGB **exacts** (aucune dérive de teinte) :
+       --brand-emerald = #059669 · --brand-amber = #F59E0B · --brand-oled = #09090B
+       La conversion canal → hexadécimal est vérifiée par le test unitaire
+       `src/lib/__tests__/design-system.test.ts`. */
+    --brand-emerald: 5 150 105;
+    --brand-amber: 245 158 11;
+    --brand-oled: 9 9 11;
+
+    --radius: 1rem;
+
+    /* Ombres claymorphic : diffusion externe douce + lumière interne (inset) */
+    --shadow-clay-sm:
+      0 2px 6px -2px rgba(24, 24, 27, 0.16), 0 1px 2px -1px rgba(24, 24, 27, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --shadow-clay:
+      0 12px 24px -12px rgba(24, 24, 27, 0.28), 0 4px 8px -4px rgba(24, 24, 27, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --shadow-clay-lg:
+      0 24px 48px -20px rgba(24, 24, 27, 0.32), 0 8px 16px -8px rgba(24, 24, 27, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --shadow-clay-inset:
+      inset 0 2px 6px rgba(24, 24, 27, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+    --shadow-clay-primary:
+      0 10px 20px -10px rgba(5, 150, 105, 0.55), 0 2px 6px -2px rgba(5, 150, 105, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    --shadow-clay-accent:
+      0 10px 20px -10px rgba(245, 158, 11, 0.5), 0 2px 6px -2px rgba(245, 158, 11, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .dark {
+    /* Thème OLED — Mode ENEO (UI-09) */
+    --background: 240 10% 4%;
+    --foreground: 0 0% 96%;
+
+    --card: 240 5% 8%;
+    --card-foreground: 0 0% 96%;
+    --popover: 240 5% 9%;
+    --popover-foreground: 0 0% 96%;
+
+    --primary: 158 64% 52%;
+    --primary-foreground: 240 10% 6%;
+
+    --secondary: 240 4% 16%;
+    --secondary-foreground: 0 0% 96%;
+
+    --muted: 240 4% 14%;
+    --muted-foreground: 240 5% 72%;
+
+    --accent: 245 158 11;
+    --accent-foreground: 240 10% 6%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 5% 42%;
+    --input: 240 5% 44%;
+    --ring: 158 64% 52%;
+
+    /* Jetons de marque (UI-03) — en thème OLED, l'émeraude est éclairci
+       (#34D399) pour conserver un contraste AA sur fond noir ; la teinte de
+       référence du socle reste #059669 (jeton clair ci-dessus). */
+    --brand-emerald: 52 211 153;
+    --brand-amber: 245 158 11;
+    --brand-oled: 9 9 11;
+
+    --shadow-clay-sm:
+      0 2px 6px -2px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-clay:
+      0 12px 24px -12px rgba(0, 0, 0, 0.85), 0 4px 8px -4px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-clay-lg:
+      0 24px 48px -20px rgba(0, 0, 0, 0.9), 0 8px 16px -8px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --shadow-clay-inset:
+      inset 0 2px 6px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-clay-primary:
+      0 10px 20px -10px rgba(52, 211, 153, 0.4), 0 2px 6px -2px rgba(52, 211, 153, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    --shadow-clay-accent:
+      0 10px 20px -10px rgba(245, 158, 11, 0.4), 0 2px 6px -2px rgba(245, 158, 11, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(
+        1100px 560px at 8% -12%,
+        rgb(var(--brand-emerald) / 0.12),
+        transparent 62%
+      ),
+      radial-gradient(
+        900px 480px at 108% 4%,
+        rgb(var(--brand-amber) / 0.12),
+        transparent 60%
+      );
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(
+        1100px 560px at 8% -12%,
+        rgb(var(--brand-emerald) / 0.16),
+        transparent 62%
+      ),
+      radial-gradient(
+        900px 480px at 108% 4%,
+        rgb(var(--brand-amber) / 0.1),
+        transparent 60%
+      );
+  }
+
+  /* Indicateur de focus visible sur toutes les cibles interactives (NFR-07) */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgb(var(--brand-emerald) / 0.24);
+  }
+}
+
+@layer utilities {
+  /**
+   * Chiffres tabulaires (UI-04) : indispensable pour aligner les colonnes de
+   * montants (caisse, tickets, rapports) sans jitter de largeur.
+   */
+  .text-amount {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -10,7 +10,13 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        // `allowJs: false` (tsconfig.json) exclut les fichiers `.mjs` du projet
+        // TypeScript : les deux configurations de build sont donc déclarées
+        // comme fichiers du « projet par défaut » du service de projet, afin
+        // de rester analysées par ESLint.
+        projectService: {
+          allowDefaultProject: ["next.config.mjs", "postcss.config.mjs"],
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },

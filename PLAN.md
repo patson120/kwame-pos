@@ -51,8 +51,13 @@ architecte                    sous-agent                       utilisateur
 ```
 
 - Commandes de contrôle (à exécuter par l'architecte **et** par le sous-agent) :
-  `npx tsc --noEmit` · `npm run lint` · `npm run build` · `npx prisma validate` ·
-  `rg -n "TODO|FIXME|placeholder" . --glob '!node_modules' --glob '!.git'` → **0 occurrence**.
+  `npx tsc --noEmit` · `npm run lint` · `npm run build` · `npx prisma validate` · `npm test` ·
+  `npm run quality:todos` → **0 occurrence**.
+> `npm run quality:todos` parcourt le **code livré** (`src`, `prisma`, `public`, configs
+> racine) et exclut les `*.md` contractuels — qui *énoncent* la règle sans contenir de code —
+> ainsi que `node_modules`, `.git`, `.next`, `.pg`, `.pgdata`, `coverage`, `.opencode`.
+> Décision humaine du 18/11/2026 (voir `SUIVI.md` #10) : `AC-14` vise « le code source
+> livré », le périmètre de recherche est donc restreint au code.
 - Format de commit : `feat(P3.2): <intitulé court> — <FCT-xxx>, <RG-xxx>` (jamais de `push`).
 - Commandes raccourcies : `/lot` (démarrer le prochain sous-lot), `/valider` (contrôler et
   présenter le point de validation).
@@ -65,7 +70,7 @@ architecte                    sous-agent                       utilisateur
 
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `P1.1` | Init Next.js 14 + TS strict + Tailwind/Shadcn/Lucide, design system claymorphic, `formatFCFA()` | 1.1, 1.3, 1.5 | `§4` `RG-029` `UI-01` `UI-03` `UI-04` `NFR-07` `NFR-05` | — | ☐ |
+| `P1.1` | Init Next.js 14 + TS strict + Tailwind/Shadcn/Lucide, design system claymorphic, `formatFCFA()` | 1.1, 1.3, 1.5 | `§4` `RG-029` `UI-01` `UI-03` `UI-04` `NFR-07` `NFR-05` | — | ✅ |
 | `P1.2` | Schéma Prisma **v2.2** + migration initiale + seed idempotent (§14) | 1.2 | `§12` `§14` | `P1.1` | ✅ |
 | `P1.3` | i18n `next-intl` : `/locales/fr.json` + `en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | 1.4 | `I18N-01` `I18N-02` `I18N-04` | `P1.1` | ☐ |
 | `P1.4` | Auth : PIN 4-6 chiffres bcrypt + email/mot de passe Admin + session JWT + rôles + middleware + bascule ≤ 2 s | 1.6, 1.7, 1.8 | `FCT-101`…`FCT-106` `NFR-04` `SEC-05` | `P1.2` `P1.3` | ☐ |

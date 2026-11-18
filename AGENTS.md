@@ -48,7 +48,9 @@ Tout sous-agent rend **obligatoirement** un rapport contenant :
 
 1. **Tableau de traçabilité** : `ID exigence` → `fichier:ligne` → ce qui est implémenté.
 2. **Commandes exécutées et résultats** : `npx tsc --noEmit`, `npm run lint`, `npm run build`,
-   `npx prisma validate`, recherche `TODO|FIXME|placeholder` (**0 occurrence attendue**).
+   `npx prisma validate`, `npm test`, `npm run quality:todos` (recherche `TODO|FIXME|placeholder`
+   sur le **code livré** — les `*.md` contractuels sont exclus : ils énoncent la règle,
+   ils ne contiennent pas de code) → **0 occurrence attendue**.
 3. **Écarts et points à valider** : tout écart au CDC est listé ici, jamais silently contourné.
 4. **Non fait** : ce qui reste et la raison.
 
