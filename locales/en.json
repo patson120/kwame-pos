@@ -129,7 +129,10 @@
     "shifts": "Cash shifts",
     "reports": "Reports",
     "users": "Users",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "adminUsers": "Users / employees",
+    "adminRoles": "Role permissions",
+    "admin": "Administration"
   },
   "auth": {
     "title": "Cashier sign-in",
@@ -632,6 +635,71 @@
       "alreadyInactive": "This account is already deactivated.",
       "alreadyActive": "This account is already active.",
       "unknown": "The operation failed. Please try again."
+    }
+  },
+  "roles": {
+    "title": "Role permissions",
+    "intro": "Rights matrix per role: each box grants or removes a business right. The mapping of routes to permissions is structural and cannot be modified.",
+    "nextLoginNotice": "A change takes effect at the next login of the affected users: an open session keeps the permissions it was issued with.",
+    "readOnlyNotice": "Read-only: editing the matrix is reserved for the administrator.",
+    "matrixTitle": "Role × permissions matrix",
+    "columns": {
+      "permission": "Permission",
+      "routes": "Related routes",
+      "ADMIN": "Administrator",
+      "MANAGER": "Manager",
+      "CASHIER": "Cashier"
+    },
+    "roleLabels": {
+      "ADMIN": "Administrator",
+      "MANAGER": "Manager",
+      "CASHIER": "Cashier"
+    },
+    "capabilities": {
+      "checkout": "Checkout",
+      "debts": "Customer debts",
+      "stock": "Stock and inventory",
+      "purchases": "Purchases and suppliers",
+      "discounts": "Discounts",
+      "cashClose": "Opening and closing the cash register",
+      "reports": "Reports",
+      "management": "Administration",
+      "users": "User management",
+      "settings": "Shop settings"
+    },
+    "capabilityDescriptions": {
+      "checkout": "Cart, checkout of sales and receipt.",
+      "debts": "Customer debt ledger and reminders.",
+      "stock": "Products, batches, stock movements and inventory.",
+      "purchases": "Purchases, suppliers and supplier debts.",
+      "discounts": "Commercial discounts, including above 10 %.",
+      "cashClose": "Opening and closing the register, cash in and cash out.",
+      "reports": "Reports, Z report and sales history.",
+      "management": "Access to the administration and validation of operations.",
+      "users": "Creation, modification and deactivation of user accounts.",
+      "settings": "Shop settings and loyalty rule."
+    },
+    "cellLabel": "{capability} — {role} role",
+    "noRoute": "No dedicated route",
+    "errors": {
+      "unauthenticated": "No session or expired session: please sign in again.",
+      "forbidden": "Reserved for the administrator holding the “User management” permission.",
+      "invalidInput": "Unknown role or permission from the catalogue: the change was refused.",
+      "lastAdminPermission": "Refused: the Administrator role must keep the “Administration” and “User management” permissions, otherwise the application would become unmanageable.",
+      "unknown": "The change could not be saved."
+    },
+    "audit": {
+      "title": "Audit log — role permissions",
+      "description": "Append-only log: every granted or removed permission is recorded and can neither be edited nor deleted.",
+      "actor": "Author",
+      "role": "Role",
+      "capability": "Permission",
+      "state": "State",
+      "date": "Timestamp",
+      "granted": "Granted",
+      "revoked": "Removed",
+      "empty": "No change recorded.",
+      "rejected": "Refused"
     }
   }
 }

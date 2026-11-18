@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { UsersManager } from "@/components/admin/users/users-manager";
 import { auth } from "@/server/auth/config";
+import { canManageUsers, canViewUsers } from "@/server/users/guards";
 import {
   listManagedUsers,
   listUserAuditEntries,
@@ -25,9 +26,11 @@ import {
  *
  * ## Rôle
  *
- * L'`ADMIN` obtient le CRUD complet ; le `MANAGER` obtient la **lecture
- * seule** (`FCT-112`) : le composant ne lui rend aucun bouton de
- * modification, et les Server Actions refusent ses appels de toute façon.
+ * La **lecture** de la liste exige la permission `management` ; l'**écriture**
+ * exige la permission `users` (`FCT-116`). L'`ADMIN` obtient donc le CRUD
+ * complet ; le `MANAGER` obtient la **lecture seule** (`FCT-112`) : le
+ * composant ne lui rend aucun bouton de modification, et les Server Actions
+ * refusent ses appels de toute façon.
  */
 export const dynamic = "force-dynamic";
 
@@ -44,7 +47,13 @@ export default async function AdminUsersPage() {
     redirect("/login?callbackUrl=/admin/users");
   }
 
-  const canManage = user.role === "ADMIN";
+  // Défense en profondeur : le middleware exige déjà la permission
+  // `management` sur `/admin/*` (`FCT-105`, `FCT-116`).
+  if (!canViewUsers(user.capabilities)) {
+    redirect("/unauthorized");
+  }
+
+  const canManage = canManageUsers(user.capabilities);
 
   const [users, entries] = await Promise.all([
     listManagedUsers(),

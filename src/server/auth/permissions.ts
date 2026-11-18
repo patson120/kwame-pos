@@ -1,5 +1,9 @@
+import { ALL_ROLES, APP_ROLES, isAppRole, type AppRole } from "./roles";
+import type { Capability } from "./capabilities";
+
 /**
- * Carte des permissions par route et par rôle — `FCT-104`, `FCT-105`, `SEC-05`.
+ * Carte des permissions par route — `FCT-104`, `FCT-105`, `FCT-114`,
+ * `FCT-116`, `SEC-05`.
  *
  * ## Pourquoi un module **pur**
  *
@@ -11,85 +15,49 @@
  *    s'exécute en **Edge Runtime** (aucun accès à Node.js, aucune connexion à
  *    PostgreSQL) ;
  *  - il est **testable unitairement**, sans base de données ni serveur HTTP —
- *    la carte « route → rôles autorisés » est donc couverte par des tests
+ *    la carte « route → permission requise » est donc couverte par des tests
  *    déterministes (`src/lib/__tests__/auth-permissions.test.ts`).
  *
- * ## Les rôles — `FCT-104`
+ * ## La permission est le SEUL critère d'accès — `FCT-116`
  *
- * | Rôle | Périmètre |
- * | :--- | :--- |
- * | `ADMIN` | Tout : administration, validations, rapports, caisse, dettes |
- * | `MANAGER` | Validations et rapports (+ caisse et dettes) |
- * | `CASHIER` | Caisse et dettes |
+ * Le CDC (`FCT-116`) est explicite : les permissions sont « appliquées par le
+ * **middleware** (route → permission requise) ». L'accès à une route
+ * protégée est donc décidé par la **seule permission requise** par cette
+ * route (§16.11) : la session est acceptée si et **seulement si** cette
+ * permission figure dans les permissions portées par le jeton.
  *
- * Le périmètre est formalisé par les **capacités** (`Capability`) : chaque
- * rôle détient un ensemble de capacités, et chaque route protégée exige une
- * capacité. Le même modèle sert donc `FCT-104` (qui énumère les périmètres
- * par rôle) et `FCT-105` (qui énumère les routes protégées).
+ * Aucune liste de rôles n'intervient dans la décision : la seule chose que
+ * l'`ADMIN` configure (`FCT-115`), c'est **quelles permissions chaque rôle
+ * possède** — et c'est cette matrice qui décide de tout l'accès. C'est
+ * précisément ce qui rend la fonctionnalité utile : **accorder** une
+ * permission à un rôle **ouvre** la route correspondante, **la retirer** la
+ * ferme.
+ *
+ * | Route | Permission requise | Rôles par défaut (§14.4) |
+ * | :--- | :--- | :--- |
+ * | `/pos` | `checkout` | `ADMIN`, `MANAGER`, `CASHIER` |
+ * | `/debts` | `debts` | `ADMIN`, `MANAGER`, `CASHIER` |
+ * | `/admin/roles` | `users` | `ADMIN` |
+ * | `/admin/*` | `management` | `ADMIN`, `MANAGER` |
+ * | `/analytics` | `reports` | `ADMIN`, `MANAGER` |
+ * | `/inventory` | `stock` | `ADMIN`, `MANAGER` |
+ * | `/suppliers` | `purchases` | `ADMIN`, `MANAGER` |
+ *
+ * La troisième colonne n'est **pas** une contrainte : c'est la **matrice de
+ * référence** du CDC (§14.4), qui reproduit exactement le comportement
+ * historique de `FCT-105` (« tous les rôles » pour `/pos` et `/debts`,
+ * « Admin/Manager » pour les écrans d'administration). Dès que l'`ADMIN`
+ * modifie la matrice, c'est elle qui fait foi.
+ *
+ * `/admin/roles` est la seule route `/admin/*` dont la permission requise
+ * n'est pas `management` : `FCT-119` réserve cet écran à l'`ADMIN` porteur de
+ * la permission `users`. La règle plus spécifique est donc évaluée **en
+ * premier** (elle précède `/admin` dans la liste ci-dessous).
  */
 
 /** Rôles applicatifs — `FCT-104`. */
-export const APP_ROLES = ["ADMIN", "MANAGER", "CASHIER"] as const;
-
-/** Rôle applicatif. */
-export type AppRole = (typeof APP_ROLES)[number];
-
-/**
- * Vérifie qu'une valeur est un rôle applicatif connu.
- *
- * Utilisé au moment de la lecture des claims de session : une claim
- * forgée ou absente ne doit jamais être interprétée comme un rôle valide.
- *
- * @param value Valeur à vérifier.
- * @returns `true` si la valeur est l'un des trois rôles de `FCT-104`.
- */
-export function isAppRole(value: unknown): value is AppRole {
-  return (
-    typeof value === "string" &&
-    (APP_ROLES as readonly string[]).includes(value)
-  );
-}
-
-/**
- * Tous les rôles applicatifs — un utilisateur authentifié, quel que soit son
- * rôle, est autorisé sur les routes « caisse » et « dettes » (`FCT-105`).
- */
-export const ALL_ROLES: readonly AppRole[] = APP_ROLES;
-
-/**
- * Capacités fonctionnelles — périmètre de chaque rôle (`FCT-104`).
- *
- * - `checkout` : la caisse (`/pos`) ;
- * - `debts` : le carnet de dettes (`/debts`) ;
- * - `management` : administration, validations et rapports.
- */
-export type Capability = "checkout" | "debts" | "management";
-
-/**
- * Capacités détenues par chaque rôle — `FCT-104`.
- *
- * `ADMIN` détient toutes les capacités ; `MANAGER` détient les validations et
- * les rapports (`management`) ainsi que la caisse et les dettes ; `CASHIER`
- * ne détient que la caisse et les dettes.
- */
-export const ROLE_CAPABILITIES: Readonly<
-  Record<AppRole, readonly Capability[]>
-> = {
-  ADMIN: ["checkout", "debts", "management"],
-  MANAGER: ["checkout", "debts", "management"],
-  CASHIER: ["checkout", "debts"],
-};
-
-/**
- * Indique si un rôle détient une capacité.
- *
- * @param role Rôle contrôlé.
- * @param capability Capacité recherchée.
- * @returns `true` si le rôle détient la capacité.
- */
-export function can(role: AppRole, capability: Capability): boolean {
-  return ROLE_CAPABILITIES[role].includes(capability);
-}
+export { ALL_ROLES, APP_ROLES, isAppRole };
+export type { AppRole };
 
 /** Règle de protection d'une route. */
 export interface RoutePermission {
@@ -98,32 +66,37 @@ export interface RoutePermission {
    * ses sous-routes : `/admin` protège `/admin` et `/admin/utilisateurs`).
    */
   readonly prefix: string;
-  /** Capacité exigée pour accéder à la route. */
+  /**
+   * Permission métier exigée pour accéder à la route — `FCT-114`, `FCT-116`.
+   *
+   * C'est le **seul** critère d'accès : le rôle n'intervient pas.
+   */
   readonly capability: Capability;
 }
 
 /**
- * Routes protégées par le middleware — `FCT-105`.
+ * Routes protégées par le middleware — `FCT-105`, `FCT-114`, `FCT-116`.
  *
- * - `/pos` et `/debts` : **tous** les rôles authentifiés ;
- * - `/admin/*`, `/analytics`, `/inventory`, `/suppliers` : `ADMIN` et
- *   `MANAGER` uniquement.
+ * L'ordre est significatif : la première règle satisfaite l'emporte. La
+ * règle `/admin/roles` (permission `users`) précède donc la règle `/admin`
+ * (permission `management`).
  */
 export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   { prefix: "/pos", capability: "checkout" },
   { prefix: "/debts", capability: "debts" },
+  { prefix: "/admin/roles", capability: "users" },
   { prefix: "/admin", capability: "management" },
-  { prefix: "/analytics", capability: "management" },
-  { prefix: "/inventory", capability: "management" },
-  { prefix: "/suppliers", capability: "management" },
+  { prefix: "/analytics", capability: "reports" },
+  { prefix: "/inventory", capability: "stock" },
+  { prefix: "/suppliers", capability: "purchases" },
 ];
 
 /**
  * Routes accessibles sans session authentifiée.
  *
  * `/login` porte l'écran de connexion, `/unauthorized` la page 403 (elle doit
- * rester atteignable par un utilisateur authentifié dont le rôle est
- * insuffisant, sinon le middleware bouclerait) et `/` la page d'accueil
+ * rester atteignable par un utilisateur authentifié dont les permissions sont
+ * insuffisantes, sinon le middleware bouclerait) et `/` la page d'accueil
  * publique.
  */
 export const PUBLIC_PATHS: readonly string[] = [
@@ -173,8 +146,9 @@ export function findRoutePermission(
  *
  * - `public` : la route est accessible sans session ;
  * - `unauthenticated` : une session est requise ;
- * - `allowed` : la session est requise et le rôle suffit ;
- * - `forbidden` : la session est valide mais le rôle est insuffisant.
+ * - `allowed` : la session est requise et porte la permission requise ;
+ * - `forbidden` : la session est valide mais ne porte pas la permission
+ *   requise.
  */
 export type AccessDecision =
   | "public"
@@ -183,21 +157,31 @@ export type AccessDecision =
   | "forbidden";
 
 /**
- * Décide de l'accès d'un rôle à une route.
+ * Décide l'accès d'une session à une route — `FCT-116`.
+ *
+ * L'accès est accordé si et **seulement si** la session porte la
+ * **permission requise** par la route. Le rôle n'intervient pas : c'est la
+ * matrice rôle → permission, modifiable par l'`ADMIN` (`FCT-115`), qui
+ * détermine l'accès.
+ *
+ * Les permissions de la session sont le **snapshot** de la matrice au moment
+ * de la connexion : un changement de matrice ne prend effet qu'à la
+ * **prochaine connexion** (`FCT-116`, cohérent avec `FCT-113`).
  *
  * @param pathname Chemin de la requête.
- * @param role Rôle de l'utilisateur authentifié, `null` si absent.
+ * @param capabilities Permissions portées par la session (`null` si aucune
+ *                     session valide n'est présente).
  * @returns La décision d'accès.
  */
 export function resolveAccess(
   pathname: string,
-  role: AppRole | null,
+  capabilities: readonly Capability[] | null,
 ): AccessDecision {
   if (isPublicPath(pathname)) {
     return "public";
   }
 
-  if (role === null) {
+  if (capabilities === null) {
     return "unauthenticated";
   }
 
@@ -207,5 +191,5 @@ export function resolveAccess(
     return "allowed";
   }
 
-  return can(role, permission.capability) ? "allowed" : "forbidden";
+  return capabilities.includes(permission.capability) ? "allowed" : "forbidden";
 }

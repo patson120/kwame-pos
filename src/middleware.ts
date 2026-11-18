@@ -4,17 +4,33 @@ import { isPublicPath, resolveAccess } from "@/server/auth/permissions";
 import { readSessionClaims } from "@/server/auth/session-token";
 
 /**
- * Middleware de protection des routes par rôle — `FCT-105`, `SEC-05`.
+ * Middleware de protection des routes par permission — `FCT-105`,
+ * `FCT-116`, `SEC-05`.
  *
  * ## Règles appliquées
  *
  * | Situation | Réponse |
  * | :--- | :--- |
  * | Route publique (`/`, `/login`, `/unauthorized`) | laisse passer |
- * | Route protégée, session valide, rôle suffisant | laisse passer |
+ * | Route protégée, session valide portant la **permission requise** | laisse passer |
  * | Route protégée, **aucune session** | redirection vers `/login?callbackUrl=…` |
- * | Route protégée, session valide, **rôle insuffisant** | page `/unauthorized` (403) |
+ * | Route protégée, session valide **sans** la permission requise | page `/unauthorized` (403) |
  * | Route d'API protégée, aucune session | réponse `401` JSON |
+ *
+ * ## La permission est le seul critère — `FCT-116`
+ *
+ * L'accès est décidé par la **seule permission requise** par la route
+ * (§16.11) : le rôle n'intervient pas. C'est la matrice rôle → permission,
+ * modifiable par l'`ADMIN` (`FCT-115`), qui détermine l'accès — accorder une
+ * permission à un rôle ouvre la route correspondante, la retirer la ferme.
+ *
+ * ## Les permissions viennent du jeton — `FCT-116`
+ *
+ * Le middleware s'exécute en **Edge Runtime** : il ne peut pas interroger
+ * PostgreSQL. Il applique donc les permissions **inscrites dans le jeton de
+ * session** au moment de la connexion (snapshot de la matrice). Une
+ * modification de la matrice par l'`ADMIN` prend effet à la **prochaine
+ * connexion** des utilisateurs concernés — cohérent avec `FCT-113`.
  *
  * ## Edge Runtime — contrainte structurante
  *
@@ -23,9 +39,10 @@ import { readSessionClaims } from "@/server/auth/session-token";
  * déclare le fournisseur `Credentials` et donc le hachage bcrypt — runtime
  * Node). Le module n'importe ici que :
  *
- *  - `src/server/auth/permissions.ts` — carte des permissions (pur) ;
+ *  - `src/server/auth/permissions.ts` — carte « route → permission requise »
+ *    (pur) ;
  *  - `src/server/auth/session-token.ts` — lecture du jeton JWT via `jose`
- *    (compatible Edge).
+ *    (compatible Edge), qui expose aussi les permissions du snapshot.
  *
  * Le hachage des identifiants reste dans le flux d'authentification
  * (`src/server/auth/config.ts`), exécuté en runtime Node.
@@ -47,7 +64,7 @@ export async function middleware(
   }
 
   const claims = await readSessionClaims(request);
-  const decision = resolveAccess(pathname, claims?.role ?? null);
+  const decision = resolveAccess(pathname, claims?.capabilities ?? null);
 
   if (decision === "public" || decision === "allowed") {
     return NextResponse.next();
@@ -69,8 +86,8 @@ export async function middleware(
     return NextResponse.redirect(loginUrl);
   }
 
-  // Rôle insuffisant : la page 403 est servie à la place de la route demandée,
-  // avec un statut HTTP 403.
+  // Permissions insuffisantes : la page 403 est servie à la place de la route
+  // demandée, avec un statut HTTP 403.
   return NextResponse.rewrite(new URL("/unauthorized", request.url), {
     status: 403,
   });

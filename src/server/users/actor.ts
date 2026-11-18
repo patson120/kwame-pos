@@ -11,6 +11,10 @@ import type { UserActor } from "./service";
  * l'acteur réel, et le rôle utilisé par les garde-fous (`FCT-112`) est celui
  * porté par la session — donc celui attribué **au moment de l'émission** du
  * jeton (`FCT-113`).
+ *
+ * Les **permissions** employées par les garde-fous (`FCT-116`) proviennent
+ * elles aussi de la session : elles sont le snapshot de la matrice au moment
+ * de la connexion et ne peuvent jamais être fournies par l'appelant.
  */
 
 /**
@@ -30,5 +34,6 @@ export async function resolveActor(): Promise<UserActor | null> {
     id: user.id,
     name: user.name,
     role: user.role,
+    capabilities: user.capabilities,
   };
 }

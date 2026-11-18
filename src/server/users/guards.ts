@@ -1,4 +1,4 @@
-import type { AppRole } from "@/server/auth/permissions";
+import type { Capability } from "@/server/auth/capabilities";
 import type { UserErrorCode } from "@/lib/user-messages";
 
 /**
@@ -10,8 +10,12 @@ import type { UserErrorCode } from "@/lib/user-messages";
  *
  * ## Règles
  *
- * 1. Seuls les **`ADMIN`** modifient des comptes : le `MANAGER` dispose d'un
- *    accès **en lecture seule** (`FCT-112`).
+ * 1. L'**écriture** (création, modification, désactivation, réactivation,
+ *    réinitialisation du PIN ou du mot de passe) exige la permission
+ *    **`users`** : le `MANAGER`, qui ne détient pas cette permission dans la
+ *    matrice de référence (§14.4), dispose donc d'un accès **en lecture
+ *    seule** (`FCT-112`, `FCT-116`). La **lecture** de la liste exige la
+ *    permission `management`.
  * 2. Un `ADMIN` ne peut pas **désactiver son propre compte** : un
  *    administrateur ne doit pas pouvoir se verrouiller hors de l'application.
  * 3. Le rôle `ADMIN` ne peut pas être retiré au **dernier administrateur
@@ -22,6 +26,12 @@ import type { UserErrorCode } from "@/lib/user-messages";
  *    peut donc pas contourner le garde-fou « dernier `ADMIN` ». Elle est en
  *    revanche refusée à un `MANAGER` (règle 1) et sans objet si le compte est
  *    déjà actif.
+ *
+ * ## Les permissions viennent de la session — `FCT-116`
+ *
+ * Les permissions contrôlées ici sont celles **portées par la session** de
+ * l'acteur (snapshot de la matrice au moment de la connexion) : elles ne
+ * peuvent **jamais** être choisies par l'appelant d'une Server Action.
  */
 
 /** Motif de refus d'un garde-fou. */
@@ -45,23 +55,52 @@ export interface GuardDecision {
 const ALLOWED: GuardDecision = { allowed: true, failure: null };
 
 /**
- * Indique si un rôle peut modifier des comptes.
+ * Indique si des permissions permettent de modifier des comptes.
  *
- * @param role Rôle de l'acteur.
- * @returns `true` si le rôle est `ADMIN`.
+ * @param capabilities Permissions portées par la session de l'acteur.
+ * @returns `true` si la permission `users` est détenue.
  */
-export function canManageUsers(role: AppRole): boolean {
-  return role === "ADMIN";
+export function canManageUsers(capabilities: readonly Capability[]): boolean {
+  return capabilities.includes("users");
+}
+
+/**
+ * Indique si des permissions permettent de **consulter** la liste des
+ * comptes.
+ *
+ * @param capabilities Permissions portées par la session de l'acteur.
+ * @returns `true` si la permission `management` est détenue.
+ */
+export function canViewUsers(capabilities: readonly Capability[]): boolean {
+  return capabilities.includes("management");
 }
 
 /**
  * Vérifie qu'un acteur dispose du droit de modifier des comptes.
  *
- * @param role Rôle de l'acteur.
+ * @param capabilities Permissions portées par la session de l'acteur.
  * @returns La décision du garde-fou.
  */
-export function checkCanManageUsers(role: AppRole): GuardDecision {
-  return canManageUsers(role) ? ALLOWED : { allowed: false, failure: "forbidden" };
+export function checkCanManageUsers(
+  capabilities: readonly Capability[],
+): GuardDecision {
+  return canManageUsers(capabilities)
+    ? ALLOWED
+    : { allowed: false, failure: "forbidden" };
+}
+
+/**
+ * Vérifie qu'un acteur dispose du droit de consulter la liste des comptes.
+ *
+ * @param capabilities Permissions portées par la session de l'acteur.
+ * @returns La décision du garde-fou.
+ */
+export function checkCanViewUsers(
+  capabilities: readonly Capability[],
+): GuardDecision {
+  return canViewUsers(capabilities)
+    ? ALLOWED
+    : { allowed: false, failure: "forbidden" };
 }
 
 /**

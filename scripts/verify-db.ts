@@ -156,6 +156,55 @@ async function main(): Promise<void> {
     }
   }
 
+  // Matrice de permissions — CDC §14.4 (amendement v2.6) : l'état initial des
+  // octrois doit correspondre à la matrice de référence du CDC.
+  const expectedPermissions: ReadonlyArray<{ role: Role; capability: string }> = [
+    { role: Role.ADMIN, capability: "checkout" },
+    { role: Role.ADMIN, capability: "debts" },
+    { role: Role.ADMIN, capability: "stock" },
+    { role: Role.ADMIN, capability: "purchases" },
+    { role: Role.ADMIN, capability: "discounts" },
+    { role: Role.ADMIN, capability: "cashClose" },
+    { role: Role.ADMIN, capability: "reports" },
+    { role: Role.ADMIN, capability: "management" },
+    { role: Role.ADMIN, capability: "users" },
+    { role: Role.ADMIN, capability: "settings" },
+    { role: Role.MANAGER, capability: "checkout" },
+    { role: Role.MANAGER, capability: "debts" },
+    { role: Role.MANAGER, capability: "stock" },
+    { role: Role.MANAGER, capability: "purchases" },
+    { role: Role.MANAGER, capability: "discounts" },
+    { role: Role.MANAGER, capability: "cashClose" },
+    { role: Role.MANAGER, capability: "reports" },
+    { role: Role.MANAGER, capability: "management" },
+    { role: Role.CASHIER, capability: "checkout" },
+    { role: Role.CASHIER, capability: "debts" },
+  ];
+  const grantedPermissions = await prisma.rolePermission.findMany();
+  checkEqual(
+    "§14.4 · matrice des permissions amorcée",
+    grantedPermissions.length,
+    expectedPermissions.length,
+  );
+  for (const expected of expectedPermissions) {
+    const row = grantedPermissions.find(
+      (candidate) =>
+        candidate.role === expected.role && candidate.capability === expected.capability,
+    );
+    check(
+      `§14.4 · ${expected.role} possède ${expected.capability}`,
+      row !== undefined && row.granted,
+      `permission absente ou refusée : ${expected.role}/${expected.capability}`,
+    );
+  }
+  check(
+    "FCT-112 · MANAGER sans la permission users (lecture seule)",
+    !grantedPermissions.some(
+      (candidate) => candidate.role === Role.MANAGER && candidate.capability === "users",
+    ),
+    "MANAGER ne doit pas disposer de la permission users",
+  );
+
   const shop = await prisma.shopSettings.findFirstOrThrow();
   checkEqual("FCT-702 · règle de fidélité 1 000 FCFA = 1 point", shop.loyaltyPointValue, 1000);
   checkEqual("§12 · devise FCFA", shop.currency, "FCFA");

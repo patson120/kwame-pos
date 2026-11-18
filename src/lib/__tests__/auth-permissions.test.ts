@@ -1,24 +1,28 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CAPABILITIES,
+  defaultCapabilitiesFor,
+  isCapability,
+} from "@/server/auth/capabilities";
+import {
   ALL_ROLES,
   APP_ROLES,
-  can,
   findRoutePermission,
   isAppRole,
   isPublicPath,
   resolveAccess,
-  ROLE_CAPABILITIES,
   ROUTE_PERMISSIONS,
 } from "@/server/auth/permissions";
 
 /**
  * Tests unitaires de la carte des permissions — `FCT-104`, `FCT-105`,
- * `SEC-05`.
+ * `FCT-114`, `FCT-116`, `SEC-05`.
  *
- * La carte vit dans un module **pur** (`src/server/auth/permissions.ts`) :
- * elle est donc testable sans base de données, sans serveur HTTP et sans
- * Edge Runtime. Le middleware s'y fie pour décider de l'accès.
+ * La carte vit dans des modules **purs** (`src/server/auth/permissions.ts`,
+ * `src/server/auth/capabilities.ts`) : elle est donc testable sans base de
+ * données, sans serveur HTTP et sans Edge Runtime. Le middleware s'y fie
+ * pour décider de l'accès.
  */
 describe("auth — rôles (FCT-104)", () => {
   it("déclare exactement les trois rôles du CDC", () => {
@@ -36,31 +40,84 @@ describe("auth — rôles (FCT-104)", () => {
     expect(isAppRole(undefined)).toBe(false);
     expect(isAppRole(42)).toBe(false);
   });
+});
 
-  it("confère à l'administrateur toutes les capacités", () => {
-    expect(ROLE_CAPABILITIES.ADMIN).toContain("checkout");
-    expect(ROLE_CAPABILITIES.ADMIN).toContain("debts");
-    expect(ROLE_CAPABILITIES.ADMIN).toContain("management");
+describe("auth — catalogue des permissions (FCT-114)", () => {
+  it("déclare les dix permissions métier du CDC", () => {
+    expect([...CAPABILITIES]).toEqual([
+      "checkout",
+      "debts",
+      "stock",
+      "purchases",
+      "discounts",
+      "cashClose",
+      "reports",
+      "management",
+      "users",
+      "settings",
+    ]);
   });
 
-  it("confère au manager les validations, les rapports, la caisse et les dettes", () => {
-    expect(can("MANAGER", "management")).toBe(true);
-    expect(can("MANAGER", "checkout")).toBe(true);
-    expect(can("MANAGER", "debts")).toBe(true);
+  it("reconnaît les permissions du catalogue et rejette tout le reste", () => {
+    expect(isCapability("checkout")).toBe(true);
+    expect(isCapability("settings")).toBe(true);
+
+    expect(isCapability("admin")).toBe(false);
+    expect(isCapability("/pos")).toBe(false);
+    expect(isCapability(null)).toBe(false);
+    expect(isCapability(7)).toBe(false);
   });
 
-  it("confère au caissier la caisse et les dettes, et rien d'autre", () => {
-    expect(can("CASHIER", "checkout")).toBe(true);
-    expect(can("CASHIER", "debts")).toBe(true);
-    expect(can("CASHIER", "management")).toBe(false);
+  it("reproduit la matrice de référence du CDC §14.4", () => {
+    expect(defaultCapabilitiesFor("ADMIN")).toEqual([
+      "checkout",
+      "debts",
+      "stock",
+      "purchases",
+      "discounts",
+      "cashClose",
+      "reports",
+      "management",
+      "users",
+      "settings",
+    ]);
+    expect(defaultCapabilitiesFor("MANAGER")).toEqual([
+      "checkout",
+      "debts",
+      "stock",
+      "purchases",
+      "discounts",
+      "cashClose",
+      "reports",
+      "management",
+    ]);
+    expect(defaultCapabilitiesFor("CASHIER")).toEqual(["checkout", "debts"]);
   });
 });
 
-describe("auth — routes protégées (FCT-105)", () => {
+describe("auth — routes protégées (FCT-105, FCT-116)", () => {
   it("protège exactement les routes énumérées par le CDC", () => {
     expect(
       ROUTE_PERMISSIONS.map((permission) => permission.prefix).sort(),
-    ).toEqual(["/admin", "/analytics", "/debts", "/inventory", "/pos", "/suppliers"]);
+    ).toEqual([
+      "/admin",
+      "/admin/roles",
+      "/analytics",
+      "/debts",
+      "/inventory",
+      "/pos",
+      "/suppliers",
+    ]);
+  });
+
+  it("rattache chaque route à la permission du CDC §16.11", () => {
+    expect(findRoutePermission("/pos")?.capability).toBe("checkout");
+    expect(findRoutePermission("/debts")?.capability).toBe("debts");
+    expect(findRoutePermission("/admin")?.capability).toBe("management");
+    expect(findRoutePermission("/analytics")?.capability).toBe("reports");
+    expect(findRoutePermission("/inventory")?.capability).toBe("stock");
+    expect(findRoutePermission("/suppliers")?.capability).toBe("purchases");
+    expect(findRoutePermission("/admin/roles")?.capability).toBe("users");
   });
 
   it("applique la frontière de segment (le préfixe ne capture pas un homonyme)", () => {
@@ -71,21 +128,87 @@ describe("auth — routes protégées (FCT-105)", () => {
     expect(findRoutePermission("/pos-archives")).toBeNull();
   });
 
-  it("laisse tous les rôles authentifiés accéder à la caisse et aux dettes", () => {
+  it("reproduit FCT-105 avec la matrice de référence §14.4", () => {
+    // `/pos` et `/debts` : tous les rôles authentifiés.
     for (const role of ALL_ROLES) {
-      expect(resolveAccess("/pos", role)).toBe("allowed");
-      expect(resolveAccess("/debts", role)).toBe("allowed");
+      expect(resolveAccess("/pos", defaultCapabilitiesFor(role))).toBe(
+        "allowed",
+      );
+      expect(resolveAccess("/debts", defaultCapabilitiesFor(role))).toBe(
+        "allowed",
+      );
+    }
+
+    // `/admin/*`, `/analytics`, `/inventory`, `/suppliers` : Admin et Manager.
+    const managementRoutes = [
+      "/admin",
+      "/admin/utilisateurs",
+      "/analytics",
+      "/inventory",
+      "/suppliers",
+    ];
+
+    for (const route of managementRoutes) {
+      expect(
+        resolveAccess(route, defaultCapabilitiesFor("ADMIN")),
+      ).toBe("allowed");
+      expect(
+        resolveAccess(route, defaultCapabilitiesFor("MANAGER")),
+      ).toBe("allowed");
+      expect(
+        resolveAccess(route, defaultCapabilitiesFor("CASHIER")),
+      ).toBe("forbidden");
     }
   });
 
-  it("réserve l'administration, les analytics, le stock et les fournisseurs", () => {
-    const managementRoutes = ["/admin", "/admin/utilisateurs", "/analytics", "/inventory", "/suppliers"];
+  it("applique la permission retirée de la matrice (FCT-116)", () => {
+    // Le caissier perd `debts` : `/debts` devient inaccessible, `/pos` reste
+    // ouvert.
+    const cashier = defaultCapabilitiesFor("CASHIER").filter(
+      (capability) => capability !== "debts",
+    );
 
-    for (const route of managementRoutes) {
-      expect(resolveAccess(route, "ADMIN")).toBe("allowed");
-      expect(resolveAccess(route, "MANAGER")).toBe("allowed");
-      expect(resolveAccess(route, "CASHIER")).toBe("forbidden");
-    }
+    expect(resolveAccess("/debts", cashier)).toBe("forbidden");
+    expect(resolveAccess("/pos", cashier)).toBe("allowed");
+  });
+
+  it("n'exige que la permission : la matrice est le SEUL critère (FCT-116)", () => {
+    // Accorder `stock` au caissier ouvre `/inventory` : le rôle n'intervient
+    // pas dans la décision d'accès.
+    const cashierWithStock: readonly (
+      | "checkout"
+      | "debts"
+      | "stock"
+      | "purchases"
+      | "discounts"
+      | "cashClose"
+      | "reports"
+      | "management"
+      | "users"
+      | "settings"
+    )[] = [...defaultCapabilitiesFor("CASHIER"), "stock"];
+
+    expect(resolveAccess("/inventory", cashierWithStock)).toBe("allowed");
+    expect(resolveAccess("/inventory", defaultCapabilitiesFor("CASHIER"))).toBe(
+      "forbidden",
+    );
+
+    // Retirer `checkout` au caissier ferme `/pos`, sans toucher `/debts`.
+    const cashierWithoutCheckout = defaultCapabilitiesFor("CASHIER").filter(
+      (capability) => capability !== "checkout",
+    );
+
+    expect(resolveAccess("/pos", cashierWithoutCheckout)).toBe("forbidden");
+    expect(resolveAccess("/debts", cashierWithoutCheckout)).toBe("allowed");
+  });
+
+  it("réserve `/admin/roles` à un porteur de la permission users", () => {
+    expect(resolveAccess("/admin/roles", defaultCapabilitiesFor("ADMIN"))).toBe(
+      "allowed",
+    );
+    expect(resolveAccess("/admin/roles", defaultCapabilitiesFor("MANAGER"))).toBe(
+      "forbidden",
+    );
   });
 
   it("exige une session sur toute route non publique", () => {
@@ -98,7 +221,7 @@ describe("auth — routes protégées (FCT-105)", () => {
     expect(resolveAccess("/", null)).toBe("public");
     expect(resolveAccess("/login", null)).toBe("public");
     expect(resolveAccess("/unauthorized", null)).toBe("public");
-    expect(resolveAccess("/login", "CASHIER")).toBe("public");
+    expect(resolveAccess("/login", ["checkout"])).toBe("public");
   });
 
   it("reconnaît les routes publiques et leurs sous-routes", () => {

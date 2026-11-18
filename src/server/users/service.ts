@@ -10,6 +10,7 @@ import {
   type UserAuditAction,
   type UserAuditEntry,
 } from "@/lib/user-types";
+import type { Capability } from "@/server/auth/capabilities";
 import { BCRYPT_COST } from "@/server/auth/password";
 import type { AppRole } from "@/server/auth/permissions";
 
@@ -48,6 +49,9 @@ import {
  *   partagent la même transaction Prisma (`FCT-111`, `SEC-01`) ;
  * - les garde-fous de `FCT-112` sont appliqués **ici**, côté serveur : l'UI
  *   masque les boutons, mais c'est ce module qui refuse ;
+ * - les permissions vérifiées sont celles **portées par la session** de
+ *   l'acteur (`FCT-116`) : elles ne peuvent jamais être fournies par
+ *   l'appelant ;
  * - aucun identifiant en clair n'est **renvoyé** : les PIN et mots de passe
  *   sont hachés (bcrypt, coût 10 — identique au seed) et ne quittent jamais ce
  *   module sous forme claire (`FCT-107`, `FCT-108`, `FCT-109`).
@@ -61,6 +65,14 @@ export interface UserActor {
   readonly name: string;
   /** Rôle applicatif de l'utilisateur authentifié. */
   readonly role: AppRole;
+  /**
+   * Permissions portées par la session de l'utilisateur — `FCT-116`.
+   *
+   * L'**écriture** exige la permission `users`, la **lecture** de la liste
+   * exige la permission `management` : le `MANAGER` reste donc en lecture
+   * seule (`FCT-112`).
+   */
+  readonly capabilities: readonly Capability[];
 }
 
 export type { ManagedUser };
@@ -225,7 +237,7 @@ export async function createUser(
   actor: UserActor,
   input: RawUserInput,
 ): Promise<UserActionResult> {
-  const permission = checkCanManageUsers(actor.role);
+  const permission = checkCanManageUsers(actor.capabilities);
 
   if (!permission.allowed) {
     return failure(guardFailureToErrorCode(permission.failure ?? "forbidden"));
@@ -333,7 +345,7 @@ export async function updateUser(
   targetId: string,
   input: RawUserInput,
 ): Promise<UserActionResult> {
-  const permission = checkCanManageUsers(actor.role);
+  const permission = checkCanManageUsers(actor.capabilities);
 
   if (!permission.allowed) {
     return failure(guardFailureToErrorCode(permission.failure ?? "forbidden"));
@@ -495,7 +507,7 @@ export async function deactivateUser(
   actor: UserActor,
   targetId: string,
 ): Promise<UserActionResult> {
-  const permission = checkCanManageUsers(actor.role);
+  const permission = checkCanManageUsers(actor.capabilities);
 
   if (!permission.allowed) {
     return failure(guardFailureToErrorCode(permission.failure ?? "forbidden"));
@@ -574,7 +586,7 @@ export async function reactivateUser(
   actor: UserActor,
   targetId: string,
 ): Promise<UserActionResult> {
-  const permission = checkCanManageUsers(actor.role);
+  const permission = checkCanManageUsers(actor.capabilities);
 
   if (!permission.allowed) {
     return failure(guardFailureToErrorCode(permission.failure ?? "forbidden"));
@@ -631,7 +643,7 @@ export async function resetUserPin(
   targetId: string,
   pin: string,
 ): Promise<UserActionResult> {
-  const permission = checkCanManageUsers(actor.role);
+  const permission = checkCanManageUsers(actor.capabilities);
 
   if (!permission.allowed) {
     return failure(guardFailureToErrorCode(permission.failure ?? "forbidden"));
@@ -687,7 +699,7 @@ export async function resetUserPassword(
   targetId: string,
   password: string,
 ): Promise<UserActionResult> {
-  const permission = checkCanManageUsers(actor.role);
+  const permission = checkCanManageUsers(actor.capabilities);
 
   if (!permission.allowed) {
     return failure(guardFailureToErrorCode(permission.failure ?? "forbidden"));

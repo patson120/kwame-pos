@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { defaultCapabilitiesFor } from "@/server/auth/capabilities";
 import { checkEmailCredentials, findUserByPin } from "@/server/auth/users";
 import type { AppRole } from "@/server/auth/permissions";
 import {
@@ -74,7 +75,12 @@ let testUserId: string | null = null;
 async function seedActor(email: string, role: AppRole): Promise<UserActor> {
   const user = await prisma.user.findUniqueOrThrow({ where: { email } });
 
-  return { id: user.id, name: user.name, role };
+  return {
+    id: user.id,
+    name: user.name,
+    role,
+    capabilities: defaultCapabilitiesFor(role),
+  };
 }
 
 /** Saisie brute d'un compte de recette. */

@@ -69,6 +69,15 @@ model User {
   updatedAt          DateTime            @updatedAt
 }
 
+model RolePermission {
+  role       Role
+  capability String
+  granted    Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  @@id([role, capability])
+}
+
 model Register {
   id        String   @id @default(cuid())
   name      String

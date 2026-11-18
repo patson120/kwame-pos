@@ -129,7 +129,10 @@
     "shifts": "Sessions de caisse",
     "reports": "Rapports",
     "users": "Utilisateurs",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "adminUsers": "Utilisateurs / employés",
+    "adminRoles": "Permissions des rôles",
+    "admin": "Administration"
   },
   "auth": {
     "title": "Connexion caissier",
@@ -632,6 +635,71 @@
       "alreadyInactive": "Ce compte est déjà désactivé.",
       "alreadyActive": "Ce compte est déjà actif.",
       "unknown": "L'opération a échoué. Réessayez."
+    }
+  },
+  "roles": {
+    "title": "Permissions des rôles",
+    "intro": "Matrice des droits par rôle : chaque case accorde ou retire un droit métier. Le rattachement des routes aux permissions est structurel et n'est pas modifiable.",
+    "nextLoginNotice": "Une modification prend effet à la prochaine connexion des utilisateurs concernés : une session déjà ouverte conserve les permissions de sa connexion.",
+    "readOnlyNotice": "Lecture seule : la modification de la matrice est réservée à l'administrateur.",
+    "matrixTitle": "Matrice rôle × permissions",
+    "columns": {
+      "permission": "Permission",
+      "routes": "Routes concernées",
+      "ADMIN": "Administrateur",
+      "MANAGER": "Manager",
+      "CASHIER": "Caissier"
+    },
+    "roleLabels": {
+      "ADMIN": "Administrateur",
+      "MANAGER": "Manager",
+      "CASHIER": "Caissier"
+    },
+    "capabilities": {
+      "checkout": "Caisse",
+      "debts": "Dettes clients",
+      "stock": "Stock et inventaire",
+      "purchases": "Achats et fournisseurs",
+      "discounts": "Remises",
+      "cashClose": "Ouverture et fermeture de caisse",
+      "reports": "Rapports",
+      "management": "Administration",
+      "users": "Gestion des utilisateurs",
+      "settings": "Paramètres de la boutique"
+    },
+    "capabilityDescriptions": {
+      "checkout": "Panier, encaissement des ventes et reçu.",
+      "debts": "Carnet de dettes clients et relance.",
+      "stock": "Produits, lots, mouvements de stock et inventaire.",
+      "purchases": "Achats, fournisseurs et dettes fournisseurs.",
+      "discounts": "Remises commerciales, y compris au-delà de 10 %.",
+      "cashClose": "Ouverture et fermeture de caisse, entrées et sorties de caisse.",
+      "reports": "Rapports, rapport Z et historique des ventes.",
+      "management": "Accès à l'administration et validation des opérations.",
+      "users": "Création, modification et désactivation des comptes utilisateurs.",
+      "settings": "Paramètres de la boutique et règle de fidélité."
+    },
+    "cellLabel": "{capability} — rôle {role}",
+    "noRoute": "Aucune route dédiée",
+    "errors": {
+      "unauthenticated": "Session absente ou expirée : reconnectez-vous.",
+      "forbidden": "Action réservée à l'administrateur porteur de la permission « Gestion des utilisateurs ».",
+      "invalidInput": "Rôle ou permission inconnu du catalogue : la modification a été refusée.",
+      "lastAdminPermission": "Refus : le rôle Administrateur doit conserver les permissions « Administration » et « Gestion des utilisateurs », sinon l'application deviendrait ingérable.",
+      "unknown": "La modification n'a pas pu être enregistrée."
+    },
+    "audit": {
+      "title": "Journal d'audit — permissions des rôles",
+      "description": "Journal append-only : chaque octroi ou retrait de permission y est inscrit et ne peut être ni modifié ni supprimé.",
+      "actor": "Auteur",
+      "role": "Rôle",
+      "capability": "Permission",
+      "state": "État",
+      "date": "Horodatage",
+      "granted": "Accordée",
+      "revoked": "Retirée",
+      "empty": "Aucune modification enregistrée.",
+      "rejected": "Refusée"
     }
   }
 }

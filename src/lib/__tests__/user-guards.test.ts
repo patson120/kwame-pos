@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { defaultCapabilitiesFor } from "@/server/auth/capabilities";
 import {
   canManageUsers,
+  canViewUsers,
   checkCanManageUsers,
+  checkCanViewUsers,
   checkLastAdmin,
   checkReactivation,
   checkSelfDeactivation,
@@ -10,19 +13,29 @@ import {
 } from "@/server/users/guards";
 
 /**
- * Tests des garde-fous d'auto-protection — `FCT-112`.
+ * Tests des garde-fous d'auto-protection — `FCT-112`, `FCT-116`.
  *
  * Module **pur** : les règles sont vérifiées sans base de données.
+ *
+ * Les droits de gestion des comptes sont **portés par la matrice rôle →
+ * permission** : les tests utilisent donc les permissions de référence du
+ * CDC (§14.4) comme permissions de session.
  */
-describe("garde-fous — droits de gestion (FCT-112)", () => {
-  it("n'accorde la gestion des comptes qu'à l'ADMIN", () => {
-    expect(canManageUsers("ADMIN")).toBe(true);
-    expect(canManageUsers("MANAGER")).toBe(false);
-    expect(canManageUsers("CASHIER")).toBe(false);
+describe("garde-fous — droits de gestion (FCT-112, FCT-116)", () => {
+  it("n'accorde l'écriture qu'aux rôles porteurs de la permission users", () => {
+    expect(canManageUsers(defaultCapabilitiesFor("ADMIN"))).toBe(true);
+    expect(canManageUsers(defaultCapabilitiesFor("MANAGER"))).toBe(false);
+    expect(canManageUsers(defaultCapabilitiesFor("CASHIER"))).toBe(false);
+  });
+
+  it("n'accorde la lecture qu'aux rôles porteurs de la permission management", () => {
+    expect(canViewUsers(defaultCapabilitiesFor("ADMIN"))).toBe(true);
+    expect(canViewUsers(defaultCapabilitiesFor("MANAGER"))).toBe(true);
+    expect(canViewUsers(defaultCapabilitiesFor("CASHIER"))).toBe(false);
   });
 
   it("refuse toute modification à un MANAGER (lecture seule)", () => {
-    const decision = checkCanManageUsers("MANAGER");
+    const decision = checkCanManageUsers(defaultCapabilitiesFor("MANAGER"));
 
     expect(decision.allowed).toBe(false);
     expect(decision.failure).toBe("forbidden");
@@ -30,10 +43,17 @@ describe("garde-fous — droits de gestion (FCT-112)", () => {
   });
 
   it("autorise l'ADMIN", () => {
-    const decision = checkCanManageUsers("ADMIN");
+    const decision = checkCanManageUsers(defaultCapabilitiesFor("ADMIN"));
 
     expect(decision.allowed).toBe(true);
     expect(decision.failure).toBeNull();
+  });
+
+  it("refuse la lecture à un rôle sans la permission management", () => {
+    const decision = checkCanViewUsers(defaultCapabilitiesFor("CASHIER"));
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.failure).toBe("forbidden");
   });
 });
 
@@ -104,9 +124,15 @@ describe("garde-fous — réactivation (FCT-107, FCT-112)", () => {
     expect(guardFailureToErrorCode("already-active")).toBe("already-active");
   });
 
-  it("n'ouvre la réactivation qu'à l'ADMIN", () => {
-    expect(checkCanManageUsers("ADMIN").allowed).toBe(true);
-    expect(checkCanManageUsers("MANAGER").allowed).toBe(false);
-    expect(checkCanManageUsers("MANAGER").failure).toBe("forbidden");
+  it("n'ouvre la réactivation qu'aux rôles porteurs de la permission users", () => {
+    expect(checkCanManageUsers(defaultCapabilitiesFor("ADMIN")).allowed).toBe(
+      true,
+    );
+    expect(checkCanManageUsers(defaultCapabilitiesFor("MANAGER")).allowed).toBe(
+      false,
+    );
+    expect(checkCanManageUsers(defaultCapabilitiesFor("MANAGER")).failure).toBe(
+      "forbidden",
+    );
   });
 });

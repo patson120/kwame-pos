@@ -22,6 +22,7 @@ import {
   InvalidPinAuthError,
   RateLimitedAuthError,
 } from "./errors";
+import { defaultCapabilitiesFor, parseCapabilityClaim } from "./capabilities";
 import { isAppRole } from "./permissions";
 import { loginAttemptLimiter } from "./rate-limit";
 import {
@@ -220,14 +221,25 @@ export const authConfig = {
   trustHost: true,
   callbacks: {
     /**
-     * Construit les claims du jeton de session — `NFR-04`.
+     * Construit les claims du jeton de session — `NFR-04`, `FCT-116`.
      *
-     * Le jeton ne porte que `id`, `name`, `role` et `language`. L'adresse
-     * e-mail et l'image sont retirées : l'application n'en a pas besoin et
-     * la surface exposée au client doit rester minimale.
+     * Le jeton ne porte que `id`, `name`, `role`, `language` et
+     * `capabilities`. L'adresse e-mail et l'image sont retirées :
+     * l'application n'en a pas besoin et la surface exposée au client doit
+     * rester minimale.
      *
      * Le paramètre `user` est absent lors d'un simple renouvellement de
      * session : les claims déjà présents sont alors conservés.
+     *
+     * ## Snapshot des permissions — `FCT-116`
+     *
+     * Les permissions du rôle sont lues en base **au moment de la
+     * connexion** et inscrites dans le jeton. Le middleware (Edge Runtime,
+     * sans accès à PostgreSQL) les applique ensuite telles quelles.
+     *
+     * Le callback **ne relit pas** la matrice à chaque requête : le
+     * snapshot est préservé, et une modification de la matrice ne prend
+     * effet qu'à la **prochaine connexion** — cohérent avec `FCT-113`.
      *
      * ## Contrôle du statut du compte — `FCT-110`
      *
@@ -236,9 +248,10 @@ export const authConfig = {
      * désactivé voit sa session **invalidée** immédiatement : le callback
      * renvoie `null`, ce qui supprime le cookie de session côté client.
      *
-     * Ce contrôle **ne rafraîchit ni le rôle ni la langue** du jeton : un
-     * changement de rôle ou de langue ne prend effet qu'à la **prochaine
-     * connexion** (`FCT-113`).
+     * Ce contrôle **ne rafraîchit ni le rôle, ni la langue, ni les
+     * permissions** du jeton : un changement de rôle, de langue ou de
+     * matrice ne prend effet qu'à la **prochaine connexion** (`FCT-113`,
+     * `FCT-116`).
      */
     async jwt({
       token,
@@ -252,6 +265,7 @@ export const authConfig = {
         token.name = user.name;
         token.role = user.role;
         token.language = user.language;
+        token.capabilities = [...user.capabilities];
 
         delete token.email;
         delete token.picture;
@@ -270,23 +284,31 @@ export const authConfig = {
       return active ? token : null;
     },
     /**
-     * Expose la session au client — `NFR-04`.
+     * Expose la session au client — `NFR-04`, `FCT-116`.
      *
-     * La session ne contient **que** les quatre claims autorisées.
+     * La session ne contient **que** les cinq claims autorisées.
+     *
+     * Les permissions exposées sont celles **inscrites dans le jeton** : une
+     * session émise avant l'introduction de la claim retombe sur la matrice
+     * de référence du rôle (§14.4), afin qu'un déploiement ne verrouille pas
+     * les utilisateurs déjà connectés.
      */
     session({ session, token }: { session: Session; token: JWT }) {
       const id: unknown = token.id;
       const name: unknown = token.name;
       const role: unknown = token.role;
       const language: unknown = token.language;
+      const resolvedRole = isAppRole(role) ? role : "CASHIER";
+      const claimed = parseCapabilityClaim(token.capabilities);
 
       return {
         ...session,
         user: {
           id: typeof id === "string" ? id : "",
           name: typeof name === "string" ? name : "",
-          role: isAppRole(role) ? role : "CASHIER",
+          role: resolvedRole,
           language: isLocale(language) ? language : defaultLocale,
+          capabilities: claimed ?? defaultCapabilitiesFor(resolvedRole),
         },
       };
     },

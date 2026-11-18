@@ -2,6 +2,11 @@ import { getToken, type JWT } from "next-auth/jwt";
 
 import { isLocale, type Locale } from "@/i18n/config";
 
+import {
+  defaultCapabilitiesFor,
+  parseCapabilityClaim,
+  type Capability,
+} from "./capabilities";
 import { isAppRole, type AppRole } from "./permissions";
 
 /**
@@ -40,6 +45,14 @@ export interface SessionClaims {
   readonly role: AppRole;
   /** Langue de session (`fr` ou `en`). */
   readonly language: Locale;
+  /**
+   * Permissions du rôle, **snapshot** de la matrice au moment de la
+   * connexion — `FCT-116`.
+   *
+   * Le middleware s'exécute en Edge Runtime : il ne peut pas interroger
+   * PostgreSQL. Il applique donc les permissions **portées par le jeton**.
+   */
+  readonly capabilities: readonly Capability[];
 }
 
 /**
@@ -81,7 +94,19 @@ function toSessionClaims(token: JWT | null): SessionClaims | null {
     return null;
   }
 
-  return { id, name, role, language };
+  // Permissions : celles inscrites dans le jeton à la connexion. Une session
+  // émise avant l'introduction de la claim (déploiement) retombe sur la
+  // matrice de référence du rôle (§14.4) plutôt que de priver l'utilisateur
+  // de tout accès.
+  const claimed = parseCapabilityClaim(token.capabilities);
+
+  return {
+    id,
+    name,
+    role,
+    language,
+    capabilities: claimed ?? defaultCapabilitiesFor(role),
+  };
 }
 
 /**

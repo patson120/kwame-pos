@@ -5,8 +5,10 @@ import bcrypt from "bcryptjs";
 import type { Locale } from "@/i18n/config";
 import { prisma } from "@/lib/db";
 
+import type { Capability } from "./capabilities";
 import { verifyPassword } from "./password";
 import type { AppRole } from "./permissions";
+import { getRoleCapabilities } from "./role-permissions";
 
 /**
  * Accès aux utilisateurs pour l'authentification — `FCT-101`, `FCT-102`,
@@ -27,6 +29,15 @@ export interface AuthenticatedUser {
   readonly role: AppRole;
   /** Langue de profil (`fr` ou `en`). */
   readonly language: Locale;
+  /**
+   * Permissions du rôle, **snapshot** de la matrice au moment de la
+   * connexion — `FCT-116`.
+   *
+   * Elles sont inscrites dans le jeton de session : le middleware (Edge
+   * Runtime) les applique sans jamais interroger la base, et la logique
+   * serveur s'en sert pour les opérations sensibles.
+   */
+  readonly capabilities: readonly Capability[];
 }
 
 /**
@@ -108,6 +119,7 @@ export async function findUserByPin(
         name: candidate.name,
         role: candidate.role,
         language: toLocale(candidate.language),
+        capabilities: await getRoleCapabilities(candidate.role),
       };
     }
   }
@@ -192,6 +204,7 @@ export async function checkEmailCredentials(
       name: user.name,
       role: user.role,
       language: toLocale(user.language),
+      capabilities: await getRoleCapabilities(user.role),
     },
   };
 }

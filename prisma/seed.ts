@@ -112,6 +112,67 @@ const batches: BatchSeed[] = [
   { productBarcode: "6134001234516", batchNumber: "LOT-POMME-001", quantity: 50, expirationOffsetDays: 45 },
 ];
 
+/**
+ * Matrice de permissions par défaut — CDC §14.4 (amendement v2.6).
+ *
+ * `FCT-115` : la matrice est **modifiable** par l'`ADMIN` ; le seed en fixe
+ * l'**état initial**, conforme à `FCT-104` (rôles) et `FCT-105` (routes
+ * protégées). Le catalogue des permissions vit dans le **code**
+ * (`src/server/auth/permissions.ts`, `FCT-114`) ; la base ne porte que les
+ * **octrois** (modèle `RolePermission`, §12 v2.4).
+ *
+ * La lecture des octrois est **idempotente** : le seed réinstalle la matrice
+ * de référence, ce qui rend la base reproductible après un `db:reset`.
+ */
+const defaultRolePermissions: ReadonlyArray<{ role: Role; capability: string }> = [
+  // `ADMIN` — tout (FCT-104)
+  { role: Role.ADMIN, capability: "checkout" },
+  { role: Role.ADMIN, capability: "debts" },
+  { role: Role.ADMIN, capability: "stock" },
+  { role: Role.ADMIN, capability: "purchases" },
+  { role: Role.ADMIN, capability: "discounts" },
+  { role: Role.ADMIN, capability: "cashClose" },
+  { role: Role.ADMIN, capability: "reports" },
+  { role: Role.ADMIN, capability: "management" },
+  { role: Role.ADMIN, capability: "users" },
+  { role: Role.ADMIN, capability: "settings" },
+  // `MANAGER` — validations + rapports, caisse et dettes (FCT-104) ;
+  // `users` volontairement absent : lecture seule de `/admin/users` (FCT-112).
+  { role: Role.MANAGER, capability: "checkout" },
+  { role: Role.MANAGER, capability: "debts" },
+  { role: Role.MANAGER, capability: "stock" },
+  { role: Role.MANAGER, capability: "purchases" },
+  { role: Role.MANAGER, capability: "discounts" },
+  { role: Role.MANAGER, capability: "cashClose" },
+  { role: Role.MANAGER, capability: "reports" },
+  { role: Role.MANAGER, capability: "management" },
+  // `CASHIER` — caisse + dettes (FCT-104)
+  { role: Role.CASHIER, capability: "checkout" },
+  { role: Role.CASHIER, capability: "debts" },
+];
+
+/**
+ * Installe la matrice de permissions de référence — idempotent.
+ *
+ * @returns Le nombre de lignes installées.
+ */
+async function upsertRolePermissions(): Promise<number> {
+  for (const permission of defaultRolePermissions) {
+    await prisma.rolePermission.upsert({
+      where: {
+        role_capability: {
+          role: permission.role,
+          capability: permission.capability,
+        },
+      },
+      create: { ...permission, granted: true },
+      update: { granted: true },
+    });
+  }
+
+  return defaultRolePermissions.length;
+}
+
 type UserSeed = {
   name: string;
   email: string;
@@ -354,6 +415,8 @@ async function main(): Promise<void> {
     await upsertUser(user);
   }
 
+  const permissionCount = await upsertRolePermissions();
+
   const existingRegister = await prisma.register.findFirst({ where: { name: "Caisse 1" } });
   if (!existingRegister) {
     await prisma.register.create({ data: { name: "Caisse 1", isOpen: false } });
@@ -420,6 +483,7 @@ async function main(): Promise<void> {
   console.log("Seed terminé — amorçage §14 du CDC");
   console.log(`  produits=${String(productCount)} categories=${String(categoryCount)} fournisseurs=${String(supplierCount)}`);
   console.log(`  clients=${String(customerCount)} utilisateurs=${String(userCount)} lots=${String(batchCount)} depenses=${String(expenseCount)} dettes=${String(debtCount)}`);
+  console.log(`  permissions=${String(permissionCount)} (matrice §14.4)`);
 }
 
 main()
