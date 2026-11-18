@@ -29,7 +29,7 @@
 | `P1.4` | Auth PIN bcrypt + email Admin + JWT + rôles + middleware | ✅ | 18/11/2026 | `e4c5b03` | utilisateur |
 | `P1.6` | Gestion des utilisateurs / employés (CRUD, PIN, mot de passe, AuditLog) | ✅ | 18/11/2026 | `ba62b7b` | utilisateur |
 | `P1.7` | Permissions de rôle configurables (matrice modifiable, JWT, middleware, AuditLog) | ✅ | 18/11/2026 | `c27bd02` | utilisateur |
-| `P1.5` | Shell responsive + PWA Serwist (manifest, icônes PNG, splash) | ✅ | 18/11/2026 | — (ce commit) | utilisateur |
+| `P1.5` | Shell responsive + PWA Serwist (manifest, icônes PNG, splash) | ✅ | 18/11/2026 | `c37b349` | utilisateur |
 
 ### Phase 2 — Inventaire, stock & prix · `p2-stock`
 
