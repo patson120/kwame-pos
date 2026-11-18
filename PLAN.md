@@ -75,7 +75,7 @@ architecte                    sous-agent                       utilisateur
 | `P1.3` | i18n `next-intl` : `/locales/fr.json` + `en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | 1.4 | `I18N-01` `I18N-02` `I18N-04` | `P1.1` | ✅ |
 | `P1.4` | Auth : PIN 4-6 chiffres bcrypt + email/mot de passe Admin + session JWT + rôles + middleware + bascule ≤ 2 s | 1.6, 1.7, 1.8 | `FCT-101`…`FCT-106` `NFR-04` `SEC-05` | `P1.2` `P1.3` | ✅ |
 | `P1.6` | **Gestion des utilisateurs / employés** : CRUD, rôle, désactivation, PIN, mot de passe, `AuditLog`, auto-protection du dernier `ADMIN` — **prioritaire sur `P1.5`** (demande du chef de projet, 18/11/2026) | 1.11 | `FCT-107`…`FCT-113` `SEC-01` | `P1.3` `P1.4` | ☐ |
-| `P1.5` | Shell responsive (Bottom Nav mobile + dual-panel desktop) + PWA Serwist (manifest, icônes PNG, splash) + **bouton « Changer de caissier »** (`FCT-103`) + **câblage du module d'authentification dans le layout racine** (garantie de la locale de session) | 1.9, 1.10 | `UI-07` `UI-08` `UI-09` `FCT-901` `CTX-07` `FCT-103` `I18N-01` | `P1.1` `P1.3` `P1.4` | ☐ |
+| `P1.5` | Shell responsive (Bottom Nav mobile + dual-panel desktop) + PWA Serwist (manifest, icônes PNG, splash) + **bouton « Changer de caissier »** (`FCT-103`) + **câblage du module d'authentification dans le layout racine** (garantie de la locale de session) + **entrée de navigation « Utilisateurs » → `/admin/users`** (`ADMIN`/`MANAGER`, `FCT-107`) | 1.9, 1.10 | `UI-07` `UI-08` `UI-09` `FCT-901` `CTX-07` `FCT-103` `I18N-01` | `P1.1` `P1.3` `P1.4` | ☐ |
 
 **Gate P1** — [ ] `npm run build` sans erreur, `npm run lint` sans avertissement, `tsc --noEmit` = 0 ·
 [ ] `npx prisma validate` = 0 erreur ; migration appliquée ; seed rejoué 3 fois sans doublon ·

@@ -517,5 +517,121 @@
     "en": "English",
     "switchToFr": "Passer en français",
     "switchToEn": "Passer en anglais"
+  },
+  "users": {
+    "title": "Utilisateurs / employés",
+    "intro": "Comptes de l'application : rôle, langue, accès par code PIN ou mot de passe, statut actif ou inactif.",
+    "readOnlyNotice": "Accès en lecture seule : le rôle Manager ne peut modifier aucun compte.",
+    "createUser": "Créer un compte",
+    "listTitle": "Comptes",
+    "emptyList": "Aucun compte enregistré.",
+    "notProvided": "Non renseigné",
+    "columns": {
+      "name": "Nom",
+      "contact": "Contact",
+      "phone": "Téléphone",
+      "role": "Rôle",
+      "language": "Langue",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "roles": {
+      "ADMIN": "Administrateur",
+      "MANAGER": "Manager",
+      "CASHIER": "Caissier"
+    },
+    "languages": {
+      "FR": "Français",
+      "EN": "English"
+    },
+    "statuses": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "fields": {
+      "name": "Nom complet",
+      "email": "Adresse e-mail",
+      "emailHint": "Facultatif — doit être unique. Laissez vide pour un compte sans adresse e-mail.",
+      "phone": "Téléphone",
+      "phoneHint": "Facultatif.",
+      "role": "Rôle",
+      "language": "Langue de l'interface",
+      "pin": "Code PIN",
+      "pinHint": "4 à 6 chiffres — stocké haché, jamais affiché ni journalisé.",
+      "password": "Mot de passe",
+      "passwordHint": "Au moins 8 caractères — stocké haché, jamais affiché ni journalisé.",
+      "passwordRequiredHint": "Obligatoire : le rôle « Administrateur » ou « Manager » exige un mot de passe pour la connexion par e-mail.",
+      "passwordExistingHint": "Ce compte possède déjà un mot de passe : utilisez « Réinitialiser le mot de passe » pour le changer.",
+      "passwordRoleHint": "Le mot de passe est réservé aux rôles Administrateur et Manager."
+    },
+    "dialogs": {
+      "createTitle": "Créer un compte",
+      "createDescription": "Le code PIN est obligatoire. Le mot de passe est obligatoire pour les rôles Administrateur et Manager.",
+      "editTitle": "Modifier le compte",
+      "editDescription": "Un changement de rôle ou de langue prend effet à la prochaine connexion de la personne concernée.",
+      "pinTitle": "Réinitialiser le code PIN",
+      "pinDescription": "Le nouveau code PIN remplace l'ancien. Il est stocké haché : il ne sera plus jamais consultable.",
+      "passwordTitle": "Réinitialiser le mot de passe",
+      "passwordDescription": "Le nouveau mot de passe remplace l'ancien. Il est stocké haché : il ne sera plus jamais consultable.",
+      "deactivateTitle": "Désactiver le compte",
+      "deactivateDescription": "La personne ne pourra plus se connecter et sa session en cours sera invalidée.",
+      "deactivateWarning": "Le compte conserve son historique de ventes et de sessions de caisse."
+    },
+    "actions": {
+      "create": "Créer le compte",
+      "save": "Enregistrer les modifications",
+      "edit": "Modifier le compte",
+      "resetPin": "Réinitialiser le PIN",
+      "resetPassword": "Réinitialiser le mot de passe",
+      "deactivate": "Désactiver le compte",
+      "reactivate": "Réactiver le compte",
+      "cancel": "Annuler",
+      "close": "Fermer"
+    },
+    "audit": {
+      "title": "Journal d'audit — gestion des comptes",
+      "description": "Journal append-only : chaque action sensible y est tracée avec son auteur et son horodatage. Aucune entrée ne peut être modifiée ni supprimée.",
+      "actor": "Auteur",
+      "action": "Action",
+      "target": "Cible",
+      "date": "Horodatage",
+      "empty": "Aucune action enregistrée.",
+      "actions": {
+        "USER_CREATE": "Création de compte",
+        "USER_UPDATE": "Modification de compte",
+        "USER_DEACTIVATE": "Désactivation de compte",
+        "USER_REACTIVATE": "Réactivation de compte",
+        "USER_PIN_RESET": "Réinitialisation du PIN",
+        "USER_PASSWORD_RESET": "Réinitialisation du mot de passe"
+      }
+    },
+    "feedback": {
+      "created": "Le compte a été créé.",
+      "updated": "Le compte a été modifié.",
+      "deactivated": "Le compte a été désactivé.",
+      "reactivated": "Le compte a été réactivé.",
+      "pinReset": "Le code PIN a été réinitialisé.",
+      "passwordReset": "Le mot de passe a été réinitialisé."
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Action réservée à l'administrateur.",
+      "invalidName": "Le nom est invalide (2 à 80 caractères, au moins une lettre).",
+      "invalidEmail": "Adresse e-mail invalide.",
+      "invalidPhone": "Numéro de téléphone invalide.",
+      "invalidRole": "Rôle inconnu.",
+      "invalidLanguage": "Langue inconnue.",
+      "invalidPin": "Le code PIN doit compter 4 à 6 chiffres.",
+      "invalidPassword": "Le mot de passe doit compter au moins 8 caractères.",
+      "passwordNotAllowed": "Le mot de passe est réservé aux rôles Administrateur et Manager.",
+      "passwordRequired": "Ce rôle exige un mot de passe : définissez-le dans cette modification.",
+      "notFound": "Ce compte n'existe pas.",
+      "duplicateEmail": "Cette adresse e-mail est déjà utilisée.",
+      "selfDeactivation": "Vous ne pouvez pas désactiver votre propre compte.",
+      "lastAdmin": "Impossible : ce compte est le dernier administrateur actif.",
+      "alreadyInactive": "Ce compte est déjà désactivé.",
+      "alreadyActive": "Ce compte est déjà actif.",
+      "unknown": "L'opération a échoué. Réessayez."
+    }
   }
 }

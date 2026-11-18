@@ -116,6 +116,26 @@ export async function findUserByPin(
 }
 
 /**
+ * Vérifie qu'un compte est **actif** — `FCT-110`.
+ *
+ * La requête est **indexée** sur la clé primaire (`id`) : une seule ligne est
+ * lue, jamais une liste. Elle est exécutée à **chaque lecture de session**
+ * (callback `jwt` de la configuration Auth.js) : un compte désactivé voit donc
+ * sa session invalidée **immédiatement**, sans attendre l'expiration du jeton.
+ *
+ * @param id Identifiant interne de l'utilisateur.
+ * @returns `true` si le compte existe et est actif.
+ */
+export async function isAccountActive(id: string): Promise<boolean> {
+  const account = await prisma.user.findUnique({
+    where: { id },
+    select: { active: true },
+  });
+
+  return account?.active ?? false;
+}
+
+/**
  * Résultat d'une vérification d'identifiants par e-mail et mot de passe.
  *
  * La distinction entre « identifiants invalides » et « compte désactivé »

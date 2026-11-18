@@ -28,7 +28,7 @@ import {
   primeLocaleCookie,
   registerSessionLocaleProvider,
 } from "./session-locale";
-import { attemptKey, checkEmailCredentials, findUserByPin } from "./users";
+import { attemptKey, checkEmailCredentials, findUserByPin, isAccountActive } from "./users";
 
 import "./types";
 
@@ -228,8 +228,25 @@ export const authConfig = {
      *
      * Le paramètre `user` est absent lors d'un simple renouvellement de
      * session : les claims déjà présents sont alors conservés.
+     *
+     * ## Contrôle du statut du compte — `FCT-110`
+     *
+     * À chaque lecture de session, le statut `active` du compte est vérifié
+     * **côté serveur** (une seule requête indexée sur `id`). Un compte
+     * désactivé voit sa session **invalidée** immédiatement : le callback
+     * renvoie `null`, ce qui supprime le cookie de session côté client.
+     *
+     * Ce contrôle **ne rafraîchit ni le rôle ni la langue** du jeton : un
+     * changement de rôle ou de langue ne prend effet qu'à la **prochaine
+     * connexion** (`FCT-113`).
      */
-    jwt({ token, user }: { token: JWT; user?: User }) {
+    async jwt({
+      token,
+      user,
+    }: {
+      token: JWT;
+      user?: User;
+    }): Promise<JWT | null> {
       if (user) {
         token.id = user.id;
         token.name = user.name;
@@ -238,9 +255,19 @@ export const authConfig = {
 
         delete token.email;
         delete token.picture;
+
+        return token;
       }
 
-      return token;
+      const id: unknown = token.id;
+
+      if (typeof id !== "string" || id.length === 0) {
+        return token;
+      }
+
+      const active = await isAccountActive(id);
+
+      return active ? token : null;
     },
     /**
      * Expose la session au client — `NFR-04`.

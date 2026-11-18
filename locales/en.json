@@ -517,5 +517,121 @@
     "en": "English",
     "switchToFr": "Switch to French",
     "switchToEn": "Switch to English"
+  },
+  "users": {
+    "title": "Users / employees",
+    "intro": "Application accounts: role, language, PIN or password access, active or inactive status.",
+    "readOnlyNotice": "Read-only access: the Manager role cannot modify any account.",
+    "createUser": "Create an account",
+    "listTitle": "Accounts",
+    "emptyList": "No account registered.",
+    "notProvided": "Not provided",
+    "columns": {
+      "name": "Name",
+      "contact": "Contact",
+      "phone": "Phone",
+      "role": "Role",
+      "language": "Language",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "roles": {
+      "ADMIN": "Administrator",
+      "MANAGER": "Manager",
+      "CASHIER": "Cashier"
+    },
+    "languages": {
+      "FR": "Français",
+      "EN": "English"
+    },
+    "statuses": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "fields": {
+      "name": "Full name",
+      "email": "Email address",
+      "emailHint": "Optional — must be unique. Leave empty for an account without an email address.",
+      "phone": "Phone",
+      "phoneHint": "Optional.",
+      "role": "Role",
+      "language": "Interface language",
+      "pin": "PIN code",
+      "pinHint": "4 to 6 digits — stored hashed, never displayed nor logged.",
+      "password": "Password",
+      "passwordHint": "At least 8 characters — stored hashed, never displayed nor logged.",
+      "passwordRequiredHint": "Required: the Administrator or Manager role requires a password for email sign-in.",
+      "passwordExistingHint": "This account already has a password: use \"Reset the password\" to change it.",
+      "passwordRoleHint": "The password is reserved for the Administrator and Manager roles."
+    },
+    "dialogs": {
+      "createTitle": "Create an account",
+      "createDescription": "The PIN code is required. The password is required for the Administrator and Manager roles.",
+      "editTitle": "Edit the account",
+      "editDescription": "A role or language change takes effect at the next sign-in of the concerned person.",
+      "pinTitle": "Reset the PIN code",
+      "pinDescription": "The new PIN code replaces the previous one. It is stored hashed: it will never be readable again.",
+      "passwordTitle": "Reset the password",
+      "passwordDescription": "The new password replaces the previous one. It is stored hashed: it will never be readable again.",
+      "deactivateTitle": "Deactivate the account",
+      "deactivateDescription": "The person will no longer be able to sign in and their current session will be invalidated.",
+      "deactivateWarning": "The account keeps its sales history and cash register sessions."
+    },
+    "actions": {
+      "create": "Create the account",
+      "save": "Save the changes",
+      "edit": "Edit the account",
+      "resetPin": "Reset the PIN",
+      "resetPassword": "Reset the password",
+      "deactivate": "Deactivate the account",
+      "reactivate": "Reactivate the account",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "audit": {
+      "title": "Audit log — account management",
+      "description": "Append-only log: every sensitive action is recorded with its author and its timestamp. No entry can be modified nor deleted.",
+      "actor": "Author",
+      "action": "Action",
+      "target": "Target",
+      "date": "Timestamp",
+      "empty": "No recorded action.",
+      "actions": {
+        "USER_CREATE": "Account creation",
+        "USER_UPDATE": "Account update",
+        "USER_DEACTIVATE": "Account deactivation",
+        "USER_REACTIVATE": "Account reactivation",
+        "USER_PIN_RESET": "PIN reset",
+        "USER_PASSWORD_RESET": "Password reset"
+      }
+    },
+    "feedback": {
+      "created": "The account has been created.",
+      "updated": "The account has been updated.",
+      "deactivated": "The account has been deactivated.",
+      "reactivated": "The account has been reactivated.",
+      "pinReset": "The PIN code has been reset.",
+      "passwordReset": "The password has been reset."
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "Action reserved for the administrator.",
+      "invalidName": "The name is invalid (2 to 80 characters, at least one letter).",
+      "invalidEmail": "Invalid email address.",
+      "invalidPhone": "Invalid phone number.",
+      "invalidRole": "Unknown role.",
+      "invalidLanguage": "Unknown language.",
+      "invalidPin": "The PIN code must contain 4 to 6 digits.",
+      "invalidPassword": "The password must contain at least 8 characters.",
+      "passwordNotAllowed": "The password is reserved for the Administrator and Manager roles.",
+      "passwordRequired": "This role requires a password: set it in this update.",
+      "notFound": "This account does not exist.",
+      "duplicateEmail": "This email address is already in use.",
+      "selfDeactivation": "You cannot deactivate your own account.",
+      "lastAdmin": "Not possible: this account is the last active administrator.",
+      "alreadyInactive": "This account is already deactivated.",
+      "alreadyActive": "This account is already active.",
+      "unknown": "The operation failed. Please try again."
+    }
   }
 }
