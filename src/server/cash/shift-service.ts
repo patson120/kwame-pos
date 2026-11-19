@@ -326,9 +326,18 @@ export async function closeShiftBlind(
         throw new CashOperationError("not-found");
       }
 
+      /*
+       * Les ventes retenues sont les ventes **encaissées** du shift
+       * (`status = PAID`) : un ticket suspendu (`OPEN`) n'entre dans aucun
+       * agrégat de caisse. Le mode de paiement est nullable (`CDC v2.9`) :
+       * `saleCashReceived()` applique explicitement l'invariant « `PAID` ⇒
+       * mode de paiement présent » et écarte toute vente qui n'en porterait
+       * pas.
+       */
       const sales = await tx.sale.findMany({
         where: { shiftId: shift.id, status: TicketStatus.PAID },
         select: {
+          status: true,
           paymentMethod: true,
           amountTendered: true,
           changeGiven: true,
@@ -339,6 +348,7 @@ export async function closeShiftBlind(
       const cashReceived = sales
         .map((sale) =>
           saleCashReceived({
+            status: sale.status,
             paymentMethod: sale.paymentMethod,
             amountTendered: sale.amountTendered,
             changeGiven: sale.changeGiven,

@@ -305,6 +305,7 @@ export async function sumShiftCashReceived(
   const sales = await prisma.sale.findMany({
     where: { shiftId, status: TicketStatus.PAID },
     select: {
+      status: true,
       paymentMethod: true,
       amountTendered: true,
       changeGiven: true,
@@ -313,6 +314,7 @@ export async function sumShiftCashReceived(
   });
 
   const inputs: ShiftSaleCashInput[] = sales.map((sale) => ({
+    status: sale.status,
     paymentMethod: sale.paymentMethod,
     amountTendered: sale.amountTendered,
     changeGiven: sale.changeGiven,
@@ -371,7 +373,11 @@ export async function listShiftSales(shiftId: string): Promise<
     readonly totalAmount: Prisma.Decimal;
     readonly discountAmount: Prisma.Decimal;
     readonly subTotal: Prisma.Decimal;
-    readonly paymentMethod: PaymentMethod;
+    /**
+     * Mode de paiement — **nullable** (`CDC v2.9`) : un ticket suspendu
+     * (`OPEN`) n'est pas encaissé et n'en porte aucun.
+     */
+    readonly paymentMethod: PaymentMethod | null;
     readonly status: TicketStatus;
     readonly createdAt: Date;
     readonly payments: readonly {

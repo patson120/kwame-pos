@@ -105,18 +105,21 @@ describe("caisse — formule du montant attendu (RG-022)", () => {
   it("compte les espèces selon la modalité de la vente (RG-025)", () => {
     const cash = sumCashReceived([
       {
+        status: "PAID",
         paymentMethod: "CASH",
         amountTendered: decimal("10000.00"),
         changeGiven: decimal("2000.00"),
         payments: [],
       },
       {
+        status: "PAID",
         paymentMethod: "MOMO",
         amountTendered: decimal("5000.00"),
         changeGiven: decimal("0"),
         payments: [],
       },
       {
+        status: "PAID",
         paymentMethod: "SPLIT",
         amountTendered: decimal("0"),
         changeGiven: decimal("0"),

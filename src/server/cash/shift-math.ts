@@ -1,7 +1,7 @@
-import { PaymentMethod, Prisma } from "@prisma/client";
+import { PaymentMethod, Prisma, TicketStatus } from "@prisma/client";
 
 /**
- * Arithmétique de caisse — `RG-022`, `RG-024`, `AD-13`.
+ * Arithmétique de caisse — `RG-022`, `RG-024`, `AD-13`, `CDC v2.9`.
  *
  * ## Les montants sont des `Decimal`, jamais des `Float`
  *
@@ -22,11 +22,26 @@ import { PaymentMethod, Prisma } from "@prisma/client";
  * Le cash compté dans le tiroir est l'**encaissement effectif** :
  *
  * - vente `CASH` : `amountTendered − changeGiven` (le rendu de monnaie est
- *   sorti du tiroir, il ne s'y ajoute donc pas) ;
+ *   sortie du tiroir, il ne s'y ajoute donc pas) ;
  * - vente `SPLIT` : somme des composantes `CASH` du fractionnement ;
  * - toute autre modalité (`MOMO`, `ORANGE_MONEY`, `CREDIT`) : **rien** — les
  *   espèces de la boutique et les soldes Mobile Money sont suivis **separément**
  *   (`RG-025`).
+ *
+ * ## L'invariant « `PAID` ⇒ mode de paiement présent » (CDC v2.9)
+ *
+ * `Sale.paymentMethod` est **nullable** depuis l'amendement CDC v2.9 : un
+ * ticket **suspendu** (`TicketStatus.OPEN`, `FCT-307`) n'est pas encaissé,
+ * son mode de paiement n'existe qu'à la validation (`P3.8`). L'invariant
+ * métier est donc :
+ *
+ * - une vente **`PAID`** porte **toujours** un mode de paiement ;
+ * - un ticket **`OPEN`** n'en porte **aucun**.
+ *
+ * Ce module **applique** l'invariant de façon explicite ({@link isPaidSale}) :
+ * toute vente qui n'est pas encaissée — ou dont le mode de paiement ferait
+ * défaut — est **écartée** des agrégats, plutôt que d'y être imputée à une
+ * modalité arbitraire. Aucun `!` ni cast non contrôlé n'est nécessaire.
  */
 
 /** Montant nul, dans la représentation exacte de la base. */
@@ -35,11 +50,69 @@ function zero(): Prisma.Decimal {
 }
 
 /**
+ * Forme minimale d'une vente lue pour les agrégats de caisse.
+ *
+ * `paymentMethod` est **nullable** (CDC v2.9) : un ticket suspendu n'est pas
+ * encaissé et n'a pas de mode de paiement.
+ */
+export interface SalePaymentInput {
+  /** Statut de la vente (`PAID`, `OPEN`, `CANCELLED`, `REFUNDED`). */
+  readonly status: TicketStatus;
+  /** Modalité principale de la vente — `null` tant que le ticket n'est pas encaissé. */
+  readonly paymentMethod: PaymentMethod | null;
+}
+
+/**
+ * Une vente **encaissée** : statut `PAID` **et** mode de paiement présent.
+ *
+ * Ce type est produit par {@link isPaidSale} : il matérialise l'invariant
+ * « `PAID` ⇒ mode de paiement présent » (CDC v2.9) dans le système de types.
+ */
+export interface PaidSaleInput extends SalePaymentInput {
+  /** Statut `PAID`. */
+  readonly status: typeof TicketStatus.PAID;
+  /** Modalité de la vente — jamais `null` pour une vente encaissée. */
+  readonly paymentMethod: PaymentMethod;
+}
+
+/**
+ * Indique si une vente est **encaissée** — l'invariant de `CDC v2.9`.
+ *
+ * Une vente l'est si elle est `PAID` **et** porte un mode de paiement :
+ *
+ * - un ticket **suspendu** (`OPEN`, mode de paiement nul) n'est **pas**
+ *   encaissé : il n'entre dans **aucun** agrégat (chiffre d'affaires, caisse,
+ *   dette) ;
+ * - une vente `PAID` **sans** mode de paiement ne **doit pas exister**
+ *   (invariant vérifié par `npm run db:verify`) ; si elle existait, elle
+ *   serait écartée des agrégats plutôt que d'y être imputée à une modalité
+ *   arbitraire.
+ *
+ * @param sale Vente lue.
+ * @returns `true` si la vente est encaissée.
+ */
+export function isPaidSale<T extends SalePaymentInput>(
+  sale: T,
+): sale is T & PaidSaleInput {
+  return sale.status === TicketStatus.PAID && sale.paymentMethod !== null;
+}
+
+/**
+ * Extrait les ventes **encaissées** d'une liste de ventes.
+ *
+ * @param sales Ventes lues.
+ * @returns Les ventes encaissées (mode de paiement garanti non nul).
+ */
+export function paidSalesOf<T extends SalePaymentInput>(
+  sales: readonly T[],
+): (T & PaidSaleInput)[] {
+  return sales.filter((sale): sale is T & PaidSaleInput => isPaidSale(sale));
+}
+
+/**
  * Vente lue pour le calcul du cash encaissé d'un shift.
  */
-export interface ShiftSaleCashInput {
-  /** Modalité principale de la vente. */
-  readonly paymentMethod: PaymentMethod;
+export interface ShiftSaleCashInput extends SalePaymentInput {
   /** Montant remis par le client. */
   readonly amountTendered: Prisma.Decimal;
   /** Monnaie rendue (sortie du tiroir). */
@@ -54,12 +127,51 @@ export interface ShiftSaleCashInput {
 }
 
 /**
+ * Vente lue pour la répartition des encaissements par mode — bloc 3 du
+ * Rapport Z (`§13.3`).
+ */
+export interface SaleAggregateInput extends SalePaymentInput {
+  /** Montant total de la vente. */
+  readonly totalAmount: Prisma.Decimal;
+  /** Détail du fractionnement (ventes `SPLIT`). */
+  readonly payments: readonly {
+    /** Modalité de la composante. */
+    readonly method: PaymentMethod;
+    /** Montant de la composante. */
+    readonly amount: Prisma.Decimal;
+  }[];
+}
+
+/**
+ * Répartition des encaissements par mode — bloc 3 du Rapport Z (`§13.3`).
+ */
+export interface PaymentsByMethod {
+  /** Espèces. */
+  readonly cash: Prisma.Decimal;
+  /** MTN MoMo. */
+  readonly momo: Prisma.Decimal;
+  /** Orange Money. */
+  readonly orangeMoney: Prisma.Decimal;
+  /** Crédit. */
+  readonly credit: Prisma.Decimal;
+  /** Total des ventes en paiement fractionné. */
+  readonly split: Prisma.Decimal;
+}
+
+/**
  * Cash effectivement encaissé sur une vente.
  *
  * @param sale Vente lue.
  * @returns Le montant d'espèces entrées dans le tiroir.
  */
 export function saleCashReceived(sale: ShiftSaleCashInput): Prisma.Decimal {
+  // Un ticket suspendu (`OPEN`) n'est pas encaissé, et une vente `PAID` sans
+  // mode de paiement ne doit pas exister : dans les deux cas, aucune espèce
+  // n'est entrée dans le tiroir (invariant `CDC v2.9`).
+  if (!isPaidSale(sale)) {
+    return zero();
+  }
+
   if (sale.paymentMethod === PaymentMethod.CASH) {
     return sale.amountTendered.minus(sale.changeGiven);
   }
@@ -86,6 +198,80 @@ export function sumCashReceived(
     (total, sale) => total.plus(saleCashReceived(sale)),
     zero(),
   );
+}
+
+/**
+ * Répartit les encaissements par mode de paiement — bloc 3 du Rapport Z
+ * (`§13.3`).
+ *
+ * Seules les ventes **encaissées** sont retenues (`PAID` **et** mode de
+ * paiement présent — invariant `CDC v2.9`) : un ticket suspendu n'entre
+ * dans aucun total.
+ *
+ * - une vente simple (`CASH`, `MOMO`, `ORANGE_MONEY`, `CREDIT`) est imputée
+ *   à sa modalité pour son montant total ;
+ * - une vente `SPLIT` est imputée à **chaque** composante de son
+ *   fractionnement, et son montant total est reporté dans la colonne
+ *   « paiement fractionné » (colonne informative : ses composantes sont
+ *   déjà comptées dans les autres colonnes).
+ *
+ * @param sales Ventes lues.
+ * @returns Les totaux par mode.
+ */
+export function splitPaymentsByMethod(
+  sales: readonly SaleAggregateInput[],
+): PaymentsByMethod {
+  let cash = zero();
+  let momo = zero();
+  let orangeMoney = zero();
+  let credit = zero();
+  let split = zero();
+
+  for (const sale of sales) {
+    if (!isPaidSale(sale)) {
+      continue;
+    }
+
+    if (sale.paymentMethod === PaymentMethod.SPLIT) {
+      split = split.plus(sale.totalAmount);
+
+      for (const payment of sale.payments) {
+        switch (payment.method) {
+          case PaymentMethod.CASH:
+            cash = cash.plus(payment.amount);
+            break;
+          case PaymentMethod.MOMO:
+            momo = momo.plus(payment.amount);
+            break;
+          case PaymentMethod.ORANGE_MONEY:
+            orangeMoney = orangeMoney.plus(payment.amount);
+            break;
+          case PaymentMethod.CREDIT:
+            credit = credit.plus(payment.amount);
+            break;
+        }
+      }
+
+      continue;
+    }
+
+    switch (sale.paymentMethod) {
+      case PaymentMethod.CASH:
+        cash = cash.plus(sale.totalAmount);
+        break;
+      case PaymentMethod.MOMO:
+        momo = momo.plus(sale.totalAmount);
+        break;
+      case PaymentMethod.ORANGE_MONEY:
+        orangeMoney = orangeMoney.plus(sale.totalAmount);
+        break;
+      case PaymentMethod.CREDIT:
+        credit = credit.plus(sale.totalAmount);
+        break;
+    }
+  }
+
+  return { cash, momo, orangeMoney, credit, split };
 }
 
 /**

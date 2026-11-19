@@ -349,6 +349,26 @@ async function main(): Promise<void> {
     1,
   );
 
+  // CDC v2.9 · `SaleItem.note` (FCT-305) et `Sale.paymentMethod` nullable
+  // (ticket suspendu non encaisse).
+  const saleItemColumns = await prisma.$queryRaw<Array<{ column_name: string }>>(Prisma.sql`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'SaleItem'
+  `);
+  const saleItemColumnNames = saleItemColumns.map((column) => column.column_name);
+  check("FCT-305 · note de ligne portée par SaleItem", saleItemColumnNames.includes("note"));
+
+  const salesWithoutMethod = await prisma.sale.count({
+    where: { status: "PAID", paymentMethod: null },
+  });
+  checkEqual("CDC v2.9 · une vente PAID porte toujours un mode de paiement", salesWithoutMethod, 0);
+
+  const openSalesWithMethod = await prisma.sale.count({
+    where: { status: "OPEN", paymentMethod: { not: null } },
+  });
+  checkEqual("CDC v2.9 · un ticket suspendu n'a aucun mode de paiement", openSalesWithMethod, 0);
+
   console.log(`Contrôles réussis : ${String(checks.length)}`);
   for (const label of checks) {
     console.log(`  ✓ ${label}`);

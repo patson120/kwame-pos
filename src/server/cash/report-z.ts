@@ -8,7 +8,12 @@ import type {
   ZReportView,
 } from "@/lib/pos-shift";
 
-import { computeExpectedCash } from "./shift-math";
+import {
+  computeExpectedCash,
+  isPaidSale,
+  saleCashReceived,
+  splitPaymentsByMethod,
+} from "./shift-math";
 
 /**
  * Construction du **Rapport Z** — `FCT-204`, `§13.3`, `AD-14`.
@@ -143,100 +148,38 @@ export async function buildZReport(
       ? new Prisma.Decimal(0)
       : revenueTotal.div(salesCount).toDecimalPlaces(2);
 
-  const cash = totalOf(
-    paidSales.map((sale) => {
-      if (sale.paymentMethod === PaymentMethod.CASH) {
-        return sale.totalAmount;
-      }
+  /*
+   * Bloc 3 — encaissements par mode (`§13.3`). La répartition est calculée
+   * par une fonction **pure** qui n'applique qu'aux ventes **encaissées**
+   * (`PAID` **et** mode de paiement présent — invariant `CDC v2.9`) : un
+   * ticket suspendu (`OPEN`) n'entre dans aucun total.
+   */
+  const paymentsByMethod = splitPaymentsByMethod(paidSales);
 
-      if (sale.paymentMethod === PaymentMethod.SPLIT) {
-        return totalOf(
-          sale.payments
-            .filter((payment) => payment.method === PaymentMethod.CASH)
-            .map((payment) => payment.amount),
-        );
-      }
+  const cash = paymentsByMethod.cash;
+  const momo = paymentsByMethod.momo;
+  const orangeMoney = paymentsByMethod.orangeMoney;
+  const credit = paymentsByMethod.credit;
+  const split = paymentsByMethod.split;
 
-      return new Prisma.Decimal(0);
-    }),
-  );
-
-  const momo = totalOf(
-    paidSales.map((sale) => {
-      if (sale.paymentMethod === PaymentMethod.MOMO) {
-        return sale.totalAmount;
-      }
-
-      if (sale.paymentMethod === PaymentMethod.SPLIT) {
-        return totalOf(
-          sale.payments
-            .filter((payment) => payment.method === PaymentMethod.MOMO)
-            .map((payment) => payment.amount),
-        );
-      }
-
-      return new Prisma.Decimal(0);
-    }),
-  );
-
-  const orangeMoney = totalOf(
-    paidSales.map((sale) => {
-      if (sale.paymentMethod === PaymentMethod.ORANGE_MONEY) {
-        return sale.totalAmount;
-      }
-
-      if (sale.paymentMethod === PaymentMethod.SPLIT) {
-        return totalOf(
-          sale.payments
-            .filter((payment) => payment.method === PaymentMethod.ORANGE_MONEY)
-            .map((payment) => payment.amount),
-        );
-      }
-
-      return new Prisma.Decimal(0);
-    }),
-  );
-
-  const credit = totalOf(
-    paidSales.map((sale) => {
-      if (sale.paymentMethod === PaymentMethod.CREDIT) {
-        return sale.totalAmount;
-      }
-
-      if (sale.paymentMethod === PaymentMethod.SPLIT) {
-        return totalOf(
-          sale.payments
-            .filter((payment) => payment.method === PaymentMethod.CREDIT)
-            .map((payment) => payment.amount),
-        );
-      }
-
-      return new Prisma.Decimal(0);
-    }),
-  );
-
-  const split = totalOf(
-    paidSales
-      .filter((sale) => sale.paymentMethod === PaymentMethod.SPLIT)
-      .map((sale) => sale.totalAmount),
-  );
-
+  /*
+   * Bloc 4 — cash effectivement entré dans le tiroir (`RG-022`). Le calcul
+   * est celui de `saleCashReceived()`, qui n'accepte que les ventes
+   * **encaissées** : un ticket suspendu n'y contribue rien.
+   */
   const cashReceived = totalOf(
-    paidSales.map((sale) => {
-      if (sale.paymentMethod === PaymentMethod.CASH) {
-        return sale.amountTendered.minus(sale.changeGiven);
-      }
-
-      if (sale.paymentMethod === PaymentMethod.SPLIT) {
-        return totalOf(
-          sale.payments
-            .filter((payment) => payment.method === PaymentMethod.CASH)
-            .map((payment) => payment.amount),
-        );
-      }
-
-      return new Prisma.Decimal(0);
-    }),
+    paidSales.map((sale) =>
+      saleCashReceived({
+        status: sale.status,
+        paymentMethod: sale.paymentMethod,
+        amountTendered: sale.amountTendered,
+        changeGiven: sale.changeGiven,
+        payments: sale.payments.map((payment) => ({
+          method: payment.method,
+          amount: payment.amount,
+        })),
+      }),
+    ),
   );
 
   const payInTotal = totalOf(
@@ -319,6 +262,10 @@ export async function buildZReport(
 /**
  * Construit le bloc 6 — **dettes du shift** (`§13.3`).
  *
+ * Seules les ventes **encaissées** (`PAID` **et** mode de paiement présent
+ * — invariant `CDC v2.9`) sont retenues : un ticket suspendu n'est pas une
+ * dette, il n'entre dans aucun agrégat.
+ *
  * @param shiftId Identifiant du shift.
  * @param sales Ventes du shift.
  * @returns Les dettes du shift et leur total.
@@ -328,7 +275,8 @@ async function buildShiftDebts(
   sales: readonly {
     readonly id: string;
     readonly invoiceNo: string;
-    readonly paymentMethod: PaymentMethod;
+    readonly status: TicketStatus;
+    readonly paymentMethod: PaymentMethod | null;
     readonly totalAmount: Prisma.Decimal;
     readonly payments: readonly {
       readonly method: PaymentMethod;
@@ -339,11 +287,12 @@ async function buildShiftDebts(
   const creditSaleIds = sales
     .filter(
       (sale) =>
-        sale.paymentMethod === PaymentMethod.CREDIT ||
-        (sale.paymentMethod === PaymentMethod.SPLIT &&
-          sale.payments.some(
-            (payment) => payment.method === PaymentMethod.CREDIT,
-          )),
+        isPaidSale(sale) &&
+        (sale.paymentMethod === PaymentMethod.CREDIT ||
+          (sale.paymentMethod === PaymentMethod.SPLIT &&
+            sale.payments.some(
+              (payment) => payment.method === PaymentMethod.CREDIT,
+            ))),
     )
     .map((sale) => sale.id);
 

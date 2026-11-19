@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.8 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.9 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.8** — Consolidée, Complète & Valide |
+| **Version** | **2.9** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -27,6 +27,7 @@
 | **2.4** | 18/11/2026 | **Hachage des mots de passe** | `FCT-102` (connexion Admin par email + mot de passe) et `NFR-04` (« PIN **et mots de passe** hashés (bcrypt) ») exigeaient **deux** identifiants, mais `User` (§12) n'exposait qu'**un** champ de hachage (`pinCode`) : la gate P1 exigeant en outre le **PIN** pour les **4 utilisateurs du seed**, aucun champ unique ne pouvait satisfaire les deux. Ajout du champ nullable **`User.passwordHash`** (schéma Prisma porté à **v2.3**) — détail ci-dessous |
 | **2.7** | 19/11/2026 | **Modèle de données des dettes fournisseurs** | `FCT-603` exige un **solde par fournisseur**, des **paiements échelonnés** et un **total global** au dashboard (`RG-030`), mais le schéma `§12` ne prévoyait **aucun** modèle de dette fournisseur : `Debt`/`DebtPayment` sont **clients** et le seul champ fournisseur est `Supplier.unpaidBalance`. L'asymétrie est une **omission**, pas un choix. Ajout des modèles **`SupplierDebt`** et **`SupplierDebtPayment`**, symétriques de `Debt`/`DebtPayment` (schéma Prisma porté à **v2.5**) ; `AuditLog` cesse d'être le support métier des paiements et ne conserve que la **trace** d'action (`SEC-01`) — détail ci-dessous |
 | **2.8** | 19/11/2026 | **Rattachement des écrans de caisse et de rapports** | Le tableau de rattachement route → permission `§16.11` ne couvrait que **6 routes**. Les écrans de **caisse** (ouverture de shift, Pay-In/Pay-Out, fermeture à l'aveugle) et de **rapports** (Rapport Z, historique des shifts) — livrés en `P3.5` (`FCT-201`→`FCT-205`, `RG-020`→`RG-024`, `SEC-03`) — n'y figuraient pas : aucune permission ne pouvait leur être rattachée, alors que la matrice de référence `§14.4` leur attribue déjà `cashClose` (« Ouverture / fermeture de caisse, Pay-In/Out ») et `reports` (« Rapports, Rapport Z, historique »). Ajout de **2 lignes** : `/pos/shift` → `cashClose`, `/reports/shifts` → `reports` — détail ci-dessous |
+| **2.9** | 19/11/2026 | **Tickets suspendus : note de ligne et mode de paiement nullable** | `FCT-305` exige une **note libre par ligne**, mais `SaleItem` (§12) ne portait **aucun** champ `note` : la note était perdue dès qu'un ticket était persisté. Et `Sale.paymentMethod` était **obligatoire**, alors qu'un ticket **suspendu** (`TicketStatus.OPEN`, `FCT-307`, `RG-013`) n'est **pas encore encaissé** : le mode de paiement n'existe qu'à la validation (`P3.8`). Ajout du champ nullable **`SaleItem.note String?`** et passage de **`Sale.paymentMethod`** en **nullable** — **schéma Prisma porté à v2.6** — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -696,7 +697,7 @@ model Sale {
   subTotal            Decimal         @db.Decimal(12, 2)
   discountAmount      Decimal         @default(0) @db.Decimal(12, 2)
   totalAmount         Decimal         @db.Decimal(12, 2)
-  paymentMethod       PaymentMethod
+  paymentMethod       PaymentMethod?   // Nul tant que le ticket n'est pas encaisse (CDC v2.9)
   amountTendered      Decimal         @default(0) @db.Decimal(12, 2)
   changeGiven         Decimal         @default(0) @db.Decimal(12, 2)
   loyaltyPointsEarned Int             @default(0) // Points gagnes sur cette vente (FCT-702)
@@ -718,6 +719,7 @@ model SaleItem {
   unitPrice  Decimal @db.Decimal(12, 2) // Détail ou gros appliqué (RG-008)
   discount   Decimal @default(0) @db.Decimal(12, 2)
   totalPrice Decimal @db.Decimal(12, 2)
+  note       String? // Note libre de la ligne (FCT-305)
 }
 
 model PaymentDetail {
@@ -1039,6 +1041,14 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | # | Défaut constaté en v2.7 | Correctif v2.8 | Impact |
 | :--- | :--- | :--- | :--- |
 | 1 | Le tableau de rattachement **route → permission** `§16.11` ne couvrait que **6 routes**. Les écrans de **caisse** (ouverture de shift, Pay-In/Pay-Out, fermeture à l'aveugle) et de **rapports** (Rapport Z, historique des shifts) — livrés en `P3.5` (`FCT-201`→`FCT-205`, `RG-020`→`RG-024`, `SEC-03`) — n'y figuraient pas : aucune permission ne pouvait leur être rattachée, alors que la matrice de référence `§14.4` leur attribue **déjà** `cashClose` (« Ouverture / fermeture de caisse, Pay-In/Out ») et `reports` (« Rapports, Rapport Z, historique »). Sans rattachement, ces écrans ne pouvaient être ni protégés par le middleware (`FCT-105`, `FCT-116`) ni rendus retirables par l'`ADMIN` (`FCT-115`) | Ajout de **2 lignes** au tableau `§16.11` : `/pos/shift` → **`cashClose`** · `/reports/shifts` → **`reports`**. Le rattachement reste **structurel** : l'`ADMIN` continue d'agir sur la matrice **rôle → permission** (`FCT-115`), jamais sur le rattachement lui-même | Les écrans de caisse et de rapports sont protégés par le **middleware** et par une **vérification serveur** (défense en profondeur) ; un `MANAGER` peut être privé de `cashClose` ou de `reports` **sans redéploiement**, et un `CASHIER` peut se voir **`cashClose` accordé** depuis `/admin/roles` pour ouvrir et fermer sa propre caisse |
+
+### 🔧 Corrections appliquées en v2.9
+
+| # | Défaut constaté en v2.8 | Correctif v2.9 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `FCT-305` exige une **note libre par ligne** de panier (champ edited dans le popover de ligne), mais le modèle `SaleItem` (§12) ne portait **aucun** champ `note` : la note existait **uniquement en mémoire** et disparaissait dès que le ticket était persisté (ticket **suspendu** `FCT-307` / `RG-013`, ou vente validée `P3.8`). L'exigence était donc **inapplicable** dès qu'un ticket quittait le panier client | Ajout du champ **`SaleItem.note String?`** — **schéma Prisma porté à v2.6** | La note de ligne **survit** au ticket suspendu comme à la vente validée ; elle est **récupérable** dans le reçu (`P3.8`) et exportable (`P4.4`) |
+| 2 | `Sale.paymentMethod` (§12) était **obligatoire**, alors que l'énumération `TicketStatus` prévoit `OPEN` — le statut d'un ticket **suspendu** (`FCT-307`). Un ticket suspendu n'est **pas encaissé** : son mode de paiement n'existe qu'à la validation (`P3.8`). La seule façon de respecter le schéma aurait été d'écrire un mode **provisoire** et **faux** (`CASH`) sur chaque ticket ouvert, qui aurait été **agrégé** par toute requête d'analyse ultérieure (`P4.3`, `P4.4`) — pollution silencieuse du chiffre d'affaires | `Sale.paymentMethod` devient **nullable** (`PaymentMethod?`) — **schéma Prisma v2.6**. La contrainte de métier est portée par le **code** : un ticket `PAID` a **toujours** un mode de paiement, un ticket `OPEN` n'en a **aucun** | Plus aucune donnée **fictive** en base ; tout agrégat par mode de paiement ne peut plus compter un ticket non encaissé ; la règle « `PAID` ⇒ mode de paiement présent » est vérifiable en base (`scripts/verify-db.ts`) |
+
 
 ---
 
