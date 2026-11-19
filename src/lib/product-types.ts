@@ -15,6 +15,7 @@
  */
 
 import type { Locale } from "@/i18n/config";
+import type { ExpiryBadgeView } from "@/lib/batch-types";
 import type { StockLevel } from "@/lib/stock-level";
 import type { ProductSortKey, ProductStockFilter } from "@/lib/product-options";
 
@@ -102,6 +103,14 @@ export interface ProductListItem {
   readonly childProductName: string | null;
   /** Taille du pack (`null` si le produit n'est pas un pack). */
   readonly packSize: number | null;
+  /**
+   * Badge de péremption du lot le plus proche — `RG-007`.
+   *
+   * Il est **calculé côté serveur** : l'interface ne redérive jamais le délai
+   * restant. Il est `null` si le produit ne porte aucun lot, ou si son lot le
+   * plus proche périme dans plus de 30 jours (hors fenêtre d'alerte).
+   */
+  readonly expiry: ExpiryBadgeView | null;
 }
 
 /**

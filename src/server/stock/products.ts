@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 import { categoryLabel } from "@/lib/category";
+import type { ExpiryBadgeView } from "@/lib/batch-types";
 import { prisma } from "@/lib/db";
 import type {
   ProductCategoryOption,
@@ -12,6 +13,7 @@ import type {
 import type { ProductErrorCode } from "@/lib/product-messages";
 import { computeStockLevel } from "@/lib/stock-level";
 
+import { computeExpiryBadges } from "./expiry";
 import {
   appendProductAuditEntry,
   buildPriceChangeAuditDetails,
@@ -160,11 +162,13 @@ async function selectMarginOrderedIds(
  *
  * @param row Ligne lue en base, avec sa catégorie et son éventuel détail.
  * @param locale Locale active — résout le libellé de catégorie (`I18N-04`).
+ * @param expiry Badge de péremption du lot le plus proche (`null` si aucun).
  * @returns L'élément de liste.
  */
 function toListItem(
   row: ProductListRow,
   locale: ProductListQuery["locale"],
+  expiry: ExpiryBadgeView | null,
 ): ProductListItem {
   const margin = computeUnitMargin(row.costPrice, row.sellPrice);
 
@@ -190,6 +194,7 @@ function toListItem(
     childProductId: row.childProductId,
     childProductName: row.childProduct?.name ?? null,
     packSize: row.packSize,
+    expiry,
   };
 }
 
@@ -275,11 +280,22 @@ export async function listProducts(
     });
 
     const rowsById = new Map(rows.map((row) => [row.id, row]));
+    const expiryBadges = await computeExpiryBadges(
+      rows.map((row) => row.id),
+    );
 
     const items = pageIds.flatMap((id) => {
       const row = rowsById.get(id);
 
-      return row === undefined ? [] : [toListItem(row, query.locale)];
+      return row === undefined
+        ? []
+        : [
+            toListItem(
+              row,
+              query.locale,
+              expiryBadges.get(row.id) ?? null,
+            ),
+          ];
     });
 
     return { items, total, page, pageSize, pageCount };
@@ -309,8 +325,12 @@ export async function listProducts(
     },
   });
 
+  const expiryBadges = await computeExpiryBadges(rows.map((row) => row.id));
+
   return {
-    items: rows.map((row) => toListItem(row, query.locale)),
+    items: rows.map((row) =>
+      toListItem(row, query.locale, expiryBadges.get(row.id) ?? null),
+    ),
     total,
     page,
     pageSize,

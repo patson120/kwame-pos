@@ -29,6 +29,27 @@ import { PACK_BREAKDOWN_REASON_CODE } from "@/lib/pack-reason";
  * entier : aucun stock modifié, aucun lot modifié, aucun mouvement écrit
  * (`RG-001`).
  *
+ * ## Vérifications symétriques — parent **et** détail (§14.5)
+ *
+ * Avant **toute** écriture, la décomposition vérifie les **deux** côtés :
+ *
+ * | Côté | Vérification | Refus |
+ * | :--- | :--- | :--- |
+ * | **parent** | carton suivi en stock **sans lot exploitable** | `parent-has-no-batch` |
+ * | **détail** | détail suivi en stock, au stock **non nul**, **sans aucun lot** | `detail-has-no-batch` |
+ *
+ * Le refus du côté détail protège l'invariant du §14.5 — « Tout produit
+ * portant un lot vérifie `Σ (quantités des lots) = currentStock` » : la
+ * décomposition crédite le stock du détail de `packSize` unités **et** un lot
+ * du détail de `packSize` unités ; un stock préalable **non loté** ne serait
+ * pas couvert et l'invariant serait rompu. Le stock du détail doit donc être
+ * **réconcilié** avant toute décomposition (réception avec lot d'ouverture ou
+ * inventaire physique).
+ *
+ * Le cas du §14 — `Lait Nido (boîte)` au stock **0** et **sans lot** — reste
+ * **autorisé** : le lot de `packSize` unités qui est créé couvre alors
+ * exactement le stock du détail.
+ *
  * ## Convention des quantités signées
  *
  * | Sens | Signe | Exemple |
@@ -231,6 +252,69 @@ type ParentRead =
   | { readonly kind: "pack"; readonly pack: ParentPack };
 
 /**
+ * État des lots portés par le produit détail.
+ */
+interface DetailBatchState {
+  /** Nombre de lots portés par le produit détail. */
+  readonly batchCount: number;
+  /**
+   * Identifiant du lot du détail dont le numéro est celui du lot parent
+   * (`null` si aucun lot du détail ne porte ce numéro).
+   */
+  readonly inheritableBatchId: string | null;
+}
+
+/**
+ * Lit les lots du produit détail — vérification **symétrique** de celle du
+ * carton parent.
+ *
+ * Cette lecture sert **deux** besoins, tous deux satisfaits **avant** toute
+ * écriture :
+ *
+ * 1. **l'invariant du §14.5** — « Tout produit portant un lot vérifie
+ *    `Σ (quantités des lots) = currentStock` » : la décomposition ajoute
+ *    `packSize` unités au stock du détail et `packSize` unités au lot du
+ *    détail ; si le détail portait déjà un stock **non nul** **sans aucun
+ *    lot**, le lot créé ne pourrait pas couvrir ce stock préalable et
+ *    l'invariant serait rompu. Le détail doit donc être **réconcilié**
+ *    avant toute décomposition (réception avec lot d'ouverture ou inventaire
+ *    physique) ;
+ * 2. **l'héritage du lot parent** — les unités loose reprennent le numéro et
+ *    la date de péremption du lot parent (§14.5) : le lot du détail portant
+ *    déjà ce numéro est alors **incrémenté** au lieu d'être créé.
+ *
+ * La lecture est **déterministe** (`createdAt`, puis `id`) : deux décompositions
+ * concurrentes portant sur des lots de même numéro se répartissent de la
+ * même façon.
+ *
+ * @param tx Client de transaction.
+ * @param childId Identifiant du produit détail.
+ * @param parentBatchNumber Numéro du lot parent (`null` si le carton parent
+ *                          n'est pas suivi en stock).
+ * @returns L'état des lots du détail.
+ */
+async function readDetailBatches(
+  tx: Prisma.TransactionClient,
+  childId: string,
+  parentBatchNumber: string | null,
+): Promise<DetailBatchState> {
+  const batches = await tx.productBatch.findMany({
+    where: { productId: childId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, batchNumber: true },
+  });
+
+  const inheritable = batches.find(
+    (batch) => batch.batchNumber === parentBatchNumber,
+  );
+
+  return {
+    batchCount: batches.length,
+    inheritableBatchId: inheritable?.id ?? null,
+  };
+}
+
+/**
  * Lit un carton parent exploitable — `FCT-503`.
  *
  * Un carton est **exploitable** s'il est marqué `isParentPack`, s'il pointe
@@ -366,6 +450,20 @@ export async function findAvailableParent(
  * stock ne peut donc jamais devenir négatif, même sur deux caisses
  * simultanées.
  *
+ * ## Refus — §14.5
+ *
+ * Les deux côtés de la décomposition sont vérifiés **dans la même
+ * transaction**, **avant** toute écriture :
+ *
+ * - `parent-has-no-batch` — carton parent suivi en stock **sans lot**
+ *   exploitable ;
+ * - `detail-has-no-batch` — produit détail suivi en stock, au stock **non
+ *   nul**, **sans aucun lot** : son stock doit être réconcilié avant toute
+ *   décomposition.
+ *
+ * Dans les deux cas, l'appelant annule la transaction : **aucune** écriture
+ * n'a eu lieu.
+ *
  * @param tx Client de transaction — l'appelant en est le propriétaire.
  * @param parentProductId Identifiant du carton parent à décomposer.
  * @param ctx Auteur, vente rattachée et motif des mouvements.
@@ -420,6 +518,33 @@ export async function breakdownPack(
     batch = selected;
   }
 
+  // Vérification **symétrique** du côté détail : le stock du détail doit
+  // être **réconcilié** avec ses lots (§14.5).
+  //
+  // La décomposition ajoute `packSize` unités au stock du détail **et**
+  // `packSize` unités à un lot du détail. Si le détail portait déjà un stock
+  // **non nul** **sans aucun lot**, le lot créé ne pourrait pas couvrir ce
+  // stock préalable : l'invariant « Σ (quantités des lots) = currentStock »
+  // serait rompu. La décomposition est donc **refusée** — le stock du détail
+  // doit d'abord être réconcilié (réception avec lot d'ouverture ou inventaire
+  // physique, `P2.4`).
+  //
+  // Cette vérification est **symétrique** de celle du carton parent : les
+  // deux portent sur la **même transaction** et précèdent **toute** écriture.
+  const detailBatches = await readDetailBatches(
+    tx,
+    child.id,
+    batch?.batchNumber ?? null,
+  );
+
+  if (
+    child.trackStock &&
+    child.currentStock > 0 &&
+    detailBatches.batchCount === 0
+  ) {
+    throw new StockOperationError("detail-has-no-batch");
+  }
+
   // Sortie du carton parent : décrémentation **conditionnelle**.
   const parentUpdate = await tx.product.updateMany({
     where: { id: parent.id, currentStock: { gte: 1 } },
@@ -454,16 +579,12 @@ export async function breakdownPack(
 
   // Lot du détail : les unités loose **héritent** du lot parent (numéro et
   // date de péremption) — CDC §14.5. L'invariant « Σ lots = currentStock »
-  // reste donc vérifié sur le produit détail.
+  // reste donc vérifié sur le produit détail : le lot du détail porte le
+  // même nombre d'unités que le gain de stock du détail.
   let childBatchNumber: string | null = null;
 
   if (batch !== null && child.trackStock) {
-    const existingChildBatch = await tx.productBatch.findFirst({
-      where: { productId: child.id, batchNumber: batch.batchNumber },
-      select: { id: true },
-    });
-
-    if (existingChildBatch === null) {
+    if (detailBatches.inheritableBatchId === null) {
       const created = await tx.productBatch.create({
         data: {
           productId: child.id,
@@ -477,7 +598,7 @@ export async function breakdownPack(
       childBatchNumber = created.batchNumber;
     } else {
       await tx.productBatch.update({
-        where: { id: existingChildBatch.id },
+        where: { id: detailBatches.inheritableBatchId },
         data: { quantity: { increment: parent.packSize } },
       });
 

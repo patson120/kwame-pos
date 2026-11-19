@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Package, Pencil, Trash2 } from "lucide-react";
 
+import { ExpiryBadge } from "@/components/inventory/expiry-badge";
 import { StockLevelBadge } from "@/components/inventory/stock-level-badge";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import type { ProductListItem } from "@/lib/product-types";
  * - le **nom tel que stocké** (`I18N-04`) et le **libellé de catégorie** dans
  *   la langue active ;
  * - le **badge d'état de stock** (`RG-003`) ;
+ * - le **badge de péremption** « J-XX » du lot le plus proche (`RG-007`) ;
  * - les **prix** en FCFA (`RG-029`), la **marge unitaire** et son **taux** ;
  * - des indicateurs **neutres** : prix de gros (le badge « prix de gros
  *   appliqué » relève de la caisse, `P3.3`) et configuration du pack.
@@ -67,7 +69,12 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
             </span>
           </div>
 
-          <StockLevelBadge level={product.stockLevel} />
+          <div className="flex flex-col items-end gap-1">
+            <StockLevelBadge level={product.stockLevel} />
+            {product.expiry === null ? null : (
+              <ExpiryBadge badge={product.expiry} />
+            )}
+          </div>
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">

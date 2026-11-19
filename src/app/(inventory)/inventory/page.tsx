@@ -1,11 +1,16 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { BatchReceiptPanel } from "@/components/inventory/batch-receipt-panel";
+import { ExpiryAlertPanel } from "@/components/inventory/expiry-alert-panel";
 import { InventoryManager } from "@/components/inventory/inventory-manager";
+import { LossPanel } from "@/components/inventory/loss-panel";
 import { PackBreakdownPanel } from "@/components/inventory/pack-breakdown-panel";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { INVENTORY_PAGE_SIZE, parseInventoryQuery } from "@/lib/inventory-query";
 import { auth } from "@/server/auth/config";
+import { listBatchProductOptions } from "@/server/stock/batches";
+import { computeExpiryAlerts } from "@/server/stock/expiry";
 import { listPackCandidates } from "@/server/stock/packs";
 import {
   listChildCandidates,
@@ -36,6 +41,21 @@ import {
  * taille du pack, les stocks et le lot qui sera prélevé, puis exécute
  * l'opération — dans **une seule transaction** — après confirmation
  * explicite.
+ *
+ * ## Les lots : alerte J-30, réception et pertes
+ *
+ * L'écran porte désormais trois panneaux dédiés aux **lots** :
+ *
+ * - « Alertes de péremption (J-30) » (`RG-007`) : les lots non soldés dont la
+ *   péremption tombe dans les 30 jours, avec le **J-J** exact et la
+ *   **suggestion de remise** ;
+ * - « Réception de lot » (`RG-005`, `FCT-505`) : entrée d'un lot avec son
+ *   numéro et sa date de péremption ;
+ * - « Sorties par perte » (`RG-004`, `FCT-504`) : pertes **typées** et
+ *   **valorisées au prix d'achat**, avec motif obligatoire.
+ *
+ * Tous les calculs (délai restant, suggestion de remise) sont effectués
+ * **côté serveur** : le client ne redérive rien.
  *
  * ## Le filtrage et le tri sont faits par le serveur
  *
@@ -87,7 +107,14 @@ export default async function InventoryPage({
   const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const state = parseInventoryQuery(searchParams);
 
-  const [result, categories, childCandidates, packs] = await Promise.all([
+  const [
+    result,
+    categories,
+    childCandidates,
+    packs,
+    alerts,
+    batchProducts,
+  ] = await Promise.all([
     listProducts({
       search: state.search,
       categoryId: state.categoryId,
@@ -100,6 +127,8 @@ export default async function InventoryPage({
     listProductCategories(locale),
     listChildCandidates(),
     listPackCandidates(),
+    computeExpiryAlerts(),
+    listBatchProductOptions(),
   ]);
 
   const t = await getTranslations("products");
@@ -114,6 +143,12 @@ export default async function InventoryPage({
       </header>
 
       <PackBreakdownPanel packs={packs} />
+
+      <ExpiryAlertPanel alerts={alerts} />
+
+      <BatchReceiptPanel products={batchProducts} />
+
+      <LossPanel products={batchProducts} />
 
       <InventoryManager
         items={result.items}

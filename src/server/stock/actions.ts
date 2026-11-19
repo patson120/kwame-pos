@@ -1,9 +1,18 @@
 "use server";
 
+import type {
+  BatchActionResult,
+  LossActionResult,
+} from "@/lib/batch-messages";
 import type { PackActionResult } from "@/lib/pack-messages";
 import type { ProductActionResult } from "@/lib/product-messages";
 import { resolveStockActor } from "@/server/stock/stock-actor";
 
+import { readBatchForm, readLossForm } from "./batch-form";
+import {
+  receiveBatchStock,
+  recordStockLoss,
+} from "./batches";
 import { parsePackCount, readPackForm } from "./pack-form";
 import { readProductForm, readTargetId } from "./product-form";
 import { breakdownParentPack } from "./packs";
@@ -154,4 +163,96 @@ export async function breakdownPackAction(
     packCount,
     form.reason,
   );
+}
+
+/**
+ * Reçoit un lot — `FCT-505`, `RG-005`.
+ *
+ * ## Ce que fait l'action
+ *
+ * Elle ouvre **une** transaction dans laquelle :
+ *
+ * - le `ProductBatch` est créé (**numéro de lot** + **date de péremption**) ;
+ * - lorsqu'un **lot d'ouverture** est nécessaire (produit sans lot et stock
+ *   non nul), un second lot est créé pour le stock **déjà en place**, avec la
+ *   **date de péremption du stock existant** fournie par l'opérateur :
+ *   l'invariant « `Σ lots = currentStock` » (§14.5) reste ainsi respecté
+ *   **exactement** ;
+ * - le stock du produit est **incrémenté** du **seul** quantum reçu ;
+ * - un mouvement `PURCHASE_IN` est écrit, **valorisé au prix d'achat**.
+ *
+ * Si une seule écriture échoue, **tout** est annulé : aucun stock modifié,
+ * aucun lot créé, aucun mouvement écrit (`RG-001`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur** depuis
+ * la session : un profil `CASHIER` (sans permission `stock`) est **refusé**
+ * (`forbidden`), et le middleware n'est jamais contourné (`FCT-105`,
+ * `FCT-116`).
+ *
+ * @param formData Données du formulaire (`productId`, `quantity`,
+ *                 `batchNumber`, `expirationDate`, `openingExpirationDate`,
+ *                 `reason`).
+ * @returns Le résultat de l'opération.
+ */
+export async function receiveBatchAction(
+  formData: FormData,
+): Promise<BatchActionResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, outcome: null };
+  }
+
+  const form = readBatchForm(formData);
+
+  if (!form.ok) {
+    return { ok: false, code: form.code, outcome: null };
+  }
+
+  return receiveBatchStock(resolution.actor, form.value);
+}
+
+/**
+ * Enregistre une sortie par perte — `FCT-504`, `RG-004`, `CTX-02`,
+ * `SEC-01`.
+ *
+ * ## Ce que fait l'action
+ *
+ * Elle ouvre **une** transaction dans laquelle :
+ *
+ * - le **motif obligatoire** est vérifié (`RG-004`) ;
+ * - le stock et le(s) lot(s) concerné(s) sont **décrémentés** de façon
+ *   **conditionnelle** (le stock ne peut pas devenir négatif) ;
+ * - un mouvement `LOSS_*` est écrit, **valorisé au prix d'achat** ;
+ * - une entrée `AuditLog` `STOCK_ADJUST` est écrite, en **liste blanche**
+ *   (`SEC-01`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur** : un
+ * profil `CASHIER` est **refusé** (`forbidden`) et **n'écrit rien**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`productId`, `quantity`, `type`,
+ *                 `reason`).
+ * @returns Le résultat de l'opération.
+ */
+export async function recordLossAction(
+  formData: FormData,
+): Promise<LossActionResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, outcome: null };
+  }
+
+  const form = readLossForm(formData);
+
+  if (!form.ok) {
+    return { ok: false, code: form.code, outcome: null };
+  }
+
+  return recordStockLoss(resolution.actor, form.value);
 }

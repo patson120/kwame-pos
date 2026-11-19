@@ -889,6 +889,7 @@
       "notAPack": "This product is not a usable parent carton: missing detail or pack size.",
       "parentUnavailable": "This carton does not have enough stock to be broken down.",
       "parentHasNoBatch": "Breakdown refused: this carton is stock-tracked but carries no batch.",
+      "detailHasNoBatch": "Breakdown refused: this detail product's stock is not linked to any batch. Reconcile it first (receipt with an opening batch or physical inventory).",
       "detailUnavailable": "Detail stock is insufficient and no parent carton is available.",
       "stockChanged": "Stock changed during the operation: it was cancelled.",
       "invalidQuantity": "The number of cartons to break down is invalid.",
@@ -910,5 +911,97 @@
     "role": "Role",
     "mainPanel": "Main content",
     "sidePanel": "Side panel"
+  },
+  "batches": {
+    "alerts": {
+      "title": "Expiry alerts (D-30)",
+      "subtitle": "Unsold batches expiring within 30 days. The suggested discount is indicative: it is never applied automatically.",
+      "empty": "No batch expires within the next 30 days.",
+      "expiredTitle": "Expired batches",
+      "expiringTitle": "Batches to clear",
+      "batch": "Batch {batch}",
+      "quantity": "Quantity: {quantity} {unit}",
+      "expiration": "Expiry date: {date}",
+      "daysLeft": "D-{days}",
+      "discount": "Suggested discount: -{rate} % — suggested price {price}",
+      "notProfitable": "Discount not profitable: the suggested price would fall below the purchase price.",
+    "currentPrice": "Current selling price: {price}",
+    "purchasePrice": "Purchase price: {price}",
+    "openingBatch": "Opening batch"
+    },
+    "receipt": {
+      "title": "Batch receipt",
+      "subtitle": "Record the entry of a perishable batch: batch number and expiry date.",
+      "product": "Product",
+      "quantity": "Received quantity",
+      "batchNumber": "Batch number",
+      "expirationDate": "Expiry date",
+      "reason": "Reason (optional)",
+      "reasonHint": "Optional — the reason is recorded exactly as you type it. Without a reason, the identifier “{code}” is recorded.",
+    "productHint": "Any product tracked in stock can receive a batch. If the product has no batch yet but has stock, an opening batch is created for that stock: enter its expiry date.",
+    "notEligible": "Ineligible product: the stock of this product is not tracked.",
+    "openingExpirationDate": "Expiry date of the existing stock (required)",
+    "openingExpirationHint": "This product has no batch yet and its stock is {quantity} {unit}. Enter the expiry date of the stock already in place: an opening batch will be created with that date (a date already past is accepted — the stock will then be flagged as expired); the application never invents one.",
+    "submit": "Record the receipt",
+    "resultTitle": "Batch received",
+    "resultStock": "Stock: {before} → {after} {unit}",
+    "resultBatch": "Batch {batch} — {quantity} {unit} — expiry {date}",
+    "resultOpening": "Opening batch created: {batch} — {quantity} {unit} — expiry {date}",
+      "resultCost": "Purchase cost: {cost}",
+      "resultReason": "Recorded reason: {reason}",
+      "close": "Close"
+    },
+    "loss": {
+      "title": "Losses",
+      "subtitle": "Remove an expired, damaged or stolen product from stock. The reason is mandatory and the loss is valued at the purchase price.",
+      "product": "Product",
+      "type": "Exit type",
+      "quantity": "Lost quantity",
+      "reason": "Reason (mandatory)",
+      "reasonHint": "The reason is mandatory: it is recorded in the audit log.",
+      "stockHint": "Available stock: {quantity} {unit}",
+      "batchesHint": "Product tracked in batches: the exit consumes the batches by closest expiry date (FEFO).",
+      "noBatchesHint": "Product without batch: only the stock quantity is decremented.",
+      "submit": "Record the exit",
+      "resultTitle": "Exit recorded",
+      "resultStock": "Stock: {before} → {after} {unit}",
+      "resultAmount": "Loss valued at the purchase price: {amount}",
+      "resultBatches": "Batches consumed: {batches}",
+      "resultReason": "Recorded reason: {reason}",
+      "resultAudit": "Audit trail recorded (STOCK_ADJUST).",
+      "close": "Close"
+    },
+    "lossTypes": {
+      "expired": "Expiry",
+      "damaged": "Damaged (power cut)",
+      "stolen": "Theft"
+    },
+    "badge": {
+      "expired": "Expired",
+      "days": "D-{days}"
+    },
+    "movementReasons": {
+      "batchReceipt": "Batch receipt"
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "Action reserved for profiles authorised on stock.",
+      "accessDenied": "Access denied: sign in again or ask an administrator for authorisation.",
+      "notFound": "This product does not exist.",
+      "invalidQuantity": "The quantity entered is invalid: it must be strictly positive.",
+      "invalidBatchNumber": "The batch number is mandatory.",
+      "invalidExpirationDate": "The expiry date is invalid or already past.",
+      "duplicateBatch": "This batch number already exists for this product.",
+      "stockNotTracked": "Operation refused: the stock of this product is not tracked.",
+    "missingOpeningExpirationDate": "The expiry date of the existing stock is mandatory: it is needed to create the opening batch.",
+    "invalidOpeningExpirationDate": "The expiry date of the existing stock is invalid.",
+      "missingReason": "The reason is mandatory: state the cause of the exit.",
+      "invalidLossType": "This exit type is not offered.",
+      "insufficientStock": "The available stock is insufficient for this exit.",
+      "stockChanged": "The stock changed during the operation: it was cancelled.",
+      "noExpiredBatch": "No expired batch is available for this product.",
+      "unsupportedAdjustment": "A positive adjustment will be handled by the physical inventory; only decreases are available here.",
+      "unknown": "The operation failed. Please try again."
+    }
   }
 }

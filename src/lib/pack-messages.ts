@@ -35,6 +35,14 @@ export type PackErrorCode =
   | "parent-unavailable"
   /** Le carton parent est suivi en stock mais ne porte aucun lot exploitable. */
   | "parent-has-no-batch"
+  /**
+   * Le produit détail porte un stock **non nul** mais **aucun lot** : son
+   * stock n'est rattaché à aucune péremption. La décomposition est refusée,
+   * car elle romprait l'invariant « Σ (quantités des lots) = currentStock »
+   * du §14.5. Le stock du détail doit d'abord être **réconcilié** (réception
+   * avec lot d'ouverture ou inventaire physique).
+   */
+  | "detail-has-no-batch"
   /** Le stock du détail est insuffisant et aucun carton parent n'est disponible. */
   | "detail-unavailable"
   /** Le stock a été modifié par une opération concurrente : opération annulée. */
@@ -58,6 +66,7 @@ export const PACK_ERROR_MESSAGE_KEYS = {
   "not-a-pack": "errors.notAPack",
   "parent-unavailable": "errors.parentUnavailable",
   "parent-has-no-batch": "errors.parentHasNoBatch",
+  "detail-has-no-batch": "errors.detailHasNoBatch",
   "detail-unavailable": "errors.detailUnavailable",
   "stock-changed": "errors.stockChanged",
   "invalid-quantity": "errors.invalidQuantity",

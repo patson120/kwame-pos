@@ -77,6 +77,88 @@ function buildQuery(
   };
 }
 
+/**
+ * Nombre de tentatives de lecture avant de conclure à une divergence.
+ *
+ * Les deux lectures comparées par les tests ci-dessous ne sont **pas
+ * atomiques** : les fichiers de test sont exécutés **en parallèle** sur la
+ * même base, et un autre fichier peut créer ou supprimer un produit
+ * **entre** les deux lectures. Les ensembles comparés diffèrent alors —
+ * sans que le filtrage soit en cause.
+ */
+const FILTER_EQUIVALENCE_ATTEMPTS = 3;
+
+/**
+ * Instantané d'une lecture du catalogue — total et identifiants retenus.
+ */
+interface CatalogSnapshot {
+  /** Nombre de produits retenus par le filtre. */
+  readonly total: number;
+  /** Identifiants retenus, triés (l'ordre de tri n'est pas comparé). */
+  readonly ids: readonly string[];
+}
+
+/**
+ * Lit le catalogue et restitue son total et ses identifiants triés.
+ *
+ * @param query Requête de lecture.
+ * @returns L'instantané du catalogue.
+ */
+async function readCatalog(query: ProductListQuery): Promise<CatalogSnapshot> {
+  const result = await listProducts(query);
+
+  return {
+    total: result.total,
+    ids: result.items.map((item) => item.id).sort(),
+  };
+}
+
+/**
+ * Compare deux instantanés du catalogue.
+ *
+ * @param left Premier instantané.
+ * @param right Second instantané.
+ * @returns `true` si les deux instantanés désignent le même ensemble.
+ */
+function sameSnapshot(left: CatalogSnapshot, right: CatalogSnapshot): boolean {
+  return (
+    left.total === right.total &&
+    left.ids.length === right.ids.length &&
+    left.ids.every((id, index) => id === right.ids[index])
+  );
+}
+
+/**
+ * Lit deux vues d'un même filtrage et **répète** la lecture tant qu'elles
+ * divergent.
+ *
+ * La répétition ne masque **aucun** défaut de filtrage : un filtrage
+ * réellement divergent échoue à **chaque** tentative, et l'inégalité
+ * résiduelle est alors signalée par l'assertion du test.
+ *
+ * @param readFirst Lecture de la première vue.
+ * @param readSecond Lecture de la seconde vue.
+ * @returns Les deux derniers instantanés lus.
+ */
+async function readStablePair(
+  readFirst: () => Promise<CatalogSnapshot>,
+  readSecond: () => Promise<CatalogSnapshot>,
+): Promise<{ first: CatalogSnapshot; second: CatalogSnapshot }> {
+  let first: CatalogSnapshot = { total: 0, ids: [] };
+  let second: CatalogSnapshot = { total: 0, ids: [] };
+
+  for (let attempt = 0; attempt < FILTER_EQUIVALENCE_ATTEMPTS; attempt += 1) {
+    first = await readFirst();
+    second = await readSecond();
+
+    if (sameSnapshot(first, second)) {
+      break;
+    }
+  }
+
+  return { first, second };
+}
+
 beforeAll(async () => {
   const admin = await prisma.user.findUniqueOrThrow({
     where: { email: "admin@kwame.cm" },
@@ -221,17 +303,19 @@ describe("catalogue produit — lecture (FCT-501)", () => {
     ];
 
     for (const filter of filters) {
-      const viaPrisma = await listProducts(
-        buildQuery({ ...filter, sort: "name-asc", pageSize: 1000 }),
-      );
-      const viaSql = await listProducts(
-        buildQuery({ ...filter, sort: "margin-desc", pageSize: 1000 }),
+      const { first, second } = await readStablePair(
+        () =>
+          readCatalog(
+            buildQuery({ ...filter, sort: "name-asc", pageSize: 1000 }),
+          ),
+        () =>
+          readCatalog(
+            buildQuery({ ...filter, sort: "margin-desc", pageSize: 1000 }),
+          ),
       );
 
-      expect(viaSql.total).toBe(viaPrisma.total);
-      expect(viaSql.items.map((item) => item.id).sort()).toEqual(
-        viaPrisma.items.map((item) => item.id).sort(),
-      );
+      expect(second.total).toBe(first.total);
+      expect(second.ids).toEqual(first.ids);
     }
   });
 
@@ -241,26 +325,34 @@ describe("catalogue produit — lecture (FCT-501)", () => {
     // même ensemble de produits. « huile% » doit donc retrouver exactement les
     // produits de « huile » — et non tous les produits (ce que ferait un joker
     // `%` non échappé).
-    const literal = await listProducts(
-      buildQuery({ search: "huile%", sort: "name-asc", pageSize: 1000 }),
+    const { first: literal, second: reference } = await readStablePair(
+      () =>
+        readCatalog(
+          buildQuery({ search: "huile%", sort: "name-asc", pageSize: 1000 }),
+        ),
+      () =>
+        readCatalog(
+          buildQuery({ search: "huile", sort: "name-asc", pageSize: 1000 }),
+        ),
     );
-    const reference = await listProducts(
-      buildQuery({ search: "huile", sort: "name-asc", pageSize: 1000 }),
-    );
-    const viaSql = await listProducts(
-      buildQuery({ search: "huile%", sort: "margin-desc", pageSize: 1000 }),
+
+    const { first: viaSql } = await readStablePair(
+      () =>
+        readCatalog(
+          buildQuery({ search: "huile%", sort: "margin-desc", pageSize: 1000 }),
+        ),
+      () =>
+        readCatalog(
+          buildQuery({ search: "huile%", sort: "name-asc", pageSize: 1000 }),
+        ),
     );
 
     expect(literal.total).toBe(reference.total);
     expect(literal.total).toBeGreaterThan(0);
     expect(literal.total).toBeLessThan(reference.total + 20);
-    expect(literal.items.map((item) => item.id).sort()).toEqual(
-      reference.items.map((item) => item.id).sort(),
-    );
+    expect(literal.ids).toEqual(reference.ids);
     expect(viaSql.total).toBe(literal.total);
-    expect(viaSql.items.map((item) => item.id).sort()).toEqual(
-      literal.items.map((item) => item.id).sort(),
-    );
+    expect(viaSql.ids).toEqual(literal.ids);
   });
 
   it("calcule les badges d'état de stock selon RG-003", async () => {
