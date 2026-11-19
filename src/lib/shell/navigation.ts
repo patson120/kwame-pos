@@ -23,6 +23,8 @@ import type { Capability } from "@/server/auth/capabilities";
  * | Stock | `/inventory` | `stock` | `P2` (phase 2) |
  * | Dettes | `/debts` | `debts` | `P4` (phase 4) |
  * | Fournisseurs | `/suppliers` | `purchases` | `P2.4` ✅ |
+ * | Session de caisse | `/pos/shift` | `cashClose` | `P3.5` ✅ |
+ * | Rapports de caisse | `/reports/shifts` | `reports` | `P3.5` ✅ |
  * | Utilisateurs / employés | `/admin/users` | `management` | `P1.6` ✅ |
  * | Permissions des rôles | `/admin/roles` | `users` | `P1.7` ✅ |
  *
@@ -43,6 +45,27 @@ import type { Capability } from "@/server/auth/capabilities";
  * middleware à la route `/suppliers` (`src/server/auth/permissions.ts`). Il est
  * donc visible exactement par les sessions qui peuvent l'atteindre.
  *
+ * Les deux écrans de **caisse** livrés par le sous-lot `P3.5` en font
+ * également partie :
+ *
+ * | Entrée | Route | Permission du middleware |
+ * | :--- | :--- | :--- |
+ * | Session de caisse | `/pos/shift` | `cashClose` |
+ * | Rapports de caisse | `/reports/shifts` | `reports` |
+ *
+ * Ils sont placés dans le groupe `admin` : la barre de navigation basse
+ * (mobile) reste limitée à « Caisse / Stock / Dettes / Plus » (`UI-07`,
+ * `UI-08`), et ces deux destinations rejoignent la section « Administration »
+ * de la barre latérale et la feuille « Plus ».
+ *
+ * Le `CASHIER` de la matrice de référence (§14.4) ne porte **ni** `cashClose`
+ * **ni** `reports` : ces deux entrées ne lui sont donc **pas** visibles — et
+ * il ne peut pas les atteindre, le middleware refusant ces routes. L'`ADMIN`
+ * peut en revanche les **accorder** au `CASHIER` depuis `/admin/roles`
+ * (`FCT-115`) : les entrées apparaissent alors, et les routes s'ouvrent —
+ * la navigation et le contrôle d'accès visant toujours **la même** route
+ * avec **la même** permission.
+ *
  * ## Le libellé n'est pas la route
  *
  * L'entrée se nomme « Stock » (`UI-07`), mais sa cible est **`/inventory`** :
@@ -57,6 +80,8 @@ export type ShellNavIcon =
   | "stock"
   | "debts"
   | "suppliers"
+  | "cashSession"
+  | "cashReports"
   | "adminUsers"
   | "adminRoles";
 
@@ -75,6 +100,8 @@ export type ShellNavLabelKey =
   | "stock"
   | "debts"
   | "suppliers"
+  | "cashSession"
+  | "cashReports"
   | "adminUsers"
   | "adminRoles";
 
@@ -140,6 +167,22 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     group: "admin",
   },
   {
+    id: "cashSession",
+    href: "/pos/shift",
+    labelKey: "cashSession",
+    icon: "cashSession",
+    capability: "cashClose",
+    group: "admin",
+  },
+  {
+    id: "cashReports",
+    href: "/reports/shifts",
+    labelKey: "cashReports",
+    icon: "cashReports",
+    capability: "reports",
+    group: "admin",
+  },
+  {
     id: "adminUsers",
     href: "/admin/users",
     labelKey: "adminUsers",
@@ -188,15 +231,122 @@ export function resolveShellNavigation(
 }
 
 /**
- * Indique si une route correspond à l'entrée active.
+ * Découpe un chemin en **segments** (les segments vides sont ignorés).
+ *
+ * @param path Chemin de la requête ou route d'une entrée.
+ * @returns Les segments du chemin.
+ */
+function shellSegments(path: string): string[] {
+  return path.split("/").filter((segment) => segment.length > 0);
+}
+
+/**
+ * Indique si un chemin correspond à une route, **par segment**.
  *
  * La correspondance respecte la frontière de segment : `/pos` correspond à
- * `/pos` et à `/pos/123`, mais pas à `/possession`.
+ * `/pos` et à `/pos/123`, mais pas à `/possession` ; `/pos/shift` correspond à
+ * `/pos/shift` et à ses descendants, mais pas à `/pos/shiftfoo` (le segment
+ * `shiftfoo` n'est pas le segment `shift`).
+ *
+ * @param pathname Chemin de la requête.
+ * @param href Route de l'entrée.
+ * @returns `true` si le chemin est la route ou l'une de ses descendantes.
+ */
+function matchesShellRoute(pathname: string, href: string): boolean {
+  const target = shellSegments(pathname);
+  const entry = shellSegments(href);
+
+  if (entry.length > target.length) {
+    return false;
+  }
+
+  return entry.every((segment, index) => segment === target[index]);
+}
+
+/**
+ * Indique si un chemin n'est qu'une **approximation** d'une route plus
+ * précise connue — `/pos/shiftfoo` pour la route `/pos/shift`.
+ *
+ * Une telle URL ne correspond à **aucune** page réelle de l'application :
+ * aucune entrée ne doit donc être surlignée, y compris l'entrée parente
+ * (`/pos`), qui mesurerait un lien vers une page qui n'existe pas.
+ *
+ * @param pathname Chemin de la requête.
+ * @param href Route de l'entrée candidate.
+ * @returns `true` si le chemin est une approximation d'une route plus précise.
+ */
+function isNearMissRoute(pathname: string, href: string): boolean {
+  const target = shellSegments(pathname);
+  const entry = shellSegments(href);
+
+  if (entry.length >= target.length) {
+    return false;
+  }
+
+  const extra = target[entry.length] ?? "";
+
+  return SHELL_NAV_ENTRIES.some((other) => {
+    const deeper = shellSegments(other.href);
+
+    if (deeper.length <= entry.length) {
+      return false;
+    }
+
+    if (!entry.every((segment, index) => segment === deeper[index])) {
+      return false;
+    }
+
+    const next = deeper[entry.length] ?? "";
+
+    return extra !== next && extra.startsWith(next);
+  });
+}
+
+/**
+ * Indique si une route correspond à l'entrée active.
+ *
+ * ## L'entrée **la plus spécifique** l'emporte
+ *
+ * Une entrée n'est active que si elle est la plus précise des entrées dont
+ * la route correspond au chemin demandé. Sur `/pos/shift`, l'entrée
+ * « Session de caisse » (`/pos/shift`) est donc active, et **pas** l'entrée
+ * « Caisse » (`/pos`) : une seule entrée est surlignée à la fois, et une
+ * page n'est jamais annoncée deux fois (`NFR-07`).
+ *
+ * ## La correspondance reste **par segment**
+ *
+ * `/pos` correspond à `/pos` et à `/pos/123`, mais pas à `/possession` ;
+ * `/pos/shift` correspond à `/pos/shift` et à ses descendants, mais pas à
+ * `/pos/shiftfoo`.
+ *
+ * ## Une URL qui n'existe pas ne surligne **rien**
+ *
+ * `/pos/shiftfoo` n'est qu'une approximation de `/pos/shift` : elle ne
+ * correspond à aucune page, et ne doit donc activer **aucune** entrée — pas
+ * même l'entrée parente `/pos`.
  *
  * @param pathname Chemin de la requête.
  * @param href Route de l'entrée.
  * @returns `true` si l'entrée est active.
  */
 export function isShellEntryActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const candidates = SHELL_NAV_ENTRIES.filter((entry) =>
+    matchesShellRoute(pathname, entry.href),
+  );
+
+  if (candidates.length === 0) {
+    return false;
+  }
+
+  const best = candidates.reduce((longest, entry) =>
+    shellSegments(entry.href).length > shellSegments(longest.href).length
+      ? entry
+      : longest,
+  );
+
+  if (isNearMissRoute(pathname, best.href)) {
+    return false;
+  }
+
+  return best.href === href;
 }

@@ -126,6 +126,8 @@
     "products": "Produits",
     "categories": "Catégories",
     "suppliers": "Fournisseurs",
+    "cashSession": "Session de caisse",
+    "cashReports": "Rapports de caisse",
     "shifts": "Sessions de caisse",
     "reports": "Rapports",
     "users": "Utilisateurs",
@@ -1344,6 +1346,164 @@
       "unauthenticated": "Session expirée : reconnectez-vous.",
       "forbidden": "Accès refusé : votre profil ne permet pas d'accéder à la caisse.",
       "unknown": "Le scan a échoué. Réessayez."
+    },
+    "shift": {
+      "title": "Caisse — ouverture et clôture",
+      "subtitle": "Ouvrez votre caisse avec le fond de caisse, enregistrez les mouvements de fonds et clôturez à l'aveugle.",
+      "keypad": "Pavé tactile de saisie du montant",
+      "keypadClear": "Effacer le montant",
+      "keypadDelete": "Effacer le dernier chiffre",
+      "quick": "Coupures rapides",
+      "state": {
+        "open": "Caisse ouverte",
+        "none": "Aucune caisse ouverte",
+        "warning": "Aucune vente ne peut être enregistrée tant qu'une caisse n'est pas ouverte.",
+        "openedAt": "Ouverte le {date}",
+        "cashier": "Caissier : {name}",
+        "register": "Caisse",
+        "manage": "Gérer la caisse"
+      },
+      "opening": {
+        "title": "Ouverture de caisse",
+        "description": "Saisissez le fond de caisse : c'est le montant d'espèces présent dans le tiroir à l'ouverture. Ce montant sert de référence au contrôle de la clôture.",
+        "register": "Caisse à ouvrir",
+        "amount": "Fond de caisse",
+        "amountHint": "Composez le montant avec le pavé tactile et les coupures rapides.",
+        "submit": "Ouvrir la caisse"
+      },
+      "movement": {
+        "title": "Mouvements de caisse",
+        "payIn": "Pay-In (apport)",
+        "payOut": "Pay-Out (retrait)",
+        "amount": "Montant du mouvement",
+        "reason": "Motif",
+        "reasonHint": "Obligatoire : ration, transport, glace…",
+        "quickReasons": {
+          "ration": "Ration",
+          "transport": "Transport",
+          "ice": "Glace",
+          "float": "Complément de fond",
+          "change": "Rendu de monnaie"
+        },
+        "submit": "Enregistrer le mouvement",
+        "listTitle": "Mouvements du shift",
+        "empty": "Aucun mouvement enregistré."
+      },
+      "close": {
+        "title": "Clôture à l'aveugle",
+        "description": "Saisissez uniquement le montant compté dans le tiroir. Le montant attendu n'est jamais affiché : l'écart est examiné par l'administrateur.",
+        "counted": "Montant compté",
+        "note": "Note de clôture",
+        "noteHint": "Obligatoire : elle explique la clôture et, le cas échéant, l'écart de caisse.",
+        "quickNotes": {
+          "normal": "Clôture normale",
+          "difference": "Écart de caisse constaté",
+          "count": "Comptage vérifié"
+        },
+        "submit": "Clôturer la caisse",
+        "success": "Caisse clôturée.",
+        "blindNotice": "Le montant attendu reste masqué : seul l'administrateur peut le consulter dans le Rapport Z."
+      },
+      "errors": {
+        "unauthenticated": "Session expirée : reconnectez-vous.",
+        "forbidden": "Accès refusé : votre profil ne permet pas d'ouvrir ou de fermer la caisse.",
+        "access-denied": "Accès refusé par le contrôle d'accès.",
+        "not-found": "Shift introuvable.",
+        "register-not-found": "Caisse introuvable.",
+        "shift-already-open": "Cette caisse est déjà ouverte : un shift est en cours.",
+        "shift-already-closed": "Ce shift est déjà clôturé.",
+        "invalid-amount": "Montant invalide : saisissez un montant en FCFA.",
+        "reason-required": "Le motif du mouvement est obligatoire.",
+        "note-required": "La note de clôture est obligatoire.",
+        "unknown": "L'opération a échoué. Réessayez."
+      }
+    },
+    "report": {
+      "title": "Rapport Z et historique des shifts",
+      "subtitle": "Consultez l'historique des caisses et le Rapport Z de chaque shift.",
+      "history": {
+        "title": "Historique des shifts",
+        "filters": "Filtres",
+        "register": "Caisse",
+        "allRegisters": "Toutes les caisses",
+        "cashier": "Caissier",
+        "allCashiers": "Tous les caissiers",
+        "from": "Ouvert à partir du",
+        "to": "Ouvert jusqu'au",
+        "apply": "Filtrer",
+        "reset": "Réinitialiser",
+        "export": "Exporter en CSV",
+        "empty": "Aucun shift ne correspond aux filtres.",
+        "view": "Voir le Rapport Z",
+        "statusOpen": "Ouvert",
+        "statusClosed": "Clôturé",
+        "noValue": "—",
+        "columns": {
+          "register": "Caisse",
+          "cashier": "Caissier",
+          "openedAt": "Ouverture",
+          "closedAt": "Clôture",
+          "sales": "Ventes",
+          "revenue": "CA",
+          "difference": "Écart",
+          "status": "Statut",
+          "actions": "Actions"
+        }
+      },
+      "z": {
+        "title": "Rapport Z",
+        "subtitle": "Rapport de fin de shift — {shop}",
+        "export": "Exporter en CSV",
+        "print": "Imprimer",
+        "back": "Retour à l'historique",
+        "blocks": {
+          "identity": "1. Identité",
+          "revenue": "2. Chiffre d'affaires",
+          "payments": "3. Encaissements par mode",
+          "cashbox": "4. Caisse",
+          "movements": "5. Mouvements de caisse",
+          "debts": "6. Dettes du shift",
+          "alerts": "7. Alertes"
+        },
+        "fields": {
+          "shop": "Boutique",
+          "register": "Caisse",
+          "cashier": "Caissier",
+          "shiftId": "Identifiant du shift",
+          "openedAt": "Ouverture",
+          "closedAt": "Clôture",
+          "openShift": "Shift en cours",
+          "revenue": "Chiffre d'affaires",
+          "salesCount": "Nombre de ventes",
+          "averageBasket": "Panier moyen",
+          "cash": "Espèces",
+          "momo": "MTN MoMo",
+          "orangeMoney": "Orange Money",
+          "credit": "Crédit",
+          "split": "Paiement fractionné",
+          "liquidSubtotal": "Sous-total espèces + MoMo + OM",
+          "startingCash": "Fond initial",
+          "expectedAmount": "Montant attendu",
+          "countedAmount": "Montant compté",
+          "difference": "Écart",
+          "payIn": "Pay-In",
+          "payOut": "Pay-Out",
+          "amount": "Montant",
+          "invoiceNo": "Ticket",
+          "customer": "Client",
+          "dueDate": "Échéance",
+          "outstanding": "Encours client",
+          "noMovements": "Aucun mouvement de caisse sur ce shift.",
+          "noDebts": "Aucune vente à crédit sur ce shift.",
+          "noAlerts": "Aucune alerte sur ce shift."
+        },
+        "alerts": {
+          "cash-difference": "Écart de caisse",
+          "discount-over-limit": "Remise supérieure à 10 %",
+          "cancelled-sale": "Vente annulée ou remboursée",
+          "sensitive-action": "Action sensible tracée"
+        }
+      }
     }
   }
 }

@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.7 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.8 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.7** — Consolidée, Complète & Valide |
+| **Version** | **2.8** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -26,6 +26,7 @@
 | **2.5** | 18/11/2026 | **Module de gestion des utilisateurs/employés** | Le Module 1 s'intitulait « Authentification & **Utilisateurs** » mais ne couvrait que l'authentification (`FCT-101`→`FCT-106`) : aucune exigence ne portait sur la **gestion des comptes** (création, rôle, désactivation, PIN, mot de passe) alors que le seed §14 amorce 4 comptes et que `FCT-104` définit 3 rôles. Ajout de **7 exigences `FCT-107`→`FCT-113`** (sous-lot `P1.6`) et du critère de recette **`AC-15`** — détail ci-dessous |
 | **2.4** | 18/11/2026 | **Hachage des mots de passe** | `FCT-102` (connexion Admin par email + mot de passe) et `NFR-04` (« PIN **et mots de passe** hashés (bcrypt) ») exigeaient **deux** identifiants, mais `User` (§12) n'exposait qu'**un** champ de hachage (`pinCode`) : la gate P1 exigeant en outre le **PIN** pour les **4 utilisateurs du seed**, aucun champ unique ne pouvait satisfaire les deux. Ajout du champ nullable **`User.passwordHash`** (schéma Prisma porté à **v2.3**) — détail ci-dessous |
 | **2.7** | 19/11/2026 | **Modèle de données des dettes fournisseurs** | `FCT-603` exige un **solde par fournisseur**, des **paiements échelonnés** et un **total global** au dashboard (`RG-030`), mais le schéma `§12` ne prévoyait **aucun** modèle de dette fournisseur : `Debt`/`DebtPayment` sont **clients** et le seul champ fournisseur est `Supplier.unpaidBalance`. L'asymétrie est une **omission**, pas un choix. Ajout des modèles **`SupplierDebt`** et **`SupplierDebtPayment`**, symétriques de `Debt`/`DebtPayment` (schéma Prisma porté à **v2.5**) ; `AuditLog` cesse d'être le support métier des paiements et ne conserve que la **trace** d'action (`SEC-01`) — détail ci-dessous |
+| **2.8** | 19/11/2026 | **Rattachement des écrans de caisse et de rapports** | Le tableau de rattachement route → permission `§16.11` ne couvrait que **6 routes**. Les écrans de **caisse** (ouverture de shift, Pay-In/Pay-Out, fermeture à l'aveugle) et de **rapports** (Rapport Z, historique des shifts) — livrés en `P3.5` (`FCT-201`→`FCT-205`, `RG-020`→`RG-024`, `SEC-03`) — n'y figuraient pas : aucune permission ne pouvait leur être rattachée, alors que la matrice de référence `§14.4` leur attribue déjà `cashClose` (« Ouverture / fermeture de caisse, Pay-In/Out ») et `reports` (« Rapports, Rapport Z, historique »). Ajout de **2 lignes** : `/pos/shift` → `cashClose`, `/reports/shifts` → `reports` — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -1033,6 +1034,12 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 écart        = actualCash − expectedCash
 ```
 
+### 🔧 Corrections appliquées en v2.8
+
+| # | Défaut constaté en v2.7 | Correctif v2.8 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le tableau de rattachement **route → permission** `§16.11` ne couvrait que **6 routes**. Les écrans de **caisse** (ouverture de shift, Pay-In/Pay-Out, fermeture à l'aveugle) et de **rapports** (Rapport Z, historique des shifts) — livrés en `P3.5` (`FCT-201`→`FCT-205`, `RG-020`→`RG-024`, `SEC-03`) — n'y figuraient pas : aucune permission ne pouvait leur être rattachée, alors que la matrice de référence `§14.4` leur attribue **déjà** `cashClose` (« Ouverture / fermeture de caisse, Pay-In/Out ») et `reports` (« Rapports, Rapport Z, historique »). Sans rattachement, ces écrans ne pouvaient être ni protégés par le middleware (`FCT-105`, `FCT-116`) ni rendus retirables par l'`ADMIN` (`FCT-115`) | Ajout de **2 lignes** au tableau `§16.11` : `/pos/shift` → **`cashClose`** · `/reports/shifts` → **`reports`**. Le rattachement reste **structurel** : l'`ADMIN` continue d'agir sur la matrice **rôle → permission** (`FCT-115`), jamais sur le rattachement lui-même | Les écrans de caisse et de rapports sont protégés par le **middleware** et par une **vérification serveur** (défense en profondeur) ; un `MANAGER` peut être privé de `cashClose` ou de `reports` **sans redéploiement**, et un `CASHIER` peut se voir **`cashClose` accordé** depuis `/admin/roles` pour ouvrir et fermer sa propre caisse |
+
 ---
 
 ## 1️⃣4️⃣ DONNÉES D'AMORÇAGE (SEED)
@@ -1469,6 +1476,8 @@ npx prisma db seed        # ou : npm run db:seed
 | `/analytics` | `reports` | `FCT-105` (Admin/Manager) |
 | `/inventory` | `stock` | `FCT-105` (Admin/Manager) |
 | `/suppliers` | `purchases` | `FCT-105` (Admin/Manager) |
+| `/pos/shift` | `cashClose` | `FCT-201`…`FCT-203`, `RG-020`, `RG-021` (CDC v2.8) |
+| `/reports/shifts` | `reports` | `FCT-204`, `FCT-205`, `§13.3` (CDC v2.8) |
 
 ### 16.9. Matrice de couverture des 133 exigences par phase
 

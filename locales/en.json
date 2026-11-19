@@ -126,6 +126,8 @@
     "products": "Products",
     "categories": "Categories",
     "suppliers": "Suppliers",
+    "cashSession": "Cash session",
+    "cashReports": "Cash reports",
     "shifts": "Cash shifts",
     "reports": "Reports",
     "users": "Users",
@@ -1344,6 +1346,164 @@
       "unauthenticated": "Session expired: please sign in again.",
       "forbidden": "Access denied: your profile cannot open the checkout screen.",
       "unknown": "The scan failed. Please try again."
+    },
+    "shift": {
+      "title": "Cashier — opening and closing",
+      "subtitle": "Open your till with the opening float, record cash movements and close the shift blind.",
+      "keypad": "Touch keypad for amount entry",
+      "keypadClear": "Clear the amount",
+      "keypadDelete": "Delete the last digit",
+      "quick": "Quick denominations",
+      "state": {
+        "open": "Till open",
+        "none": "No till open",
+        "warning": "No sale can be recorded until a till is open.",
+        "openedAt": "Opened on {date}",
+        "cashier": "Cashier: {name}",
+        "register": "Till",
+        "manage": "Manage the till"
+      },
+      "opening": {
+        "title": "Till opening",
+        "description": "Enter the opening float: the amount of cash in the drawer when the shift starts. This amount is the reference used when the shift is closed.",
+        "register": "Till to open",
+        "amount": "Opening float",
+        "amountHint": "Compose the amount with the touch keypad and the quick denominations.",
+        "submit": "Open the till"
+      },
+      "movement": {
+        "title": "Cash movements",
+        "payIn": "Pay-In (deposit)",
+        "payOut": "Pay-Out (withdrawal)",
+        "amount": "Movement amount",
+        "reason": "Reason",
+        "reasonHint": "Mandatory: meals, transport, ice…",
+        "quickReasons": {
+          "ration": "Meals",
+          "transport": "Transport",
+          "ice": "Ice",
+          "float": "Top-up of the float",
+          "change": "Change given"
+        },
+        "submit": "Record the movement",
+        "listTitle": "Shift movements",
+        "empty": "No cash movement recorded."
+      },
+      "close": {
+        "title": "Blind close",
+        "description": "Enter only the amount counted in the drawer. The expected amount is never displayed: the administrator reviews any difference.",
+        "counted": "Amount counted",
+        "note": "Closing note",
+        "noteHint": "Mandatory: it explains the closing and, where applicable, the cash difference.",
+        "quickNotes": {
+          "normal": "Normal closing",
+          "difference": "Cash difference noted",
+          "count": "Count verified"
+        },
+        "submit": "Close the till",
+        "success": "Till closed.",
+        "blindNotice": "The expected amount stays hidden: only the administrator can consult it in the Z Report."
+      },
+      "errors": {
+        "unauthenticated": "Session expired: please sign in again.",
+        "forbidden": "Access denied: your profile cannot open or close a till.",
+        "access-denied": "Access denied by the access control.",
+        "not-found": "Shift not found.",
+        "register-not-found": "Till not found.",
+        "shift-already-open": "This till is already open: a shift is in progress.",
+        "shift-already-closed": "This shift is already closed.",
+        "invalid-amount": "Invalid amount: enter an amount in FCFA.",
+        "reason-required": "The reason of the movement is mandatory.",
+        "note-required": "The closing note is mandatory.",
+        "unknown": "The operation failed. Please try again."
+      }
+    },
+    "report": {
+      "title": "Z Report and shift history",
+      "subtitle": "Consult the cash register history and the Z Report of every shift.",
+      "history": {
+        "title": "Shift history",
+        "filters": "Filters",
+        "register": "Till",
+        "allRegisters": "All tills",
+        "cashier": "Cashier",
+        "allCashiers": "All cashiers",
+        "from": "Opened from",
+        "to": "Opened until",
+        "apply": "Filter",
+        "reset": "Reset",
+        "export": "Export as CSV",
+        "empty": "No shift matches the filters.",
+        "view": "View the Z Report",
+        "statusOpen": "Open",
+        "statusClosed": "Closed",
+        "noValue": "—",
+        "columns": {
+          "register": "Till",
+          "cashier": "Cashier",
+          "openedAt": "Opened",
+          "closedAt": "Closed",
+          "sales": "Sales",
+          "revenue": "Revenue",
+          "difference": "Difference",
+          "status": "Status",
+          "actions": "Actions"
+        }
+      },
+      "z": {
+        "title": "Z Report",
+        "subtitle": "End-of-shift report — {shop}",
+        "export": "Export as CSV",
+        "print": "Print",
+        "back": "Back to the history",
+        "blocks": {
+          "identity": "1. Identity",
+          "revenue": "2. Revenue",
+          "payments": "3. Payments by method",
+          "cashbox": "4. Cash box",
+          "movements": "5. Cash movements",
+          "debts": "6. Shift debts",
+          "alerts": "7. Alerts"
+        },
+        "fields": {
+          "shop": "Shop",
+          "register": "Till",
+          "cashier": "Cashier",
+          "shiftId": "Shift identifier",
+          "openedAt": "Opened",
+          "closedAt": "Closed",
+          "openShift": "Shift in progress",
+          "revenue": "Revenue",
+          "salesCount": "Number of sales",
+          "averageBasket": "Average basket",
+          "cash": "Cash",
+          "momo": "MTN MoMo",
+          "orangeMoney": "Orange Money",
+          "credit": "Credit",
+          "split": "Split payment",
+          "liquidSubtotal": "Subtotal cash + MoMo + OM",
+          "startingCash": "Opening float",
+          "expectedAmount": "Expected amount",
+          "countedAmount": "Amount counted",
+          "difference": "Difference",
+          "payIn": "Pay-In",
+          "payOut": "Pay-Out",
+          "amount": "Amount",
+          "invoiceNo": "Receipt",
+          "customer": "Customer",
+          "dueDate": "Due date",
+          "outstanding": "Customer balance",
+          "noMovements": "No cash movement on this shift.",
+          "noDebts": "No credit sale on this shift.",
+          "noAlerts": "No alert on this shift."
+        },
+        "alerts": {
+          "cash-difference": "Cash difference",
+          "discount-over-limit": "Discount above 10 %",
+          "cancelled-sale": "Cancelled or refunded sale",
+          "sensitive-action": "Traced sensitive action"
+        }
+      }
     }
   }
 }

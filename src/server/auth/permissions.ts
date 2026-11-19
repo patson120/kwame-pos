@@ -35,7 +35,9 @@ import type { Capability } from "./capabilities";
  *
  * | Route | Permission requise | Rôles par défaut (§14.4) |
  * | :--- | :--- | :--- |
+ * | `/pos/shift` | `cashClose` | `ADMIN`, `MANAGER` |
  * | `/pos` | `checkout` | `ADMIN`, `MANAGER`, `CASHIER` |
+ * | `/reports/shifts` | `reports` | `ADMIN`, `MANAGER` |
  * | `/debts` | `debts` | `ADMIN`, `MANAGER`, `CASHIER` |
  * | `/admin/roles` | `users` | `ADMIN` |
  * | `/admin/*` | `management` | `ADMIN`, `MANAGER` |
@@ -82,11 +84,17 @@ export interface RoutePermission {
  * (permission `management`).
  */
 export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
+  // La règle `/pos/shift` (permission `cashClose`) précède la règle `/pos`
+  // (permission `checkout`) : la première règle satisfaite l'emporte, et la
+  // caisse (ouverture, Pay-In/Out, clôture à l'aveugle) doit exiger
+  // `cashClose` — jamais `checkout` (`§16.11`, CDC v2.8).
+  { prefix: "/pos/shift", capability: "cashClose" },
   { prefix: "/pos", capability: "checkout" },
   { prefix: "/debts", capability: "debts" },
   { prefix: "/admin/roles", capability: "users" },
   { prefix: "/admin", capability: "management" },
   { prefix: "/analytics", capability: "reports" },
+  { prefix: "/reports/shifts", capability: "reports" },
   { prefix: "/inventory", capability: "stock" },
   { prefix: "/suppliers", capability: "purchases" },
 ];

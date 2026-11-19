@@ -6,10 +6,12 @@ import { CartPanel } from "@/components/pos/cart-panel";
 import { PosCartProvider } from "@/components/pos/pos-cart-provider";
 import { PosSelectionProvider } from "@/components/pos/pos-selection-provider";
 import { PosTerminal } from "@/components/pos/pos-terminal";
+import { ShiftStateBanner } from "@/components/pos/shift-state-banner";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { POS_PAGE_SIZE, parsePosQuery } from "@/lib/pos-query";
 import type { StockLevel } from "@/lib/stock-level";
 import { auth } from "@/server/auth/config";
+import { getCurrentOpenShift } from "@/server/cash/shifts";
 import { listPosCategories, listPosProducts } from "@/server/sales/catalog";
 
 /**
@@ -87,7 +89,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
   const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const state = parsePosQuery(searchParams);
 
-  const [catalog, categories] = await Promise.all([
+  const [catalog, categories, openShift] = await Promise.all([
     listPosProducts({
       search: state.search,
       categoryId: state.categoryId,
@@ -96,6 +98,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
       locale,
     }),
     listPosCategories(locale),
+    getCurrentOpenShift(),
   ]);
 
   const t = await getTranslations("pos");
@@ -113,6 +116,17 @@ export default async function PosPage({ searchParams }: PosPageProps) {
     <PosSelectionProvider>
       <PosCartProvider initialStockLevels={stockLevels}>
         <section className="flex flex-col gap-4">
+          {/*
+            État du shift en **lecture seule** (`AD-16`, `RG-020`) : le
+            caissier sait si sa caisse est ouverte, mais l'ouverture et la
+            clôture exigent la permission `cashClose` et vivent sur
+            `/pos/shift`. Aucun montant n'y est affiché.
+          */}
+          <ShiftStateBanner
+            shift={openShift}
+            canManage={user.capabilities.includes("cashClose")}
+          />
+
           <header className="flex flex-col gap-1">
             <h2 className="font-display text-2xl font-semibold tracking-tight">
               {t("title")}

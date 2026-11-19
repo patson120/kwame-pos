@@ -1,0 +1,400 @@
+import { Prisma, TicketStatus } from "@prisma/client";
+import type { PaymentMethod } from "@prisma/client";
+
+import { prisma } from "@/lib/db";
+import type {
+  CashMovementView,
+  OpenShiftView,
+  RegisterView,
+  ShiftHistoryFilters,
+  ShiftSummaryView,
+} from "@/lib/pos-shift";
+
+import { sumCashReceived, type ShiftSaleCashInput } from "./shift-math";
+
+/**
+ * Lecture du module **caisse** — `FCT-201`, `FCT-204`, `FCT-205`, `RG-020`,
+ * `RG-022`.
+ *
+ * ## Ce module ne **modifie** rien
+ *
+ * Toutes les écritures passent par `src/server/cash/shift-service.ts`, appelé
+ * **exclusivement** depuis des Server Actions (`NFR-03`). Ce module ne fait
+ * que lire.
+ *
+ * ## Aucune donnée de clôture ne transite vers le caissier
+ *
+ * Les vues destinées à l'écran de caisse (`OpenShiftView`) ne portent **ni**
+ * le montant attendu **ni** l'écart : le caissier ne peut pas les voir, même
+ * par un chemin indirect (`RG-021`, `AD-10`). Le Rapport Z, lui, les porte —
+ * il est réservé aux porteurs de la permission `reports` (`AD-09`).
+ */
+
+/** Nombre maximal de shifts listés par l'historique. */
+export const SHIFT_HISTORY_LIMIT = 200;
+
+/**
+ * Convertit un mouvement de caisse en vue sérialisable.
+ *
+ * @param movement Mouvement lu en base.
+ * @returns La vue.
+ */
+function toMovementView(movement: {
+  id: string;
+  type: string;
+  amount: Prisma.Decimal;
+  reason: string;
+  createdAt: Date;
+}): CashMovementView {
+  return {
+    id: movement.id,
+    type: movement.type === "PAY_OUT" ? "PAY_OUT" : "PAY_IN",
+    amount: movement.amount.toString(),
+    reason: movement.reason,
+    createdAt: movement.createdAt.toISOString(),
+  };
+}
+
+/**
+ * Liste les **caisses** de la boutique — `FCT-201`, `AD-15`.
+ *
+ * Chaque caisse indique si un shift y est ouvert : l'interface peut ainsi
+ * refuser l'ouverture d'un second shift avant même la transaction.
+ *
+ * @returns Les caisses, avec leur état d'ouverture.
+ */
+export async function listRegisters(): Promise<RegisterView[]> {
+  const registers = await prisma.register.findMany({
+    orderBy: { name: "asc" },
+    include: {
+      shifts: {
+        where: { closedAt: null },
+        select: { id: true },
+      },
+    },
+  });
+
+  return registers.map((register) => ({
+    id: register.id,
+    name: register.name,
+    hasOpenShift: register.shifts.length > 0,
+  }));
+}
+
+/**
+ * Lit le **dernier fond de caisse déclaré** sur une caisse — `FCT-201`.
+ *
+ * Ce montant est proposé par défaut à l'ouverture : le caissier retrouve la
+ * valeur qu'il avait lui-même déclarée au shift précédent, et la corrige
+ * si nécessaire. Il ne s'agit en aucun cas d'un montant calculé par le
+ * système : le fond de caisse reste une **déclaration** du caissier
+ * (`RG-020`).
+ *
+ * @param registerId Identifiant de la caisse.
+ * @returns Le montant, en chaîne décimale exacte, ou `null` si aucun shift
+ *          antérieur n'existe sur cette caisse.
+ */
+export async function getLastStartingCash(
+  registerId: string,
+): Promise<string | null> {
+  const previous = await prisma.shift.findFirst({
+    where: { registerId },
+    orderBy: { openedAt: "desc" },
+    select: { startingCash: true },
+  });
+
+  return previous === null ? null : previous.startingCash.toString();
+}
+
+/**
+ * Liste les **caissiers** (utilisateurs actifs) — `FCT-205`.
+ *
+ * @returns Les caissiers, triés par nom.
+ */
+export async function listCashiers(): Promise<
+  readonly { readonly id: string; readonly name: string }[]
+> {
+  const users = await prisma.user.findMany({
+    where: { active: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+
+  return users.map((user) => ({ id: user.id, name: user.name }));
+}
+
+/**
+ * Lit le shift **ouvert** d'une caisse — `FCT-201`, `AD-15`.
+ *
+ * @param registerId Identifiant de la caisse.
+ * @returns Le shift ouvert, ou `null` si la caisse n'en porte aucun.
+ */
+export async function getOpenShiftForRegister(
+  registerId: string,
+): Promise<OpenShiftView | null> {
+  const shift = await prisma.shift.findFirst({
+    where: { registerId, closedAt: null },
+    orderBy: { openedAt: "desc" },
+    include: {
+      register: { select: { name: true } },
+      cashier: { select: { name: true } },
+      cashMovements: { orderBy: { createdAt: "asc" } },
+    },
+  });
+
+  if (shift === null) {
+    return null;
+  }
+
+  return {
+    id: shift.id,
+    registerId: shift.registerId,
+    registerName: shift.register.name,
+    cashierId: shift.cashierId,
+    cashierName: shift.cashier.name,
+    openedAt: shift.openedAt.toISOString(),
+    startingCash: shift.startingCash.toString(),
+    movements: shift.cashMovements.map(toMovementView),
+  };
+}
+
+/**
+ * Lit le shift **ouvert** de la boutique, toutes caisses confondues.
+ *
+ * C'est la lecture utilisée par l'écran `/pos` (`AD-16`) : elle n'expose que
+ * l'**état** du shift (ouvert ou non), jamais un montant.
+ *
+ * @returns Le shift ouvert, ou `null`.
+ */
+export async function getCurrentOpenShift(): Promise<OpenShiftView | null> {
+  const shift = await prisma.shift.findFirst({
+    where: { closedAt: null },
+    orderBy: { openedAt: "desc" },
+    include: {
+      register: { select: { name: true } },
+      cashier: { select: { name: true } },
+      cashMovements: { orderBy: { createdAt: "asc" } },
+    },
+  });
+
+  if (shift === null) {
+    return null;
+  }
+
+  return {
+    id: shift.id,
+    registerId: shift.registerId,
+    registerName: shift.register.name,
+    cashierId: shift.cashierId,
+    cashierName: shift.cashier.name,
+    openedAt: shift.openedAt.toISOString(),
+    startingCash: shift.startingCash.toString(),
+    movements: shift.cashMovements.map(toMovementView),
+  };
+}
+
+/**
+ * Convertit une borne de date `YYYY-MM-DD` en instant de début de journée.
+ *
+ * @param value Date lue.
+ * @returns L'instant de début de journée (heure locale du serveur).
+ */
+function startOfDay(value: string): Date {
+  const date = new Date(`${value}T00:00:00.000`);
+
+  return Number.isNaN(date.getTime()) ? new Date(0) : date;
+}
+
+/**
+ * Convertit une borne de date `YYYY-MM-DD` en instant de fin de journée.
+ *
+ * @param value Date lue.
+ * @returns L'instant de fin de journée (heure locale du serveur).
+ */
+function endOfDay(value: string): Date {
+  const date = new Date(`${value}T23:59:59.999`);
+
+  return Number.isNaN(date.getTime()) ? new Date(0) : date;
+}
+
+/**
+ * Liste l'**historique des shifts** — `FCT-205`.
+ *
+ * Les filtres (caisse, caissier, période) sont appliqués **en base** ; le
+ * serveur ne renvoie que les lignes demandées.
+ *
+ * @param filters Filtres demandés.
+ * @returns Les shifts, du plus récent au plus ancien.
+ */
+export async function listShiftHistory(
+  filters: ShiftHistoryFilters,
+): Promise<ShiftSummaryView[]> {
+  const openedAt: Prisma.DateTimeFilter | undefined =
+    filters.from !== null && filters.to !== null
+      ? { gte: startOfDay(filters.from), lte: endOfDay(filters.to) }
+      : filters.from !== null
+        ? { gte: startOfDay(filters.from) }
+        : filters.to !== null
+          ? { lte: endOfDay(filters.to) }
+          : undefined;
+
+  const shifts = await prisma.shift.findMany({
+    where: {
+      ...(filters.registerId !== null ? { registerId: filters.registerId } : {}),
+      ...(filters.cashierId !== null ? { cashierId: filters.cashierId } : {}),
+      ...(openedAt !== undefined ? { openedAt } : {}),
+    },
+    orderBy: { openedAt: "desc" },
+    take: SHIFT_HISTORY_LIMIT,
+    include: {
+      register: { select: { name: true } },
+      cashier: { select: { name: true } },
+    },
+  });
+
+  if (shifts.length === 0) {
+    return [];
+  }
+
+  const sales = await prisma.sale.groupBy({
+    by: ["shiftId"],
+    where: {
+      shiftId: { in: shifts.map((shift) => shift.id) },
+      status: TicketStatus.PAID,
+    },
+    _sum: { totalAmount: true },
+    _count: { _all: true },
+  });
+
+  const salesByShift = new Map(
+    sales.map((sale) => [
+      sale.shiftId,
+      {
+        total: sale._sum.totalAmount ?? new Prisma.Decimal(0),
+        count: sale._count._all,
+      },
+    ]),
+  );
+
+  return shifts.map((shift) => {
+    const aggregated = salesByShift.get(shift.id);
+
+    return {
+      id: shift.id,
+      registerName: shift.register.name,
+      cashierName: shift.cashier.name,
+      openedAt: shift.openedAt.toISOString(),
+      closedAt: shift.closedAt === null ? null : shift.closedAt.toISOString(),
+      salesCount: aggregated?.count ?? 0,
+      revenue: (aggregated?.total ?? new Prisma.Decimal(0)).toString(),
+      difference:
+        shift.cashDifference === null ? null : shift.cashDifference.toString(),
+    };
+  });
+}
+
+/**
+ * Somme le **cash encaissé** par les ventes payées d'un shift — `RG-022`.
+ *
+ * @param shiftId Identifiant du shift.
+ * @returns Le total des espèces entrées dans le tiroir.
+ */
+export async function sumShiftCashReceived(
+  shiftId: string,
+): Promise<Prisma.Decimal> {
+  const sales = await prisma.sale.findMany({
+    where: { shiftId, status: TicketStatus.PAID },
+    select: {
+      paymentMethod: true,
+      amountTendered: true,
+      changeGiven: true,
+      payments: { select: { method: true, amount: true } },
+    },
+  });
+
+  const inputs: ShiftSaleCashInput[] = sales.map((sale) => ({
+    paymentMethod: sale.paymentMethod,
+    amountTendered: sale.amountTendered,
+    changeGiven: sale.changeGiven,
+    payments: sale.payments.map((payment) => ({
+      method: payment.method,
+      amount: payment.amount,
+    })),
+  }));
+
+  return sumCashReceived(inputs);
+}
+
+/**
+ * Somme les **mouvements de caisse** d'un shift par type — `RG-022`.
+ *
+ * @param shiftId Identifiant du shift.
+ * @returns Les totaux Pay-In et Pay-Out.
+ */
+export async function sumShiftCashMovements(shiftId: string): Promise<{
+  readonly payInTotal: Prisma.Decimal;
+  readonly payOutTotal: Prisma.Decimal;
+}> {
+  const movements = await prisma.shiftCashMovement.findMany({
+    where: { shiftId },
+    select: { type: true, amount: true },
+  });
+
+  const payInTotal = movements
+    .filter((movement) => movement.type === "PAY_IN")
+    .reduce(
+      (total, movement) => total.plus(movement.amount),
+      new Prisma.Decimal(0),
+    );
+
+  const payOutTotal = movements
+    .filter((movement) => movement.type === "PAY_OUT")
+    .reduce(
+      (total, movement) => total.plus(movement.amount),
+      new Prisma.Decimal(0),
+    );
+
+  return { payInTotal, payOutTotal };
+}
+
+/**
+ * Liste les **ventes payées** d'un shift, avec leur détail de paiement —
+ * `FCT-204` (blocs 2 et 3 du Rapport Z).
+ *
+ * @param shiftId Identifiant du shift.
+ * @returns Les ventes lues.
+ */
+export async function listShiftSales(shiftId: string): Promise<
+  readonly {
+    readonly id: string;
+    readonly invoiceNo: string;
+    readonly totalAmount: Prisma.Decimal;
+    readonly discountAmount: Prisma.Decimal;
+    readonly subTotal: Prisma.Decimal;
+    readonly paymentMethod: PaymentMethod;
+    readonly status: TicketStatus;
+    readonly createdAt: Date;
+    readonly payments: readonly {
+      readonly method: PaymentMethod;
+      readonly amount: Prisma.Decimal;
+    }[];
+  }[]
+> {
+  const sales = await prisma.sale.findMany({
+    where: { shiftId },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      invoiceNo: true,
+      totalAmount: true,
+      discountAmount: true,
+      subTotal: true,
+      paymentMethod: true,
+      status: true,
+      createdAt: true,
+      payments: { select: { method: true, amount: true } },
+    },
+  });
+
+  return sales;
+}

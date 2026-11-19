@@ -25,6 +25,8 @@ import { findRoutePermission } from "@/server/auth/permissions";
  * | Stock (`/inventory`) | `stock` |
  * | Dettes (`/debts`) | `debts` |
  * | Fournisseurs (`/suppliers`) | `purchases` |
+ * | Session de caisse (`/pos/shift`) | `cashClose` |
+ * | Rapports de caisse (`/reports/shifts`) | `reports` |
  * | Utilisateurs (`/admin/users`) | `management` |
  * | Permissions des rôles (`/admin/roles`) | `users` |
  */
@@ -54,6 +56,8 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     ]);
     expect(navigation.admin.map((entry) => entry.href)).toEqual([
       "/suppliers",
+      "/pos/shift",
+      "/reports/shifts",
       "/admin/users",
       "/admin/roles",
     ]);
@@ -114,6 +118,60 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     ).toBe("admin");
   });
 
+  it("expose « Session de caisse » aux porteurs de la permission « cashClose »", () => {
+    const navigation = resolveShellNavigation(["cashClose"]);
+
+    expect(navigation.admin.map((entry) => entry.id)).toEqual(["cashSession"]);
+    expect(navigation.admin.map((entry) => entry.href)).toEqual(["/pos/shift"]);
+    expect(navigation.primary).toEqual([]);
+  });
+
+  it("masque « Session de caisse » aux sessions sans la permission « cashClose »", () => {
+    const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
+
+    expect(navigation.admin).toEqual([]);
+    expect(
+      navigation.admin.some((entry) => entry.href === "/pos/shift"),
+    ).toBe(false);
+  });
+
+  it("expose « Rapports de caisse » aux porteurs de la permission « reports »", () => {
+    const navigation = resolveShellNavigation(["reports"]);
+
+    expect(navigation.admin.map((entry) => entry.id)).toEqual(["cashReports"]);
+    expect(navigation.admin.map((entry) => entry.href)).toEqual([
+      "/reports/shifts",
+    ]);
+    expect(navigation.primary).toEqual([]);
+  });
+
+  it("masque « Rapports de caisse » aux sessions sans la permission « reports »", () => {
+    const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
+
+    expect(navigation.admin).toEqual([]);
+    expect(
+      navigation.admin.some((entry) => entry.href === "/reports/shifts"),
+    ).toBe(false);
+  });
+
+  it("garde les deux écrans de caisse hors de la barre de navigation basse", () => {
+    // `UI-07`, `UI-08` : la barre basse (mobile) reste « Caisse / Stock /
+    // Dettes / Plus ». Les écrans de caisse rejoignent le groupe `admin`.
+    const navigation = resolveShellNavigation(ALL_CAPABILITIES);
+
+    expect(navigation.primary.map((entry) => entry.id)).toEqual([
+      "pos",
+      "stock",
+      "debts",
+    ]);
+
+    for (const id of ["cashSession", "cashReports"]) {
+      expect(
+        navigation.admin.find((entry) => entry.id === id)?.group,
+      ).toBe("admin");
+    }
+  });
+
   it("n'expose aucune entrée à une session sans permission", () => {
     const navigation = resolveShellNavigation([]);
 
@@ -129,9 +187,70 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/inventory", "stock"],
       ["/debts", "debts"],
       ["/suppliers", "purchases"],
+      ["/pos/shift", "cashClose"],
+      ["/reports/shifts", "reports"],
       ["/admin/users", "management"],
       ["/admin/roles", "users"],
     ]);
+  });
+
+  it("n'active qu'une seule entrée : la plus spécifique", () => {
+    // Une page ne doit jamais être annoncée deux fois (`NFR-07`) : sur
+    // `/pos/shift`, l'entrée « Session de caisse » l'emporte sur l'entrée
+    // « Caisse » (`/pos`), qui n'en est qu'un préfixe.
+    const activeOnShift = SHELL_NAV_ENTRIES.filter((entry) =>
+      isShellEntryActive("/pos/shift", entry.href),
+    ).map((entry) => entry.id);
+
+    expect(activeOnShift).toEqual(["cashSession"]);
+
+    const activeOnPos = SHELL_NAV_ENTRIES.filter((entry) =>
+      isShellEntryActive("/pos", entry.href),
+    ).map((entry) => entry.id);
+
+    expect(activeOnPos).toEqual(["pos"]);
+
+    const activeOnReports = SHELL_NAV_ENTRIES.filter((entry) =>
+      isShellEntryActive("/reports/shifts", entry.href),
+    ).map((entry) => entry.id);
+
+    expect(activeOnReports).toEqual(["cashReports"]);
+
+    const activeOnReport = SHELL_NAV_ENTRIES.filter((entry) =>
+      isShellEntryActive("/reports/shifts/cmwnkj4xt0005tdi5gewiuk2w", entry.href),
+    ).map((entry) => entry.id);
+
+    expect(activeOnReport).toEqual(["cashReports"]);
+  });
+
+  it("laisse inchangées les entrées qui n'ont pas de route plus précise", () => {
+    for (const [pathname, id] of [
+      ["/inventory", "stock"],
+      ["/debts", "debts"],
+      ["/suppliers", "suppliers"],
+      ["/admin/users", "adminUsers"],
+      ["/admin/roles", "adminRoles"],
+    ] as const) {
+      const active = SHELL_NAV_ENTRIES.filter((entry) =>
+        isShellEntryActive(pathname, entry.href),
+      ).map((entry) => entry.id);
+
+      expect(active).toEqual([id]);
+    }
+  });
+
+  it("n'active aucune entrée sur une route qui n'existe pas", () => {
+    // `/pos/shiftfoo` n'est qu'une approximation de `/pos/shift` : elle ne
+    // correspond à aucune page, et ne doit donc surligner ni l'entrée
+    // « Session de caisse » ni l'entrée parente « Caisse ».
+    expect(isShellEntryActive("/pos/shiftfoo", "/pos")).toBe(false);
+    expect(isShellEntryActive("/pos/shiftfoo", "/pos/shift")).toBe(false);
+
+    const active = SHELL_NAV_ENTRIES.filter((entry) =>
+      isShellEntryActive("/pos/shiftfoo", entry.href),
+    ).map((entry) => entry.id);
+
+    expect(active).toEqual([]);
   });
 
   it("respecte la frontière de segment pour l'entrée active", () => {

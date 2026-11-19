@@ -106,8 +106,44 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
       "/debts",
       "/inventory",
       "/pos",
+      "/pos/shift",
+      "/reports/shifts",
       "/suppliers",
     ]);
+  });
+
+  it("rattache les écrans de caisse et de rapports (CDC v2.8, §16.11)", () => {
+    // La caisse exige `cashClose`, les rapports exigent `reports`.
+    expect(findRoutePermission("/pos/shift")?.capability).toBe("cashClose");
+    expect(findRoutePermission("/reports/shifts")?.capability).toBe("reports");
+
+    // La règle la plus spécifique l'emporte : `/pos/shift` n'est pas un
+    // simple `/pos` (permission `checkout`).
+    expect(findRoutePermission("/pos/shift")?.capability).not.toBe("checkout");
+  });
+
+  it("exige `cashClose` pour la caisse et `reports` pour les rapports", () => {
+    const cashier = defaultCapabilitiesFor("CASHIER");
+    const manager = defaultCapabilitiesFor("MANAGER");
+
+    // Le caissier n'a pas `cashClose` par défaut (§14.4) : la caisse lui est
+    // fermée, et `/pos` lui reste ouvert.
+    expect(resolveAccess("/pos/shift", cashier)).toBe("forbidden");
+    expect(resolveAccess("/pos", cashier)).toBe("allowed");
+    expect(resolveAccess("/reports/shifts", cashier)).toBe("forbidden");
+
+    // Le manager porte les deux permissions.
+    expect(resolveAccess("/pos/shift", manager)).toBe("allowed");
+    expect(resolveAccess("/reports/shifts", manager)).toBe("allowed");
+
+    // L'ADMIN peut être privé de `cashClose` : la route se ferme sans
+    // redéploiement (matrice configurable, `FCT-115`).
+    const adminWithoutCashClose = defaultCapabilitiesFor("ADMIN").filter(
+      (capability) => capability !== "cashClose",
+    );
+
+    expect(resolveAccess("/pos/shift", adminWithoutCashClose)).toBe("forbidden");
+    expect(resolveAccess("/pos", adminWithoutCashClose)).toBe("allowed");
   });
 
   it("rattache chaque route à la permission du CDC §16.11", () => {
