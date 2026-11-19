@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.6 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.7 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.6** — Consolidée, Complète & Valide |
+| **Version** | **2.7** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -25,6 +25,7 @@
 | **2.6** | 18/11/2026 | **Permissions de rôle configurables** | `FCT-104`/`FCT-105` fixaient les droits des 3 rôles dans le **code** (matrice statique) : impossible d'ajouter ou de retirer un droit à un rôle sans modifier et redéployer l'application — alors que le métier l'exige (un caissier qui encaisse mais ne gère pas les dettes, un manager qui valide sans gérer le stock…). Ajout de **6 exigences `FCT-114`→`FCT-119`**, du modèle `RolePermission` (schéma Prisma **v2.4**), de la matrice de référence `§14.4` et du critère **`AC-16`** — détail ci-dessous |
 | **2.5** | 18/11/2026 | **Module de gestion des utilisateurs/employés** | Le Module 1 s'intitulait « Authentification & **Utilisateurs** » mais ne couvrait que l'authentification (`FCT-101`→`FCT-106`) : aucune exigence ne portait sur la **gestion des comptes** (création, rôle, désactivation, PIN, mot de passe) alors que le seed §14 amorce 4 comptes et que `FCT-104` définit 3 rôles. Ajout de **7 exigences `FCT-107`→`FCT-113`** (sous-lot `P1.6`) et du critère de recette **`AC-15`** — détail ci-dessous |
 | **2.4** | 18/11/2026 | **Hachage des mots de passe** | `FCT-102` (connexion Admin par email + mot de passe) et `NFR-04` (« PIN **et mots de passe** hashés (bcrypt) ») exigeaient **deux** identifiants, mais `User` (§12) n'exposait qu'**un** champ de hachage (`pinCode`) : la gate P1 exigeant en outre le **PIN** pour les **4 utilisateurs du seed**, aucun champ unique ne pouvait satisfaire les deux. Ajout du champ nullable **`User.passwordHash`** (schéma Prisma porté à **v2.3**) — détail ci-dessous |
+| **2.7** | 19/11/2026 | **Modèle de données des dettes fournisseurs** | `FCT-603` exige un **solde par fournisseur**, des **paiements échelonnés** et un **total global** au dashboard (`RG-030`), mais le schéma `§12` ne prévoyait **aucun** modèle de dette fournisseur : `Debt`/`DebtPayment` sont **clients** et le seul champ fournisseur est `Supplier.unpaidBalance`. L'asymétrie est une **omission**, pas un choix. Ajout des modèles **`SupplierDebt`** et **`SupplierDebtPayment`**, symétriques de `Debt`/`DebtPayment` (schéma Prisma porté à **v2.5**) ; `AuditLog` cesse d'être le support métier des paiements et ne conserve que la **trace** d'action (`SEC-01`) — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -83,6 +84,14 @@
 | 2 | Aucun support en base pour les droits | Nouveau modèle **`RolePermission`** (clé composite `[role, capability]`, champ `granted`) — **schéma Prisma porté en v2.4**. Le **catalogue** des permissions reste dans le **code** (typé, non dérivable) ; la base ne porte que les **octrois** | Pas de dérive entre le code et la base ; le catalogue reste vérifiable par le compilateur |
 | 3 | Le livrable 1.10 situait le Service Worker dans `app/sw.ts` (racine). Or Next.js 14 recherche `./app` **avant** `./src/app` : un dossier `app/` à la racine — même ne contenant que le SW — **prend la place de `src/app/`** et supprime **toutes** les routes App Router (constaté empiriquement lors de `P1.5` : le build ne listait plus que la 404 du Pages Router) | Le Service Worker est implanté dans **`src/app/sw.ts`** (avec `src/app/serwist.ts` + `src/app/serwist.json` pour la configuration) ; le dossier racine `app/` est **interdit** dans ce projet | Correction appliquée avant livraison ; la PWA est installée **sans** sacrifier les routes App Router |
 
+### 🔧 Corrections appliquées en v2.7
+
+| # | Défaut constaté en v2.6 | Correctif v2.7 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le schéma `§12` ne prévoyait **aucun** modèle de dette **fournisseur** : `Debt` et `DebtPayment` sont **clients** (`customerId`, `saleId`), et le seul champ fournisseur est `Supplier.unpaidBalance`. Or `FCT-603` exige un **solde par fournisseur**, des **paiements échelonnés** et un **total global** au dashboard, et `RG-030` exige que ces dettes soient **suivies et distinguées** des dettes clients. L'asymétrie est une **omission** (§12 ne donnait de support tableur qu'aux dettes clients) | Ajout de **2 modèles**, strictement symétriques de `Debt`/`DebtPayment` : **`SupplierDebt`** (`supplierId`, `purchaseOrderId?` unique, `label`, `totalAmount`, `paidAmount`, `status`) et **`SupplierDebtPayment`** (`debtId`, `amount`, `method` ∈ `PaymentMethod`, `reference?`). `Supplier.unpaidBalance` est **conservé** (champ `§12`, amorcé par le seed `§14`) et devient l'**agrégat** de la dette du fournisseur ; les **soldes d'ouverture** du seed deviennent une `SupplierDebt` sans bon de commande (`label` = « Solde d'ouverture »). Le **schéma Prisma est porté en v2.5**. Le journal `AuditLog` **cesse** d'être le support métier des paiements : il ne conserve que la **trace** d'action (`SEC-01`, append-only) | `FCT-603` devient adossée à un **grand livre** interrogeable et exportable (analytics `P4.4`), symétrique des dettes clients ; le journal d'audit `FCT-805` n'est plus pollué par des enregistrements métier ; l'agrégat `Supplier.unpaidBalance` devient **vérifiable** par réconciliation contre le grand livre |
+| 2 | `PaymentMethod` (`CASH`, `MOMO`, `ORANGE_MONEY`, `CREDIT`, `SPLIT`) était défini pour les **encaissements de vente** et les **paiements de dettes clients** | **Aucun changement d'enum** : `PaymentMethod` est **réutilisé** pour les paiements fournisseurs (`CASH`, `MOMO`, `ORANGE_MONEY`). `CREDIT` (le fournisseur accorde un délai) et `SPLIT` (paiement fractionné d'une vente) **n'ont pas de sens** pour un règlement fournisseur : ils sont **refusés** par la logique serveur, pas exposés | Aucun énumérateur mort ni redondant ; les modes de règlement sont **bornés** au métier |
+| 3 | `PurchaseOrder` ne portait **aucune référence** : le numéro du bon était **dérivé** à la volée du rang du bon parmi ceux de son jour d'affaires. Or ce rang **dépend du contexte** : deux bons créés dans la même milliseconde (identifiants inversés) peuvent **changer de rang** après coup. La référence **figée** dans une dette (à la réception) ne correspond alors plus à celle **recalculée** à l'affichage — une ** incohérence visible** constatée en recette, et un risque de collision de référence | Ajout du champ **`PurchaseOrder.reference String @unique`** : la référence (`CMD-AAAAMMJJ-NNN`, ex. `CMD-20261119-001`) est **écrite une fois** à la création, **gelée**, et **unique garantie par la base** (index unique). Elle devient la source de vérité unique : le libellé de la `SupplierDebt` rattachée au bon reprend **exactement** cette valeur | La référence d'un bon ne peut **plus** changer ; le grand livre et l'affichage ne peuvent plus diverger ; l'unicité n'est plus une propriété **calculée** mais une **contrainte de base** ; la double implémentation (calcul à l'écriture / index à la lecture) disparaît au profit d'**une seule** lecture |
+
 ---
 
 ## 📖 SOMMAIRE
@@ -98,7 +107,7 @@
 9. Exigences UI/UX & 3D (UI)
 10. Exigences multilingues (I18N)
 11. Exigences de sécurité & anti-fraude (SEC)
-12. Schéma de base de données complet (Prisma v2.4)
+12. Schéma de base de données complet (Prisma v2.5)
 13. Modèles de documents (reçu, relance WhatsApp, rapport Z)
 14. Données d'amorçage (Seed)
 15. Critères d'acceptation & recette → `CRITERES_ACCEPTATION.md`
@@ -423,7 +432,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ---
 
-## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.4)
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.5)
 
 ```prisma
 datasource db {
@@ -476,6 +485,14 @@ enum DebtStatus {
   PARTIAL
   PAID
   OVERDUE
+}
+
+// Statut d'une dette fournisseur (FCT-603). Distinct de DebtStatus : une
+// dette fournisseur n'a pas d'échéance ni de retard contractuel dans le CDC.
+enum SupplierDebtStatus {
+  PENDING
+  PARTIAL
+  PAID
 }
 
 model User {
@@ -555,6 +572,7 @@ model Supplier {
   unpaidBalance  Decimal         @default(0) @db.Decimal(12, 2)
   products       Product[]
   purchaseOrders PurchaseOrder[]
+  debts          SupplierDebt[]
   createdAt      DateTime        @default(now())
 }
 
@@ -628,11 +646,13 @@ model PurchaseOrder {
   id          String              @id @default(cuid())
   supplierId  String
   supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  reference   String              @unique
   totalAmount Decimal             @db.Decimal(12, 2)
   paidAmount  Decimal             @default(0) @db.Decimal(12, 2)
   isFullyPaid Boolean             @default(false)
   items       PurchaseOrderItem[]
   batches     ProductBatch[]
+  debt        SupplierDebt?
   createdAt   DateTime            @default(now())
 }
 
@@ -732,6 +752,35 @@ model DebtPayment {
   createdAt DateTime      @default(now())
 }
 
+// Dette FOURNISSEUR (stock reçu non payé) — FCT-603, RG-030.
+// Symétrique de Debt/DebtPayment (dettes clients) : un grand livre interrogeable,
+// distinct de l'AuditLog, qui ne conserve que la trace d'action (SEC-01).
+// `purchaseOrderId` est nul pour un solde d'ouverture (seed §14) ; il est
+// unique sinon : une réception de bon n'ouvre qu'une dette.
+model SupplierDebt {
+  id              String                @id @default(cuid())
+  supplierId      String
+  supplier        Supplier              @relation(fields: [supplierId], references: [id])
+  purchaseOrderId String?               @unique
+  purchaseOrder   PurchaseOrder?        @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  label           String
+  totalAmount     Decimal               @db.Decimal(12, 2)
+  paidAmount      Decimal               @default(0) @db.Decimal(12, 2)
+  status          SupplierDebtStatus    @default(PENDING)
+  payments        SupplierDebtPayment[]
+  createdAt       DateTime              @default(now())
+}
+
+model SupplierDebtPayment {
+  id        String        @id @default(cuid())
+  debtId    String
+  debt      SupplierDebt  @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  amount    Decimal       @db.Decimal(12, 2)
+  method    PaymentMethod
+  reference String?
+  createdAt DateTime      @default(now())
+}
+
 model Expense {
   id          String   @id @default(cuid())
   title       String
@@ -788,6 +837,18 @@ model ShopSettings {
 > 7. **`RolePermission`** (amendement v2.6) : la matrice des droits accordés aux rôles est stockée
 >    en base (`role`, `capability`, `granted`, clé composite `[role, capability]`) ; le catalogue des
 >    permissions reste dans le code (`FCT-114`) — la base ne porte que les **octrois**.
+> 8. **`SupplierDebt`** et **`SupplierDebtPayment`** (amendement v2.7) : le grand livre des dettes
+>    **fournisseurs** (`FCT-603`, `RG-030`), symétrique de `Debt`/`DebtPayment` (dettes clients).
+>    `Supplier.unpaidBalance` est **conservé** comme **agrégat** de la dette du fournisseur ;
+>    les **soldes d'ouverture** du seed `§14` sont portée par une `SupplierDebt` sans bon de
+>    commande (`purchaseOrderId` nul, `label` = « Solde d'ouverture »). Le journal `AuditLog`
+>    n'est **plus** le support métier des paiements : il ne conserve que la **trace** d'action
+>    (`SEC-01`, append-only). **Schéma Prisma porté en v2.5.**
+> 9. **`PurchaseOrder.reference`** (amendement v2.7) : la référence du bon de commande
+>    (`CMD-AAAAMMJJ-NNN`, ex. `CMD-20261119-001`) est **écrite** à la création et **unique**
+>    (`@unique`), au lieu d'être
+>    **dérivée** à la volée — un rang calculé peut **basculer** et faire diverger la référence
+>    figée d'une dette de celle affichée sur le bon.
 > 4. **`ProductBatch.purchaseOrderId`** : un lot est rattaché au bon de commande qui l'a
 >    introduit (`FCT-602`).
 > 5. **`Sale.loyaltyPointsEarned`** : le delta de points affiché sur le reçu (`+11`) est stocké
@@ -1452,7 +1513,7 @@ npx prisma db seed        # ou : npm run db:seed
 | 6 | **ZÉRO placeholder, ZÉRO `// TODO`. Code de production complet uniquement** |
 
 **Règle de sources**
-> Le Cahier des Charges de Référence v2.3 fait FOI. Chaque exigence y est identifiée
+> Le Cahier des Charges de Référence v2.7 fait FOI. Chaque exigence y est identifiée
 > (`RG-xxx`, `FCT-xxx`, `NFR-xx`, `UI-xx`, `I18N-xx`, `SEC-xx`, `CTX-xx`).
 > En cas de doute, applique **la règle citée**, jamais une interprétation personnelle.
 
@@ -1469,7 +1530,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
-| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.3 |
+| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.7 |
 | `CRITERES_ACCEPTATION.md` | 16 critères de recette, journal, sign-off | v1.2 — ☐ non validé |
 | `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
 | `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |

@@ -18,7 +18,16 @@
  * (`Supplier`, `PurchaseOrder`) : aucune donnée du modèle `Debt` (dettes
  * **clients**) n'y figure. La séparation est donc structurelle, et pas
  * seulement visuelle (`RG-030`).
+ *
+ * ## Le grand livre des dettes — `FCT-603`
+ *
+ * Le détail des dettes et des règlements est typé dans
+ * `src/lib/supplier-debt-types.ts` (amendement CDC v2.7) : il provient des
+ * modèles `SupplierDebt` / `SupplierDebtPayment`, et **plus** du journal
+ * d'audit, qui ne conserve que la trace de l'action (`SEC-01`).
  */
+
+import type { SupplierDebtDetail } from "@/lib/supplier-debt-types";
 
 /**
  * Fournisseur affiché dans la liste — `FCT-601`.
@@ -34,17 +43,17 @@ export interface SupplierListItem {
   readonly company: string | null;
   /** Adresse du fournisseur (`null` si non renseignée). */
   readonly address: string | null;
-  /** Solde impayé (chaîne décimale exacte). */
+  /** Solde impayé (chaîne décimale exacte) — **agrégat** du grand livre. */
   readonly balance: string;
   /** Nombre de bons de commande du fournisseur (reçus ou non). */
   readonly orderCount: number;
-  /** Nombre de bons de commande **reçus** et **impayés** (reste dû > 0). */
+  /** Nombre de dettes de bons de commande **ouvertes** (reste dû > 0). */
   readonly unpaidOrderCount: number;
-  /** Montant total restant dû sur les bons de commande impayés. */
+  /** Montant total restant dû sur les dettes de bons de commande ouvertes. */
   readonly unpaidOrderTotal: string;
   /**
    * Dette **d'ouverture** du fournisseur : la part de sa dette qui n'est pas
-   * adossée à un bon de commande (dette initiale du seed, ajustements
+   * adossée à un bon de commande (solde d'ouverture du seed, ajustements
    * manuels tracés).
    */
   readonly openingBalance: string;
@@ -94,7 +103,7 @@ export interface PurchaseOrderLineView {
 export interface PurchaseOrderListItem {
   /** Identifiant du bon de commande (`PurchaseOrder.id`). */
   readonly id: string;
-  /** Référence affichée du bon (dérivée de l'identifiant). */
+  /** Référence affichée du bon (écrite à la création, `PurchaseOrder.reference`). */
   readonly reference: string;
   /** Identifiant du fournisseur. */
   readonly supplierId: string;
@@ -120,22 +129,6 @@ export interface PurchaseOrderListItem {
 }
 
 /**
- * Paiement échelonné d'un bon de commande — `FCT-603`.
- */
-export interface SupplierPaymentView {
-  /** Identifiant du bon de commande payé. */
-  readonly purchaseOrderId: string;
-  /** Référence affichée du bon payé. */
-  readonly purchaseOrderReference: string;
-  /** Montant du paiement (chaîne décimale exacte). */
-  readonly amount: string;
-  /** Montant cumulé payé sur le bon après ce paiement. */
-  readonly paidAmountAfter: string;
-  /** Date du paiement (format ISO). */
-  readonly createdAt: string;
-}
-
-/**
  * Dette d'un fournisseur — `FCT-603`, `RG-030`.
  */
 export interface SupplierDebtView {
@@ -147,21 +140,32 @@ export interface SupplierDebtView {
   readonly phone: string;
   /** Société du fournisseur (`null` si non renseignée). */
   readonly company: string | null;
-  /** Solde impayé du fournisseur (chaîne décimale exacte). */
+  /**
+   * Solde impayé du fournisseur (`Supplier.unpaidBalance`, **agrégat**).
+   *
+   * L'agrégat est **vérifiable** : il est égal à la somme des restes dus des
+   * dettes ouvertes du fournisseur. `isReconciled` porte le résultat de cette
+   * vérification.
+   */
   readonly balance: string;
-  /** Nombre de bons de commande impayés. */
+  /** Nombre de dettes de bons de commande **ouvertes**. */
   readonly unpaidOrderCount: number;
-  /** Montant total restant dû sur les bons de commande impayés. */
+  /** Montant total restant dû sur les dettes de bons de commande. */
   readonly unpaidOrderTotal: string;
   /**
    * Dette **d'ouverture** : part de la dette non adossée à un bon de commande
-   * (dette initiale du seed, ajustements manuels tracés).
+   * (solde d'ouverture du seed, ajustements manuels tracés).
    */
   readonly openingBalance: string;
   /** `true` si le fournisseur porte une dette (solde strictement positif). */
   readonly hasDebt: boolean;
-  /** Détail des paiements échelonnés (du plus récent au plus ancien). */
-  readonly payments: readonly SupplierPaymentView[];
+  /**
+   * `true` si l'agrégat `balance` est **exactement** la somme des restes dus
+   * des dettes ouvertes du fournisseur (invariant de réconciliation).
+   */
+  readonly isReconciled: boolean;
+  /** Détail des dettes du fournisseur (grand livre). */
+  readonly debts: readonly SupplierDebtDetail[];
 }
 
 /**

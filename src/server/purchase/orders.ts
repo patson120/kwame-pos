@@ -4,27 +4,30 @@ import { prisma } from "@/lib/db";
 import {
   SUPPLIER_AUDIT_ACTIONS,
   type PurchaseActionResult,
-  type PurchaseErrorCode,
 } from "@/lib/purchase-messages";
-import {
-  businessDayBounds,
-  comparePurchaseOrderOrder,
-  formatPurchaseOrderReference,
-} from "@/lib/purchase-reference";
 import { PURCHASE_ORDER_RECEIPT_REASON_CODE } from "@/lib/movement-types";
 import type {
   PurchaseOrderLineView,
   PurchaseOrderListItem,
   PurchaseProductOption,
 } from "@/lib/purchase-types";
+import type { SupplierPaymentMethodValue } from "@/lib/supplier-debt-types";
 
 import { BatchOperationError } from "../stock/batch-error";
 import { receiveBatch } from "../stock/batches";
 
+import type { PurchaseActor } from "./actor";
+import { settleSupplierDebt } from "./debts";
+import { PurchaseError, purchaseFailure, toPurchaseFailure } from "./error";
 import type {
   PurchaseOrderFormInput,
   PurchaseOrderReceiptLineInput,
 } from "./forms";
+import {
+  allocatePurchaseOrderReference,
+  isPurchaseOrderReferenceConflict,
+  MAX_REFERENCE_ALLOCATION_ATTEMPTS,
+} from "./order-reference";
 
 /**
  * Service des **bons de commande** — `FCT-602`, `FCT-603`, `RG-001`, `RG-030`,
@@ -40,87 +43,14 @@ import type {
  *   module ;
  * - les montants sont manipulés en `Decimal` : le `totalAmount` est la
  *   **somme exacte** des lignes (`RG-014`) ;
- * - le **solde du fournisseur** est mis à jour dans la **même** transaction que
- *   l'écriture métier : aucune trace ne subsiste si l'opération échoue.
+ * - la **réception ouvre la dette** du bon dans le grand livre
+ *   (`SupplierDebt`), et le **règlement** passe par la primitive de règlement
+ *   d'une dette (`FCT-603`) : le journal d'audit n'est plus qu'une **trace**
+ *   (`SEC-01`).
  */
-
-/**
- * Auteur d'une action sur les bons de commande.
- */
-export interface PurchaseOrderActor {
-  /** Identifiant interne de l'utilisateur authentifié. */
-  readonly id: string;
-  /** Nom affiché de l'utilisateur authentifié. */
-  readonly name: string;
-}
-
-/**
- * Erreur métier du module achats.
- */
-class PurchaseOrderError extends Error {
-  /**
-   * @param code Code d'erreur applicatif renvoyé à l'interface.
-   */
-  constructor(readonly code: PurchaseErrorCode) {
-    super(code);
-    this.name = "PurchaseOrderError";
-  }
-}
 
 /** Réponse de succès. */
 const SUCCESS = { ok: true, code: null } as const;
-
-/**
- * Construit la référence **affichée** d'un bon de commande.
- *
- * ## Une référence **dérivée**, pas un champ stocké — `FCT-602`
- *
- * Le modèle `PurchaseOrder` ne porte **aucun** champ de référence (§12 est
- * figé) : la référence est donc **dérivée** du jour d'affaires et du rang du
- * bon parmi ceux du jour (`src/lib/purchase-reference.ts`). Elle est
- * **déterministe** (mêmes données → même référence), **lisible**
- * (`CMD-20260119-003`) et **sans doublon** (le rang est un rang, pas un
- * tirage au sort).
- *
- * @param dayKey Jour d'affaires (format `AAAA-MM-JJ`).
- * @param sequence Rang du bon parmi ceux du jour (1-based).
- * @returns La référence affichée.
- */
-export function buildPurchaseOrderReference(
-  dayKey: string,
-  sequence: number,
-): string {
-  return formatPurchaseOrderReference(dayKey, sequence);
-}
-
-/**
- * Calcule la référence d'un bon de commande **en base**.
- *
- * Le rang est le **nombre** de bons créés le même jour d'affaires et **avant**
- * lui (trié par `(createdAt, id)`) : il est donc unique et stable.
- *
- * @param tx Client de transaction Prisma.
- * @param order Bon de commande (identifiant et date de création).
- * @returns La référence affichée.
- */
-async function resolvePurchaseOrderReference(
-  tx: Prisma.TransactionClient,
-  order: { readonly id: string; readonly createdAt: Date },
-): Promise<string> {
-  const day = businessDayBounds(order.createdAt);
-
-  const preceding = await tx.purchaseOrder.count({
-    where: {
-      createdAt: { gte: day.start, lt: day.end },
-      OR: [
-        { createdAt: { lt: order.createdAt } },
-        { createdAt: order.createdAt, id: { lt: order.id } },
-      ],
-    },
-  });
-
-  return buildPurchaseOrderReference(day.key, preceding + 1);
-}
 
 /**
  * Convertit une erreur du moteur de lots en erreur du module achats.
@@ -128,35 +58,39 @@ async function resolvePurchaseOrderReference(
  * @param error Erreur capturée.
  * @returns L'erreur achats correspondante.
  */
-function toPurchaseOrderError(error: unknown): PurchaseOrderError {
+function toPurchaseOrderError(error: unknown): PurchaseError {
   if (error instanceof BatchOperationError) {
     switch (error.code) {
       case "not-found":
-        return new PurchaseOrderError("not-found");
+        return new PurchaseError("not-found");
       case "stock-not-tracked":
-        return new PurchaseOrderError("stock-not-tracked");
+        return new PurchaseError("stock-not-tracked");
       case "invalid-quantity":
-        return new PurchaseOrderError("invalid-line");
+        return new PurchaseError("invalid-line");
       case "invalid-batch-number":
-        return new PurchaseOrderError("invalid-batch-number");
+        return new PurchaseError("invalid-batch-number");
       case "invalid-expiration-date":
-        return new PurchaseOrderError("invalid-expiration-date");
+        return new PurchaseError("invalid-expiration-date");
       case "duplicate-batch":
-        return new PurchaseOrderError("duplicate-batch");
+        return new PurchaseError("duplicate-batch");
       case "missing-opening-expiration-date":
-        return new PurchaseOrderError("missing-opening-expiration-date");
+        return new PurchaseError("missing-opening-expiration-date");
       case "invalid-opening-expiration-date":
-        return new PurchaseOrderError("invalid-expiration-date");
+        return new PurchaseError("invalid-expiration-date");
       default:
-        return new PurchaseOrderError("unknown");
+        return new PurchaseError("unknown");
     }
   }
 
-  return new PurchaseOrderError("unknown");
+  return new PurchaseError("unknown");
 }
 
 /**
  * Liste les bons de commande — `FCT-602`.
+ *
+ * La référence affichée est **celle écrite à la création**
+ * (`PurchaseOrder.reference`) : elle est **gelée** et ne peut plus diverger
+ * du libellé d'une dette rattachée au bon.
  *
  * @returns Les bons de commande, du plus récent au plus ancien.
  */
@@ -164,9 +98,10 @@ export async function listPurchaseOrders(): Promise<
   readonly PurchaseOrderListItem[]
 > {
   const rows = await prisma.purchaseOrder.findMany({
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
+      reference: true,
       totalAmount: true,
       paidAmount: true,
       isFullyPaid: true,
@@ -185,57 +120,37 @@ export async function listPurchaseOrders(): Promise<
     },
   });
 
-  // Le rang du bon parmi ceux de son jour d'affaires est calculé **en
-  // mémoire** : l'ordre des lignes est déjà celui de la lecture
-  // (`createdAt`, `id`), le même ordre que celui du calcul en base.
-  const sequences = new Map<string, number>();
-  const dayCounters = new Map<string, number>();
+  return rows.map((row) => {
+    const lines: readonly PurchaseOrderLineView[] = row.items.map((item) => ({
+      id: item.id,
+      productId: item.productId,
+      productName: item.product.name,
+      unit: item.product.unit,
+      quantity: item.quantity,
+      unitCost: item.unitCost.toString(),
+      lineTotal: item.unitCost
+        .mul(new Prisma.Decimal(item.quantity))
+        .toDecimalPlaces(2)
+        .toString(),
+    }));
 
-  for (const row of rows) {
-    const day = businessDayBounds(row.createdAt).key;
-    const next = (dayCounters.get(day) ?? 0) + 1;
-
-    dayCounters.set(day, next);
-    sequences.set(row.id, next);
-  }
-
-  return rows
-    .slice()
-    .sort((left, right) => comparePurchaseOrderOrder(left, right))
-    .reverse()
-    .map((row) => {
-      const lines: readonly PurchaseOrderLineView[] = row.items.map((item) => ({
-        id: item.id,
-        productId: item.productId,
-        productName: item.product.name,
-        unit: item.product.unit,
-        quantity: item.quantity,
-        unitCost: item.unitCost.toString(),
-        lineTotal: item.unitCost
-          .mul(new Prisma.Decimal(item.quantity))
-          .toDecimalPlaces(2)
-          .toString(),
-      }));
-
-      const day = businessDayBounds(row.createdAt).key;
-
-      return {
-        id: row.id,
-        reference: buildPurchaseOrderReference(day, sequences.get(row.id) ?? 1),
-        supplierId: row.supplier.id,
-        supplierName: row.supplier.name,
-        totalAmount: row.totalAmount.toString(),
-        paidAmount: row.paidAmount.toString(),
-        remainingAmount: row.totalAmount
-          .minus(row.paidAmount)
-          .toDecimalPlaces(2)
-          .toString(),
-        isFullyPaid: row.isFullyPaid,
-        isReceived: row.batches.length > 0,
-        lines,
-        createdAt: row.createdAt.toISOString(),
-      };
-    });
+    return {
+      id: row.id,
+      reference: row.reference,
+      supplierId: row.supplier.id,
+      supplierName: row.supplier.name,
+      totalAmount: row.totalAmount.toString(),
+      paidAmount: row.paidAmount.toString(),
+      remainingAmount: row.totalAmount
+        .minus(row.paidAmount)
+        .toDecimalPlaces(2)
+        .toString(),
+      isFullyPaid: row.isFullyPaid,
+      isReceived: row.batches.length > 0,
+      lines,
+      createdAt: row.createdAt.toISOString(),
+    };
+  });
 }
 
 /**
@@ -273,108 +188,164 @@ export async function listPurchaseProductOptions(): Promise<
 }
 
 /**
- * Crée un bon de commande — `FCT-602`, `SEC-01`.
+ * Crée un bon de commande — `FCT-602`, `SEC-01`, `RG-001`.
  *
  * Le `totalAmount` est la **somme exacte** des lignes, calculée en `Decimal` :
  * aucune ligne ne transite par un `Float` (`RG-014`). Le `paidAmount` démarre
  * à **zéro** et le bon est marqué **impayé** : le solde du fournisseur n'est
  * modifié qu'à la **réception** (stock reçu, non payé).
  *
+ * ## La référence est **écrite** dans la transaction
+ *
+ * La référence (`CMD-AAAA-MM-JJ-NNN`) est allouée **au moment de la
+ * création**, dans la **même transaction** que le bon, ses lignes et la trace
+ * d'audit (`RG-001`) : elle est donc **gelée** dès la création et ne peut
+ * plus diverger du libellé d'une dette rattachée au bon.
+ *
+ * ## La concurrence est arbitrée par la **base**
+ *
+ * Deux créations simultanées peuvent calculer le **même** rang : l'index
+ * unique tranche, et l'opération est **reprise** avec le rang suivant (borné
+ * par {@link MAX_REFERENCE_ALLOCATION_ATTEMPTS}). Au-delà de cette borne, la
+ * création est refusée par un **code d'erreur applicatif** — jamais par une
+ * exception brute.
+ *
  * @param actor Auteur de l'action.
  * @param input Données normalisées du bon de commande.
  * @returns Le résultat de l'opération.
  */
 export async function createPurchaseOrder(
-  actor: PurchaseOrderActor,
+  actor: PurchaseActor,
   input: PurchaseOrderFormInput,
 ): Promise<PurchaseActionResult> {
   if (input.lines.length === 0) {
-    return { ok: false, code: "empty-lines", targetId: null };
+    return purchaseFailure("empty-lines");
   }
 
-  try {
-    return await prisma.$transaction(async (tx) => {
-      const supplier = await tx.supplier.findUnique({
-        where: { id: input.supplierId },
-        select: { id: true, name: true },
-      });
+  // Instant de création : il détermine le **jour d'affaires** de la
+  // référence. Il est **écrit** avec le bon, pour que la date de création et
+  // la référence portent **le même jour**.
+  const createdAt = new Date();
 
-      if (supplier === null) {
-        throw new PurchaseOrderError("not-found");
-      }
+  // Rang minimal acceptable pour le jour : il est porté au rang suivant
+  // après chaque conflit d'unicité, pour que la reprise prenne le **plus
+  // petit rang libre** (aucun saut de valeur inutile).
+  let minimumSequence = 1;
 
-      let total = new Prisma.Decimal(0);
+  // Rang effectivement tenté : il permet de reprendre au rang suivant après
+  // un conflit d'unicité.
+  let attemptedSequence = 1;
 
-      for (const line of input.lines) {
-        const product = await tx.product.findUnique({
-          where: { id: line.productId },
-          select: { id: true, name: true, trackStock: true },
+  for (
+    let attempt = 0;
+    attempt < MAX_REFERENCE_ALLOCATION_ATTEMPTS;
+    attempt += 1
+  ) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const supplier = await tx.supplier.findUnique({
+          where: { id: input.supplierId },
+          select: { id: true, name: true },
         });
 
-        if (product === null) {
-          throw new PurchaseOrderError("unknown-product");
+        if (supplier === null) {
+          throw new PurchaseError("not-found");
         }
 
-        if (!product.trackStock) {
-          throw new PurchaseOrderError("stock-not-tracked");
+        let total = new Prisma.Decimal(0);
+
+        for (const line of input.lines) {
+          const product = await tx.product.findUnique({
+            where: { id: line.productId },
+            select: { id: true, name: true, trackStock: true },
+          });
+
+          if (product === null) {
+            throw new PurchaseError("unknown-product");
+          }
+
+          if (!product.trackStock) {
+            throw new PurchaseError("stock-not-tracked");
+          }
+
+          // Somme **exacte** : le coût unitaire est un `Decimal`, la quantité
+          // un `Float` de quantité (`RG-014`).
+          total = total.plus(
+            new Prisma.Decimal(line.unitCost).mul(
+              new Prisma.Decimal(line.quantity),
+            ),
+          );
         }
 
-        // Somme **exacte** : le coût unitaire est un `Decimal`, la quantité
-        // un `Float` de quantité (`RG-014`).
-        total = total.plus(
-          new Prisma.Decimal(line.unitCost).mul(new Prisma.Decimal(line.quantity)),
+        const totalAmount = total.toDecimalPlaces(2);
+
+        // La référence est **allouée** dans la transaction du bon : elle
+        // est donc écrite avec lui, et gelée dès la création.
+        const allocation = await allocatePurchaseOrderReference(
+          tx,
+          createdAt,
+          minimumSequence,
         );
+
+        attemptedSequence = allocation.sequence;
+
+        const created = await tx.purchaseOrder.create({
+          data: {
+            supplierId: supplier.id,
+            reference: allocation.reference,
+            createdAt,
+            totalAmount,
+            paidAmount: new Prisma.Decimal(0),
+            isFullyPaid: false,
+            items: {
+              create: input.lines.map((line) => ({
+                productId: line.productId,
+                quantity: line.quantity,
+                unitCost: new Prisma.Decimal(line.unitCost),
+              })),
+            },
+          },
+          select: { id: true, reference: true },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            userId: actor.id,
+            action: SUPPLIER_AUDIT_ACTIONS.orderCreate,
+            details: JSON.stringify({
+              purchaseOrderId: created.id,
+              purchaseOrderReference: created.reference,
+              supplierId: supplier.id,
+              supplierName: supplier.name,
+              totalAmount: totalAmount.toString(),
+              lineCount: input.lines.length,
+            }),
+          },
+        });
+
+        return { ...SUCCESS, targetId: created.id };
+      });
+    } catch (error) {
+      if (isPurchaseOrderReferenceConflict(error)) {
+        // Conflit d'unicité sur la référence : la transaction est annulée
+        // (le bon n'existe donc pas), et l'opération est **reprise** avec le
+        // rang suivant.
+        minimumSequence = attemptedSequence + 1;
+        continue;
       }
 
-      const totalAmount = total.toDecimalPlaces(2);
-
-      const created = await tx.purchaseOrder.create({
-        data: {
-          supplierId: supplier.id,
-          totalAmount,
-          paidAmount: new Prisma.Decimal(0),
-          isFullyPaid: false,
-          items: {
-            create: input.lines.map((line) => ({
-              productId: line.productId,
-              quantity: line.quantity,
-              unitCost: new Prisma.Decimal(line.unitCost),
-            })),
-          },
-        },
-        select: { id: true, createdAt: true },
-      });
-
-      const reference = await resolvePurchaseOrderReference(tx, created);
-
-      await tx.auditLog.create({
-        data: {
-          userId: actor.id,
-          action: SUPPLIER_AUDIT_ACTIONS.orderCreate,
-          details: JSON.stringify({
-            purchaseOrderId: created.id,
-            purchaseOrderReference: reference,
-            supplierId: supplier.id,
-            supplierName: supplier.name,
-            totalAmount: totalAmount.toString(),
-            lineCount: input.lines.length,
-          }),
-        },
-      });
-
-      return { ...SUCCESS, targetId: created.id };
-    });
-  } catch (error) {
-    if (error instanceof PurchaseOrderError) {
-      return { ok: false, code: error.code, targetId: null };
+      return toPurchaseFailure(error);
     }
-
-    return { ok: false, code: "unknown", targetId: null };
   }
+
+  // La contention sur le rang du jour n'a pas pu être levée : la création
+  // est refusée par un **code applicatif** traduit, jamais par une
+  // exception brute.
+  return purchaseFailure("reference-unavailable");
 }
 
 /**
- * Reçoit un bon de commande — `FCT-602`, `RG-001`, `RG-030`.
+ * Reçoit un bon de commande — `FCT-602`, `FCT-603`, `RG-001`, `RG-030`.
  *
  * ## La réception porte sur **l'intégralité** des lignes
  *
@@ -392,9 +363,18 @@ export async function createPurchaseOrder(
  *   cœur transactionnel de la réception de lot (lot d'ouverture compris) ;
  * - un mouvement `PURCHASE_IN` est écrit par ligne, **valorisé au coût
  *   unitaire de la ligne** ;
- * - le **solde du fournisseur** est **augmenté** du montant impayé du bon
+ * - une **dette** `SupplierDebt` est **ouverte** pour le bon (`FCT-603`) :
+ *   elle porte le montant du bon, son libellé est la **référence** du bon et
+ *   son statut est `PENDING` ;
+ * - le **solde du fournisseur** (agrégat) est **augmenté** du montant du bon
  *   (`RG-030`) ;
  * - une entrée `AuditLog` `PURCHASE_ORDER_RECEIVE` est écrite.
+ *
+ * ## La réception est **idempotente**
+ *
+ * Une réception est refusée si le bon porte déjà des lots **ou** si une
+ * dette existe déjà pour ce bon : le grand livre ne peut donc jamais porter
+ * deux dettes pour un même bon.
  *
  * @param actor Auteur de l'action.
  * @param purchaseOrderId Identifiant du bon reçu.
@@ -402,7 +382,7 @@ export async function createPurchaseOrder(
  * @returns Le résultat de l'opération.
  */
 export async function receivePurchaseOrder(
-  actor: PurchaseOrderActor,
+  actor: PurchaseActor,
   purchaseOrderId: string,
   lines: readonly PurchaseOrderReceiptLineInput[],
 ): Promise<PurchaseActionResult> {
@@ -412,7 +392,7 @@ export async function receivePurchaseOrder(
         where: { id: purchaseOrderId },
         select: {
           id: true,
-          createdAt: true,
+          reference: true,
           totalAmount: true,
           supplier: { select: { id: true, name: true } },
           items: {
@@ -428,22 +408,22 @@ export async function receivePurchaseOrder(
       });
 
       if (order === null) {
-        throw new PurchaseOrderError("not-found");
+        throw new PurchaseError("not-found");
       }
 
       if (order.batches.length > 0) {
-        throw new PurchaseOrderError("already-received");
+        throw new PurchaseError("already-received");
       }
 
       if (lines.length !== order.items.length) {
-        throw new PurchaseOrderError("invalid-line");
+        throw new PurchaseError("invalid-line");
       }
 
       for (const [index, item] of order.items.entries()) {
         const line = lines[index];
 
         if (line === undefined) {
-          throw new PurchaseOrderError("invalid-line");
+          throw new PurchaseError("invalid-line");
         }
 
         try {
@@ -463,6 +443,30 @@ export async function receivePurchaseOrder(
         }
       }
 
+      // **Garde-fou d'idempotence** : un bon ne porte qu'une dette.
+      const existingDebt = await tx.supplierDebt.findUnique({
+        where: { purchaseOrderId: order.id },
+        select: { id: true },
+      });
+
+      if (existingDebt !== null) {
+        throw new PurchaseError("already-received");
+      }
+
+      // La réception **ouvre la dette** du bon dans le grand livre : son
+      // libellé est la **reference ecrite** du bon (`PurchaseOrder.reference`),
+      // jamais une valeur recalculee.
+      await tx.supplierDebt.create({
+        data: {
+          supplierId: order.supplier.id,
+          purchaseOrderId: order.id,
+          label: order.reference,
+          totalAmount: order.totalAmount,
+          paidAmount: new Prisma.Decimal(0),
+          status: "PENDING",
+        },
+      });
+
       // Le stock est reçu, mais **non payé** : la dette du fournisseur
       // augmente du montant du bon (`RG-030`).
       await tx.supplier.update({
@@ -470,15 +474,13 @@ export async function receivePurchaseOrder(
         data: { unpaidBalance: { increment: order.totalAmount } },
       });
 
-      const reference = await resolvePurchaseOrderReference(tx, order);
-
       await tx.auditLog.create({
         data: {
           userId: actor.id,
           action: SUPPLIER_AUDIT_ACTIONS.orderReceive,
           details: JSON.stringify({
             purchaseOrderId: order.id,
-            purchaseOrderReference: reference,
+            purchaseOrderReference: order.reference,
             supplierId: order.supplier.id,
             supplierName: order.supplier.name,
             totalAmount: order.totalAmount.toString(),
@@ -490,130 +492,82 @@ export async function receivePurchaseOrder(
       return { ...SUCCESS, targetId: order.id };
     });
   } catch (error) {
-    if (error instanceof PurchaseOrderError) {
-      return { ok: false, code: error.code, targetId: null };
-    }
-
-    return { ok: false, code: "unknown", targetId: null };
+    return toPurchaseFailure(error);
   }
 }
 
 /**
  * Paie un bon de commande — `FCT-603`, `RG-030`, `SEC-01`.
  *
- * ## Les paiements sont **échelonnés** — `FCT-603`
+ * ## Le paiement d'un bon est un **cas particulier** du règlement d'une dette
  *
- * Le montant est **libre** : il peut être inférieur au reste dû. Le
- * `paidAmount` est **cumulé**, `isFullyPaid` est **calculé** (jamais saisi à
- * la main), et le **solde du fournisseur** est **diminué** du montant payé.
+ * Le flux « payer un bon de commande » **continue de fonctionner** : il
+ * résout la dette du bon dans le grand livre, puis appelle la **primitive**
+ * de règlement (`settleSupplierDebt`). Les paiements restent **échelonnés** :
+ * le montant est libre, mais borné au reste dû de la dette.
  *
  * @param actor Auteur de l'action.
  * @param purchaseOrderId Identifiant du bon payé.
  * @param amount Montant payé (chaîne décimale exacte).
+ * @param method Mode de règlement (liste blanche fournisseurs).
+ * @param reference Référence de la transaction (`null` pour un règlement en
+ *                  espèces).
  * @returns Le résultat de l'opération.
  */
 export async function payPurchaseOrder(
-  actor: PurchaseOrderActor,
+  actor: PurchaseActor,
   purchaseOrderId: string,
   amount: string,
+  method: SupplierPaymentMethodValue = "CASH",
+  reference: string | null = null,
 ): Promise<PurchaseActionResult> {
-  const payment = new Prisma.Decimal(amount);
-
-  if (!payment.gt(0)) {
-    return { ok: false, code: "invalid-amount", targetId: null };
-  }
-
   try {
     return await prisma.$transaction(async (tx) => {
       const order = await tx.purchaseOrder.findUnique({
         where: { id: purchaseOrderId },
         select: {
           id: true,
-          createdAt: true,
           totalAmount: true,
           paidAmount: true,
-          supplier: { select: { id: true, name: true, unpaidBalance: true } },
           batches: { select: { id: true } },
         },
       });
 
       if (order === null) {
-        throw new PurchaseOrderError("not-found");
+        throw new PurchaseError("not-found");
       }
 
       // Seule une **réception** crée une dette : un bon non reçu n'a pas
       // de stock livré, donc rien à payer (`RG-030`).
       if (order.batches.length === 0) {
-        throw new PurchaseOrderError("not-received");
+        throw new PurchaseError("not-received");
       }
 
-      const remaining = order.totalAmount.minus(order.paidAmount);
-
-      if (remaining.lte(0)) {
-        throw new PurchaseOrderError("already-paid");
+      if (order.paidAmount.gte(order.totalAmount)) {
+        throw new PurchaseError("already-paid");
       }
 
-      if (payment.gt(remaining)) {
-        throw new PurchaseOrderError("amount-exceeds-balance");
-      }
-
-      if (payment.gt(order.supplier.unpaidBalance)) {
-        throw new PurchaseOrderError("insufficient-supplier-balance");
-      }
-
-      const paidAmount = order.paidAmount.plus(payment).toDecimalPlaces(2);
-      const isFullyPaid = paidAmount.gte(order.totalAmount);
-
-      await tx.purchaseOrder.update({
-        where: { id: order.id },
-        data: { paidAmount, isFullyPaid },
+      const debt = await tx.supplierDebt.findUnique({
+        where: { purchaseOrderId: order.id },
+        select: { id: true },
       });
 
-      // Décrémentation **conditionnelle** : le solde du fournisseur ne peut
-      // pas devenir négatif.
-      const balanceUpdate = await tx.supplier.updateMany({
-        where: { id: order.supplier.id, unpaidBalance: { gte: payment } },
-        data: { unpaidBalance: { decrement: payment } },
-      });
-
-      if (balanceUpdate.count === 0) {
-        throw new PurchaseOrderError("insufficient-supplier-balance");
+      if (debt === null) {
+        throw new PurchaseError("debt-not-found");
       }
 
-      const balanceAfter = await tx.supplier.findUniqueOrThrow({
-        where: { id: order.supplier.id },
-        select: { unpaidBalance: true },
+      const settlement = await settleSupplierDebt(tx, actor, {
+        debtId: debt.id,
+        amount,
+        method,
+        reference,
       });
 
-      const reference = await resolvePurchaseOrderReference(tx, order);
-
-      await tx.auditLog.create({
-        data: {
-          userId: actor.id,
-          action: SUPPLIER_AUDIT_ACTIONS.payment,
-          details: JSON.stringify({
-            supplierId: order.supplier.id,
-            supplierName: order.supplier.name,
-            purchaseOrderId: order.id,
-            purchaseOrderReference: reference,
-            amount: payment.toDecimalPlaces(2).toString(),
-            paidAmountAfter: paidAmount.toString(),
-            remainingAmount: order.totalAmount
-              .minus(paidAmount)
-              .toDecimalPlaces(2)
-              .toString(),
-            supplierBalanceAfter: balanceAfter.unpaidBalance.toString(),
-          }),
-        },
-      });
-
-      return { ...SUCCESS, targetId: order.id };
+      // La cible du résultat reste le **bon de commande** : c'est lui que
+      // l'opérateur a réglé.
+      return settlement.ok ? { ...settlement, targetId: order.id } : settlement;
     });
   } catch (error) {
-    if (error instanceof PurchaseOrderError) {
-      return { ok: false, code: error.code, targetId: null };
-    }
-
-    return { ok: false, code: "unknown", targetId: null };
+    return toPurchaseFailure(error);
   }
 }

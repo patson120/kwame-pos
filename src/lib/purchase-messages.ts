@@ -92,6 +92,42 @@ export type PurchaseErrorCode =
   | "missing-opening-expiration-date"
   /** Le produit d'une ligne de bon n'est pas suivi en stock. */
   | "stock-not-tracked"
+  /**
+   * La dette fournisseur visée n'existe pas (dette d'ouverture ou dette
+   * d'un bon de commande).
+   */
+  | "debt-not-found"
+  /** La dette fournisseur visée est **déjà soldée**. */
+  | "debt-already-settled"
+  /**
+   * Le mode de règlement saisi n'est pas dans la liste blanche des modes
+   * fournisseurs (`CASH`, `MOMO`, `ORANGE_MONEY`) : `CREDIT` et `SPLIT`
+   * appartiennent à la **vente** et sont refusés.
+   */
+  | "invalid-payment-method"
+  /**
+   * La **référence** de la transaction est obligatoire pour un règlement
+   * Mobile Money (`MOMO`, `ORANGE_MONEY`).
+   */
+  | "missing-payment-reference"
+  /**
+   * Le nouveau total du solde impayé est **inférieur** au montant déjà
+   * réglé sur la dette d'ouverture du fournisseur : l'invariant du grand
+   * livre serait rompu.
+   */
+  | "opening-below-paid"
+  /**
+   * Le fournisseur porte un **historique de dettes** : sa suppression
+   * romprait la traçabilité des règlements.
+   */
+  | "has-debt-history"
+  /**
+   * La **référence** du bon de commande n'a pas pu être allouée : la
+   * contention sur le rang du jour est trop forte. L'opération est refusée
+   * et l'opérateur peut **réessayer** (la référence n'est jamais attribuée
+   * deux fois).
+   */
+  | "reference-unavailable"
   /** Échec inattendu. */
   | "unknown";
 
@@ -128,6 +164,13 @@ export const PURCHASE_ERROR_MESSAGE_KEYS = {
   "duplicate-batch": "errors.duplicateBatch",
   "missing-opening-expiration-date": "errors.missingOpeningExpirationDate",
   "stock-not-tracked": "errors.stockNotTracked",
+  "debt-not-found": "errors.debtNotFound",
+  "debt-already-settled": "errors.debtAlreadySettled",
+  "invalid-payment-method": "errors.invalidPaymentMethod",
+  "missing-payment-reference": "errors.missingPaymentReference",
+  "opening-below-paid": "errors.openingBelowPaid",
+  "has-debt-history": "errors.hasDebtHistory",
+  "reference-unavailable": "errors.referenceUnavailable",
   unknown: "errors.unknown",
 } as const satisfies Record<PurchaseErrorCode, string>;
 
@@ -142,10 +185,17 @@ export const PURCHASE_ERROR_MESSAGE_KEYS = {
  * | `SUPPLIER_BALANCE_UPDATE` | Variation **manuelle** du solde impayé |
  * | `PURCHASE_ORDER_CREATE` | Création d'un bon de commande |
  * | `PURCHASE_ORDER_RECEIVE` | Réception d'un bon de commande |
- * | `SUPPLIER_PAYMENT` | Paiement (échelonné) d'un bon de commande |
+ * | `SUPPLIER_PAYMENT` | Règlement d'une dette fournisseur (trace d'action) |
  *
  * Le journal est **append-only** : ces actions sont **écrites** et jamais
  * modifiées ni supprimées (`SEC-01`).
+ *
+ * ## `SUPPLIER_PAYMENT` est une **trace**, pas une source de données
+ *
+ * Le **support métier** des règlements est le modèle `SupplierDebtPayment`
+ * (amendement CDC v2.7) : le journal ne conserve que la trace de l'action
+ * (`SEC-01`), et n'est **plus** lu pour reconstituer l'historique des
+ * paiements.
  */
 export const SUPPLIER_AUDIT_ACTIONS = {
   create: "SUPPLIER_CREATE",

@@ -1110,9 +1110,9 @@
       "subtitle": "Name, phone, company and unpaid balance of each supplier.",
       "create": "New supplier",
       "createTitle": "New supplier",
-      "createDescription": "Enter the supplier details and any opening balance.",
+      "createDescription": "Enter the supplier details and any opening balance: it will carry the opening debt of the ledger.",
       "editTitle": "Edit the supplier",
-      "editDescription": "The supplier details and unpaid balance are updated.",
+      "editDescription": "The supplier details and total unpaid balance are updated; the opening debt absorbs the variation.",
       "deleteTitle": "Delete the supplier",
       "deleteDescription": "Supplier “{name}” will be deleted. Deletion is refused if it carries purchase orders, products or an outstanding debt.",
       "empty": "No supplier registered.",
@@ -1122,8 +1122,10 @@
       "company": "Company",
       "address": "Address",
       "balance": "Unpaid balance",
-      "balanceHint": "Total debt of the supplier. It cannot be lower than the amount still due on received purchase orders.",
-      "unpaidOrders": "{count, plural, one {# unpaid order} other {# unpaid orders}}"
+      "balanceHint": "Total debt of the supplier. The entry adjusts the total unpaid balance: the difference is carried by the opening debt, purchase order debts are never modified.",
+      "unpaidOrders": "{count, plural, one {# unpaid order} other {# unpaid orders}}",
+      "openingBalance": "Opening debt: {amount} FCFA",
+      "openingBalanceHint": "Current opening debt: {amount} FCFA. It absorbs the variation of the total unpaid balance."
     },
     "orders": {
       "title": "Purchase orders",
@@ -1151,17 +1153,20 @@
       "payTitle": "Purchase order payment",
       "payDescription": "Settlement of {reference}. Amount due: {amount}. Partial payments are accepted.",
       "amount": "Amount paid",
-      "amountHint": "The amount may be lower than the amount due: the balance is updated.",
+      "amountHint": "The amount may be lower than the amount due: the settlement is partial.",
       "remaining": "Amount due: {amount}",
       "status": {
         "paid": "Paid",
         "unpaid": "Unpaid",
         "pending": "Awaiting receipt"
-      }
+      },
+      "method": "Payment method",
+      "reference": "Transaction reference",
+      "referenceHint": "Mandatory for Mobile Money and Orange Money; optional for a cash settlement."
     },
     "debts": {
       "title": "Supplier debts",
-      "subtitle": "Stock received but unpaid: balance per supplier, staged payments and global total.",
+      "subtitle": "Supplier debt ledger: balance per supplier, debts, settlements (method and reference) and global total.",
       "totalGlobal": "Total supplier debts",
       "totalUnpaidOrders": "Of which unpaid purchase orders: {amount} FCFA",
       "totalOpeningBalance": "Of which opening balance: {amount} FCFA",
@@ -1169,8 +1174,32 @@
       "empty": "No supplier is in debt.",
       "unpaidOrders": "{count, plural, one {# unpaid order — {amount} FCFA} other {# unpaid orders — {amount} FCFA}}",
       "openingBalance": "Opening balance: {amount} FCFA",
-      "noPayments": "No payment recorded for this supplier.",
-      "scopeBadge": "Supplier debts — customer debts excluded"
+      "noPayments": "No settlement recorded on this debt.",
+      "scopeBadge": "Supplier debts — customer debts excluded",
+      "noDebts": "No debt recorded for this supplier.",
+      "debtTotal": "Debt total: {amount} FCFA",
+      "debtRemaining": "Amount due: {amount} FCFA",
+      "settle": "Settle",
+      "settleTitle": "Supplier debt settlement",
+      "settleDescription": "Debt “{label}”. Amount due: {amount}. Partial settlement is accepted.",
+      "amount": "Settled amount",
+      "amountHint": "The amount may be lower than the amount due: the settlement is partial.",
+      "methodLabel": "Payment method",
+      "reference": "Transaction reference",
+      "referenceHint": "Mandatory for Mobile Money and Orange Money; optional for a cash settlement.",
+      "referenceShort": "ref. {reference}",
+      "reconciled": "Ledger reconciled",
+      "notReconciled": "Reconciliation gap: the unpaid balance does not match the sum of the open debts.",
+      "status": {
+        "pending": "To be settled",
+        "partial": "Partially settled",
+        "paid": "Settled"
+      },
+      "method": {
+        "cash": "Cash",
+        "momo": "Mobile Money",
+        "orangeMoney": "Orange Money"
+      }
     },
     "errors": {
       "unauthenticated": "Session expired: please sign in again.",
@@ -1199,7 +1228,14 @@
       "duplicateBatch": "This batch number already exists for this product.",
       "missingOpeningExpirationDate": "The expiry date of the existing stock is mandatory: it is needed to create the opening batch.",
       "stockNotTracked": "Operation refused: this product's stock is not tracked.",
-      "unknown": "The operation failed. Please try again."
+      "unknown": "The operation failed. Please try again.",
+      "debtNotFound": "This supplier debt does not exist.",
+      "debtAlreadySettled": "This supplier debt is already settled.",
+      "invalidPaymentMethod": "Payment method refused: a supplier settlement is made in cash, by Mobile Money or by Orange Money.",
+      "missingPaymentReference": "The transaction reference is mandatory for a Mobile Money or Orange Money settlement.",
+      "openingBelowPaid": "The new unpaid balance is lower than the amount already settled on the opening debt: the variation is not possible.",
+      "hasDebtHistory": "This supplier carries a debt history: deleting it would break settlement traceability.",
+      "referenceUnavailable": "The purchase order number could not be allocated: too many orders are being created at the same time. Please try again."
     }
   }
 }

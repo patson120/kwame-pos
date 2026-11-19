@@ -19,6 +19,7 @@ import {
   type PurchaseActionResult,
   type PurchaseErrorCode,
 } from "@/lib/purchase-messages";
+import { formatFCFA } from "@/lib/format";
 import type { SupplierListItem } from "@/lib/purchase-types";
 
 /**
@@ -34,11 +35,14 @@ import type { SupplierListItem } from "@/lib/purchase-types";
  *
  * ## Le solde impayé — `FCT-603`
  *
- * Le solde saisi est le **solde d'ouverture** du fournisseur : il alimente la
- * dette totale (`Supplier.unpaidBalance`). Le serveur refuse un solde
- * **inférieur** au reste dû porté par les bons de commande **reçus**
- * (`balance-below-orders`) : la dette affichée reste donc toujours cohérente
- * avec le détail des commandes.
+ * Le champ saisit le **solde impayé total** du fournisseur : c'est
+ * l'**agrégat** de sa dette, et non une dette unique. Lorsque l'opérateur le
+ * modifie, le serveur **ajuste la dette d'ouverture** du fournisseur pour
+ * maintenir l'invariant du grand livre : les dettes adossées aux bons de
+ * commande ne sont **jamais** modifiées, et un nouveau total d'ouverture
+ * inférieur au montant déjà réglé est **refusé** (`opening-below-paid`).
+ * Le montant courant de la dette d'ouverture est affiché sous le champ :
+ * l'opérateur voit donc ce qui va être ajusté.
  *
  * ## Les montants — `RG-029`, `RG-014`
  *
@@ -239,6 +243,15 @@ export function SupplierFormDialog({
             <p className="text-xs text-muted-foreground">
               {t("suppliers.balanceHint")}
             </p>
+            {isCreate ? null : (
+              <p className="text-xs text-muted-foreground">
+                {t("suppliers.openingBalanceHint", {
+                  amount: formatFCFA(supplier?.openingBalance ?? "0", {
+                    withCurrency: false,
+                  }),
+                })}
+              </p>
+            )}
           </div>
 
           {errorCode === null ? null : (

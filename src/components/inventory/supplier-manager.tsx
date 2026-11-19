@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { callServerAction } from "@/lib/action-result";
+import { formatFCFA } from "@/lib/format";
 import {
   PURCHASE_ERROR_MESSAGE_KEYS,
   type PurchaseErrorCode,
@@ -39,9 +40,11 @@ import {
  * ## Ce que fait l'utilisateur
  *
  * Il **crée**, **modifie** et **supprime** un fournisseur : nom, téléphone,
- * société, adresse et **solde impayé**. Le solde affiché est celui de la
- * dette du fournisseur (`Supplier.unpaidBalance`), la **source de vérité** de
- * la dette (`FCT-603`, `RG-030`).
+ * société, adresse et **solde impayé**. Le solde affiché est l'**agrégat** de
+ * la dette du fournisseur (`Supplier.unpaidBalance`), vérifiable contre le
+ * grand livre des dettes (`FCT-603`, `RG-030`) : la fiche affiche aussi le
+ * montant de la **dette d'ouverture**, qui absorbe les variations du solde
+ * impayé total.
  *
  * ## Les écritures passent par des Server Actions — `NFR-03`
  *
@@ -215,6 +218,13 @@ export function SupplierManager({ suppliers }: SupplierManagerProps) {
                       {t("suppliers.balance")}
                     </span>
                     <Amount value={supplier.balance} className="font-semibold" />
+                    <span className="text-xs text-muted-foreground">
+                      {t("suppliers.openingBalance", {
+                        amount: formatFCFA(supplier.openingBalance, {
+                          withCurrency: false,
+                        }),
+                      })}
+                    </span>
                     {supplier.unpaidOrderCount > 0 ? (
                       <Badge variant="warning">
                         {t("suppliers.unpaidOrders", {

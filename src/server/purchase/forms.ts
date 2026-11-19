@@ -1,5 +1,9 @@
 import { parseMoneyInput } from "@/lib/money-input";
 import type { PurchaseErrorCode } from "@/lib/purchase-messages";
+import {
+  isSupplierPaymentMethod,
+  type SupplierPaymentMethodValue,
+} from "@/lib/supplier-debt-types";
 
 import { parseExpirationDate, parseQuantity } from "../stock/batch-form";
 
@@ -101,6 +105,24 @@ export interface PurchaseOrderPaymentInput {
   readonly purchaseOrderId: string;
   /** Montant payé (chaîne décimale exacte). */
   readonly amount: string;
+  /** Mode de règlement (liste blanche fournisseurs). */
+  readonly method: SupplierPaymentMethodValue;
+  /** Référence de la transaction (`null` pour un règlement en espèces). */
+  readonly reference: string | null;
+}
+
+/**
+ * Données du formulaire de règlement d'une dette fournisseur — `FCT-603`.
+ */
+export interface SupplierDebtPaymentInput {
+  /** Identifiant de la dette réglée. */
+  readonly debtId: string;
+  /** Montant réglé (chaîne décimale exacte). */
+  readonly amount: string;
+  /** Mode de règlement (liste blanche fournisseurs). */
+  readonly method: SupplierPaymentMethodValue;
+  /** Référence de la transaction (`null` pour un règlement en espèces). */
+  readonly reference: string | null;
 }
 
 /**
@@ -305,6 +327,59 @@ export function readPurchaseOrderReceiptForm(
 }
 
 /**
+ * Lit le mode de règlement saisi.
+ *
+ * Le mode est **borné par le serveur** : seuls `CASH`, `MOMO` et
+ * `ORANGE_MONEY` sont des modes de règlement **fournisseur**. `CREDIT` (le
+ * fournisseur accorde un délai) et `SPLIT` (paiement fractionné d'une
+ * **vente**) appartiennent à la caisse : ils sont **refusés**, et ne sont
+ * jamais exposés à l'interface.
+ *
+ * @param formData Données du formulaire.
+ * @returns Le mode, ou le code d'erreur correspondant.
+ */
+function readPaymentMethod(
+  formData: FormData,
+): PurchaseFormRead<SupplierPaymentMethodValue> {
+  const raw = readText(formData, "method");
+
+  // Un mode **absent** vaut « espèces » : le règlement par défaut du
+  // commerçant.
+  if (raw.length === 0) {
+    return { ok: true, value: "CASH" };
+  }
+
+  if (!isSupplierPaymentMethod(raw)) {
+    return { ok: false, code: "invalid-payment-method" };
+  }
+
+  return { ok: true, value: raw };
+}
+
+/**
+ * Lit la référence de la transaction saisie.
+ *
+ * @param formData Données du formulaire.
+ * @param method Mode de règlement.
+ * @returns La référence (`null` si elle est vide), ou le code d'erreur
+ *          correspondant.
+ */
+function readPaymentReference(
+  formData: FormData,
+  method: SupplierPaymentMethodValue,
+): PurchaseFormRead<string | null> {
+  const reference = readOptionalText(formData, "reference");
+
+  // Une transaction Mobile Money porte **toujours** une référence : sans
+  // elle, le règlement n'est pas traçable.
+  if (method !== "CASH" && reference === null) {
+    return { ok: false, code: "missing-payment-reference" };
+  }
+
+  return { ok: true, value: reference };
+}
+
+/**
  * Lit le formulaire de **paiement d'un bon de commande** — `FCT-603`.
  *
  * @param formData Données du formulaire.
@@ -325,5 +400,64 @@ export function readPurchaseOrderPaymentForm(
     return { ok: false, code: "invalid-amount" };
   }
 
-  return { ok: true, value: { purchaseOrderId, amount } };
+  const method = readPaymentMethod(formData);
+
+  if (!method.ok) {
+    return { ok: false, code: method.code };
+  }
+
+  const reference = readPaymentReference(formData, method.value);
+
+  if (!reference.ok) {
+    return { ok: false, code: reference.code };
+  }
+
+  return {
+    ok: true,
+    value: {
+      purchaseOrderId,
+      amount,
+      method: method.value,
+      reference: reference.value,
+    },
+  };
+}
+
+/**
+ * Lit le formulaire de **règlement d'une dette fournisseur** — `FCT-603`.
+ *
+ * @param formData Données du formulaire de règlement.
+ * @returns Les données normalisées, ou le code d'erreur correspondant.
+ */
+export function readSupplierDebtPaymentForm(
+  formData: FormData,
+): PurchaseFormRead<SupplierDebtPaymentInput> {
+  const debtId = readText(formData, "debtId");
+
+  if (debtId.length === 0) {
+    return { ok: false, code: "debt-not-found" };
+  }
+
+  const amount = parseMoneyInput(readText(formData, "amount"));
+
+  if (amount === null) {
+    return { ok: false, code: "invalid-amount" };
+  }
+
+  const method = readPaymentMethod(formData);
+
+  if (!method.ok) {
+    return { ok: false, code: method.code };
+  }
+
+  const reference = readPaymentReference(formData, method.value);
+
+  if (!reference.ok) {
+    return { ok: false, code: reference.code };
+  }
+
+  return {
+    ok: true,
+    value: { debtId, amount, method: method.value, reference: reference.value },
+  };
 }

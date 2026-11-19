@@ -170,6 +170,17 @@ afterAll(async () => {
     return;
   }
 
+  // Les dettes **adossees aux bons de commande** de la preuve sont supprimees.
+  // La dette d'ouverture du fournisseur du seed (125 000 FCFA) n'est **pas**
+  // une dette de la preuve : elle est **conservee** (elle porte le solde
+  // d'ouverture du seed §14).
+  await prisma.supplierDebt.deleteMany({
+    where: {
+      supplierId: { in: [seedSupplierId, recipeSupplierId] },
+      purchaseOrderId: { not: null },
+    },
+  });
+
   // Les bons de commande de la preuve sont supprimes (lignes comprise).
   await prisma.purchaseOrderItem.deleteMany({
     where: {
@@ -573,7 +584,13 @@ describe.skipIf(!enabled)("preuve d'execution P2.4 — FCT-506 a FCT-603", () =>
     );
 
     expect(recipe?.hasDebt).toBe(false);
-    expect(recipe?.payments).toHaveLength(2);
+
+    // Le **grand livre** porte les deux reglements de la preuve.
+    const settlementCount = await prisma.supplierDebtPayment.count({
+      where: { debt: { supplierId: recipeSupplierId } },
+    });
+
+    expect(settlementCount).toBe(2);
 
     // Les dettes **clients** (modele `Debt`) sont distinctes : aucune n'est
     // lue par le module achats (`RG-030`).
@@ -589,7 +606,7 @@ describe.skipIf(!enabled)("preuve d'execution P2.4 — FCT-506 a FCT-603", () =>
         `  dont solde d'ouverture : ${formatFCFA(totals.openingBalanceTotal)}`,
         `  fournisseurs endettes : ${String(totals.supplierCount)}`,
         `  total dettes clients (modele Debt, hors perimetre) : ${formatFCFA((customerDebtTotal._sum.totalAmount ?? 0).toString())}`,
-        `  paiements du fournisseur de preuve : ${String(recipe?.payments.length ?? 0)}`,
+        `  reglements du fournisseur de preuve (grand livre) : ${String(settlementCount)}`,
       ].join("\n"),
     );
   }, 30_000);

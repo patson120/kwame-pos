@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { parseMoneyInput } from "@/lib/money-input";
 import {
   businessDayBounds,
-  comparePurchaseOrderOrder,
   formatPurchaseOrderReference,
 } from "@/lib/purchase-reference";
 import {
@@ -85,15 +84,6 @@ describe("achats — reference d'un bon de commande — FCT-602", () => {
     const early = businessDayBounds(new Date("2026-01-19T22:30:00.000Z"));
 
     expect(early.key).toBe("2026-01-19");
-  });
-
-  it("ordonne deux bons de commande de facon totale", () => {
-    const left = { id: "b", createdAt: new Date("2026-01-19T10:00:00.000Z") };
-    const right = { id: "a", createdAt: new Date("2026-01-19T10:00:00.000Z") };
-
-    expect(comparePurchaseOrderOrder(left, right)).toBeGreaterThan(0);
-    expect(comparePurchaseOrderOrder(right, left)).toBeLessThan(0);
-    expect(comparePurchaseOrderOrder(left, left)).toBe(0);
   });
 });
 

@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.6 (`CAHIER_DES_CHARGES.md` §16). **30 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.7 (`CAHIER_DES_CHARGES.md` §16). **30 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 

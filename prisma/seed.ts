@@ -9,6 +9,16 @@ const today = new Date();
 const atMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 const inDays = (days: number) => new Date(atMidnight.getTime() + days * DAY_IN_MS);
 
+/**
+ * Libellé de la dette d'ouverture d'un fournisseur — `FCT-603`.
+ *
+ * Elle est portée par une `SupplierDebt` sans bon de commande
+ * (`purchaseOrderId` nul) : elle représente la dette déjà acquise à
+ * l'ouverture de la boutique, distincte des dettes ouvertes par la réception
+ * d'un bon de commande.
+ */
+const OPENING_DEBT_LABEL = "Solde d'ouverture";
+
 type CategorySeed = {
   nameFr: string;
   nameEn: string;
@@ -251,26 +261,90 @@ async function upsertCategory(seed: CategorySeed): Promise<string> {
 
 async function upsertSupplier(seed: SupplierSeed): Promise<string> {
   const existing = await prisma.supplier.findFirst({ where: { name: seed.name } });
-  if (existing) {
-    const updated = await prisma.supplier.update({
-      where: { id: existing.id },
+  const supplierId = await (async () => {
+    if (existing) {
+      const updated = await prisma.supplier.update({
+        where: { id: existing.id },
+        data: {
+          phone: seed.phone,
+          company: seed.company,
+          unpaidBalance: seed.unpaidBalance,
+        },
+      });
+      return updated.id;
+    }
+    const created = await prisma.supplier.create({
       data: {
+        name: seed.name,
         phone: seed.phone,
         company: seed.company,
         unpaidBalance: seed.unpaidBalance,
       },
     });
-    return updated.id;
+    return created.id;
+  })();
+
+  await upsertOpeningSupplierDebt(supplierId, seed.unpaidBalance);
+
+  return supplierId;
+}
+
+/**
+ * Aligne le **solde d'ouverture** du fournisseur sur son grand livre — `FCT-603`.
+ *
+ * Le solde d'ouverture du seed §14 est porté par une `SupplierDebt` sans bon de
+ * commande (`purchaseOrderId` nul). La fonction est **idempotente** : rejouer
+ * le seed réaligne l'agrégat (`Supplier.unpaidBalance`) sur le grand livre et
+ * **purge** les paiements d'ouverture (le seed réamorce l'état de référence).
+ *
+ * @param supplierId Identifiant du fournisseur.
+ * @param unpaidBalance Solde d'ouverture attendu (en FCFA).
+ */
+async function upsertOpeningSupplierDebt(
+  supplierId: string,
+  unpaidBalance: number,
+): Promise<void> {
+  const existing = await prisma.supplierDebt.findFirst({
+    where: { supplierId, purchaseOrderId: null },
+    select: { id: true },
+  });
+
+  if (unpaidBalance === 0) {
+    if (existing !== null) {
+      await prisma.supplierDebtPayment.deleteMany({
+        where: { debtId: existing.id },
+      });
+      await prisma.supplierDebt.delete({ where: { id: existing.id } });
+    }
+    return;
   }
-  const created = await prisma.supplier.create({
+
+  if (existing === null) {
+    await prisma.supplierDebt.create({
+      data: {
+        supplierId,
+        purchaseOrderId: null,
+        label: OPENING_DEBT_LABEL,
+        totalAmount: unpaidBalance,
+        paidAmount: 0,
+        status: "PENDING",
+      },
+    });
+    return;
+  }
+
+  await prisma.supplierDebtPayment.deleteMany({
+    where: { debtId: existing.id },
+  });
+  await prisma.supplierDebt.update({
+    where: { id: existing.id },
     data: {
-      name: seed.name,
-      phone: seed.phone,
-      company: seed.company,
-      unpaidBalance: seed.unpaidBalance,
+      label: OPENING_DEBT_LABEL,
+      totalAmount: unpaidBalance,
+      paidAmount: 0,
+      status: "PENDING",
     },
   });
-  return created.id;
 }
 
 async function upsertUser(seed: UserSeed): Promise<string> {

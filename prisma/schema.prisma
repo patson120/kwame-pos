@@ -50,6 +50,14 @@ enum DebtStatus {
   OVERDUE
 }
 
+// Statut d'une dette fournisseur (FCT-603). Distinct de DebtStatus : une
+// dette fournisseur n'a pas d'échéance ni de retard contractuel dans le CDC.
+enum SupplierDebtStatus {
+  PENDING
+  PARTIAL
+  PAID
+}
+
 model User {
   id                 String              @id @default(cuid())
   name               String
@@ -127,6 +135,7 @@ model Supplier {
   unpaidBalance  Decimal         @default(0) @db.Decimal(12, 2)
   products       Product[]
   purchaseOrders PurchaseOrder[]
+  debts          SupplierDebt[]
   createdAt      DateTime        @default(now())
 }
 
@@ -200,11 +209,13 @@ model PurchaseOrder {
   id          String              @id @default(cuid())
   supplierId  String
   supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  reference   String              @unique
   totalAmount Decimal             @db.Decimal(12, 2)
   paidAmount  Decimal             @default(0) @db.Decimal(12, 2)
   isFullyPaid Boolean             @default(false)
   items       PurchaseOrderItem[]
   batches     ProductBatch[]
+  debt        SupplierDebt?
   createdAt   DateTime            @default(now())
 }
 
@@ -298,6 +309,35 @@ model DebtPayment {
   id        String        @id @default(cuid())
   debtId    String
   debt      Debt          @relation(fields: [debtId], references: [id])
+  amount    Decimal       @db.Decimal(12, 2)
+  method    PaymentMethod
+  reference String?
+  createdAt DateTime      @default(now())
+}
+
+// Dette FOURNISSEUR (stock reçu non payé) — FCT-603, RG-030.
+// Symétrique de Debt/DebtPayment (dettes clients) : un grand livre interrogeable,
+// distinct de l'AuditLog, qui ne conserve que la trace d'action (SEC-01).
+// `purchaseOrderId` est nul pour un solde d'ouverture (seed §14) ; il est
+// unique sinon : une réception de bon n'ouvre qu'une dette.
+model SupplierDebt {
+  id              String                @id @default(cuid())
+  supplierId      String
+  supplier        Supplier              @relation(fields: [supplierId], references: [id])
+  purchaseOrderId String?               @unique
+  purchaseOrder   PurchaseOrder?        @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  label           String
+  totalAmount     Decimal               @db.Decimal(12, 2)
+  paidAmount      Decimal               @default(0) @db.Decimal(12, 2)
+  status          SupplierDebtStatus    @default(PENDING)
+  payments        SupplierDebtPayment[]
+  createdAt       DateTime              @default(now())
+}
+
+model SupplierDebtPayment {
+  id        String        @id @default(cuid())
+  debtId    String
+  debt      SupplierDebt  @relation(fields: [debtId], references: [id], onDelete: Cascade)
   amount    Decimal       @db.Decimal(12, 2)
   method    PaymentMethod
   reference String?

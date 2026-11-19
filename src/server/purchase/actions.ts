@@ -3,10 +3,12 @@
 import type { PurchaseActionResult } from "@/lib/purchase-messages";
 
 import { resolvePurchaseActor } from "./actor";
+import { paySupplierDebt } from "./debts";
 import {
   readPurchaseOrderForm,
   readPurchaseOrderPaymentForm,
   readPurchaseOrderReceiptForm,
+  readSupplierDebtPaymentForm,
   readSupplierForm,
 } from "./forms";
 import {
@@ -183,6 +185,9 @@ export async function receivePurchaseOrderAction(
 /**
  * Paie un bon de commande — `FCT-603`, `RG-030`.
  *
+ * Le flux est un **cas particulier** du règlement d'une dette : la dette du
+ * bon est résolue dans le grand livre, puis réglée.
+ *
  * @param formData Données du formulaire de paiement.
  * @returns Le résultat de l'opération.
  */
@@ -205,5 +210,34 @@ export async function payPurchaseOrderAction(
     resolution.actor,
     form.value.purchaseOrderId,
     form.value.amount,
+    form.value.method,
+    form.value.reference,
   );
+}
+
+/**
+ * Règle une dette fournisseur — `FCT-603`, `RG-030`.
+ *
+ * Le règlement peut viser **n'importe quelle dette** du grand livre : le
+ * solde d'ouverture ou la dette d'un bon de commande.
+ *
+ * @param formData Données du formulaire de règlement.
+ * @returns Le résultat de l'opération.
+ */
+export async function paySupplierDebtAction(
+  formData: FormData,
+): Promise<PurchaseActionResult> {
+  const resolution = await resolvePurchaseActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, targetId: null };
+  }
+
+  const form = readSupplierDebtPaymentForm(formData);
+
+  if (!form.ok) {
+    return { ok: false, code: form.code, targetId: null };
+  }
+
+  return paySupplierDebt(resolution.actor, form.value);
 }

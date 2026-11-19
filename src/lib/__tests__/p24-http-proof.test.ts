@@ -209,6 +209,14 @@ function visibleText(html: string): string {
 
 describe.skipIf(!enabled)("achats et inventaire — preuve HTTP (P2.4)", () => {
   afterAll(async () => {
+    // La preuve cree un fournisseur **avec** un solde d'ouverture : le
+    // grand livre porte donc une dette rattachee a ce fournisseur
+    // (`FCT-603`). La dette est supprimee **avant** le fournisseur, sinon la
+    // cle etrangere refuse la suppression.
+    await prisma.supplierDebt.deleteMany({
+      where: { supplier: { name: PROOF_SUPPLIER_NAME } },
+    });
+
     await prisma.supplier.deleteMany({ where: { name: PROOF_SUPPLIER_NAME } });
 
     await prisma.auditLog.deleteMany({

@@ -38,6 +38,13 @@ import type {
   SupplierListItem,
 } from "@/lib/purchase-types";
 import {
+  SUPPLIER_PAYMENT_METHOD_LABEL_KEYS,
+} from "@/lib/supplier-debt-labels";
+import {
+  SUPPLIER_PAYMENT_METHODS,
+  type SupplierPaymentMethodValue,
+} from "@/lib/supplier-debt-types";
+import {
   createPurchaseOrderAction,
   payPurchaseOrderAction,
   receivePurchaseOrderAction,
@@ -126,6 +133,8 @@ export function PurchaseOrderManager({
   ]);
   const [receiveTarget, setReceiveTarget] = useState<PurchaseOrderListItem | null>(null);
   const [payTarget, setPayTarget] = useState<PurchaseOrderListItem | null>(null);
+  const [payMethod, setPayMethod] = useState<SupplierPaymentMethodValue>("CASH");
+  const [payReference, setPayReference] = useState("");
   const [errorCode, setErrorCode] = useState<PurchaseErrorCode | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -230,6 +239,9 @@ export function PurchaseOrderManager({
    * Paie le bon de commande (paiement échelonné).
    */
   async function handlePay(formData: FormData): Promise<void> {
+    formData.set("method", payMethod);
+    formData.set("reference", payReference);
+
     setIsSubmitting(true);
     setErrorCode(null);
 
@@ -245,6 +257,8 @@ export function PurchaseOrderManager({
       }
 
       setPayTarget(null);
+      setPayMethod("CASH");
+      setPayReference("");
       router.refresh();
     } finally {
       setIsSubmitting(false);
@@ -690,6 +704,44 @@ export function PurchaseOrderManager({
                 />
                 <span className="text-xs text-muted-foreground">
                   {t("orders.amountHint")}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="payment-method">{t("orders.method")}</Label>
+                <Select
+                  value={payMethod}
+                  onValueChange={(value) => {
+                    setPayMethod(value as SupplierPaymentMethodValue);
+                  }}
+                >
+                  <SelectTrigger id="payment-method">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SUPPLIER_PAYMENT_METHODS.map((candidate) => (
+                      <SelectItem key={candidate} value={candidate}>
+                        {t(SUPPLIER_PAYMENT_METHOD_LABEL_KEYS[candidate])}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="payment-reference">{t("orders.reference")}</Label>
+                <Input
+                  id="payment-reference"
+                  name="reference"
+                  autoComplete="off"
+                  required={payMethod !== "CASH"}
+                  value={payReference}
+                  onChange={(event) => {
+                    setPayReference(event.target.value);
+                  }}
+                />
+                <span className="text-xs text-muted-foreground">
+                  {t("orders.referenceHint")}
                 </span>
               </div>
 

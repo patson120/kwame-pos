@@ -1110,9 +1110,9 @@
       "subtitle": "Nom, téléphone, société et solde impayé de chaque fournisseur.",
       "create": "Nouveau fournisseur",
       "createTitle": "Nouveau fournisseur",
-      "createDescription": "Renseignez les coordonnées du fournisseur et son éventuel solde d'ouverture.",
+      "createDescription": "Renseignez les coordonnées du fournisseur et son éventuel solde d'ouverture : celui-ci portera la dette d'ouverture du grand livre.",
       "editTitle": "Modifier le fournisseur",
-      "editDescription": "Les coordonnées et le solde impayé du fournisseur sont mis à jour.",
+      "editDescription": "Les coordonnées et le solde impayé total du fournisseur sont mis à jour ; la dette d'ouverture absorbe la variation.",
       "deleteTitle": "Supprimer le fournisseur",
       "deleteDescription": "Le fournisseur « {name} » sera supprimé. La suppression est refusée s'il porte des bons de commande, des produits ou une dette non soldée.",
       "empty": "Aucun fournisseur enregistré.",
@@ -1122,8 +1122,10 @@
       "company": "Société",
       "address": "Adresse",
       "balance": "Solde impayé",
-      "balanceHint": "Dette totale du fournisseur. Elle ne peut pas être inférieure au reste dû des bons de commande reçus.",
-      "unpaidOrders": "{count, plural, one {# bon impayé} other {# bons impayés}}"
+      "balanceHint": "Dette totale du fournisseur. La saisie ajuste le solde impayé total : l'écart est porté par la dette d'ouverture, les dettes de bons de commande ne sont jamais modifiées.",
+      "unpaidOrders": "{count, plural, one {# bon impayé} other {# bons impayés}}",
+      "openingBalance": "Dette d'ouverture : {amount} FCFA",
+      "openingBalanceHint": "Dette d'ouverture actuelle : {amount} FCFA. Elle absorbe la variation du solde impayé total."
     },
     "orders": {
       "title": "Bons de commande",
@@ -1151,17 +1153,20 @@
       "payTitle": "Paiement du bon de commande",
       "payDescription": "Règlement de {reference}. Reste dû : {amount}. Les paiements partiels sont acceptés.",
       "amount": "Montant payé",
-      "amountHint": "Le montant peut être inférieur au reste dû : le solde est mis à jour.",
+      "amountHint": "Le montant peut être inférieur au reste dû : le règlement est partiel.",
       "remaining": "Reste dû : {amount}",
       "status": {
         "paid": "Payé",
         "unpaid": "Impayé",
         "pending": "En attente de réception"
-      }
+      },
+      "method": "Mode de règlement",
+      "reference": "Référence de la transaction",
+      "referenceHint": "Obligatoire pour Mobile Money et Orange Money ; facultative pour un règlement en espèces."
     },
     "debts": {
       "title": "Dettes fournisseurs",
-      "subtitle": "Stock reçu non payé : solde par fournisseur, paiements échelonnés et total global.",
+      "subtitle": "Grand livre des dettes : solde par fournisseur, dettes, règlements (mode et référence) et total global.",
       "totalGlobal": "Total des dettes fournisseurs",
       "totalUnpaidOrders": "Dont bons de commande impayés : {amount} FCFA",
       "totalOpeningBalance": "Dont solde d'ouverture : {amount} FCFA",
@@ -1169,8 +1174,32 @@
       "empty": "Aucun fournisseur n'est endetté.",
       "unpaidOrders": "{count, plural, one {# bon impayé — {amount} FCFA} other {# bons impayés — {amount} FCFA}}",
       "openingBalance": "Solde d'ouverture : {amount} FCFA",
-      "noPayments": "Aucun paiement enregistré pour ce fournisseur.",
-      "scopeBadge": "Dettes fournisseurs — hors dettes clients"
+      "noPayments": "Aucun règlement enregistré sur cette dette.",
+      "scopeBadge": "Dettes fournisseurs — hors dettes clients",
+      "noDebts": "Aucune dette enregistrée pour ce fournisseur.",
+      "debtTotal": "Total de la dette : {amount} FCFA",
+      "debtRemaining": "Reste dû : {amount} FCFA",
+      "settle": "Régler",
+      "settleTitle": "Règlement de la dette fournisseur",
+      "settleDescription": "Dette « {label} ». Reste dû : {amount}. Le règlement partiel est accepté.",
+      "amount": "Montant réglé",
+      "amountHint": "Le montant peut être inférieur au reste dû : le règlement est partiel.",
+      "methodLabel": "Mode de règlement",
+      "reference": "Référence de la transaction",
+      "referenceHint": "Obligatoire pour Mobile Money et Orange Money ; facultative pour un règlement en espèces.",
+      "referenceShort": "réf. {reference}",
+      "reconciled": "Grand livre réconcilié",
+      "notReconciled": "Écart de réconciliation : le solde impayé ne correspond pas à la somme des dettes ouvertes.",
+      "status": {
+        "pending": "À régler",
+        "partial": "Partiellement réglée",
+        "paid": "Soldée"
+      },
+      "method": {
+        "cash": "Espèces",
+        "momo": "Mobile Money",
+        "orangeMoney": "Orange Money"
+      }
     },
     "errors": {
       "unauthenticated": "Session expirée : reconnectez-vous.",
@@ -1199,7 +1228,14 @@
       "duplicateBatch": "Ce numéro de lot existe déjà pour ce produit.",
       "missingOpeningExpirationDate": "La date de péremption du stock existant est obligatoire : elle est nécessaire pour créer le lot d'ouverture.",
       "stockNotTracked": "Opération refusée : le stock de ce produit n'est pas suivi.",
-      "unknown": "L'opération a échoué. Réessayez."
+      "unknown": "L'opération a échoué. Réessayez.",
+      "debtNotFound": "Cette dette fournisseur n'existe pas.",
+      "debtAlreadySettled": "Cette dette fournisseur est déjà soldée.",
+      "invalidPaymentMethod": "Mode de règlement refusé : un règlement fournisseur se fait en espèces, par Mobile Money ou par Orange Money.",
+      "missingPaymentReference": "La référence de la transaction est obligatoire pour un règlement Mobile Money ou Orange Money.",
+      "openingBelowPaid": "Le nouveau solde impayé est inférieur au montant déjà réglé sur la dette d'ouverture : la variation n'est pas possible.",
+      "hasDebtHistory": "Ce fournisseur porte un historique de dettes : sa suppression romprait la traçabilité des règlements.",
+      "referenceUnavailable": "Le numéro du bon de commande n'a pas pu être attribué : trop de bons sont créés en même temps. Réessayez."
     }
   }
 }

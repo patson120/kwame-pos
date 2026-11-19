@@ -121,6 +121,73 @@ async function main(): Promise<void> {
     checkEqual(`§14.4 · dette ${supplier.name}`, Number(supplier.unpaidBalance), expected.balance);
   }
 
+  // Grand livre des dettes fournisseurs (amendement CDC v2.7, schéma v2.5) —
+  // FCT-603, RG-030. L'agrégat `Supplier.unpaidBalance` doit être réconcilié
+  // avec la somme des dettes ouvertes du fournisseur.
+  const supplierDebts = await prisma.supplierDebt.findMany({
+    select: {
+      id: true,
+      label: true,
+      purchaseOrderId: true,
+      totalAmount: true,
+      paidAmount: true,
+      status: true,
+      supplier: { select: { name: true, unpaidBalance: true } },
+    },
+  });
+
+  check(
+    "§12 v2.5 · modèle SupplierDebt présent",
+    (await prisma.$queryRaw<Array<{ table_name: string }>>(Prisma.sql`
+      SELECT table_name FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name = 'SupplierDebt'
+    `)).length === 1,
+  );
+  check(
+    "§12 v2.5 · modèle SupplierDebtPayment présent",
+    (await prisma.$queryRaw<Array<{ table_name: string }>>(Prisma.sql`
+      SELECT table_name FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name = 'SupplierDebtPayment'
+    `)).length === 1,
+  );
+
+  for (const expected of expectedSuppliers) {
+    const debts = supplierDebts.filter((debt) => debt.supplier.name === expected.name);
+    const openTotal = debts
+      .map((debt) => Number(debt.totalAmount) - Number(debt.paidAmount))
+      .filter((amount) => amount > 0)
+      .reduce((total, amount) => total + amount, 0);
+
+    checkEqual(
+      `FCT-603 · grand livre réconcilié avec l'agrégat (${expected.name})`,
+      openTotal,
+      expected.balance,
+    );
+    check(
+      `FCT-603 · aucune dette fournisseur sans fournisseur (${expected.name})`,
+      debts.every((debt) => debt.supplier.name === expected.name),
+    );
+  }
+
+  check(
+    "FCT-603 · le solde d'ouverture est porté par une dette sans bon de commande",
+    supplierDebts
+      .filter((debt) => debt.purchaseOrderId === null)
+      .every((debt) => debt.label.length > 0),
+  );
+  check(
+    "FCT-603 · aucune dette fournisseur en PAID sans règlement intégral",
+    supplierDebts.every(
+      (debt) => debt.status !== "PAID" || Number(debt.paidAmount) >= Number(debt.totalAmount),
+    ),
+  );
+  check(
+    "RG-030 · les dettes fournisseurs ne sont pas des dettes clients",
+    (await prisma.debt.count()) === 4 &&
+      (await prisma.supplierDebt.count()) ===
+        supplierDebts.filter((debt) => Number(debt.totalAmount) > 0).length,
+  );
+
   const expectedUsers = [
     { email: "admin@kwame.cm", pin: "1234", role: Role.ADMIN, password: "Admin@2026" },
     { email: "marie@kwame.cm", pin: "1111", role: Role.MANAGER, password: null },

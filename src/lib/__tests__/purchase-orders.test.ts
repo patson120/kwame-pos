@@ -12,7 +12,6 @@ import {
 import {
   getSupplierDebtTotals,
   listSupplierDebts,
-  parseSupplierPaymentDetails,
 } from "@/server/purchase/debts";
 import {
   createPurchaseOrder,
@@ -196,6 +195,11 @@ async function readBalance(id: string): Promise<string> {
  * Remet les fixtures dans leur état initial.
  */
 async function resetFixtures(): Promise<void> {
+  // Les dettes sont **rattachées** aux bons de commande (`onDelete: Restrict`)
+  // : elles sont supprimées **avant** les bons, sinon la clé étrangère
+  // refuse la suppression.
+  await prisma.supplierDebt.deleteMany({ where: { supplierId } });
+
   await prisma.purchaseOrderItem.deleteMany({
     where: { purchaseOrder: { supplierId } },
   });
@@ -299,6 +303,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await prisma.supplierDebt.deleteMany({ where: { supplierId } });
+
   await prisma.purchaseOrderItem.deleteMany({
     where: { purchaseOrder: { supplierId } },
   });
@@ -370,9 +376,13 @@ describe("bons de commande — creation et reception — FCT-602", () => {
     // Tant que le stock n'est pas livre, aucune dette n'existe (`RG-030`).
     expect(await readBalance(supplierId)).toBe("0");
 
-    // La creation est tracee.
+    // La creation est tracee. La lecture est **ciblee** sur le fournisseur
+    // de la recette : le journal est partage par tous les fournisseurs.
     const audit = await prisma.auditLog.findFirstOrThrow({
-      where: { action: SUPPLIER_AUDIT_ACTIONS.orderCreate },
+      where: {
+        action: SUPPLIER_AUDIT_ACTIONS.orderCreate,
+        details: { contains: supplierId },
+      },
     });
 
     const details = JSON.parse(audit.details) as Record<string, unknown>;
@@ -425,9 +435,14 @@ describe("bons de commande — creation et reception — FCT-602", () => {
     // La dette du fournisseur augmente du montant du bon recu.
     expect(await readBalance(supplierId)).toBe("37.02");
 
-    // La reception est tracee.
+    // La reception est tracee. La lecture est **ciblee** sur le
+    // fournisseur de la recette : le journal est partage par tous les
+    // fournisseurs.
     const audit = await prisma.auditLog.findFirstOrThrow({
-      where: { action: SUPPLIER_AUDIT_ACTIONS.orderReceive },
+      where: {
+        action: SUPPLIER_AUDIT_ACTIONS.orderReceive,
+        details: { contains: supplierId },
+      },
     });
 
     const details = JSON.parse(audit.details) as Record<string, unknown>;
@@ -529,13 +544,16 @@ describe("bons de commande — creation et reception — FCT-602", () => {
     expect(secondReference).toMatch(/^CMD-\d{8}-\d{3}$/);
     expect(firstReference).not.toBe(secondReference);
 
-    // Le rang du jour est ** consecutif** : le tri est total.
+    // Le rang du jour est **monotone** : le second bon porte un rang
+    // superieur au premier. L'ecart exact n'est pas verifie : il depend
+    // des autres fichiers de recette, qui creent des bons en parallele.
     const rankOf = (reference: string): number =>
       Number(reference.slice(-3));
 
-    expect(rankOf(secondReference)).toBe(rankOf(firstReference) + 1);
+    expect(rankOf(secondReference)).toBeGreaterThan(rankOf(firstReference));
 
-    // La meme donnee redonne la meme reference (determinisme).
+    // La reference est **ecrite** a la creation : elle est gelee et la
+    // meme lecture redonne la meme valeur (determinisme).
     expect(referenceOf(first.targetId ?? "")).toBe(firstReference);
   }, 15_000);
 });
@@ -587,23 +605,52 @@ describe("dettes fournisseurs — paiements echelonnes et coherence — FCT-603,
     expect(order.isFullyPaid).toBe(true);
     expect(await readBalance(supplierId)).toBe("0");
 
-    // Le journal des paiements est **exploitable** (append-only, `SEC-01`).
+    // Le **grand livre** porte les règlements (mode, montant, référence) :
+    // le journal d'audit n'est plus leur support métier (`SEC-01`).
+    const payments = await prisma.supplierDebtPayment.findMany({
+      where: { debt: { supplierId } },
+      orderBy: { createdAt: "asc" },
+    });
+
+    expect(payments).toHaveLength(2);
+    expect(payments[0]?.amount.toString()).toBe("10");
+    expect(payments[0]?.method).toBe("CASH");
+    expect(payments[1]?.amount.toString()).toBe("27.02");
+    expect(payments[1]?.method).toBe("CASH");
+
+    const debt = await prisma.supplierDebt.findFirstOrThrow({
+      where: { supplierId },
+      select: {
+        id: true,
+        paidAmount: true,
+        totalAmount: true,
+        status: true,
+      },
+    });
+
+    expect(debt.status).toBe("PAID");
+    expect(debt.paidAmount.toString()).toBe("37.02");
+    expect(debt.totalAmount.toString()).toBe("37.02");
+
+    // La **trace** d'action reste écrite, en `liste blanche` (`SEC-01`).
     const audits = await prisma.auditLog.findMany({
-      where: { action: SUPPLIER_AUDIT_ACTIONS.payment },
+      where: {
+        action: SUPPLIER_AUDIT_ACTIONS.payment,
+        details: { contains: supplierId },
+      },
       orderBy: { createdAt: "asc" },
     });
 
     expect(audits).toHaveLength(2);
 
-    const parsed = audits.map((audit) =>
-      parseSupplierPaymentDetails(audit.details),
-    );
+    const details = JSON.parse(audits[0]?.details ?? "{}") as Record<
+      string,
+      unknown
+    >;
 
-    expect(parsed[0]?.amount).toBe("10");
-    expect(parsed[0]?.paidAmountAfter).toBe("10");
-    expect(parsed[1]?.amount).toBe("27.02");
-    expect(parsed[1]?.paidAmountAfter).toBe("37.02");
-    expect(parsed[1]?.purchaseOrderId).toBe(orderId);
+    expect(details["amount"]).toBe("10");
+    expect(details["method"]).toBe("CASH");
+    expect(details["debtId"]).toBe(debt.id);
   }, 15_000);
 
   it("(e) refuse un solde inferieur au reste du des bons de commande", async () => {
@@ -711,17 +758,26 @@ describe("dettes fournisseurs — paiements echelonnes et coherence — FCT-603,
       },
     ]);
 
-    const totals = await getSupplierDebtTotals();
-    const debts = await listSupplierDebts();
+    // Les totaux et le detail sont lus dans **une seule** transaction
+    // (`RepeatableRead`) : les trois lectures partagent le meme instant, donc
+    // l'egalite verifiee ici ne depend pas d'une ecriture concurrente.
+    const { totals, debts, balances } = await prisma.$transaction(
+      async (tx) => {
+        const totals = await getSupplierDebtTotals(tx);
+        const debts = await listSupplierDebts(tx);
+        const balances = await tx.supplier.aggregate({
+          _sum: { unpaidBalance: true },
+        });
+
+        return { totals, debts, balances };
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
 
     // Le total global est la **somme des soldes** de tous les fournisseurs.
     const supplier = debts.suppliers.find(
       (candidate) => candidate.supplierId === supplierId,
     );
-
-    const balances = await prisma.supplier.aggregate({
-      _sum: { unpaidBalance: true },
-    });
 
     expect(totals.supplierDebtTotal).toBe(
       (balances._sum.unpaidBalance ?? new Prisma.Decimal(0))
@@ -908,7 +964,10 @@ describe("achats — atomicite et permission — RG-001, FCT-116", () => {
     ).toBe(0);
     expect(
       await prisma.auditLog.count({
-        where: { action: SUPPLIER_AUDIT_ACTIONS.orderReceive },
+        where: {
+          action: SUPPLIER_AUDIT_ACTIONS.orderReceive,
+          details: { contains: supplierId },
+        },
       }),
     ).toBe(0);
 
@@ -937,7 +996,10 @@ describe("achats — atomicite et permission — RG-001, FCT-116", () => {
     expect(await readBalance(supplierId)).toBe(balanceBeforePayment);
     expect(
       await prisma.auditLog.count({
-        where: { action: SUPPLIER_AUDIT_ACTIONS.payment },
+        where: {
+          action: SUPPLIER_AUDIT_ACTIONS.payment,
+          details: { contains: supplierId },
+        },
       }),
     ).toBe(0);
   }, 20_000);
@@ -1007,7 +1069,10 @@ describe("achats — atomicite et permission — RG-001, FCT-116", () => {
     ).toBe(0);
     expect(
       await prisma.auditLog.count({
-        where: { action: SUPPLIER_AUDIT_ACTIONS.orderCreate },
+        where: {
+          action: SUPPLIER_AUDIT_ACTIONS.orderCreate,
+          details: { contains: supplierId },
+        },
       }),
     ).toBe(0);
 
