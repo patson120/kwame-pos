@@ -1237,5 +1237,75 @@
       "hasDebtHistory": "Ce fournisseur porte un historique de dettes : sa suppression romprait la traçabilité des règlements.",
       "referenceUnavailable": "Le numéro du bon de commande n'a pas pu être attribué : trop de bons sont créés en même temps. Réessayez."
     }
+  },
+  "pos": {
+    "title": "Caisse",
+    "subtitle": "Touchez un produit ou scannez son code-barres pour préparer la vente.",
+    "search": {
+      "label": "Rechercher un produit",
+      "hint": "Recherche par début de nom ou par code-barres.",
+      "clear": "Effacer la recherche"
+    },
+    "categories": {
+      "label": "Filtrer par catégorie",
+      "all": "Toutes les catégories"
+    },
+    "grid": {
+      "label": "Grille des produits",
+      "empty": "Aucun produit ne correspond à cette recherche.",
+      "count": "{count, plural, =0 {Aucun produit} one {# produit} other {# produits}}"
+    },
+    "matchModes": {
+      "all": "Tout le catalogue",
+      "barcode": "Code-barres reconnu",
+      "prefix": "Correspondance par le début du nom",
+      "contains": "Correspondance sur le nom ou le code-barres"
+    },
+    "scan": {
+      "title": "Scan code-barres",
+      "start": "Scanner",
+      "stop": "Arrêter le scanner",
+      "cameraHint": "La caméra ne s'active qu'à votre demande.",
+      "cameraDenied": "Accès à la caméra refusé : la saisie manuelle reste disponible.",
+      "cameraUnavailable": "Caméra indisponible sur ce poste : la saisie manuelle reste disponible.",
+      "cameraError": "Le scanner n'a pas pu démarrer : la saisie manuelle reste disponible.",
+      "manualLabel": "Saisir le code-barres",
+      "manualHint": "Saisissez le code lu sur le produit, puis validez.",
+      "manualSubmit": "Valider le code",
+      "unknownCode": "Code-barres inconnu : aucun produit ne correspond.",
+      "invalidCode": "Code-barres invalide.",
+      "resultTitle": "Produit scanné",
+      "dongleHint": "La douchette USB fonctionne sans activation : scanlez directement le code."
+    },
+    "feedback": {
+      "settings": "Paramètres du poste",
+      "dialogTitle": "Paramètres du poste",
+      "dialogDescription": "Ces réglages s'appliquent à ce poste de caisse uniquement.",
+      "sound": "Retour sonore",
+      "soundHint": "Bip de scan, bip de sélection et alerte d'erreur.",
+      "haptics": "Retour haptique",
+      "hapticsHint": "Vibration du poste lors d'une sélection ou d'une erreur.",
+      "close": "Fermer"
+    },
+    "stock": {
+      "inStock": "En stock",
+      "lowStock": "Stock limite",
+      "outOfStock": "Rupture"
+    },
+    "cart": {
+      "label": "Panier",
+      "title": "Panier",
+      "empty": "Aucun article sélectionné."
+    },
+    "pagination": {
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "pageInfo": "Page {page} sur {count}"
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Accès refusé : votre profil ne permet pas d'accéder à la caisse.",
+      "unknown": "Le scan a échoué. Réessayez."
+    }
   }
 }

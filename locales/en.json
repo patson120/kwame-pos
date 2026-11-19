@@ -1237,5 +1237,75 @@
       "hasDebtHistory": "This supplier carries a debt history: deleting it would break settlement traceability.",
       "referenceUnavailable": "The purchase order number could not be allocated: too many orders are being created at the same time. Please try again."
     }
+  },
+  "pos": {
+    "title": "Checkout",
+    "subtitle": "Tap a product or scan its barcode to prepare the sale.",
+    "search": {
+      "label": "Search for a product",
+      "hint": "Search by the beginning of the name or by barcode.",
+      "clear": "Clear the search"
+    },
+    "categories": {
+      "label": "Filter by category",
+      "all": "All categories"
+    },
+    "grid": {
+      "label": "Product grid",
+      "empty": "No product matches this search.",
+      "count": "{count, plural, =0 {No product} one {# product} other {# products}}"
+    },
+    "matchModes": {
+      "all": "Whole catalogue",
+      "barcode": "Barcode recognised",
+      "prefix": "Match on the beginning of the name",
+      "contains": "Match on the name or the barcode"
+    },
+    "scan": {
+      "title": "Barcode scanner",
+      "start": "Scan",
+      "stop": "Stop the scanner",
+      "cameraHint": "The camera only starts when you ask for it.",
+      "cameraDenied": "Camera access denied: manual entry is still available.",
+      "cameraUnavailable": "No camera on this terminal: manual entry is still available.",
+      "cameraError": "The scanner could not start: manual entry is still available.",
+      "manualLabel": "Enter the barcode",
+      "manualHint": "Type the code printed on the product, then validate.",
+      "manualSubmit": "Validate the code",
+      "unknownCode": "Unknown barcode: no product matches.",
+      "invalidCode": "Invalid barcode.",
+      "resultTitle": "Scanned product",
+      "dongleHint": "The USB scanner works without activation: simply scan the code."
+    },
+    "feedback": {
+      "settings": "Terminal settings",
+      "dialogTitle": "Terminal settings",
+      "dialogDescription": "These settings apply to this checkout terminal only.",
+      "sound": "Sound feedback",
+      "soundHint": "Scan beep, selection beep and error alert.",
+      "haptics": "Haptic feedback",
+      "hapticsHint": "Terminal vibration on selection or error.",
+      "close": "Close"
+    },
+    "stock": {
+      "inStock": "In stock",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock"
+    },
+    "cart": {
+      "label": "Cart",
+      "title": "Cart",
+      "empty": "No item selected yet."
+    },
+    "pagination": {
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageInfo": "Page {page} of {count}"
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "Access denied: your profile cannot open the checkout screen.",
+      "unknown": "The scan failed. Please try again."
+    }
   }
 }

@@ -106,7 +106,7 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `P3.1` | Grille produits 3D, filtres catégories, recherche instantanée, scan code-barres + douchette | 3.1, 3.2 | `FCT-302` `FCT-303` `CTX-08` `UI-05` `UI-06` | `P1.5` `P2.1` | ☐ |
+| `P3.1` | Grille produits 3D, filtres catégories, recherche instantanée, scan code-barres + douchette | 3.1, 3.2 | `FCT-302` `FCT-303` `CTX-08` `UI-05` `UI-06` | `P1.5` `P2.1` | ✅ |
 | `P3.2` | Panier (ajout, incrément, quantité décimale, remise ligne, note), gestes swipe, Bottom Sheet / dual-panel | 3.3, 3.4, 3.5 | `FCT-304` `FCT-305` `FCT-306` `FCT-301` `RG-014` `UI-07` `UI-08` | `P3.1` | ☐ |
 | `P3.3` | Prix de gros automatique + badge, retour prix détail sous PIN Manager, tickets suspendus | 3.6, 3.7 | `RG-008` `FCT-309` `CTX-09` `RG-013` `FCT-307` | `P3.2` `P2.2` | ☐ |
 | `P3.4` | Remise ticket, **PIN Manager** superposé, `AuditLog`, annulation article/vente | 3.8, 3.9 | `RG-009` `RG-010` `FCT-308` `SEC-01` `SEC-02` `NFR-06` | `P3.3` | ☐ |

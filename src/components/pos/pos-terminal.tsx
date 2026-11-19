@@ -1,0 +1,320 @@
+"use client";
+
+import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, useTransition } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { playPosFeedback } from "@/lib/pos-feedback";
+import { buildPosHref, type PosQueryState } from "@/lib/pos-query";
+import { readPosPreferences } from "@/lib/pos-preferences";
+import type {
+  PosBarcodeResolutionCode,
+  PosCategoryOption,
+  PosProductTile,
+  PosSearchMatchMode,
+} from "@/lib/pos-types";
+import { resolvePosBarcodeAction } from "@/server/sales/actions";
+
+import { BarcodeScanner } from "./barcode-scanner";
+import { CategoryFilter } from "./category-filter";
+import { ProductGrid } from "./product-grid";
+import { usePosSelection } from "./pos-selection-provider";
+import { StationPreferencesButton } from "./station-preferences";
+
+/**
+ * Terminal POS — grille produits, filtres, recherche et scan — `FCT-302`,
+ * `FCT-303`, `UI-05`, `UI-06`.
+ *
+ * ## L'état de recherche vit dans l'URL
+ *
+ * Le composant ne filtre **rien** lui-même : il réécrit les paramètres
+ * d'URL (`?q=…&category=…&page=…`), et le serveur renvoie la page
+ * correspondante. La grille reste donc partageable, rechargeable, et le
+ * client ne reçoit jamais le catalogue complet.
+ *
+ * ## Le retour sensoriel est déclenché **ici**
+ *
+ * Le clic sur une tuile et la lecture d'un code-barres déclenchent le bip et
+ * la vibration (`UI-05`, `UI-06`), **avant** l'émission de la sélection : le
+ * caissier est ainsi certain que l'action a été prise en compte. Les
+ * préférences du poste sont relues **à chaque** retour sensoriel : un
+ * interrupteur basculé s'applique donc instantanément.
+ *
+ * ## La sélection part vers le panier (`P3.2`)
+ *
+ * Le terminal ne construit **aucun** panier : il émet un **événement de
+ * sélection** (voir `src/lib/pos-selection.ts`), que le panier s'abonnera.
+ */
+
+/** Délai de déclenchement de la recherche différée (ms). */
+const SEARCH_DEBOUNCE_MS = 250;
+
+/** Clés de traduction des modes de correspondance (namespace `pos`). */
+const MATCH_MODE_LABEL_KEYS = {
+  all: "matchModes.all",
+  barcode: "matchModes.barcode",
+  prefix: "matchModes.prefix",
+  contains: "matchModes.contains",
+} as const satisfies Record<PosSearchMatchMode, string>;
+
+/** Propriétés de {@link PosTerminal}. */
+export interface PosTerminalProps {
+  /** Produits de la page servie par le serveur. */
+  readonly items: readonly PosProductTile[];
+  /** Nombre total de produits correspondant aux filtres. */
+  readonly total: number;
+  /** Page servie (1-based). */
+  readonly page: number;
+  /** Nombre total de pages. */
+  readonly pageCount: number;
+  /** Mode de correspondance appliqué par le serveur. */
+  readonly matchMode: PosSearchMatchMode;
+  /** Catégories proposées par le filtre. */
+  readonly categories: readonly PosCategoryOption[];
+  /** État de recherche courant (issu de l'URL). */
+  readonly state: PosQueryState;
+}
+
+/**
+ * Terminal POS.
+ *
+ * @param props Propriétés du terminal.
+ * @returns Le terminal.
+ */
+export function PosTerminal({
+  items,
+  total,
+  page,
+  pageCount,
+  matchMode,
+  categories,
+  state,
+}: PosTerminalProps) {
+  const t = useTranslations("pos");
+  const router = useRouter();
+  const { select } = usePosSelection();
+  const [isPending, startTransition] = useTransition();
+  const [term, setTerm] = useState(state.search);
+  const [highlighted, setHighlighted] = useState<PosProductTile | null>(null);
+  const [scanIncident, setScanIncident] = useState<
+    PosBarcodeResolutionCode | "unknown" | null
+  >(null);
+  const [isResolving, setIsResolving] = useState(false);
+
+  /**
+   * Navigue vers une nouvelle URL de la grille.
+   *
+   * @param next État de recherche cible.
+   */
+  const navigate = useCallback(
+    (next: PosQueryState): void => {
+      startTransition(() => {
+        router.push(buildPosHref(next));
+      });
+    },
+    [router],
+  );
+
+  // Le terme saisi suit l'état de l'URL : une navigation (retour arrière,
+  // lien partageable) réaligne le champ sur la recherche affichée.
+  useEffect(() => {
+    setTerm(state.search);
+  }, [state.search]);
+
+  // Recherche différée : la frappe ne déclenche qu'une requête, après une
+  // courte pause.
+  useEffect(() => {
+    if (term === state.search) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      navigate({ ...state, search: term, page: 1 });
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [navigate, state, term]);
+
+  /**
+   * Sélectionne un produit : retour sensoriel puis émission de l'événement.
+   *
+   * ## Un **seul** retour sensoriel par action
+   *
+   * Le motif joué dépend de l'**origine** de la sélection : un clic sur une
+   * tuile joue le bip d'**ajout** (`UI-06`), une lecture de code-barres joue
+   * le bip de **scan** (`FCT-303`). Les deux motifs ne se cumulent pas : le
+   * caissier entend un signal unique par action, ce qui lui permet de
+   * compter les articles ajoutés à l'oreille.
+   *
+   * @param product Produit sélectionné.
+   * @param source Origine de la sélection.
+   */
+  const handleSelect = useCallback(
+    (product: PosProductTile, source: "tile-click" | "barcode-scan"): void => {
+      playPosFeedback(
+        source === "barcode-scan" ? "scan-success" : "add",
+        readPosPreferences(),
+      );
+
+      select({
+        productId: product.id,
+        barcode: product.barcode,
+        name: product.name,
+        sellPrice: product.sellPrice,
+        unit: product.unit,
+        source,
+      });
+    },
+    [select],
+  );
+
+  /**
+   * Traite un code-barres lu (caméra, douchette ou saisie manuelle).
+   *
+   * @param code Code-barres lu.
+   */
+  const handleCode = useCallback(
+    async (code: string): Promise<void> => {
+      setScanIncident(null);
+      setIsResolving(true);
+
+      const result = await resolvePosBarcodeAction(code);
+
+      setIsResolving(false);
+
+      if (!result.ok || result.product === null) {
+        // Erreur : **double vibration** + alerte sonore (`UI-05`, `UI-06`).
+        playPosFeedback("error", readPosPreferences());
+        setScanIncident(result.code ?? "unknown");
+
+        return;
+      }
+
+      setHighlighted(result.product);
+
+      handleSelect(result.product, "barcode-scan");
+    },
+    [handleSelect],
+  );
+
+  return (
+    <div className="flex flex-col gap-4" aria-busy={isPending || isResolving}>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="pos-search">{t("search.label")}</Label>
+        <div className="flex items-center gap-2">
+          <Input
+            id="pos-search"
+            type="search"
+            inputMode="search"
+            autoComplete="off"
+            value={term}
+            onChange={(event) => {
+              setTerm(event.target.value);
+            }}
+          />
+          {/*
+            Effacement de la recherche : cible tactile de 48 px (`NFR-07`),
+            libellé **traduit** et annoncé par `aria-label` (`I18N-03`).
+          */}
+          <Button
+            variant="outline"
+            size="icon"
+            disabled={term.length === 0}
+            aria-label={t("search.clear")}
+            onClick={() => {
+              setTerm("");
+              navigate({ ...state, search: "", page: 1 });
+            }}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("search.hint")}</p>
+      </div>
+
+      <CategoryFilter
+        categories={categories}
+        selectedId={state.categoryId}
+        onSelect={(categoryId) => {
+          navigate({ ...state, categoryId, page: 1 });
+        }}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {t("grid.count", { count: total })}
+          {" · "}
+          {t(MATCH_MODE_LABEL_KEYS[matchMode])}
+        </p>
+
+        <StationPreferencesButton />
+      </div>
+
+      <BarcodeScanner
+        onCode={(code) => {
+          void handleCode(code);
+        }}
+      />
+
+      {scanIncident !== null ? (
+        <p
+          role="alert"
+          className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+        >
+          {scanIncident === "not-found"
+            ? t("scan.unknownCode")
+            : scanIncident === "invalid"
+              ? t("scan.invalidCode")
+              : scanIncident === "unauthenticated"
+                ? t("errors.unauthenticated")
+                : scanIncident === "forbidden"
+                  ? t("errors.forbidden")
+                  : t("errors.unknown")}
+        </p>
+      ) : null}
+
+      <ProductGrid
+        items={items}
+        highlighted={highlighted}
+        onSelect={(product) => {
+          handleSelect(product, "tile-click");
+        }}
+      />
+
+      <nav
+        aria-label={t("pagination.pageInfo", { page, count: pageCount })}
+        className="flex items-center justify-between gap-3"
+      >
+        <Button
+          variant="outline"
+          disabled={page <= 1}
+          onClick={() => {
+            navigate({ ...state, page: page - 1 });
+          }}
+        >
+          {t("pagination.previous")}
+        </Button>
+
+        <span className="text-sm text-muted-foreground">
+          {t("pagination.pageInfo", { page, count: pageCount })}
+        </span>
+
+        <Button
+          variant="outline"
+          disabled={page >= pageCount}
+          onClick={() => {
+            navigate({ ...state, page: page + 1 });
+          }}
+        >
+          {t("pagination.next")}
+        </Button>
+      </nav>
+    </div>
+  );
+}
