@@ -1295,7 +1295,45 @@
     "cart": {
       "label": "Cart",
       "title": "Cart",
-      "empty": "No item selected yet."
+      "empty": "No item selected yet.",
+      "count": "{count, plural, =0 {No line} one {# line} other {# lines}}",
+      "linesLabel": "Cart lines",
+      "subtotal": "Subtotal",
+      "discounts": "Discounts",
+      "total": "Total",
+      "remove": "Remove the line from the cart",
+      "gesturesToggle": "Cart gestures (swipe to delete or discount)",
+      "dismissError": "Dismiss the message",
+      "closePopover": "Close the line details",
+      "quantity": "Quantity",
+      "quantityDecrease": "Decrease the quantity",
+      "quantityIncrease": "Increase the quantity",
+      "quantityUnit": "Sales unit: {unit}",
+      "discountMode": "Discount type",
+      "discountPercent": "Discount in %",
+      "discountAmount": "Discount in FCFA",
+      "discountValue": "Discount value",
+      "discountPercentBadge": "Discount −{percent} %",
+      "discountAmountBadge": "Discount −{amount}",
+      "applyDiscount": "Apply the discount",
+      "quickDiscountFive": "Discount −5 %",
+      "quickDiscountTen": "Discount −10 %",
+      "note": "Note",
+      "errors": {
+        "discountRequiresPin": "Discount refused: a discount above 10% requires the PIN Manager validation.",
+        "discountExceedsLine": "Discount refused: the discount amount exceeds the line total.",
+        "invalidDiscount": "Discount refused: enter an amount in FCFA or a percentage.",
+        "invalidQuantity": "Quantity refused: enter a number greater than zero.",
+        "unknownLine": "This line no longer exists in the cart.",
+        "invalidPrice": "Unreadable product price: the line was not added."
+      },
+      "discountPercentHint": "e.g. 5",
+      "discountAmountHint": "e.g. 500",
+      "noteHint": "Free note: delivery, preference, embargo…"
+    },
+    "swipe": {
+      "deleteAction": "Delete",
+      "discountAction": "Discount"
     },
     "pagination": {
       "previous": "Previous page",

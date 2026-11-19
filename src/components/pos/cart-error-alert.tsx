@@ -1,0 +1,50 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import type { CartError } from "@/lib/pos-cart";
+
+/**
+ * Alerte d'erreur du panier — `RG-009`, `AD-04`.
+ *
+ * ## Aucun refus n'est **silencieux**
+ *
+ * Une remise de ligne refusée (supérieure à 10 %, `RG-009`) doit être
+ * **visible** : le message est annoncé par un lecteur d'écran (`role="alert"`)
+ * et affiché en clair dans le panier.
+ */
+
+/** Clés de traduction des codes d'erreur du panier (namespace `pos`). */
+const ERROR_MESSAGE_KEYS = {
+  "discount-requires-pin": "cart.errors.discountRequiresPin",
+  "discount-exceeds-line": "cart.errors.discountExceedsLine",
+  "invalid-discount": "cart.errors.invalidDiscount",
+  "invalid-quantity": "cart.errors.invalidQuantity",
+  "unknown-line": "cart.errors.unknownLine",
+  "invalid-price": "cart.errors.invalidPrice",
+} as const satisfies Record<CartError["code"], string>;
+
+/** Propriétés de {@link CartErrorAlert}. */
+export interface CartErrorAlertProps {
+  /** Erreur à afficher. */
+  readonly error: CartError;
+}
+
+/**
+ * Alerte d'erreur du panier.
+ *
+ * @param props Propriétés de l'alerte.
+ * @returns L'alerte.
+ */
+export function CartErrorAlert({ error }: CartErrorAlertProps) {
+  const t = useTranslations("pos");
+
+  return (
+    <p
+      role="alert"
+      className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+    >
+      {t(ERROR_MESSAGE_KEYS[error.code])}
+    </p>
+  );
+}

@@ -1,0 +1,146 @@
+"use client";
+
+import { MoveHorizontal } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Amount } from "@/components/ui/amount";
+import { Button } from "@/components/ui/button";
+import { centsToDecimalString } from "@/lib/pos-cart";
+
+import { CartErrorAlert } from "./cart-error-alert";
+import { CartLineItem } from "./cart-line-item";
+import { usePosCart } from "./pos-cart-provider";
+
+/**
+ * Panneau du panier — `FCT-301`, `FCT-304`, `FCT-305`, `FCT-306`.
+ *
+ * ## Deux emplacements, un seul composant
+ *
+ * Le même panneau est rendu dans la **colonne de droite** (tablette et
+ * desktop, 35 % de l'écran — `FCT-301`) et dans la **feuille basse**
+ * (mobile). Les deux rendus partagent donc exactement le même contenu : le
+ * caissier ne voit jamais deux paniers différents.
+ *
+ * ## Ce que le panneau affiche
+ *
+ * - le nombre de lignes et le **total** (`RG-029`) ;
+ * - les lignes, avec leurs remises et leurs notes ;
+ * - les **totaux** : sous-total, remises, total.
+ *
+ * Le bouton « PAYER » n'est **pas** livré ici : il relève de `FCT-401`
+ * (`P3.6`).
+ */
+
+/**
+ * Panneau du panier.
+ *
+ * @returns Le panneau.
+ */
+export function CartPanel() {
+  const t = useTranslations("pos");
+  const {
+    state,
+    totals,
+    error,
+    dismissError,
+    gesturesEnabled,
+    setGesturesEnabled,
+  } = usePosCart();
+  const [openLineId, setOpenLineId] = useState<string | null>(null);
+
+  const showGlobalError = error !== null && error.productId !== openLineId;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-display text-lg font-semibold tracking-tight">
+          {t("cart.title")}
+        </h3>
+
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-muted-foreground">
+            {t("cart.count", { count: totals.lineCount })}
+          </span>
+
+          {/*
+            Les gestes swipe sont **désactivables** (`FCT-306`) : la
+            suppression accidentelle d'une ligne doit rester possible à
+            neutraliser. L'état est annoncé par `aria-pressed`.
+          */}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-pressed={gesturesEnabled}
+            aria-label={t("cart.gesturesToggle")}
+            title={t("cart.gesturesToggle")}
+            onClick={() => {
+              setGesturesEnabled(!gesturesEnabled);
+            }}
+          >
+            <MoveHorizontal aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+
+      {showGlobalError ? (
+        <div className="flex items-start gap-2">
+          <CartErrorAlert error={error} />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              dismissError();
+            }}
+          >
+            {t("cart.dismissError")}
+          </Button>
+        </div>
+      ) : null}
+
+      {state.lines.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+          {t("cart.empty")}
+        </p>
+      ) : (
+        <ul
+          aria-label={t("cart.linesLabel")}
+          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto"
+        >
+          {state.lines.map((line) => (
+            <CartLineItem
+              key={line.productId}
+              line={line}
+              isPopoverOpen={openLineId === line.productId}
+              onTogglePopover={() => {
+                setOpenLineId((current) =>
+                  current === line.productId ? null : line.productId,
+                );
+              }}
+              onClosePopover={() => {
+                setOpenLineId(null);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-col gap-1 border-t border-border pt-3">
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">{t("cart.subtotal")}</span>
+          <Amount value={centsToDecimalString(totals.subtotalCents)} />
+        </div>
+
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">{t("cart.discounts")}</span>
+          <Amount value={centsToDecimalString(totals.discountCents)} />
+        </div>
+
+        <div className="flex items-center justify-between text-base font-semibold">
+          <span>{t("cart.total")}</span>
+          <Amount value={centsToDecimalString(totals.totalCents)} />
+        </div>
+      </div>
+    </div>
+  );
+}

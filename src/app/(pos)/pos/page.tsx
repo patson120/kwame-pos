@@ -1,15 +1,20 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { CartBottomSheet } from "@/components/pos/cart-bottom-sheet";
+import { CartPanel } from "@/components/pos/cart-panel";
+import { PosCartProvider } from "@/components/pos/pos-cart-provider";
 import { PosSelectionProvider } from "@/components/pos/pos-selection-provider";
 import { PosTerminal } from "@/components/pos/pos-terminal";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { POS_PAGE_SIZE, parsePosQuery } from "@/lib/pos-query";
+import type { StockLevel } from "@/lib/stock-level";
 import { auth } from "@/server/auth/config";
 import { listPosCategories, listPosProducts } from "@/server/sales/catalog";
 
 /**
- * Écran du terminal POS — `FCT-302`, `FCT-303`, `CTX-08`, `UI-05`, `UI-06`.
+ * Écran du terminal POS — `FCT-301`, `FCT-302`, `FCT-303`, `FCT-304`,
+ * `FCT-305`, `FCT-306`, `CTX-08`, `UI-05`, `UI-06`, `UI-07`, `UI-08`.
  *
  * ## La route `/pos` est protégée par la permission `checkout`
  *
@@ -26,17 +31,22 @@ import { listPosCategories, listPosProducts } from "@/server/sales/catalog";
  * rendues est donc borné, ce qui est le principal levier de la fluidité
  * imposée par `CTX-08` (60 FPS sur smartphone d'entrée de gamme).
  *
- * ## Ce que cet écran ne contient **pas**
+ * ## Le layout est **adaptatif** (`FCT-301`)
  *
- * Le **panier** (`FCT-304`, `FCT-305`, `FCT-306`) et le **prix de gros**
- * (`FCT-309`) relèvent des sous-lots `P3.2` et `P3.3`. La grille produit
- * donc simplement le **contrat de sélection** (`src/lib/pos-selection.ts`),
- * que le panier branchera.
+ * | Format | Rendu |
+ * | :--- | :--- |
+ * | Tablette / desktop (≥ 1024 px) | grille produits **65 %** + panier fixe **35 %** |
+ * | Mobile (< 1024 px) | grille **plein écran** + panier en **feuille basse** avec badge du total |
  *
- * La colonne de droite est l'**emplacement** du panier sur tablette et
- * desktop (`FCT-301` : grille 65 % / panier 35 %) : elle est annoncée
- * (`aria-label`) et vide, prête à recevoir le panier. Sur mobile, le panier
- * prendra la forme d'un Bottom Sheet (`P3.2`).
+ * ## Le panier est un **état client** (`AD-01`)
+ *
+ * Aucune écriture en base n'est produite par cet écran : ni `Sale`, ni
+ * `SaleItem`, ni `StockMovement`, ni `AuditLog`. La vente sera créée en
+ * `P3.8`, dans **une** transaction unique vente + stock + paiement (`RG-001`).
+ *
+ * Le serveur ne fournit au panier que l'**état de stock** de la page
+ * affichée (`RG-003`) : le stock des autres produits est renseigné au fil de
+ * l'eau (produit scanné, produit ajouté depuis une autre page).
  */
 
 /**
@@ -90,44 +100,58 @@ export default async function PosPage({ searchParams }: PosPageProps) {
 
   const t = await getTranslations("pos");
 
+  /*
+   * État de stock de la page affichée — `RG-003`. Il est transmis au panier
+   * pour signaler les lignes en rupture : le stock n'est décrémenté qu'au
+   * moment de la vente (`P3.8`).
+   */
+  const stockLevels: Record<string, StockLevel> = Object.fromEntries(
+    catalog.items.map((item) => [item.id, item.stockLevel]),
+  );
+
   return (
     <PosSelectionProvider>
-      <section className="flex flex-col gap-4">
-        <header className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl font-semibold tracking-tight">
-            {t("title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </header>
+      <PosCartProvider initialStockLevels={stockLevels}>
+        <section className="flex flex-col gap-4">
+          <header className="flex flex-col gap-1">
+            <h2 className="font-display text-2xl font-semibold tracking-tight">
+              {t("title")}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+          </header>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
-          <PosTerminal
-            items={catalog.items}
-            total={catalog.total}
-            page={catalog.page}
-            pageCount={catalog.pageCount}
-            matchMode={catalog.matchMode}
-            categories={categories}
-            state={state}
-          />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
+            <PosTerminal
+              items={catalog.items}
+              total={catalog.total}
+              page={catalog.page}
+              pageCount={catalog.pageCount}
+              matchMode={catalog.matchMode}
+              categories={categories}
+              state={state}
+            />
+
+            {/*
+              Panier fixe de tablette et desktop (`FCT-301` : grille 65 % /
+              panier 35 %). La région est annoncée aux technologies
+              d'assistance ; elle suit le défilement de la grille et la liste
+              des lignes défile à l'intérieur.
+            */}
+            <aside
+              aria-label={t("cart.label")}
+              className="hidden flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-clay lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-7rem)]"
+            >
+              <CartPanel />
+            </aside>
+          </div>
 
           {/*
-            Emplacement du panier sur tablette et desktop (`FCT-301` :
-            grille 65 % / panier 35 %). La région est annoncée aux
-            technologies d'assistance ; le sous-lot `P3.2` y installe le
-            panier, et le mobile prendra la forme d'un Bottom Sheet.
+            Feuille basse du panier sur mobile (`FCT-301`, `UI-07`) : elle
+            porte le badge du total et se déploie par glissement ou par clic.
           */}
-          <aside
-            aria-label={t("cart.label")}
-            className="hidden flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-clay lg:flex"
-          >
-            <h3 className="font-display text-lg font-semibold tracking-tight">
-              {t("cart.title")}
-            </h3>
-            <p className="text-sm text-muted-foreground">{t("cart.empty")}</p>
-          </aside>
-        </div>
-      </section>
+          <CartBottomSheet />
+        </section>
+      </PosCartProvider>
     </PosSelectionProvider>
   );
 }

@@ -22,6 +22,7 @@ import { resolvePosBarcodeAction } from "@/server/sales/actions";
 import { BarcodeScanner } from "./barcode-scanner";
 import { CategoryFilter } from "./category-filter";
 import { ProductGrid } from "./product-grid";
+import { usePosCart } from "./pos-cart-provider";
 import { usePosSelection } from "./pos-selection-provider";
 import { StationPreferencesButton } from "./station-preferences";
 
@@ -97,6 +98,7 @@ export function PosTerminal({
   const t = useTranslations("pos");
   const router = useRouter();
   const { select } = usePosSelection();
+  const { registerStockLevel } = usePosCart();
   const [isPending, startTransition] = useTransition();
   const [term, setTerm] = useState(state.search);
   const [highlighted, setHighlighted] = useState<PosProductTile | null>(null);
@@ -124,6 +126,17 @@ export function PosTerminal({
   useEffect(() => {
     setTerm(state.search);
   }, [state.search]);
+
+  /*
+   * Le produit **scanné** est hors de la page courante : son état de stock
+   * n'est donc pas connu du serveur. Il est transmis au panier dès qu'il est
+   * résolu, afin que la ligne porte le bon badge (`RG-003`).
+   */
+  useEffect(() => {
+    if (highlighted !== null) {
+      registerStockLevel(highlighted.id, highlighted.stockLevel);
+    }
+  }, [highlighted, registerStockLevel]);
 
   // Recherche différée : la frappe ne déclenche qu'une requête, après une
   // courte pause.

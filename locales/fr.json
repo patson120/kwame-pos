@@ -1295,7 +1295,45 @@
     "cart": {
       "label": "Panier",
       "title": "Panier",
-      "empty": "Aucun article sélectionné."
+      "empty": "Aucun article sélectionné.",
+      "count": "{count, plural, =0 {Aucune ligne} one {# ligne} other {# lignes}}",
+      "linesLabel": "Lignes du panier",
+      "subtotal": "Sous-total",
+      "discounts": "Remises",
+      "total": "Total",
+      "remove": "Retirer la ligne du panier",
+      "gesturesToggle": "Gestes du panier (glisser pour supprimer ou remiser)",
+      "dismissError": "Masquer le message",
+      "closePopover": "Fermer le détail de la ligne",
+      "quantity": "Quantité",
+      "quantityDecrease": "Diminuer la quantité",
+      "quantityIncrease": "Augmenter la quantité",
+      "quantityUnit": "Unité de vente : {unit}",
+      "discountMode": "Type de remise",
+      "discountPercent": "Remise en %",
+      "discountAmount": "Remise en FCFA",
+      "discountValue": "Valeur de la remise",
+      "discountPercentBadge": "Remise −{percent} %",
+      "discountAmountBadge": "Remise −{amount}",
+      "applyDiscount": "Appliquer la remise",
+      "quickDiscountFive": "Remise −5 %",
+      "quickDiscountTen": "Remise −10 %",
+      "note": "Note",
+      "errors": {
+        "discountRequiresPin": "Remise refusée : une remise supérieure à 10 % exige la validation du PIN Manager.",
+        "discountExceedsLine": "Remise refusée : le montant de la remise dépasse le total de la ligne.",
+        "invalidDiscount": "Remise refusée : saisissez un montant en FCFA ou un pourcentage.",
+        "invalidQuantity": "Quantité refusée : saisissez un nombre supérieur à zéro.",
+        "unknownLine": "Cette ligne n'existe plus dans le panier.",
+        "invalidPrice": "Prix du produit illisible : la ligne n'a pas été ajoutée."
+      },
+      "discountPercentHint": "Ex. 5",
+      "discountAmountHint": "Ex. 500",
+      "noteHint": "Note libre : livraison, préférence, embargo…"
+    },
+    "swipe": {
+      "deleteAction": "Supprimer",
+      "discountAction": "Remise"
     },
     "pagination": {
       "previous": "Page précédente",
