@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Package, Pencil, Trash2 } from "lucide-react";
+import { History, Package, Pencil, Trash2 } from "lucide-react";
 
 import { ExpiryBadge } from "@/components/inventory/expiry-badge";
 import { StockLevelBadge } from "@/components/inventory/stock-level-badge";
@@ -150,6 +151,15 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={`/inventory/movements?product=${encodeURIComponent(product.id)}`}
+            >
+              <History aria-hidden="true" />
+              {t("actions.history")}
+            </Link>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"

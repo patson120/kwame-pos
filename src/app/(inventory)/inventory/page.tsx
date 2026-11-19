@@ -6,6 +6,7 @@ import { ExpiryAlertPanel } from "@/components/inventory/expiry-alert-panel";
 import { InventoryManager } from "@/components/inventory/inventory-manager";
 import { LossPanel } from "@/components/inventory/loss-panel";
 import { PackBreakdownPanel } from "@/components/inventory/pack-breakdown-panel";
+import { StocktakePanel } from "@/components/inventory/stocktake-panel";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { INVENTORY_PAGE_SIZE, parseInventoryQuery } from "@/lib/inventory-query";
 import { auth } from "@/server/auth/config";
@@ -17,6 +18,7 @@ import {
   listProductCategories,
   listProducts,
 } from "@/server/stock/products";
+import { listStocktakeProductOptions } from "@/server/stock/stocktake";
 
 /**
  * Écran du catalogue produit — `FCT-501`, `FCT-502`, `FCT-503`, `RG-003`.
@@ -114,6 +116,7 @@ export default async function InventoryPage({
     packs,
     alerts,
     batchProducts,
+    stocktakeProducts,
   ] = await Promise.all([
     listProducts({
       search: state.search,
@@ -129,6 +132,7 @@ export default async function InventoryPage({
     listPackCandidates(),
     computeExpiryAlerts(),
     listBatchProductOptions(),
+    listStocktakeProductOptions(),
   ]);
 
   const t = await getTranslations("products");
@@ -149,6 +153,8 @@ export default async function InventoryPage({
       <BatchReceiptPanel products={batchProducts} />
 
       <LossPanel products={batchProducts} />
+
+      <StocktakePanel products={stocktakeProducts} />
 
       <InventoryManager
         items={result.items}

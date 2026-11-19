@@ -2,6 +2,7 @@ import {
   Boxes,
   Receipt,
   ShieldCheck,
+  Truck,
   Users,
   Wallet,
   type LucideIcon,
@@ -21,6 +22,7 @@ export const SHELL_NAV_ICONS: Readonly<Record<ShellNavIcon, LucideIcon>> = {
   checkout: Receipt,
   stock: Boxes,
   debts: Wallet,
+  suppliers: Truck,
   adminUsers: Users,
   adminRoles: ShieldCheck,
 };

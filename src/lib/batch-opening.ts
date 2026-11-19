@@ -138,3 +138,43 @@ export function buildOpeningBatchNumber(product: OpeningBatchProduct): string {
 export function isOpeningBatchNumber(batchNumber: string): boolean {
   return batchNumber.startsWith(OPENING_BATCH_PREFIX);
 }
+
+/**
+ * Construit un numéro de lot d'ouverture **unique** pour un produit —
+ * `FCT-505`, `FCT-507`.
+ *
+ * ## Pourquoi une séquence
+ *
+ * Le numéro d'ouverture de base (`OUVERTURE-<code-barres>`) est déterministe
+ * pour un produit **sans lot**. Un même produit peut toutefois recevoir
+ * **plusieurs** lots d'ouverture au fil de sa vie : le premier lors d'une
+ * réception (`P2.3`), un autre lors d'un **surplus d'inventaire physique**
+ * (`FCT-507`). Le numéro est donc complété d'un **suffixe numérique** — `-2`,
+ * `-3`… — tant que le numéro candidat est déjà pris.
+ *
+ * La séquence reste **déterministe** : à partir du même état de base, le
+ * même numéro est toujours proposé.
+ *
+ * @param product Produit concerné.
+ * @param takenNumbers Numéros de lot déjà portés par le produit.
+ * @returns Le numéro de lot d'ouverture libre.
+ */
+export function buildUniqueOpeningBatchNumber(
+  product: OpeningBatchProduct,
+  takenNumbers: readonly string[],
+): string {
+  const base = buildOpeningBatchNumber(product);
+  const taken = new Set(takenNumbers);
+
+  if (!taken.has(base)) {
+    return base;
+  }
+
+  let sequence = 2;
+
+  while (taken.has(`${base}-${String(sequence)}`)) {
+    sequence += 1;
+  }
+
+  return `${base}-${String(sequence)}`;
+}

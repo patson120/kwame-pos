@@ -109,6 +109,25 @@ export interface BatchReceiptInput {
   readonly openingExpirationDate?: Date | null;
   /** Motif saisi par l'opérateur (facultatif). */
   readonly reason?: string | null;
+  /**
+   * Coût unitaire de valorisation du mouvement `PURCHASE_IN`.
+   *
+   * Il vaut par défaut le **prix d'achat du produit** (`costPrice`). La
+   * réception d'un **bon de commande** (`FCT-602`) le remplace par le **coût
+   * unitaire de la ligne** : le stock entré est alors valorisé au prix
+   * **convenu** avec le fournisseur, et non au prix du catalogue.
+   *
+   * Le montant reste un `Decimal` : il ne transite jamais par un `Float`
+   * (`RG-014`).
+   */
+  readonly unitCost?: Prisma.Decimal | null;
+  /**
+   * Bon de commande auquel le lot reçu est rattaché — `FCT-602`.
+   *
+   * Le **lot d'ouverture** (stock déjà en place) n'est **jamais** rattaché :
+   * il ne provient pas de la commande.
+   */
+  readonly purchaseOrderId?: string | null;
   /** Auteur de l'opération (auteur de la session). */
   readonly actorId?: string | null;
 }
@@ -228,6 +247,11 @@ export async function receiveBatch(
     throw new BatchOperationError("stock-not-tracked");
   }
 
+  // Coût unitaire de valorisation du mouvement : le prix d'achat du produit
+  // par défaut, le coût convenu de la ligne de commande d'achat le cas
+  // échéant (`FCT-602`). Le montant ne transite jamais par un `Float`.
+  const movementUnitCost = input.unitCost ?? product.costPrice;
+
   const existing = await tx.productBatch.findFirst({
     where: { productId: product.id, batchNumber },
     select: { id: true },
@@ -298,6 +322,7 @@ export async function receiveBatch(
       batchNumber,
       quantity,
       expirationDate: input.expirationDate,
+      purchaseOrderId: input.purchaseOrderId ?? null,
     },
   });
 
@@ -337,14 +362,14 @@ export async function receiveBatch(
       productId: product.id,
       type: MovementType.PURCHASE_IN,
       quantity,
-      unitCost: product.costPrice,
+      unitCost: movementUnitCost,
       reason,
       userId: input.actorId ?? null,
     },
     select: { id: true },
   });
 
-  const totalCost = product.costPrice
+  const totalCost = movementUnitCost
     .mul(new Prisma.Decimal(quantity))
     .toDecimalPlaces(2);
 
@@ -357,7 +382,7 @@ export async function receiveBatch(
     expirationDate: input.expirationDate.toISOString(),
     stockBefore: product.currentStock,
     stockAfter,
-    unitCost: product.costPrice.toString(),
+    unitCost: movementUnitCost.toString(),
     totalCost: totalCost.toString(),
     reason,
     movementId: movement.id,
@@ -441,10 +466,12 @@ export async function recordStockWrite(
 
   if (signedQuantity >= 0) {
     if (input.type === "ADJUSTMENT") {
-      // Un ajustement **positif** (surplus d'inventaire) doit être rattaché à
-      // un lot : la règle en est définie par l'inventaire physique
-      // (`FCT-507`, `P2.4`). Tant qu'elle ne l'est pas, l'ajustement est
-      // refusé plutôt que d'accroître un stock « fantôme ».
+      // Un ajustement **positif** (surplus d'inventaire) est traité par
+      // l'**inventaire physique** (`FCT-507`, `src/server/stock/stocktake.ts`),
+      // qui verse le surplus dans un **lot d'ouverture** et préserve
+      // l'invariant « `Σ lots = currentStock` ». Ce moteur bas niveau reste
+      // donc **décroissant** : accroître un stock « fantôme » y resterait
+      // refusé.
       throw new BatchOperationError("unsupported-adjustment");
     }
 

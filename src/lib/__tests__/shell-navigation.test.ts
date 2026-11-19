@@ -24,6 +24,7 @@ import { findRoutePermission } from "@/server/auth/permissions";
  * | Caisse (`/pos`) | `checkout` |
  * | Stock (`/inventory`) | `stock` |
  * | Dettes (`/debts`) | `debts` |
+ * | Fournisseurs (`/suppliers`) | `purchases` |
  * | Utilisateurs (`/admin/users`) | `management` |
  * | Permissions des rôles (`/admin/roles`) | `users` |
  */
@@ -52,6 +53,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/debts",
     ]);
     expect(navigation.admin.map((entry) => entry.href)).toEqual([
+      "/suppliers",
       "/admin/users",
       "/admin/roles",
     ]);
@@ -79,6 +81,39 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     expect(navigation.admin.map((entry) => entry.id)).toEqual(["adminUsers"]);
   });
 
+  it("expose « Fournisseurs » aux porteurs de la permission « purchases »", () => {
+    const navigation = resolveShellNavigation(["purchases"]);
+
+    expect(navigation.admin.map((entry) => entry.id)).toEqual(["suppliers"]);
+    expect(navigation.admin.map((entry) => entry.href)).toEqual(["/suppliers"]);
+    expect(navigation.primary).toEqual([]);
+  });
+
+  it("masque « Fournisseurs » aux sessions sans la permission « purchases »", () => {
+    const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
+
+    expect(navigation.admin).toEqual([]);
+    expect(
+      navigation.primary.some((entry) => entry.href === "/suppliers"),
+    ).toBe(false);
+  });
+
+  it("garde « Fournisseurs » hors de la barre de navigation basse", () => {
+    // `UI-07`, `UI-08` : la barre basse (mobile) reste « Caisse / Stock /
+    // Dettes / Plus » ; l'entrée « Fournisseurs » appartient au groupe
+    // `admin` (barre latérale « Administration » et feuille « Plus »).
+    const navigation = resolveShellNavigation(ALL_CAPABILITIES);
+
+    expect(navigation.primary.map((entry) => entry.id)).toEqual([
+      "pos",
+      "stock",
+      "debts",
+    ]);
+    expect(
+      navigation.admin.find((entry) => entry.id === "suppliers")?.group,
+    ).toBe("admin");
+  });
+
   it("n'expose aucune entrée à une session sans permission", () => {
     const navigation = resolveShellNavigation([]);
 
@@ -93,6 +128,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/pos", "checkout"],
       ["/inventory", "stock"],
       ["/debts", "debts"],
+      ["/suppliers", "purchases"],
       ["/admin/users", "management"],
       ["/admin/roles", "users"],
     ]);

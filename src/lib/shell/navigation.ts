@@ -22,12 +22,26 @@ import type { Capability } from "@/server/auth/capabilities";
  * | Caisse | `/pos` | `checkout` | `P3.1` (phase 3) |
  * | Stock | `/inventory` | `stock` | `P2` (phase 2) |
  * | Dettes | `/debts` | `debts` | `P4` (phase 4) |
+ * | Fournisseurs | `/suppliers` | `purchases` | `P2.4` ✅ |
  * | Utilisateurs / employés | `/admin/users` | `management` | `P1.6` ✅ |
  * | Permissions des rôles | `/admin/roles` | `users` | `P1.7` ✅ |
  *
  * Les routes `/pos`, `/inventory` et `/debts` appartiennent aux phases
  * suivantes : leurs entrées de navigation sont livrées par le shell (contrat du
  * plan), mais les pages elles-mêmes n'existent pas encore.
+ *
+ * ## Les écrans métier vivent dans le groupe `admin`
+ *
+ * Le groupe `admin` alimente la section « Administration » de la barre latérale
+ * et la feuille « Plus » (mobile) : il accueille les destinations
+ * **secondaires** du shell. La barre de navigation basse (mobile) reste
+ * limitée aux trois écrans métier du groupe `primary` (Caisse / Stock /
+ * Dettes) plus le bouton « Plus » — `UI-07`, `UI-08`.
+ *
+ * L'écran « Fournisseurs » (`/suppliers`, sous-lot `P2.4`) en fait partie : il
+ * est protégé par la permission `purchases`, la même que celle qu'applique le
+ * middleware à la route `/suppliers` (`src/server/auth/permissions.ts`). Il est
+ * donc visible exactement par les sessions qui peuvent l'atteindre.
  *
  * ## Le libellé n'est pas la route
  *
@@ -42,6 +56,7 @@ export type ShellNavIcon =
   | "checkout"
   | "stock"
   | "debts"
+  | "suppliers"
   | "adminUsers"
   | "adminRoles";
 
@@ -59,6 +74,7 @@ export type ShellNavLabelKey =
   | "pos"
   | "stock"
   | "debts"
+  | "suppliers"
   | "adminUsers"
   | "adminRoles";
 
@@ -84,6 +100,11 @@ export interface ShellNavEntry {
  * La barre de navigation basse (mobile) affiche le groupe `primary` ; le
  * groupe `admin` alimente la section « Administration » de la barre latérale
  * (tablette / desktop) et la feuille « Plus » (mobile).
+ *
+ * Le groupe `primary` est **figé** : Caisse, Stock, Dettes — la barre basse
+ * mobile doit rester limitée à ces trois entrées plus le bouton « Plus »
+ * (`UI-07`). Tout écran métier supplémentaire (comme « Fournisseurs ») rejoint
+ * le groupe `admin`, qui n'affecte pas la barre basse.
  */
 export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
   {
@@ -109,6 +130,14 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     icon: "debts",
     capability: "debts",
     group: "primary",
+  },
+  {
+    id: "suppliers",
+    href: "/suppliers",
+    labelKey: "suppliers",
+    icon: "suppliers",
+    capability: "purchases",
+    group: "admin",
   },
   {
     id: "adminUsers",

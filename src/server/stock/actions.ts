@@ -6,6 +6,7 @@ import type {
 } from "@/lib/batch-messages";
 import type { PackActionResult } from "@/lib/pack-messages";
 import type { ProductActionResult } from "@/lib/product-messages";
+import type { StocktakeActionResult } from "@/lib/stocktake-messages";
 import { resolveStockActor } from "@/server/stock/stock-actor";
 
 import { readBatchForm, readLossForm } from "./batch-form";
@@ -21,6 +22,8 @@ import {
   deleteProduct,
   updateProduct,
 } from "./products";
+import { readStocktakeForm } from "./stocktake-form";
+import { recordStocktakeStock } from "./stocktake";
 
 /**
  * Server Actions du catalogue produit et des cartons parents — `FCT-501`,
@@ -255,4 +258,53 @@ export async function recordLossAction(
   }
 
   return recordStockLoss(resolution.actor, form.value);
+}
+
+/**
+ * Enregistre un **inventaire physique** — `FCT-507`, `RG-001`, `SEC-01`.
+ *
+ * ## Ce que fait l'action
+ *
+ * Elle ouvre **une** transaction dans laquelle :
+ *
+ * - l'écart entre la **quantité comptée** et le **stock en base** est
+ *   calculé **côté serveur** ;
+ * - un **écart négatif** (manque) consomme les lots en **FEFO** ;
+ * - un **écart positif** (surplus) verse le surplus dans un **lot
+ *   d'ouverture**, dont la **date de péremption est fournie par
+ *   l'opérateur** ;
+ * - un mouvement `ADJUSTMENT` de quantité **signée** est écrit, **valorisé au
+ *   prix d'achat** ;
+ * - une entrée `AuditLog` `STOCK_ADJUST` est écrite, en **liste blanche**
+ *   (`SEC-01`).
+ *
+ * Si une seule écriture échoue, **tout** est annulé : aucun stock modifié,
+ * aucun lot modifié, aucun mouvement écrit (`RG-001`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur** : un
+ * profil `CASHIER` est **refusé** (`forbidden`) et **n'écrit rien**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`productId`, `countedQuantity`,
+ *                 `reason`, `surplusExpirationDate`).
+ * @returns Le résultat de l'opération.
+ */
+export async function recordStocktakeAction(
+  formData: FormData,
+): Promise<StocktakeActionResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, outcome: null };
+  }
+
+  const form = readStocktakeForm(formData);
+
+  if (!form.ok) {
+    return { ok: false, code: form.code, outcome: null };
+  }
+
+  return recordStocktakeStock(resolution.actor, form.value);
 }
