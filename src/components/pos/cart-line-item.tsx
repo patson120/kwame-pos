@@ -22,7 +22,8 @@ import { usePosCart } from "./pos-cart-provider";
 import { useSwipeGesture } from "./use-swipe-gesture";
 
 /**
- * Ligne du panier — `FCT-304`, `FCT-305`, `FCT-306`, `RG-003`, `RG-014`.
+ * Ligne du panier — `FCT-304`, `FCT-305`, `FCT-306`, `RG-003`, `RG-008`,
+ * `RG-014`, `FCT-309`.
  *
  * ## Le clic ouvre le popover (`FCT-305`)
  *
@@ -169,8 +170,13 @@ export function CartLineItem({
           }}
           className="flex min-h-touch flex-1 flex-col items-start gap-1 rounded-xl px-2 py-1 text-left"
         >
+          {/*
+            Le libellé « (Prix gros) » est affiché **entre parenthèses après
+            le nom du produit** (§13, règle 3 de rendu — `RG-008`).
+          */}
           <span className="line-clamp-2 text-sm font-medium text-foreground">
             {line.name}
+            {line.isWholesale ? ` (${t("wholesale.label")})` : ""}
           </span>
 
           <span className="text-xs text-muted-foreground">
@@ -179,6 +185,17 @@ export function CartLineItem({
             {formatCartFCFA(line.unitPriceCents)}
             {line.unit.length > 0 ? ` / ${line.unit}` : ""}
           </span>
+
+          {/*
+            Badge « Prix gros appliqué » — `FCT-309`. Il porte **le montant
+            appliqué** et **le libellé** : l'indicateur est donc sans
+            ambiguïté (`AD-17.5`).
+          */}
+          {line.isWholesale ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-emerald/15 px-2 py-0.5 text-xs font-semibold text-foreground">
+              {t("wholesale.badge", { price: formatCartFCFA(line.unitPriceCents) })}
+            </span>
+          ) : null}
 
           {discount !== null ? (
             <span className="inline-flex items-center rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-foreground">

@@ -80,6 +80,9 @@ function toTile(row: PosProductRow, locale: Locale): PosProductTile {
     categoryLabel: categoryLabel(row.category, locale),
     categoryColor: row.category.color ?? DEFAULT_CATEGORY_COLOR,
     sellPrice: row.sellPrice.toString(),
+    wholesalePrice:
+      row.wholesalePrice === null ? null : row.wholesalePrice.toString(),
+    wholesaleMinQty: row.wholesaleMinQty,
     unit: row.unit,
     currentStock: row.currentStock,
     alertThreshold: row.alertThreshold,

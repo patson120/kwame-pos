@@ -11,6 +11,7 @@ import { centsToDecimalString } from "@/lib/pos-cart";
 import { CartErrorAlert } from "./cart-error-alert";
 import { CartLineItem } from "./cart-line-item";
 import { usePosCart } from "./pos-cart-provider";
+import { TicketActionsBar } from "./ticket-actions-bar";
 
 /**
  * Panneau du panier — `FCT-301`, `FCT-304`, `FCT-305`, `FCT-306`.
@@ -141,6 +142,14 @@ export function CartPanel() {
           <Amount value={centsToDecimalString(totals.totalCents)} />
         </div>
       </div>
+
+      {/*
+        Actions des **tickets suspendus** — « Suspendre » et « Tickets (N) »
+        (`FCT-307`). Elles vivent dans le panneau du panier : le caissier les
+        trouve au même endroit sur tablette, sur desktop et sur mobile, car le
+        même panneau y est rendu.
+      */}
+      <TicketActionsBar />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.9 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.11 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.9** — Consolidée, Complète & Valide |
+| **Version** | **2.11** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -28,6 +28,8 @@
 | **2.7** | 19/11/2026 | **Modèle de données des dettes fournisseurs** | `FCT-603` exige un **solde par fournisseur**, des **paiements échelonnés** et un **total global** au dashboard (`RG-030`), mais le schéma `§12` ne prévoyait **aucun** modèle de dette fournisseur : `Debt`/`DebtPayment` sont **clients** et le seul champ fournisseur est `Supplier.unpaidBalance`. L'asymétrie est une **omission**, pas un choix. Ajout des modèles **`SupplierDebt`** et **`SupplierDebtPayment`**, symétriques de `Debt`/`DebtPayment` (schéma Prisma porté à **v2.5**) ; `AuditLog` cesse d'être le support métier des paiements et ne conserve que la **trace** d'action (`SEC-01`) — détail ci-dessous |
 | **2.8** | 19/11/2026 | **Rattachement des écrans de caisse et de rapports** | Le tableau de rattachement route → permission `§16.11` ne couvrait que **6 routes**. Les écrans de **caisse** (ouverture de shift, Pay-In/Pay-Out, fermeture à l'aveugle) et de **rapports** (Rapport Z, historique des shifts) — livrés en `P3.5` (`FCT-201`→`FCT-205`, `RG-020`→`RG-024`, `SEC-03`) — n'y figuraient pas : aucune permission ne pouvait leur être rattachée, alors que la matrice de référence `§14.4` leur attribue déjà `cashClose` (« Ouverture / fermeture de caisse, Pay-In/Out ») et `reports` (« Rapports, Rapport Z, historique »). Ajout de **2 lignes** : `/pos/shift` → `cashClose`, `/reports/shifts` → `reports` — détail ci-dessous |
 | **2.9** | 19/11/2026 | **Tickets suspendus : note de ligne et mode de paiement nullable** | `FCT-305` exige une **note libre par ligne**, mais `SaleItem` (§12) ne portait **aucun** champ `note` : la note était perdue dès qu'un ticket était persisté. Et `Sale.paymentMethod` était **obligatoire**, alors qu'un ticket **suspendu** (`TicketStatus.OPEN`, `FCT-307`, `RG-013`) n'est **pas encore encaissé** : le mode de paiement n'existe qu'à la validation (`P3.8`). Ajout du champ nullable **`SaleItem.note String?`** et passage de **`Sale.paymentMethod`** en **nullable** — **schéma Prisma porté à v2.6** — détail ci-dessous |
+| **2.10** | 19/11/2026 | **Indicateur de prix de gros porté par la ligne de vente** | `RG-008` et `FCT-309` imposent l'application automatique du prix de gros et son **indicateur visuel** « Prix gros appliqué », et §13 (règle 3) impose d'imprimer le libellé « **Prix gros** » **entre parenthèses** après le nom du produit sur le **reçu**. Or le modèle `SaleItem` ne portait **aucun** indicateur : le statut « gros » ne pouvait être que **reconstitué** par comparaison `unitPrice === Product.wholesalePrice` — fragile, car un **changement de tarif du catalogue** entre la suspension et l'impression du reçu ferait **disparaître** l'indicateur d'une vente réellement faite au prix de gros. Ajout du champ **`SaleItem.isWholesale Boolean @default(false)`** — **schéma Prisma porté à v2.7** — détail ci-dessous |
+| **2.11** | 19/11/2026 | **Numérotation des tickets suspendus et date de vente** | Le numéro `REC-YYYYMMDD-XXXX` est, d'après §13, le **numéro de reçu** : un ticket **suspendu** (`FCT-307`, statut `OPEN`) n'est pas encaissé et ne peut donc pas consommer un numéro de reçu — sans quoi la séquence des reçus serait **trouée** et le ticket ne pourrait pas être vendu sous le numéro de sa suspension. De plus, `Sale.createdAt`, seule source de la date du reçu (§13), porte la date de **suspension** et non celle de la **vente**. Deux corrections : `Sale.invoiceNo` porte `SUSP-YYYYMMDD-XXXX` tant que le ticket est suspendu et `REC-YYYYMMDD-XXXX` à la validation ; ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -683,7 +685,7 @@ model Customer {
 
 model Sale {
   id                  String          @id @default(cuid())
-  invoiceNo           String          @unique // REC-YYYYMMDD-XXXX
+  invoiceNo           String          @unique // REC-YYYYMMDD-XXXX (vente) ou SUSP-YYYYMMDD-XXXX (ticket suspendu) — CDC v2.11
   registerId          String
   register            Register        @relation(fields: [registerId], references: [id])
   shiftId             String
@@ -694,6 +696,7 @@ model Sale {
   customer            Customer?       @relation(fields: [customerId], references: [id])
   status              TicketStatus    @default(PAID)
   ticketName          String?
+  soldAt              DateTime?       // Instant de la vente ; nul tant que le ticket est suspendu (CDC v2.11)
   subTotal            Decimal         @db.Decimal(12, 2)
   discountAmount      Decimal         @default(0) @db.Decimal(12, 2)
   totalAmount         Decimal         @db.Decimal(12, 2)
@@ -720,6 +723,7 @@ model SaleItem {
   discount   Decimal @default(0) @db.Decimal(12, 2)
   totalPrice Decimal @db.Decimal(12, 2)
   note       String? // Note libre de la ligne (FCT-305)
+  isWholesale Boolean @default(false) // Prix de gros applique a la suspension (RG-008, CDC v2.10)
 }
 
 model PaymentDetail {
@@ -927,8 +931,8 @@ Points fidélité : +11 (Total : 47)
 | `{shopName}` | `Register` / paramètres boutique | Texte libre, modifiable (`§1.3`) |
 | `{shopArea}` | Paramètres boutique | Quartier / adresse |
 | `{shopPhone}` | Paramètres boutique | `6XX XXX XXX` |
-| `{invoiceNo}` | `Sale.invoiceNo` | `REC-YYYYMMDD-XXXX` |
-| `{date}` | `Sale.createdAt` | `JJ/MM/AAAA HH:MM` |
+| `{invoiceNo}` | `Sale.invoiceNo` | `REC-YYYYMMDD-XXXX` (vente validée ; un ticket **suspendu** porte `SUSP-YYYYMMDD-XXXX` — CDC v2.11) |
+| `{date}` | `Sale.soldAt` (date de **vente** ; `createdAt` = date de création de la ligne, c'est-à-dire de suspension pour un ticket repris) — CDC v2.11 | `JJ/MM/AAAA HH:MM` |
 | `{cashier}` | `User.name` | Texte |
 | `{items}` | `SaleItem` + `Product` | `nom .... q x PU = total` |
 | `{subTotal}` | `Sale.subTotal` | `11 900 FCFA` (`formatFCFA`) |
@@ -1049,6 +1053,20 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | 1 | `FCT-305` exige une **note libre par ligne** de panier (champ edited dans le popover de ligne), mais le modèle `SaleItem` (§12) ne portait **aucun** champ `note` : la note existait **uniquement en mémoire** et disparaissait dès que le ticket était persisté (ticket **suspendu** `FCT-307` / `RG-013`, ou vente validée `P3.8`). L'exigence était donc **inapplicable** dès qu'un ticket quittait le panier client | Ajout du champ **`SaleItem.note String?`** — **schéma Prisma porté à v2.6** | La note de ligne **survit** au ticket suspendu comme à la vente validée ; elle est **récupérable** dans le reçu (`P3.8`) et exportable (`P4.4`) |
 | 2 | `Sale.paymentMethod` (§12) était **obligatoire**, alors que l'énumération `TicketStatus` prévoit `OPEN` — le statut d'un ticket **suspendu** (`FCT-307`). Un ticket suspendu n'est **pas encaissé** : son mode de paiement n'existe qu'à la validation (`P3.8`). La seule façon de respecter le schéma aurait été d'écrire un mode **provisoire** et **faux** (`CASH`) sur chaque ticket ouvert, qui aurait été **agrégé** par toute requête d'analyse ultérieure (`P4.3`, `P4.4`) — pollution silencieuse du chiffre d'affaires | `Sale.paymentMethod` devient **nullable** (`PaymentMethod?`) — **schéma Prisma v2.6**. La contrainte de métier est portée par le **code** : un ticket `PAID` a **toujours** un mode de paiement, un ticket `OPEN` n'en a **aucun** | Plus aucune donnée **fictive** en base ; tout agrégat par mode de paiement ne peut plus compter un ticket non encaissé ; la règle « `PAID` ⇒ mode de paiement présent » est vérifiable en base (`scripts/verify-db.ts`) |
 
+
+### 🔧 Corrections appliquées en v2.10
+
+| # | Défaut constaté en v2.9 | Correctif v2.10 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `RG-008` (application automatique du prix de gros + indicateur « Prix gros appliqué ») et `FCT-309` imposent un **indicateur visuel** ; §13 (règle 3 de rendu) impose d'imprimer « **Prix gros** » entre parenthèses après le nom du produit sur le **reçu**. Le modèle `SaleItem` ne portait **aucun** indicateur : le statut « gros » ne pouvait être que **reconstitué** par égalité `unitPrice === Product.wholesalePrice`. Cette reconstitution est **fausse** dès que le **tarif du catalogue** change entre la suspension du ticket et l'impression du reçu (cas réel : le gérant renégocie un prix le soir même) — l'indicateur **disparaît** alors sur une vente réellement faite au prix de gros, et l'exigence n'est plus traçable en base | Ajout du champ **`SaleItem.isWholesale Boolean @default(false)`** — **schéma Prisma porté à v2.7**. Le statut est **figé à la suspension**, comme `unitPrice` et `unitCost` (`RG-026`) ; la reconstitution par égalité de prix devient un simple **contrôle de cohérence**, plus le **signalement** | L'indicateur « prix de gros » est **infaillible** et **auditable** ; le reçu (`P3.8`) dispose d'une source **stable**, sans dépendre du catalogue au moment de l'impression ; le contrôle de cohérence (prix appliqué = prix de gros ? si `isWholesale`) est vérifiable en base (`scripts/verify-db.ts`) |
+
+
+### 🔧 Corrections appliquées en v2.11
+
+| # | Défaut constaté en v2.10 | Correctif v2.11 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le numéro d'un ticket **suspendu** consommait un numéro de **reçu** (`REC-YYYYMMDD-XXXX`) : la séquence des reçus était **trouée** à chaque suspension, et un ticket vendu plusieurs heures après sa suspension conservait le numéro — et la date — de la suspension. Un ticket suspendu (`status = OPEN`) n'est **pas** une vente encaissée : il ne peut pas immobiliser un numéro de reçu, d'autant que l'unicité de `Sale.invoiceNo` sert d'**idempotence** d'écriture (§4.1, `RG-001`) | `FCT-307` `RG-013` `RG-001` §13 | `Sale.invoiceNo` porte **`SUSP-YYYYMMDD-XXXX`** pour un ticket suspendu (`status = OPEN`) et **`REC-YYYYMMDD-XXXX`** pour une vente validée (`status = PAID`) — la **séquence des reçus reste contiguë** ; le ticket reprend un **nouveau** numéro de reçu au moment de la vente (`P3.8`) | La numérotation des reçus reflète l'ordre **réel** des ventes ; un ticket suspendu n'est **jamais** confondu avec une vente encaissée ; l'unicité de `Sale.invoiceNo` reste garantie |
+| 2 | La date du reçu (§13, variable `{date}`) provient de `Sale.createdAt`, qui, pour un ticket repris, porte la date de **suspension** : une vente encaissée à 18 h imprimait « 10 h » sur son reçu | `RG-020` §13 `FCT-406` | Ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — **nul** tant que le ticket est suspendu, renseigné à la validation ; le reçu porte `soldAt` | Le reçu porte la **date de la vente** ; la date de suspension reste conservée dans le journal d'audit (`AuditLog`, `SEC-01`) ; les analyses de chiffre d'affaires par jour (`P4.3`) s'appuient sur un **fait de vente**, non sur un horodatage de création de ligne |
 
 ---
 

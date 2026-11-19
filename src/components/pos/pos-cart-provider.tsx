@@ -15,11 +15,14 @@ import {
   applyLineDiscount,
   applyQuickPercentDiscount,
   addProductToCart,
+  buildCartFromSuspendedTicket,
+  cartAfterSuspension,
   computeCartTotals,
   EMPTY_CART,
   parseCents,
   parseQuantityMilli,
   removeLineFromCart,
+  requestDetailUnitPrice,
   setLineNote,
   setLineQuantity,
   setLineStockLevel,
@@ -37,6 +40,8 @@ import {
   writeCartGesturesEnabled,
 } from "@/lib/pos-cart-storage";
 import type { PosSelection } from "@/lib/pos-selection";
+import type { ResumedTicket } from "@/lib/pos-ticket";
+import { toWholesaleMinQtyMilli } from "@/lib/pos-wholesale";
 import type { StockLevel } from "@/lib/stock-level";
 
 import { usePosSelection } from "./pos-selection-provider";
@@ -95,6 +100,21 @@ export interface PosCartContextValue {
   readonly setNote: (productId: string, note: string) => void;
   /** Retire une ligne du panier. */
   readonly removeLine: (productId: string) => void;
+  /**
+   * Demande le **retour au prix de détail** d'une ligne — `RG-008`.
+   *
+   * La demande est **refusée** tant que le PIN Manager n'est pas livré
+   * (`P3.4`) : l'erreur est exposée par le contexte et affichée à l'écran.
+   */
+  readonly requestDetailPrice: (productId: string) => void;
+  /** Vide le panier (après suspension d'un ticket). */
+  readonly clearCart: () => void;
+  /**
+   * Restaure un **ticket suspendu** dans le panier — `RG-013`, `AD-21`.
+   *
+   * @param ticket Ticket suspendu, lu en base.
+   */
+  readonly restoreTicket: (ticket: ResumedTicket) => void;
   /** Active ou désactive les gestes swipe. */
   readonly setGesturesEnabled: (enabled: boolean) => void;
   /** Renseigne l'état de stock d'un produit (`RG-003`). */
@@ -192,7 +212,11 @@ export function PosCartProvider({
   }, []);
 
   /**
-   * Traite une sélection émise par la grille — `FCT-304`.
+   * Traite une sélection émise par la grille — `FCT-304`, `RG-008`.
+   *
+   * Le prix de détail et les **données de gros** sont transmis au panier :
+   * c'est lui qui applique la règle `RG-008` et qui porte le badge « Prix
+   * gros appliqué » (`AD-17.2`).
    *
    * @param selection Sélection émise par la grille.
    */
@@ -205,6 +229,11 @@ export function PosCartProvider({
       return;
     }
 
+    const wholesaleUnitPriceCents =
+      selection.wholesalePrice === null
+        ? null
+        : parseCents(selection.wholesalePrice);
+
     const stockLevel = stockLevelsRef.current.get(selection.productId) ?? null;
 
     setState((current) =>
@@ -214,6 +243,8 @@ export function PosCartProvider({
         unit: selection.unit,
         barcode: selection.barcode,
         unitPriceCents,
+        wholesaleUnitPriceCents,
+        wholesaleMinQtyMilli: toWholesaleMinQtyMilli(selection.wholesaleMinQty),
         stockLevel,
       }),
     );
@@ -313,6 +344,45 @@ export function PosCartProvider({
   );
 
   /**
+   * Demande le **retour au prix de détail** — `RG-008`, `AD-17.4`.
+   *
+   * Le PIN Manager n'est pas encore livré (`P3.4`, `FCT-308`) : aucune
+   * autorisation ne peut donc être produite, et la demande est **refusée**
+   * avec le message « validation PIN Manager requise ». `P3.4` n'aura qu'à
+   * transmettre l'autorisation obtenue au panier : la règle de prix ne
+   * change pas.
+   *
+   * @param productId Identifiant du produit de la ligne.
+   */
+  const changeToDetailPrice = useCallback(
+    (productId: string): void => {
+      applyResult(requestDetailUnitPrice(state, productId, null), productId);
+    },
+    [applyResult, state],
+  );
+
+  /**
+   * Vide le panier — après la suspension d'un ticket (`FCT-307`).
+   */
+  const clearCart = useCallback((): void => {
+    setState(cartAfterSuspension());
+    setError(null);
+  }, []);
+
+  /**
+   * Restaure un ticket suspendu dans le panier — `RG-013`, `AD-21`.
+   *
+   * @param ticket Ticket suspendu, lu en base.
+   */
+  const restoreTicket = useCallback((ticket: ResumedTicket): void => {
+    setState({
+      ...buildCartFromSuspendedTicket(ticket),
+      sourceTicketId: ticket.id,
+    });
+    setError(null);
+  }, []);
+
+  /**
    * Active ou désactive les gestes swipe — `FCT-306`.
    *
    * @param enabled `true` pour activer les gestes.
@@ -364,6 +434,9 @@ export function PosCartProvider({
       applyQuickDiscount,
       setNote,
       removeLine,
+      requestDetailPrice: changeToDetailPrice,
+      clearCart,
+      restoreTicket,
       setGesturesEnabled: changeGesturesEnabled,
       registerStockLevel,
     }),
@@ -373,10 +446,13 @@ export function PosCartProvider({
       applyQuickDiscount,
       changeGesturesEnabled,
       changeQuantityText,
+      changeToDetailPrice,
+      clearCart,
       error,
       gesturesEnabled,
       registerStockLevel,
       removeLine,
+      restoreTicket,
       setNote,
       setQuantity,
       state,

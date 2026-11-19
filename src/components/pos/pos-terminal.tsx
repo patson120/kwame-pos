@@ -180,6 +180,8 @@ export function PosTerminal({
         barcode: product.barcode,
         name: product.name,
         sellPrice: product.sellPrice,
+        wholesalePrice: product.wholesalePrice,
+        wholesaleMinQty: product.wholesaleMinQty,
         unit: product.unit,
         source,
       });

@@ -3,6 +3,7 @@ import {
   CART_MAX_QUANTITY_MILLI,
   type CartLine,
   type CartLineDiscount,
+  type CartLineWholesale,
   type CartState,
 } from "@/lib/pos-cart";
 import type { StockLevel } from "@/lib/stock-level";
@@ -58,6 +59,8 @@ const GESTURES_PAYLOAD_VERSION = 1;
 export function serializeCart(state: CartState): string {
   return JSON.stringify({
     version: CART_PAYLOAD_VERSION,
+    customerId: state.customerId ?? null,
+    sourceTicketId: state.sourceTicketId ?? null,
     lines: state.lines,
   });
 }
@@ -100,6 +103,8 @@ export function parseCartPayload(raw: string | null | undefined): CartState {
     return { lines: [] };
   }
 
+  const customerId = record["customerId"];
+  const sourceTicketId = record["sourceTicketId"];
   const lines: CartLine[] = [];
 
   for (const entry of rawLines) {
@@ -110,7 +115,12 @@ export function parseCartPayload(raw: string | null | undefined): CartState {
     }
   }
 
-  return { lines };
+  return {
+    lines,
+    customerId: typeof customerId === "string" ? customerId : null,
+    sourceTicketId:
+      typeof sourceTicketId === "string" ? sourceTicketId : null,
+  };
 }
 
 /**
@@ -151,17 +161,72 @@ function parseCartLine(entry: unknown): CartLine | null {
   const note = record["note"];
   const stockLevel = record["stockLevel"];
 
+  /*
+   * Les données de **prix de gros** (`RG-008`) ont été ajoutées après la
+   * première version du format : elles sont donc **optionnelles**. Un panier
+   * enregistré avant `P3.3` est relu avec le prix de détail inchangé, sans
+   * donnée de gros — la version du format n'a donc pas besoin de changer.
+   */
+  const detailUnitPriceCents = record["detailUnitPriceCents"];
+  const wholesale = parseCartWholesale(record["wholesale"]);
+
+  /*
+   * L'indicateur « prix de gros » est un **fait** : il est relu tel qu'il a
+   * été écrit. Il ne doit **pas** être conditionné à la présence des données
+   * de gros du catalogue — le gérant peut avoir retiré le prix de gros
+   * entre la suspension et la reprise du ticket, et le badge « Prix gros
+   * appliqué » doit **survivre** à ce rechargement (`CDC v2.10`).
+   */
+  const isWholesale = record["isWholesale"] === true;
+
   return {
     productId,
     name,
     unit,
     barcode: typeof barcode === "string" ? barcode : null,
     unitPriceCents,
+    detailUnitPriceCents:
+      typeof detailUnitPriceCents === "number" &&
+      Number.isSafeInteger(detailUnitPriceCents) &&
+      detailUnitPriceCents >= 0
+        ? detailUnitPriceCents
+        : unitPriceCents,
+    wholesale,
+    isWholesale,
     quantityMilli,
     discount: parseCartDiscount(record["discount"]),
     note: typeof note === "string" ? note.slice(0, CART_MAX_NOTE_LENGTH) : "",
     stockLevel: parseStockLevel(stockLevel),
   };
+}
+
+/**
+ * Analyse les données de **prix de gros** brutes d'une ligne.
+ *
+ * @param raw Données brutes.
+ * @returns Les données de gros, ou `null` si elles sont inexploitables.
+ */
+function parseCartWholesale(raw: unknown): CartLineWholesale | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+
+  const record = raw as Record<string, unknown>;
+  const unitPriceCents = record["unitPriceCents"];
+  const minQtyMilli = record["minQtyMilli"];
+
+  if (
+    typeof unitPriceCents !== "number" ||
+    !Number.isSafeInteger(unitPriceCents) ||
+    unitPriceCents <= 0 ||
+    typeof minQtyMilli !== "number" ||
+    !Number.isSafeInteger(minQtyMilli) ||
+    minQtyMilli <= 0
+  ) {
+    return null;
+  }
+
+  return { unitPriceCents, minQtyMilli };
 }
 
 /**

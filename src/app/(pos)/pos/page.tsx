@@ -5,6 +5,7 @@ import { CartBottomSheet } from "@/components/pos/cart-bottom-sheet";
 import { CartPanel } from "@/components/pos/cart-panel";
 import { PosCartProvider } from "@/components/pos/pos-cart-provider";
 import { PosSelectionProvider } from "@/components/pos/pos-selection-provider";
+import { PosTicketsProvider } from "@/components/pos/pos-tickets-provider";
 import { PosTerminal } from "@/components/pos/pos-terminal";
 import { ShiftStateBanner } from "@/components/pos/shift-state-banner";
 import { defaultLocale, isLocale } from "@/i18n/config";
@@ -115,56 +116,64 @@ export default async function PosPage({ searchParams }: PosPageProps) {
   return (
     <PosSelectionProvider>
       <PosCartProvider initialStockLevels={stockLevels}>
-        <section className="flex flex-col gap-4">
-          {/*
-            État du shift en **lecture seule** (`AD-16`, `RG-020`) : le
-            caissier sait si sa caisse est ouverte, mais l'ouverture et la
-            clôture exigent la permission `cashClose` et vivent sur
-            `/pos/shift`. Aucun montant n'y est affiché.
-          */}
-          <ShiftStateBanner
-            shift={openShift}
-            canManage={user.capabilities.includes("cashClose")}
-          />
-
-          <header className="flex flex-col gap-1">
-            <h2 className="font-display text-2xl font-semibold tracking-tight">
-              {t("title")}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-          </header>
-
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
-            <PosTerminal
-              items={catalog.items}
-              total={catalog.total}
-              page={catalog.page}
-              pageCount={catalog.pageCount}
-              matchMode={catalog.matchMode}
-              categories={categories}
-              state={state}
+        {/*
+          Les **tickets suspendus** (`FCT-307`) sont portés par un fournisseur
+          dédié : il dépend du panier (suspension, reprise) et vit donc à
+          l'intérieur de `PosCartProvider`. Le shift courant lui est transmis :
+          la suspension **exige** un shift ouvert (`RG-020`).
+        */}
+        <PosTicketsProvider shiftId={openShift?.id ?? null}>
+          <section className="flex flex-col gap-4">
+            {/*
+              État du shift en **lecture seule** (`AD-16`, `RG-020`) : le
+              caissier sait si sa caisse est ouverte, mais l'ouverture et la
+              clôture exigent la permission `cashClose` et vivent sur
+              `/pos/shift`. Aucun montant n'y est affiché.
+            */}
+            <ShiftStateBanner
+              shift={openShift}
+              canManage={user.capabilities.includes("cashClose")}
             />
 
-            {/*
-              Panier fixe de tablette et desktop (`FCT-301` : grille 65 % /
-              panier 35 %). La région est annoncée aux technologies
-              d'assistance ; elle suit le défilement de la grille et la liste
-              des lignes défile à l'intérieur.
-            */}
-            <aside
-              aria-label={t("cart.label")}
-              className="hidden flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-clay lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-7rem)]"
-            >
-              <CartPanel />
-            </aside>
-          </div>
+            <header className="flex flex-col gap-1">
+              <h2 className="font-display text-2xl font-semibold tracking-tight">
+                {t("title")}
+              </h2>
+              <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+            </header>
 
-          {/*
-            Feuille basse du panier sur mobile (`FCT-301`, `UI-07`) : elle
-            porte le badge du total et se déploie par glissement ou par clic.
-          */}
-          <CartBottomSheet />
-        </section>
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
+              <PosTerminal
+                items={catalog.items}
+                total={catalog.total}
+                page={catalog.page}
+                pageCount={catalog.pageCount}
+                matchMode={catalog.matchMode}
+                categories={categories}
+                state={state}
+              />
+
+              {/*
+                Panier fixe de tablette et desktop (`FCT-301` : grille 65 % /
+                panier 35 %). La région est annoncée aux technologies
+                d'assistance ; elle suit le défilement de la grille et la liste
+                des lignes défile à l'intérieur.
+              */}
+              <aside
+                aria-label={t("cart.label")}
+                className="hidden flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-clay lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-7rem)]"
+              >
+                <CartPanel />
+              </aside>
+            </div>
+
+            {/*
+              Feuille basse du panier sur mobile (`FCT-301`, `UI-07`) : elle
+              porte le badge du total et se déploie par glissement ou par clic.
+            */}
+            <CartBottomSheet />
+          </section>
+        </PosTicketsProvider>
       </PosCartProvider>
     </PosSelectionProvider>
   );

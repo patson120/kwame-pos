@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  formatCartFCFA,
   formatQuantityMilli,
   parseQuantityMilli,
   type CartLine,
@@ -28,6 +29,12 @@ import { usePosCart } from "./pos-cart-provider";
  * - **quantité** — décimales autorisées (`RG-014`) ;
  * - **remise de ligne** — en **FCFA** ou en **%** ;
  * - **note libre** — conservée dans le panier client (`AD-06`).
+ *
+ * ## Le prix de gros est visible (`RG-008`)
+ *
+ * Une ligne au **prix de gros** affiche le montant appliqué et propose le
+ * **retour au prix de détail** : la demande est **refusée** tant que le PIN
+ * Manager n'est pas livré (`P3.4`), et le refus est **affiché** (`AD-17.4`).
  *
  * ## Le garde-fou `RG-009` est visible (`AD-04`)
  *
@@ -82,6 +89,7 @@ export function CartLinePopover({
     setQuantityText,
     applyDiscount,
     applyQuickDiscount,
+    requestDetailPrice,
     setNote,
   } = usePosCart();
   const titleId = useId();
@@ -301,6 +309,35 @@ export function CartLinePopover({
           {t("cart.quantityUnit", { unit: line.unit })}
         </p>
       </div>
+
+      {/*
+        Prix de gros appliqué (`RG-008`, `FCT-309`). Le **retour au prix de
+        détail** y est proposé : il est **refusé** tant que le PIN Manager
+        n'est pas livré (`P3.4`), et le refus s'affiche dans le popover
+        (`role="alert"`) — jamais en silence.
+      */}
+      {line.isWholesale ? (
+        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-3">
+          <p className="text-sm font-semibold">
+            {t("wholesale.badge", { price: formatCartFCFA(line.unitPriceCents) })}
+          </p>
+
+          <p className="text-xs text-muted-foreground">
+            {t("wholesale.detailPrice", {
+              price: formatCartFCFA(line.detailUnitPriceCents),
+            })}
+          </p>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              requestDetailPrice(line.productId);
+            }}
+          >
+            {t("cart.detailPriceButton")}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-2">
         <Label id={discountId}>{t("cart.discountMode")}</Label>

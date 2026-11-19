@@ -28,8 +28,10 @@ import type { StockLevel } from "@/lib/stock-level";
  * Tuile produit affichée dans la grille du terminal — `FCT-302`.
  *
  * La tuile porte le strict nécessaire à l'affichage : nom, prix de vente,
- * état de stock, catégorie. Le **prix de gros** et son badge relèvent de
- * `P3.3` : ils ne sont donc pas exposés ici.
+ * état de stock, catégorie. Elle porte **aussi** les **données de prix de
+ * gros** (`wholesalePrice`, `wholesaleMinQty`) : c'est le panier (`P3.3`) qui
+ * applique la règle `RG-008`, il a donc besoin de ces données pour
+ * re-tarifier chaque ligne d'après la quantité.
  */
 export interface PosProductTile {
   /** Identifiant du produit (`Product.id`). */
@@ -46,6 +48,16 @@ export interface PosProductTile {
   readonly categoryColor: string;
   /** Prix de vente, en chaîne décimale exacte (`RG-014`). */
   readonly sellPrice: string;
+  /**
+   * Prix de **gros**, en chaîne décimale exacte (`null` si le produit n'a pas
+   * de prix de gros) — `RG-008`.
+   */
+  readonly wholesalePrice: string | null;
+  /**
+   * Seuil de bascule du prix de gros (quantité), `null` si le produit n'a pas
+   * de seuil — `RG-008`.
+   */
+  readonly wholesaleMinQty: number | null;
   /** Unité de vente, telle que stockée. */
   readonly unit: string;
   /** Stock courant (quantité). */

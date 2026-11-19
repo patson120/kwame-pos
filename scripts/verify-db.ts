@@ -369,6 +369,53 @@ async function main(): Promise<void> {
   });
   checkEqual("CDC v2.9 · un ticket suspendu n'a aucun mode de paiement", openSalesWithMethod, 0);
 
+  // CDC v2.10 · `SaleItem.isWholesale` : l'indicateur « prix de gros » est
+  // fige a la suspension (RG-008, FCT-309) — il ne doit jamais contredire le
+  // prix applique.
+  //
+  // Le controle porte sur les tickets **suspendus** (`OPEN`) uniquement : une
+  // ligne `PAID` est un **fait historique**, et son indicateur reste vrai meme
+  // si le catalogue a renegocie depuis. Verifier l'indicateur d'une vente
+  // encaissee contre le tarif **courant** la declarerait a tort non
+  // coherente.
+  const wholesaleItems = await prisma.saleItem.findMany({
+    where: { sale: { status: "OPEN" } },
+    select: {
+      isWholesale: true,
+      unitPrice: true,
+      product: { select: { wholesalePrice: true } },
+    },
+  });
+  const inconsistentWholesale = wholesaleItems.filter(
+    (item) =>
+      item.isWholesale &&
+      item.product.wholesalePrice !== null &&
+      item.unitPrice.toString() !== item.product.wholesalePrice.toString(),
+  );
+  checkEqual(
+    "CDC v2.10 · un indicateur « prix de gros » est coherent avec le prix applique",
+    inconsistentWholesale.length,
+    0,
+  );
+
+  // CDC v2.11 · un ticket **suspendu** (`OPEN`) porte un numero `SUSP-...` :
+  // il n'immobilise pas un numero de **recu** (`REC-...`), qui reste reserve
+  // aux ventes validees (`P3.8`) — la sequence des recus reste contigue.
+  const openTickets = await prisma.sale.findMany({
+    where: { status: "OPEN" },
+    select: { invoiceNo: true, soldAt: true },
+  });
+  checkEqual(
+    "CDC v2.11 · un ticket suspendu porte un numero SUSP- (jamais REC-)",
+    openTickets.filter((sale) => !sale.invoiceNo.startsWith("SUSP-")).length,
+    0,
+  );
+  checkEqual(
+    "CDC v2.11 · un ticket suspendu ne porte aucune date de vente (soldAt)",
+    openTickets.filter((sale) => sale.soldAt !== null).length,
+    0,
+  );
+
   console.log(`Contrôles réussis : ${String(checks.length)}`);
   for (const label of checks) {
     console.log(`  ✓ ${label}`);

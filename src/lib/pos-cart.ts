@@ -1,10 +1,22 @@
 import { formatFCFA } from "@/lib/format";
+import {
+  applyRetailPricing,
+  resolveWholesalePricing,
+  toWholesaleMinQtyMilli,
+} from "@/lib/pos-wholesale";
+import {
+  TICKET_MAX_NOTE_LENGTH,
+  type ResumedTicket,
+  type SuspendedAppliedLine,
+  type SuspendedPriceChange,
+  type SuspendedTicketLine,
+} from "@/lib/pos-ticket";
 import type { StockLevel } from "@/lib/stock-level";
 
 /**
  * Panier du terminal POS — **domaine pur** — `FCT-301`, `FCT-304`, `FCT-305`,
- * `FCT-306`, `RG-014`, `RG-003`, et les décisions d'architecture `AD-03`,
- * `AD-04`, `AD-05`, `AD-06`.
+ * `FCT-306`, `RG-008`, `RG-014`, `RG-003`, et les décisions d'architecture
+ * `AD-03`, `AD-04`, `AD-05`, `AD-06`, `AD-17`.
  *
  * ## Ce module ne touche **jamais** la base
  *
@@ -35,6 +47,25 @@ import type { StockLevel } from "@/lib/stock-level";
  * {@link formatCartFCFA} est le **point d'entrée unique** d'affichage d'un
  * montant du panier : les centimes sont convertis en chaîne décimale exacte,
  * puis formatés (`RG-029`).
+ *
+ * ## Le prix de gros est **dérivé de la quantité** (`RG-008`, `AD-17`)
+ *
+ * Chaque ligne porte les **données de gros** du produit (prix de gros et
+ * seuil de bascule) : le prix unitaire **appliqué** est recalculé à chaque
+ * mutation de la quantité. Le panier ne mémorise donc jamais un « choix » de
+ * prix : il ne mémorise que le **résultat** de la règle (`RG-008`), et le
+ * badge « Prix gros appliqué » (`FCT-309`) en découle.
+ *
+ * ## Le retour au prix de détail passe par le **PIN Manager** (`RG-008`)
+ *
+ * `RG-008` n'autorise le retour au prix de détail qu'**avec** validation du
+ * PIN Manager. La demande est donc refusée tant qu'aucune autorisation n'est
+ * produite : le refus est **explicite** (`detail-price-requires-pin`).
+ *
+ * L'autorisation elle-même est livrée en `P3.4` (`FCT-308`) : le panier en
+ * consomme ici le **contrat** ({@link PinManagerAuthorization}), de sorte que
+ * le PIN Manager n'a plus qu'à produire cet objet pour que le geste become
+ * possible — sans que la règle de prix soit réécrite.
  */
 
 /** Échelle des quantités : milli-unités (`1` unité = `1 000` milli-unités). */
@@ -92,7 +123,52 @@ export type CartLineDiscount =
   | { readonly kind: "percent"; readonly basisPoints: number };
 
 /**
- * Ligne du panier — `FCT-304`, `FCT-305`, `RG-014`.
+ * Données de **prix de gros** d'une ligne — `RG-008`, `CTX-09`.
+ *
+ * Elles proviennent du **catalogue** et suffisent à re-tarifier la ligne à
+ * chaque changement de quantité (`AD-17.2`).
+ */
+export interface CartLineWholesale {
+  /** Prix de gros du produit, en centimes entiers. */
+  readonly unitPriceCents: number;
+  /** Seuil de bascule, en milli-unités entières. */
+  readonly minQtyMilli: number;
+}
+
+/**
+ * Autorisation délivrée par le **PIN Manager** — `RG-008`, `RG-009`,
+ * `FCT-308`.
+ *
+ * ## Ce que ce contrat apporte à `P3.4`
+ *
+ * Le PIN Manager (`P3.4`) est le seul habilité à produire cet objet : il
+ * valide le code PIN du responsable, puis le transmet au geste qu'il
+ * autorise. Le panier ne fait donc que **consommer** l'autorisation — il ne
+ * sait ni la produire, ni la falsifier.
+ *
+ * ## Les deux gestes encadrés par `RG-008` et `RG-009`
+ *
+ * | Geste | Règle | Effet de l'autorisation |
+ * | :--- | :--- | :--- |
+ * | retour au prix de détail | `RG-008` | la ligne passe au prix de détail |
+ * | remise de ligne > 10 % | `RG-009` | la remise est acceptée |
+ *
+ * ## Ce que le panier **n'en fait pas**
+ *
+ * Le panier est un **état client** (`AD-01`) : l'autorisation n'y est qu'un
+ * **contrat d'appel**. Elle ne dispense d'aucune trace : le journal d'audit
+ * (`SEC-01`) et la validation **serveur** des gestes autorises relèvent de
+ * `P3.4`.
+ */
+export interface PinManagerAuthorization {
+  /** Identifiant du responsable qui a validé le geste. */
+  readonly managerId: string;
+  /** Motif de la validation — obligatoire, il est journalisé (`SEC-01`). */
+  readonly reason: string;
+}
+
+/**
+ * Ligne du panier — `FCT-304`, `FCT-305`, `RG-014`, `RG-008`.
  */
 export interface CartLine {
   /** Identifiant du produit (`Product.id`) — clé d'unicité de la ligne. */
@@ -103,8 +179,29 @@ export interface CartLine {
   readonly unit: string;
   /** Code-barres du produit (`null` si le produit n'en a pas). */
   readonly barcode: string | null;
-  /** Prix de vente unitaire, en **centimes entiers** (`AD-05`). */
+  /**
+   * Prix unitaire **appliqué** à la ligne, en **centimes entiers** (`AD-05`).
+   *
+   * C'est le prix de détail **ou** le prix de gros, selon la quantité
+   * (`RG-008`). Il est toujours recalculé par {@link priceCartLine}.
+   */
   readonly unitPriceCents: number;
+  /**
+   * Prix unitaire de **détail** du produit, en centimes entiers.
+   *
+   * Il est conservé pour que le panier puisse re-tarifier la ligne après un
+   * changement de quantité (`AD-17.2`).
+   */
+  readonly detailUnitPriceCents: number;
+  /**
+   * Données de prix de gros du produit (`null` si le produit n'en a pas).
+   */
+  readonly wholesale: CartLineWholesale | null;
+  /**
+   * `true` si le **prix de gros** est appliqué à la ligne (`RG-008`,
+   * `FCT-309`) : c'est l'indicateur qui porte le badge « Prix gros appliqué ».
+   */
+  readonly isWholesale: boolean;
   /** Quantité, en **milli-unités entières** (`1 500` = `1,5`) (`RG-014`). */
   readonly quantityMilli: number;
   /** Remise appliquée à la ligne (`null` si aucune remise). */
@@ -127,10 +224,27 @@ export interface CartLine {
 export interface CartState {
   /** Lignes du panier, dans l'ordre d'ajout. */
   readonly lines: readonly CartLine[];
+  /**
+   * Client associé au panier (`null` si aucun) — `FCT-310`, `RG-013`.
+   *
+   * La **sélection** du client relève de `P3.8` ; le champ existe dès
+   * aujourd'hui parce qu'un ticket suspendu doit **conserver** son client
+   * (`RG-013`) : la suspension l'enregistre, la reprise le restaure.
+   */
+  readonly customerId?: string | null;
+  /**
+   * Ticket suspendu dont ce panier est **issu** (`null` si le panier a été
+   * composé normalement) — `FCT-307`, `AD-18.4`.
+   *
+   * Une nouvelle suspension **réutilise** alors ce ticket : son numéro
+   * (`SUSP-YYYYMMDD-XXXX`, `CDC v2.11`) est conservé, aucune double
+   * numérotation n'a lieu (`AD-18.2`).
+   */
+  readonly sourceTicketId?: string | null;
 }
 
 /**
- * Produit à ajouter au panier — `FCT-304`.
+ * Produit à ajouter au panier — `FCT-304`, `RG-008`.
  */
 export interface CartProductInput {
   /** Identifiant du produit (`Product.id`). */
@@ -141,8 +255,18 @@ export interface CartProductInput {
   readonly unit: string;
   /** Code-barres (`null` si absent). */
   readonly barcode: string | null;
-  /** Prix de vente unitaire, en **centimes entiers**. */
+  /** Prix de vente **de détail** unitaire, en centimes entiers. */
   readonly unitPriceCents: number;
+  /**
+   * Prix de **gros** unitaire, en centimes entiers (`null` si le produit
+   * n'a pas de prix de gros).
+   */
+  readonly wholesaleUnitPriceCents?: number | null;
+  /**
+   * Seuil de bascule du prix de gros, en **milli-unités entières** (`null`
+   * si le produit n'a pas de seuil).
+   */
+  readonly wholesaleMinQtyMilli?: number | null;
   /** État de stock au moment de l'ajout (`null` si inconnu). */
   readonly stockLevel: StockLevel | null;
 }
@@ -162,7 +286,7 @@ export interface CartTotals {
 }
 
 /**
- * Codes d'erreur du panier — refus **explicites** (`AD-04`).
+ * Codes d'erreur du panier — refus **explicites** (`AD-04`, `AD-17.4`).
  *
  * - `discount-requires-pin` : remise **> 10 %**, validation PIN Manager
  *   requise (`RG-009`, `AD-04`) ;
@@ -170,10 +294,13 @@ export interface CartTotals {
  * - `invalid-discount` : remise illisible (montant ou pourcentage) ;
  * - `invalid-quantity` : quantité négative ou hors plafond ;
  * - `unknown-line` : la ligne visée n'existe plus ;
- * - `invalid-price` : prix du produit illisible : ligne non ajoutée.
+ * - `invalid-price` : prix du produit illisible : ligne non ajoutée ;
+ * - `detail-price-requires-pin` : retour au prix de détail refusé, validation
+ *   PIN Manager requise (`RG-008`, `AD-17.4`).
  */
 export type CartErrorCode =
   | "discount-requires-pin"
+  | "detail-price-requires-pin"
   | "discount-exceeds-line"
   | "invalid-discount"
   | "invalid-quantity"
@@ -400,13 +527,45 @@ export function computeCartTotals(state: CartState): CartTotals {
 }
 
 /**
- * Ajoute un produit au panier — `FCT-304`.
+ * Recalcule le **prix appliqué** d'une ligne — `RG-008`, `AD-17.2`.
+ *
+ * ## La tarification est une **conséquence** de la quantité
+ *
+ * La fonction ne se souvient d'aucun choix : elle relit le seuil et le prix
+ * de gros de la ligne, et applique la règle :
+ *
+ * - quantité **≥** seuil → **prix de gros** (`isWholesale = true`) ;
+ * - sinon → **prix de détail**.
+ *
+ * Le seuil est **inclusif** : une quantité exactement égale au seuil déclenche
+ * la bascule.
+ *
+ * @param line Ligne à re-tarifier.
+ * @returns La ligne, avec son prix appliqué et son indicateur de gros.
+ */
+export function priceCartLine(line: CartLine): CartLine {
+  const pricing = resolveWholesalePricing({
+    detailUnitPriceCents: line.detailUnitPriceCents,
+    wholesaleUnitPriceCents: line.wholesale?.unitPriceCents ?? null,
+    wholesaleMinQtyMilli: line.wholesale?.minQtyMilli ?? null,
+    quantityMilli: line.quantityMilli,
+  });
+
+  return {
+    ...line,
+    unitPriceCents: pricing.appliedUnitPriceCents,
+    isWholesale: pricing.isWholesale,
+  };
+}
+
+/**
+ * Ajoute un produit au panier — `FCT-304`, `RG-008`.
  *
  * ## Produit déjà présent → **incrémentation**
  *
- * La ligne conserve son identité (le produit), sa remise et sa note : seul le
- * prix unitaire est rafraîchi (le prix appliqué au moment du clic), et la
- * quantité est incrémentée d'une unité.
+ * La ligne conserve son identité (le produit), sa remise et sa note : seule la
+ * quantité est incrémentée d'une unité, et le prix appliqué est **recalculé**
+ * — la ligne peut donc basculer en prix de gros (`AD-17.2`).
  *
  * @param state Panier courant.
  * @param product Produit ajouté.
@@ -420,35 +579,128 @@ export function addProductToCart(
 
   if (existing !== undefined) {
     return {
+      ...state,
       lines: state.lines.map((line) =>
         line.productId === product.productId
-          ? {
+          ? priceCartLine({
               ...line,
-              unitPriceCents: product.unitPriceCents,
+              detailUnitPriceCents: product.unitPriceCents,
+              wholesale:
+                product.wholesaleUnitPriceCents !== undefined &&
+                product.wholesaleUnitPriceCents !== null &&
+                product.wholesaleMinQtyMilli !== undefined &&
+                product.wholesaleMinQtyMilli !== null
+                  ? {
+                      unitPriceCents: product.wholesaleUnitPriceCents,
+                      minQtyMilli: product.wholesaleMinQtyMilli,
+                    }
+                  : line.wholesale,
               quantityMilli: line.quantityMilli + CART_QUANTITY_SCALE,
               stockLevel: product.stockLevel ?? line.stockLevel,
-            }
+            })
           : line,
       ),
     };
   }
 
-  return {
-    lines: [
-      ...state.lines,
-      {
-        productId: product.productId,
-        name: product.name,
-        unit: product.unit,
-        barcode: product.barcode,
-        unitPriceCents: product.unitPriceCents,
-        quantityMilli: CART_QUANTITY_SCALE,
-        discount: null,
-        note: "",
-        stockLevel: product.stockLevel,
-      },
-    ],
+  const line: CartLine = {
+    productId: product.productId,
+    name: product.name,
+    unit: product.unit,
+    barcode: product.barcode,
+    unitPriceCents: product.unitPriceCents,
+    detailUnitPriceCents: product.unitPriceCents,
+    wholesale:
+      product.wholesaleUnitPriceCents !== undefined &&
+      product.wholesaleUnitPriceCents !== null &&
+      product.wholesaleMinQtyMilli !== undefined &&
+      product.wholesaleMinQtyMilli !== null
+        ? {
+            unitPriceCents: product.wholesaleUnitPriceCents,
+            minQtyMilli: product.wholesaleMinQtyMilli,
+          }
+        : null,
+    isWholesale: false,
+    quantityMilli: CART_QUANTITY_SCALE,
+    discount: null,
+    note: "",
+    stockLevel: product.stockLevel,
   };
+
+  return {
+    ...state,
+    lines: [...state.lines, priceCartLine(line)],
+  };
+}
+
+/**
+ * Renvoie le panier **vide** après la suspension d'un ticket — `FCT-307`,
+ * `AD-18.3`.
+ *
+ * La suspension **prend en charge** le contenu du panier : celui-ci est donc
+ * vidé une fois l'opération confirmée. Le panier vidé ne porte plus ni ligne,
+ * ni client, ni ticket d'origine : une suspension ultérieure repart donc d'un
+ * ticket **neuf** (et non d'une réécriture du ticket précédent).
+ *
+ * @returns Le panier vide.
+ */
+export function cartAfterSuspension(): CartState {
+  return { lines: [], customerId: null, sourceTicketId: null };
+}
+
+/**
+ * Compare les lignes **appliquées** par le serveur aux lignes **affichées**
+ * du panier — transparence de la suspension (`P3.3`).
+ *
+ * ## Pourquoi cette comparaison
+ *
+ * Le serveur est l'autorité du prix (`AD-17.2`) : il **re-tarifie** chaque
+ * ligne depuis le catalogue au moment de la suspension. Si le tarif du
+ * catalogue a changé entre l'ajout de la ligne au panier et la suspension,
+ * le prix **réellement enregistré** diffère du prix **affiché** au caissier.
+ * L'écart doit être **visible**, jamais passer inaperçu.
+ *
+ * ## La comparaison est **exacte**
+ *
+ * Les deux montants sont convertis en **centimes entiers** avant d'être
+ * comparés : la comparaison ne dépend donc d'aucun flottant.
+ *
+ * @param cartLines Lignes **affichées** dans le panier.
+ * @param appliedLines Lignes **appliquées** par le serveur.
+ * @returns Les écarts constatés, ligne par ligne.
+ */
+export function compareAppliedPrices(
+  cartLines: readonly CartLine[],
+  appliedLines: readonly SuspendedAppliedLine[],
+): readonly SuspendedPriceChange[] {
+  const changes: SuspendedPriceChange[] = [];
+  const cartByProduct = new Map(
+    cartLines.map((line) => [line.productId, line] as const),
+  );
+
+  for (const applied of appliedLines) {
+    const cartLine = cartByProduct.get(applied.productId);
+
+    if (cartLine === undefined) {
+      continue;
+    }
+
+    const appliedCents = parseCents(applied.unitPrice);
+
+    if (appliedCents === null || appliedCents === cartLine.unitPriceCents) {
+      continue;
+    }
+
+    changes.push({
+      productId: applied.productId,
+      name: applied.name,
+      displayedUnitPrice: centsToDecimalString(cartLine.unitPriceCents),
+      appliedUnitPrice: applied.unitPrice,
+      isWholesale: applied.isWholesale,
+    });
+  }
+
+  return changes;
 }
 
 /**
@@ -468,6 +720,7 @@ export function removeLineFromCart(
   productId: string,
 ): CartState {
   return {
+    ...state,
     lines: state.lines.filter((line) => line.productId !== productId),
   };
 }
@@ -509,11 +762,227 @@ export function setLineQuantity(
   return {
     ok: true,
     state: {
+      ...state,
       lines: state.lines.map((entry) =>
-        entry.productId === productId ? { ...entry, quantityMilli } : entry,
+        entry.productId === productId
+          ? priceCartLine({ ...entry, quantityMilli })
+          : entry,
       ),
     },
   };
+}
+
+/**
+ * Demande le **retour au prix de détail** d'une ligne — `RG-008`, `AD-17.4`.
+ *
+ * ## Le refus est **explicite**
+ *
+ * `RG-008` n'autorise le retour au prix de détail qu'**avec** validation du
+ * PIN Manager. Sans autorisation, la demande est **refusée**, avec un code
+ * d'erreur qui nomme la validation manquante (`detail-price-requires-pin`).
+ * Aucun état n'est modifié : la ligne conserve son prix de gros.
+ *
+ * ## L'autorisation débloque le geste
+ *
+ * Quand le PIN Manager (`P3.4`, `FCT-308`) a validé le geste, il transmet son
+ * autorisation ({@link PinManagerAuthorization}) : la ligne passe alors au
+ * **prix de détail** et perd son badge « Prix gros appliqué ».
+ *
+ * ## La ligne déjà au prix de détail
+ *
+ * Une ligne qui n'est pas au prix de gros n'a rien à changer : la demande
+ * est alors **sans effet** et le panier est rendu **inchangé**.
+ *
+ * @param state Panier courant.
+ * @param productId Identifiant du produit de la ligne.
+ * @param authorization Autorisation PIN Manager (`null` si elle n'a pas été
+ *                      produite).
+ * @returns Le résultat de la mutation.
+ */
+export function requestDetailUnitPrice(
+  state: CartState,
+  productId: string,
+  authorization: PinManagerAuthorization | null,
+): CartMutationResult {
+  const line = state.lines.find((entry) => entry.productId === productId);
+
+  if (line === undefined) {
+    return { ok: false, error: "unknown-line" };
+  }
+
+  if (!line.isWholesale) {
+    return { ok: true, state };
+  }
+
+  if (authorization === null) {
+    return { ok: false, error: "detail-price-requires-pin" };
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      lines: state.lines.map((entry) =>
+        entry.productId === productId
+          ? { ...entry, ...applyRetailPricing(entry) }
+          : entry,
+      ),
+    },
+  };
+}
+
+/**
+ * Reconstruit un panier à partir d'un **ticket suspendu** — `RG-013`,
+ * `AD-21`, `CDC v2.10`.
+ *
+ * ## L'état restauré est **exact**
+ *
+ * La reprise restitue :
+ *
+ * - les **articles** et leurs quantités (en milli-unités exactes) ;
+ * - le **prix appliqué** — celui **figé** dans `SaleItem.unitPrice`, donc le
+ *   prix de gros si c'est celui qui avait été appliqué (`AD-21`) ;
+ * - l'**indicateur « prix de gros »** — celui **figé** dans
+ *   `SaleItem.isWholesale` (`CDC v2.10`) : c'est lui qui porte le badge
+ *   « Prix gros appliqué » (`FCT-309`). Il n'est **pas** reconstitué par
+ *   comparaison de prix, afin qu'un **changement de tarif du catalogue**
+ *   entre la suspension et la reprise ne fasse pas disparaître l'indicateur
+ *   d'une vente réellement faite au prix de gros ;
+ * - les **remises de ligne** (montant effectif) ;
+ * - les **notes** de ligne ;
+ * - le **client** associé (`RG-013`).
+ *
+ * Les données de **catalogue** (prix de détail, prix de gros, seuil) sont
+ * également restaurées : un changement de quantité ultérieur re-tarifie donc
+ * la ligne selon `AD-17.2` — et l'indicateur suit alors **la règle** (il
+ * redevient ce que la nouvelle quantité impliquera).
+ *
+ * ## Les lignes d'un même produit sont **cumulées**
+ *
+ * Le panier identifie une ligne par son **produit** : deux lignes du même
+ * produit ne peuvent donc pas coexister. La fusion de deux tickets (`FCT-307`)
+ * cumule les quantités d'un même produit sur une **seule** ligne : la
+ * restauration ne fait donc que **regrouper** les lignes homonymes, en
+ * conservant le prix figé lorsqu'elles portent toutes le même prix.
+ *
+ * @param ticket Ticket suspendu, lu en base.
+ * @returns Le panier restauré.
+ */
+export function buildCartFromSuspendedTicket(ticket: ResumedTicket): CartState {
+  const groups = new Map<string, SuspendedTicketLine[]>();
+
+  for (const line of ticket.lines) {
+    const group = groups.get(line.productId);
+
+    if (group === undefined) {
+      groups.set(line.productId, [line]);
+    } else {
+      group.push(line);
+    }
+  }
+
+  const lines: CartLine[] = [];
+
+  for (const group of groups.values()) {
+    lines.push(buildCartLine(group));
+  }
+
+  return {
+    lines,
+    customerId: ticket.customerId,
+  };
+}
+
+/**
+ * Reconstruit **une** ligne de panier à partir des lignes suspendues d'un
+ * même produit.
+ *
+ * ## Le prix figé est **conservé** quand il est unanime
+ *
+ * Toutes les lignes du groupe portent le même prix : ce prix est celui qui
+ * a été **figé** à la suspension, il est donc restauré tel quel, et
+ * l'indicateur « prix de gros » l'est également (jamais reconstitué par
+ * comparaison de prix, `CDC v2.10`).
+ *
+ * ## Le prix est **re-tarifié** quand les prix divergent
+ *
+ * Des lignes de même produit portent des prix **différents** (fusion de deux
+ * tickets dont l'un est au prix de gros et l'autre au prix de détail) : le
+ * prix figé ne peut alors plus être conservé tel quel, la quantité ayant
+ * changé. La ligne est donc re-tarifiée selon la règle `RG-008`, sur la
+ * quantité cumulée — le serveur de la fusion procède de même, si bien que le
+ * panier et le ticket portent toujours le même prix.
+ *
+ * @param group Lignes suspendues d'un même produit.
+ * @returns La ligne de panier correspondante.
+ */
+function buildCartLine(group: readonly SuspendedTicketLine[]): CartLine {
+  const first = group[0];
+
+  if (first === undefined) {
+    throw new Error("groupe de lignes suspendues vide");
+  }
+
+  const quantityMilli = group.reduce(
+    (total, line) => total + line.quantityMilli,
+    0,
+  );
+
+  const unitPriceCents = parseCents(first.unitPrice) ?? 0;
+  const detailUnitPriceCents = parseCents(first.sellPrice) ?? 0;
+  const wholesaleUnitPriceCents =
+    first.wholesalePrice === null ? null : parseCents(first.wholesalePrice);
+  const minQtyMilli = toWholesaleMinQtyMilli(first.wholesaleMinQty);
+
+  const wholesale: CartLineWholesale | null =
+    wholesaleUnitPriceCents !== null && minQtyMilli !== null
+      ? { unitPriceCents: wholesaleUnitPriceCents, minQtyMilli }
+      : null;
+
+  const unanimous = group.every(
+    (line) => parseCents(line.unitPrice) === unitPriceCents,
+  );
+
+  const discountCents = group.reduce(
+    (total, line) => total + (parseCents(line.discountAmount) ?? 0),
+    0,
+  );
+
+  const notes = group
+    .map((line) => line.note.trim())
+    .filter((note) => note.length > 0)
+    .join(" / ");
+
+  const base: CartLine = {
+    productId: first.productId,
+    name: first.name,
+    unit: first.unit,
+    barcode: first.barcode,
+    unitPriceCents,
+    detailUnitPriceCents,
+    wholesale,
+    isWholesale: false,
+    quantityMilli,
+    discount:
+      discountCents > 0 ? { kind: "amount", amountCents: discountCents } : null,
+    note: notes.slice(0, TICKET_MAX_NOTE_LENGTH),
+    stockLevel: null,
+  };
+
+  if (unanimous) {
+    /*
+     * Prix **figé** restauré tel quel : il n'est **pas** re-tarifié
+     * (`AD-21`). L'indicateur « prix de gros » l'est également : il est lu
+     * depuis le champ **figé** `SaleItem.isWholesale` (`CDC v2.10`) et n'est
+     * **jamais** reconstitué par comparaison de prix.
+     */
+    return {
+      ...base,
+      isWholesale: group.every((line) => line.isWholesale),
+    };
+  }
+
+  return priceCartLine(base);
 }
 
 /**
@@ -565,6 +1034,7 @@ export function applyLineDiscount(
     return {
       ok: true,
       state: {
+        ...state,
         lines: state.lines.map((entry) =>
           entry.productId === productId
             ? {
@@ -597,6 +1067,7 @@ export function applyLineDiscount(
   return {
     ok: true,
     state: {
+      ...state,
       lines: state.lines.map((entry) =>
         entry.productId === productId
           ? {
@@ -661,6 +1132,7 @@ export function applyQuickPercentDiscount(
   return {
     ok: true,
     state: {
+      ...state,
       lines: state.lines.map((entry) =>
         entry.productId === productId
           ? { ...entry, discount: { kind: "percent", basisPoints } }
@@ -671,12 +1143,11 @@ export function applyQuickPercentDiscount(
 }
 
 /**
- * Renseigne (ou efface) la note libre d'une ligne — `FCT-305`, `AD-06`.
+ * Renseigne la note libre d'une ligne — `FCT-305`, `AD-06`.
  *
- * La note est conservée dans le **panier client** : le modèle `SaleItem`
- * (`CDC §12`) ne porte aujourd'hui **aucun** champ `note`, le report de la
- * note sur la vente relève de `P3.8` (amendement du CDC à préparer par
- * l'architecte).
+ * La note est conservée dans le **panier client**, puis **figée** dans
+ * `SaleItem.note` à la suspension du ticket (`CDC v2.9`) : elle survit donc
+ * au ticket suspendu comme à la vente validée (`P3.8`).
  *
  * @param state Panier courant.
  * @param productId Identifiant du produit de la ligne.
@@ -691,6 +1162,7 @@ export function setLineNote(
   const trimmed = note.trim().slice(0, CART_MAX_NOTE_LENGTH);
 
   return {
+    ...state,
     lines: state.lines.map((entry) =>
       entry.productId === productId ? { ...entry, note: trimmed } : entry,
     ),
@@ -714,6 +1186,7 @@ export function setLineStockLevel(
   stockLevel: StockLevel,
 ): CartState {
   return {
+    ...state,
     lines: state.lines.map((entry) =>
       entry.productId === productId ? { ...entry, stockLevel } : entry,
     ),

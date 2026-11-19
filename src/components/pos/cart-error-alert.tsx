@@ -5,18 +5,20 @@ import { useTranslations } from "next-intl";
 import type { CartError } from "@/lib/pos-cart";
 
 /**
- * Alerte d'erreur du panier — `RG-009`, `AD-04`.
+ * Alerte d'erreur du panier — `RG-009`, `RG-008`, `AD-04`, `AD-17.4`.
  *
  * ## Aucun refus n'est **silencieux**
  *
- * Une remise de ligne refusée (supérieure à 10 %, `RG-009`) doit être
- * **visible** : le message est annoncé par un lecteur d'écran (`role="alert"`)
- * et affiché en clair dans le panier.
+ * Une remise de ligne refusée (supérieure à 10 %, `RG-009`) et un retour au
+ * prix de détail refusé (`RG-008`) doivent être **visibles** : le message est
+ * annoncé par un lecteur d'écran (`role="alert"`) et affiché en clair dans le
+ * panier.
  */
 
 /** Clés de traduction des codes d'erreur du panier (namespace `pos`). */
 const ERROR_MESSAGE_KEYS = {
   "discount-requires-pin": "cart.errors.discountRequiresPin",
+  "detail-price-requires-pin": "cart.errors.detailPriceRequiresPin",
   "discount-exceeds-line": "cart.errors.discountExceedsLine",
   "invalid-discount": "cart.errors.invalidDiscount",
   "invalid-quantity": "cart.errors.invalidQuantity",

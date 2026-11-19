@@ -19,6 +19,8 @@
  * | `barcode` | `string \| null` | code-barres du produit (`null` si absent) |
  * | `name` | `string` | nom **tel que stocké** (`I18N-04`) |
  * | `sellPrice` | `string` | prix de vente, **chaîne décimale exacte** (`RG-014`) |
+ * | `wholesalePrice` | `string \| null` | prix de gros, **chaîne décimale exacte** (`null` si absent) |
+ * | `wholesaleMinQty` | `number \| null` | seuil de bascule (quantité), `null` si absent |
  * | `unit` | `string` | unité de vente, telle que stockée |
  * | `source` | `"tile-click" \| "barcode-scan"` | origine de la sélection |
  *
@@ -30,8 +32,10 @@
  * 3. l'événement ne contient **aucune** donnée de panier : `P3.2` est
  *    entièrement libre de décider de ce qu'il en fait (quantité par défaut,
  *    incrémentation, prix de gros `P3.3`, ligne en rupture, etc.) ;
- * 4. le prix transmis est le **prix de vente unitaire**, jamais un prix de
- *    gros : le basculement automatique (`RG-008`) appartient à `P3.3` ;
+ * 4. le prix transmis est le **prix de vente unitaire de détail**, et il est
+ *    accompagné des **données de gros** du produit (`wholesalePrice`,
+ *    `wholesaleMinQty`) : c'est le panier (`P3.3`) qui applique la règle
+ *    `RG-008` et qui porte le badge « Prix gros appliqué » ;
  * 5. l'événement est **local** : il ne traverse pas le réseau et n'est
  *    jamais persisté par `P3.1`.
  */
@@ -54,8 +58,18 @@ export interface PosSelection {
   readonly barcode: string | null;
   /** Nom du produit, **tel que stocké** (`I18N-04`). */
   readonly name: string;
-  /** Prix de vente unitaire, en **chaîne décimale exacte** (`RG-014`). */
+  /** Prix de vente unitaire **de détail**, en **chaîne décimale exacte** (`RG-014`). */
   readonly sellPrice: string;
+  /**
+   * Prix de **gros** unitaire, en **chaîne décimale exacte** (`null` si le
+   * produit n'a pas de prix de gros) — `RG-008`.
+   */
+  readonly wholesalePrice: string | null;
+  /**
+   * Seuil de bascule du prix de gros (quantité), `null` si le produit n'a
+   * pas de seuil — `RG-008`.
+   */
+  readonly wholesaleMinQty: number | null;
   /** Unité de vente, telle que stockée. */
   readonly unit: string;
   /** Origine de la sélection. */
