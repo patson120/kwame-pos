@@ -88,15 +88,19 @@ architecte                    sous-agent                       utilisateur
 
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `P2.1` | CRUD produit complet, badges 🟢🟡🔴, recherche / filtres / tri par rentabilité | 2.1, 2.10 | `FCT-502` `FCT-501` `RG-003` | `P1.2` | ☐ |
-| `P2.2` | Pack ↔ détail, **décomposition automatique** (`PACK_BREAKDOWN`), mouvements transactionnels | 2.2, 2.3, 2.4 | `FCT-503` `RG-002` `CTX-06` `RG-001` `NFR-03` | `P2.1` | ☐ |
-| `P2.3` | Lots **FEFO**, alerte **J-30** + suggestion de remise, pertes typées valorisées au prix d'achat | 2.5, 2.6 | `RG-005` `RG-006` `RG-007` `FCT-505` `FCT-504` `RG-004` `CTX-02` | `P2.2` | ☐ |
-| `P2.4` | Historique des mouvements, inventaire physique (`ADJUSTMENT`), fournisseurs + bons de commande + dettes | 2.7, 2.8, 2.9 | `FCT-506` `FCT-507` `FCT-601` `FCT-602` `FCT-603` `RG-030` | `P2.3` | ☐ |
+| `P2.1` | CRUD produit complet, badges 🟢🟡🔴, recherche / filtres / tri par rentabilité | 2.1, 2.10 | `FCT-502` `FCT-501` `RG-003` | `P1.2` | ✅ |
+| `P2.2` | Pack ↔ détail, **décomposition automatique** (`PACK_BREAKDOWN`), mouvements transactionnels | 2.2, 2.3, 2.4 | `FCT-503` `RG-002` `CTX-06` `RG-001` `NFR-03` | `P2.1` | ✅ |
+| `P2.3` | Lots **FEFO**, alerte **J-30** + suggestion de remise, pertes typées valorisées au prix d'achat | 2.5, 2.6 | `RG-005` `RG-006` `RG-007` `FCT-505` `FCT-504` `RG-004` `CTX-02` | `P2.2` | ✅ |
+| `P2.4` | Historique des mouvements, inventaire physique (`ADJUSTMENT`), fournisseurs + bons de commande + dettes | 2.7, 2.8, 2.9 | `FCT-506` `FCT-507` `FCT-601` `FCT-602` `FCT-603` `RG-030` | `P2.3` | ✅ |
 
-**Gate P2** — [ ] La vente d'un produit en rupture décompose le carton parent et la vente se poursuit ·
-[ ] Stock, vente et mouvement écrits dans **une seule transaction** (rollback vérifié) ·
-[ ] Consommation **FEFO** (lot le plus proche soldé en premier) · [ ] Alerte **J-30** visible sur
-`LOT-NIDO-001` · [ ] Toute sortie par perte exige un motif et est valorisée au prix d'achat
+**Gate P2** — [ ] La vente d'un produit en rupture décompose le carton parent et la vente se poursuit
+*(moteur de décomposition **prouvé** en `P2.2` — carton 12 → 11, détail 0 → 24, 2 mouvements
+`PACK_BREAKDOWN` — mais la **vente** elle-même est livrée en `P3` : critère à rejouer après `P3.8`)* ·
+[x] Stock, vente et mouvement écrits dans **une seule transaction** (rollback vérifié)
+*(cœur transactionnel prouvé : décomposition `P2.2`, perte `P2.3`, inventaire physique et
+réception de bon `P2.4` — rollback intégral vérifié)* ·
+[x] Consommation **FEFO** (lot le plus proche soldé en premier) · [x] Alerte **J-30** visible sur
+`LOT-NIDO-001` · [x] Toute sortie par perte exige un motif et est valorisée au prix d'achat
 
 ### Phase 3 — Terminal POS, caisse & encaissement (50 exigences) · agent `p3-caisse`
 
@@ -171,7 +175,7 @@ avertissement, build réussi · [ ] Performances **mesurées** conformes à `NFR
 | Gate | Critères cumulés | Sous-lot de clôture | Statut |
 | :--- | :--- | :--- | :--- |
 | P1 | `tsc` 0 · lint 0 · build OK · `prisma validate` 0 · seed ×3 sans doublon · PIN 4 utilisateurs FR/EN · bascule i18n sans rechargement · installable Android · 48 px + AA · **gestion des utilisateurs (CRUD + PIN + mot de passe + `AuditLog`)** · **permissions de rôle configurables** | `P1.7` | ✅ |
-| P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ☐ |
+| P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ▶ — **4/5 critères cochés** ; le 5ᵉ (« la vente se poursuit ») dépend de la **vente** (`P3`) : à rejouer en `P3.8` |
 | P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8` | ☐ |
 | P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ☐ |
