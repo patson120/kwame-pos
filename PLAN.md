@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.12 (`CAHIER_DES_CHARGES.md` §16). **31 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.13 (`CAHIER_DES_CHARGES.md` §16). **31 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -111,7 +111,7 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 | `P3.5` | Shift + fond de caisse, Pay-In/Out, **Blind Close**, **Rapport Z**, historique shifts | 3.10→3.14 | `RG-020`…`RG-024` `FCT-201`…`FCT-205` `SEC-03` | `P3.2` | ✅ |
 | `P3.3` | Prix de gros automatique + badge, retour prix détail sous PIN Manager, tickets suspendus | 3.6, 3.7 | `RG-008` `FCT-309` `CTX-09` `RG-013` `FCT-307` | `P3.2` `P3.5` `P2.2` | ✅ |
 | `P3.4` | Remise ticket, **PIN Manager** superposé, `AuditLog`, annulation article/vente | 3.8, 3.9 | `RG-009` `RG-010` `FCT-308` `SEC-01` `SEC-02` `NFR-06` | `P3.3` | ✅ |
-| `P3.4 bis` | **Retour au prix détail autorisé** (PIN Manager, portée `DETAIL_PRICE`) + trace — complète `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») | 3.6 | `RG-008` `FCT-309` `SEC-01` | `P3.4` | ☐ |
+| `P3.4 bis` | **Retour au prix détail autorisé** (PIN Manager, portée `DETAIL_PRICE`) + trace — complète `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») | 3.6 | `RG-008` `FCT-309` `SEC-01` | `P3.4` | ✅ |
 | `P3.6` | Encaissement **Cash** (coupures 500→10 000, monnaie avant validation) + **MoMo/OM** + flottants séparés | 3.15, 3.16 | `RG-011` `RG-012` `FCT-402` `FCT-403` `RG-025` `CTX-05` | `P3.4` `P3.5` | ☐ |
 | `P3.7` | Encaissement **Crédit** (client + plafond + échéance) + **Split Payment** | 3.17, 3.18 | `RG-015` `RG-016` `FCT-404` `FCT-405` `CTX-04` `RG-019` | `P3.6` | ☐ |
 | `P3.8` | Validation « Cha-Ching », **reçu ESC/POS 42 colonnes** + partage WhatsApp, remboursement, client optionnel | 3.19→3.21 | `FCT-406` `FCT-407` `FCT-408` `FCT-310` `I18N-03` | `P3.7` | ☐ |
