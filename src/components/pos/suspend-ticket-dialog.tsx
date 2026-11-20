@@ -87,6 +87,12 @@ const TICKET_ERROR_MESSAGE_KEYS = {
   "ticket-delete-forbidden": "tickets.errors.ticket-delete-forbidden",
   "ticket-merge-total-increase": "tickets.errors.ticket-merge-total-increase",
   "ticket-number-conflict": "tickets.errors.ticket-number-conflict",
+  "manager-authorization-invalid": "tickets.errors.manager-authorization-invalid",
+  "reason-required": "tickets.errors.reason-required",
+  "ticket-item-not-found": "tickets.errors.ticket-item-not-found",
+  "sale-cancellation-requires-refund":
+    "tickets.errors.sale-cancellation-requires-refund",
+  "invalid-ticket-discount": "tickets.errors.invalid-ticket-discount",
   unknown: "tickets.errors.unknown",
 } as const satisfies Record<TicketErrorCode, string>;
 

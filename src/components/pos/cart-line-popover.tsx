@@ -34,13 +34,14 @@ import { usePosCart } from "./pos-cart-provider";
  *
  * Une ligne au **prix de gros** affiche le montant appliqué et propose le
  * **retour au prix de détail** : la demande est **refusée** tant que le PIN
- * Manager n'est pas livré (`P3.4`), et le refus est **affiché** (`AD-17.4`).
+ * Manager n'a pas validé, et le refus est **affiché** (`AD-17.4`).
  *
  * ## Le garde-fou `RG-009` est visible (`AD-04`)
  *
- * Une remise **supérieure à 10 %** est **refusée** : le refus s'affiche dans
- * le popover (`role="alert"`), il n'est jamais silencieux. Le PIN Manager
- * superposé, qui lèverait ce refus, est livré en `P3.4`.
+ * Une remise **supérieure à 10 %** est d'abord **refusée** par le domaine :
+ * le panier ouvre alors le **PIN Manager** superposé (`SEC-02`) et réapplique
+ * la remise dès que le responsable l'a validée. Le refus reste **affiché**
+ * dans le popover (`role="alert"`), il n'est jamais silencieux.
  *
  * ## Accessibilité
  *
@@ -193,9 +194,16 @@ export function CartLinePopover({
 
   /**
    * Applique la remise saisie — `FCT-305`, `RG-009`, `AD-04`.
+   *
+   * La remise **supérieure à 10 %** déclenche automatiquement le **PIN
+   * Manager** : le panier demande la validation du responsable et réapplique
+   * la remise dès qu'elle est accordée (`P3.4`).
    */
   const commitDiscount = (): void => {
-    applyDiscount(line.productId, { kind: discountMode, value: discountValue });
+    void applyDiscount(line.productId, {
+      kind: discountMode,
+      value: discountValue,
+    });
   };
 
   /**
@@ -313,8 +321,8 @@ export function CartLinePopover({
       {/*
         Prix de gros appliqué (`RG-008`, `FCT-309`). Le **retour au prix de
         détail** y est proposé : il est **refusé** tant que le PIN Manager
-        n'est pas livré (`P3.4`), et le refus s'affiche dans le popover
-        (`role="alert"`) — jamais en silence.
+        n'a pas validé, et le refus s'affiche dans le popover (`role="alert"`)
+        — jamais en silence.
       */}
       {line.isWholesale ? (
         <div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-3">

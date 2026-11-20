@@ -1333,12 +1333,17 @@
         "resume": "Reprendre",
         "merge": "Fusionner",
         "delete": "Supprimer",
+        "cancelItem": "Annuler l'article",
         "mergeHint": "Choisissez maintenant le ticket à fusionner avec celui-ci.",
         "mergeSource": "Ticket conservé dans la fusion :",
         "mergeWith": "Fusionner avec {name}",
         "mergeCancel": "Annuler la fusion",
         "close": "Fermer",
         "suspendedBy": "suspendu par {name}"
+      },
+      "itemCancel": {
+        "title": "Annuler un article",
+        "description": "L'annulation retire l'article du ticket suspendu, recalcule les totaux et est tracée dans le journal d'audit."
       },
       "mergeConfirm": {
         "title": "Fusionner les deux tickets ?",
@@ -1377,7 +1382,12 @@
         "unknown": "L'opération a échoué. Réessayez.",
         "discount-requires-pin": "Remise refusée : la validation du PIN Manager est requise.",
         "ticket-delete-forbidden": "Suppression refusée : ce ticket provient d'une session de caisse clôturée. Seul un responsable (permission « management ») peut le supprimer.",
-        "ticket-merge-total-increase": "Fusion refusée : le total fusionné dépasserait la somme des deux tickets."
+        "ticket-merge-total-increase": "Fusion refusée : le total fusionné dépasserait la somme des deux tickets.",
+        "manager-authorization-invalid": "Action refusée : la validation du responsable est requise, son code PIN a expiré, ou le motif ne correspond pas à l'autorisation.",
+        "reason-required": "Le motif de l'action est obligatoire.",
+        "ticket-item-not-found": "Cet article ne fait plus partie du ticket.",
+        "sale-cancellation-requires-refund": "Vente encaissée : son annulation passe par un remboursement, à réaliser depuis l'encaissement.",
+        "invalid-ticket-discount": "Remise du ticket invalide : elle est illisible ou dépasse le total."
       }
     },
     "cart": {
@@ -1408,10 +1418,25 @@
       "quickDiscountFive": "Remise −5 %",
       "quickDiscountTen": "Remise −10 %",
       "note": "Note",
+      "ticketDiscount": {
+        "button": "Remise ticket",
+        "title": "Remise globale du ticket",
+        "description": "La remise s'applique après les remises de ligne et elle est bornée au total du ticket.",
+        "percent": "Remise en %",
+        "amount": "Remise en FCFA",
+        "value": "Valeur de la remise",
+        "apply": "Appliquer la remise",
+        "remove": "Retirer la remise du ticket",
+        "applied": "Remise ticket",
+        "hint": "Ex. 5 pour 5 %, ou 500 pour 500 FCFA.",
+        "limitHint": "Sans validation du responsable, la remise est limitée à 10 % du total.",
+        "empty": "Aucune remise sur le ticket."
+      },
       "errors": {
         "discountRequiresPin": "Remise refusée : une remise supérieure à 10 % exige la validation du PIN Manager.",
         "discountExceedsLine": "Remise refusée : le montant de la remise dépasse le total de la ligne.",
         "invalidDiscount": "Remise refusée : saisissez un montant en FCFA ou un pourcentage.",
+        "invalidTicketDiscount": "Remise du ticket refusée : saisissez un montant en FCFA ou un pourcentage.",
         "invalidQuantity": "Quantité refusée : saisissez un nombre supérieur à zéro.",
         "unknownLine": "Cette ligne n'existe plus dans le panier.",
         "invalidPrice": "Prix du produit illisible : la ligne n'a pas été ajoutée.",
@@ -1420,6 +1445,24 @@
       "discountPercentHint": "Ex. 5",
       "discountAmountHint": "Ex. 500",
       "noteHint": "Note libre : livraison, préférence, embargo…"
+    },
+    "pinManager": {
+      "reason": "Motif",
+      "reasonHint": "Obligatoire : le motif est écrit dans le journal d'audit avec l'action. Ex. « client fidèle ».",
+      "submit": "Valider",
+      "cancel": "Annuler",
+      "invalid": "Validation refusée : vérifiez le code PIN et le motif.",
+      "rateLimited": "Trop de tentatives : patientez une minute avant de réessayer.",
+      "scope": {
+        "discount": {
+          "title": "Validation du responsable",
+          "description": "Cette remise dépasse 10 % : le responsable doit la valider. Geste concerné : {context}."
+        },
+        "cancelItem": {
+          "title": "Annulation d'un article",
+          "description": "L'annulation d'un article déjà saisi exige la validation du responsable. Article concerné : {context}."
+        }
+      }
     },
     "swipe": {
       "deleteAction": "Supprimer",

@@ -1,6 +1,7 @@
 import { Prisma, TicketStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
+import { isManagerAuthorizationThresholdExceeded } from "@/lib/manager-authorization";
 import { CART_MAX_QUANTITY_MILLI } from "@/lib/pos-cart";
 import {
   checkTicketDiscount,
@@ -27,6 +28,7 @@ import {
   type TicketErrorCode,
   type TicketLineAmounts,
   type TicketLineInput,
+  type TicketManagerAuthorization,
   type TicketSuspendPreview,
   type TicketSuspendResult,
 } from "@/lib/pos-ticket";
@@ -36,6 +38,11 @@ import {
 } from "@/lib/pos-wholesale";
 import type { Capability } from "@/server/auth/capabilities";
 
+import {
+  readManagerAuthorizationSecret,
+  verifyManagerAuthorizations,
+  type ManagerAuthorizationGrant,
+} from "./manager-authorization";
 import { appendTicketAuditEntry } from "./ticket-audit";
 
 /**
@@ -130,6 +137,22 @@ export interface SuspendTicketInput {
   readonly sourceSaleId: string | null;
   /** Lignes du panier à suspendre. */
   readonly lines: readonly TicketLineInput[];
+  /**
+   * Remise **globale** du ticket, en **centimes entiers** — `FCT-308`.
+   *
+   * Elle s'applique **après** les remises de ligne et elle est **bornée** au
+   * total : le serveur la ramène lui-même à ce plafond, le client ne peut
+   * donc pas imposer un total négatif.
+   */
+  readonly ticketDiscountCents?: number;
+  /**
+   * Autorisations du **PIN Manager** présentées pour les remises qui
+   * dépassent le seuil de `RG-009` — `A1`.
+   *
+   * Elles sont **vérifiées côté serveur** (signature, périmètre, expiration,
+   * usage unique) : une autorisation absente, forgée ou expirée est refusée.
+   */
+  readonly managerAuthorizations?: readonly TicketManagerAuthorization[];
 }
 
 /**
@@ -189,6 +212,13 @@ interface PreparedLine {
   readonly discount: Prisma.Decimal;
   /** Total net de la ligne. */
   readonly total: Prisma.Decimal;
+  /**
+   * `true` si la remise de la ligne **dépasse 10 %** du total brut — `RG-009`.
+   *
+   * Une telle remise exige la validation du **PIN Manager** : elle n'est
+   * acceptée que si une autorisation valide est présentée (`A5`).
+   */
+  readonly exceedsDiscountThreshold: boolean;
 }
 
 /**
@@ -289,13 +319,14 @@ function toCents(value: Prisma.Decimal): number {
  * total de la ligne : une remise supérieure au total de la ligne est
  * **refusée**.
  *
- * ## La remise est **bornée à 10 %** (`RG-009`, `AD-04`)
+ * ## La remise au-delà de 10 % est **exigée**, pas refusée d'emblée (`A5`)
  *
  * Le garde-fou `RG-009` est appliqué **côté serveur** : le client ne peut pas
  * imposer une remise supérieure à 10 % du total de la ligne en appelant
- * directement la Server Action. Une telle remise est **refusée** avec le code
- * `discount-requires-pin`, qui nomme la validation du PIN Manager requise
- * (`P3.4`, `FCT-308`) — exactement comme le panier le fait pour le caissier.
+ * directement la Server Action. Une telle remise n'est refusée que si aucune
+ * autorisation valide du PIN Manager n'est présentée : la ligne est alors
+ * marquée comme **exigeant** une autorisation, et la suspension est refusée
+ * si le responsable ne l'a pas validée.
  *
  * ## La tarification est **partagée** (correction `D1`)
  *
@@ -326,8 +357,8 @@ function prepareLine(
     line.discountCents,
   );
 
-  if (refusal !== null) {
-    return { ok: false, code: refusal };
+  if (refusal === "invalid-discount") {
+    return { ok: false, code: "invalid-discount" };
   }
 
   return {
@@ -342,6 +373,7 @@ function prepareLine(
       subtotal: new Prisma.Decimal(pricing.subTotalCents).div(100),
       discount: new Prisma.Decimal(pricing.discountCents).div(100),
       total: new Prisma.Decimal(pricing.totalCents).div(100),
+      exceedsDiscountThreshold: refusal === "discount-requires-pin",
     },
   };
 }
@@ -484,10 +516,18 @@ interface PreparedSuspension {
   readonly lines: readonly PreparedLine[];
   /** Sous-total du ticket. */
   readonly subTotal: Prisma.Decimal;
-  /** Remise totale du ticket. */
+  /** Remise totale du ticket (remises de ligne + remise globale). */
   readonly discountAmount: Prisma.Decimal;
   /** Total du ticket. */
   readonly totalAmount: Prisma.Decimal;
+  /** Remise **globale** du ticket (`FCT-308`). */
+  readonly ticketDiscount: Prisma.Decimal;
+  /** Lignes dont la remise dépasse le seuil de `RG-009`. */
+  readonly linesRequiringAuthorization: readonly PreparedLine[];
+  /** `true` si la remise globale dépasse le seuil de `RG-009`. */
+  readonly ticketDiscountRequiresAuthorization: boolean;
+  /** Autorisation du PIN Manager retenue, si le seuil est dépassé. */
+  readonly authorization: ManagerAuthorizationGrant | null;
 }
 
 /**
@@ -512,13 +552,24 @@ interface PreparedSuspension {
  *
  * - la **quantité** et la **remise** de chaque ligne — lisibles et bornées ;
  * - l'**existence** du client (`RG-013`) et des produits ;
- * - la **remise** — bornée à 10 % du total brut de la ligne (`RG-009`).
+ * - la **remise de ligne** — bornée à 10 % du total brut de la ligne
+ *   (`RG-009`), sauf autorisation valide du PIN Manager ;
+ * - la **remise globale** du ticket — bornée au total, et au-delà de 10 %
+ *   seulement avec une autorisation valide (`FCT-308`) ;
+ * - les **autorisations** présentées — signature, périmètre, expiration et
+ *   usage unique sont vérifiés **côté serveur** (`A1`).
  *
  * @param input Contenu du panier à suspendre.
+ * @param options Mode de préparation : `consume` réserve les autorisations
+ *                (écriture), son absence les vérifie seulement (aperçu).
  * @returns La préparation, ou le code d'erreur du refus.
  */
 async function prepareSuspension(
-  input: Pick<SuspendTicketInput, "customerId" | "lines">,
+  input: Pick<
+    SuspendTicketInput,
+    "customerId" | "lines" | "ticketDiscountCents" | "managerAuthorizations"
+  >,
+  options: { readonly consume: boolean },
 ): Promise<
   | { readonly ok: true; readonly data: PreparedSuspension }
   | { readonly ok: false; readonly code: TicketErrorCode }
@@ -539,6 +590,15 @@ async function prepareSuspension(
     if (!Number.isSafeInteger(line.discountCents) || line.discountCents < 0) {
       return { ok: false, code: "invalid-discount" };
     }
+  }
+
+  const requestedTicketDiscount = input.ticketDiscountCents ?? 0;
+
+  if (
+    !Number.isSafeInteger(requestedTicketDiscount) ||
+    requestedTicketDiscount < 0
+  ) {
+    return { ok: false, code: "invalid-ticket-discount" };
   }
 
   if (!(await checkCustomerExists(input.customerId))) {
@@ -587,14 +647,62 @@ async function prepareSuspension(
     (total, line) => total.plus(line.subtotal),
     new Prisma.Decimal(0),
   );
-  const discountAmount = prepared.reduce(
+  const lineDiscountAmount = prepared.reduce(
     (total, line) => total.plus(line.discount),
     new Prisma.Decimal(0),
   );
-  const totalAmount = prepared.reduce(
+  const lineTotalAmount = prepared.reduce(
     (total, line) => total.plus(line.total),
     new Prisma.Decimal(0),
   );
+
+  /*
+   * La remise **globale** du ticket est **bornée** au total net des lignes :
+   * le total ne peut donc jamais être négatif (`FCT-308`).
+   */
+  const baseCents = toCents(lineTotalAmount);
+  const ticketDiscountCents = Math.min(requestedTicketDiscount, baseCents);
+
+  const linesRequiringAuthorization = prepared.filter(
+    (line) => line.exceedsDiscountThreshold,
+  );
+  const ticketDiscountRequiresAuthorization =
+    isManagerAuthorizationThresholdExceeded(ticketDiscountCents, baseCents);
+
+  let authorization: ManagerAuthorizationGrant | null = null;
+
+  if (
+    linesRequiringAuthorization.length > 0 ||
+    ticketDiscountRequiresAuthorization
+  ) {
+    /*
+     * Une remise au-delà du seuil exige une **autorisation valide** du PIN
+     * Manager : elle est vérifiée **côté serveur** (signature, périmètre,
+     * expiration, usage unique). Aucune autorisation, une autorisation
+     * forgée, expirée, déjà utilisée ou de mauvais périmètre → refus
+     * explicite (`A1`, `A5`).
+     *
+     * Le **motif** est **scellé** dans l'autorisation (`E1`) : le motif
+     * présenté ici doit être **identique** au motif signé, sinon l'action
+     * est refusée **sans aucune écriture**.
+     */
+    const verification = await verifyManagerAuthorizations({
+      entries: input.managerAuthorizations ?? [],
+      scope: "DISCOUNT",
+      consume: options.consume,
+      secret: readManagerAuthorizationSecret(),
+    });
+
+    if (verification.grants.length === 0) {
+      return { ok: false, code: "discount-requires-pin" };
+    }
+
+    authorization = verification.grants[0] ?? null;
+  }
+
+  const ticketDiscount = new Prisma.Decimal(ticketDiscountCents).div(100);
+  const discountAmount = lineDiscountAmount.plus(ticketDiscount);
+  const totalAmount = lineTotalAmount.minus(ticketDiscount);
 
   return {
     ok: true,
@@ -603,6 +711,10 @@ async function prepareSuspension(
       subTotal,
       discountAmount,
       totalAmount,
+      ticketDiscount,
+      linesRequiringAuthorization,
+      ticketDiscountRequiresAuthorization,
+      authorization,
     },
   };
 }
@@ -650,9 +762,16 @@ function toAppliedLine(line: PreparedLine): SuspendedAppliedLine {
  * @returns L'aperçu de la suspension.
  */
 export async function previewTicketSuspension(
-  input: Pick<SuspendTicketInput, "customerId" | "lines">,
+  input: Pick<
+    SuspendTicketInput,
+    "customerId" | "lines" | "ticketDiscountCents" | "managerAuthorizations"
+  >,
 ): Promise<TicketActionResult<TicketSuspendPreview>> {
-  const preparation = await prepareSuspension(input);
+  /*
+   * L'aperçu **vérifie** les autorisations sans les **consommer** : un jeton
+   * reste donc utilisable pour l'écriture réelle qui suivra.
+   */
+  const preparation = await prepareSuspension(input, { consume: false });
 
   if (!preparation.ok) {
     return { ok: false, code: preparation.code, data: null };
@@ -713,7 +832,7 @@ export async function suspendTicket(
     return { ok: false, code: name.code, data: null };
   }
 
-  const preparation = await prepareSuspension(input);
+  const preparation = await prepareSuspension(input, { consume: true });
 
   if (!preparation.ok) {
     return { ok: false, code: preparation.code, data: null };
@@ -724,6 +843,10 @@ export async function suspendTicket(
     subTotal,
     discountAmount,
     totalAmount,
+    ticketDiscount,
+    linesRequiringAuthorization,
+    ticketDiscountRequiresAuthorization,
+    authorization,
   } = preparation.data;
 
   for (let attempt = 1; attempt <= TICKET_NUMBER_MAX_ATTEMPTS; attempt += 1) {
@@ -866,6 +989,52 @@ export async function suspendTicket(
           },
         );
 
+        /*
+         * **Remises au-delà du seuil de `RG-009`** : la trace porte le
+         * **motif signé** et le nom du responsable (`SEC-01`, `NFR-06`,
+         * `E1`). Elle est écrite dans la **même** transaction que l'écriture
+         * métier : une trace impossible annule l'opération entière.
+         */
+        for (const line of linesRequiringAuthorization) {
+          await appendTicketAuditEntry(
+            tx,
+            actor.id,
+            TICKET_AUDIT_ACTIONS.LINE_DISCOUNT_AUTHORIZED,
+            {
+              ticketId: saleId,
+              invoiceNo,
+              ticketName: name.value,
+              shiftId: shift.id,
+              cashierName: actor.name,
+              productId: line.product.id,
+              productName: line.product.name,
+              discountAmount: line.discount.toString(),
+              reason: authorization?.reason ?? "",
+              managerName: authorization?.managerName ?? "",
+              occurredAt: new Date().toISOString(),
+            },
+          );
+        }
+
+        if (ticketDiscountRequiresAuthorization) {
+          await appendTicketAuditEntry(
+            tx,
+            actor.id,
+            TICKET_AUDIT_ACTIONS.TICKET_DISCOUNT_APPLIED,
+            {
+              ticketId: saleId,
+              invoiceNo,
+              ticketName: name.value,
+              shiftId: shift.id,
+              cashierName: actor.name,
+              discountAmount: ticketDiscount.toString(),
+              reason: authorization?.reason ?? "",
+              managerName: authorization?.managerName ?? "",
+              occurredAt: new Date().toISOString(),
+            },
+          );
+        }
+
         return { saleId, invoiceNo };
       });
 
@@ -963,6 +1132,7 @@ export async function listSuspendedTickets(
       ticketName: true,
       createdAt: true,
       totalAmount: true,
+      discountAmount: true,
       shiftId: true,
       cashier: { select: { name: true } },
       shift: { select: { closedAt: true } },
@@ -990,6 +1160,14 @@ export async function listSuspendedTickets(
       cashierName: sale.cashier.name,
       createdAt: sale.createdAt.toISOString(),
       totalAmount: sale.totalAmount.toString(),
+      ticketDiscountAmount: sale.discountAmount
+        .minus(
+          sale.items.reduce(
+            (total, item) => total.plus(item.discount),
+            new Prisma.Decimal(0),
+          ),
+        )
+        .toString(),
       lineCount: sale.items.length,
       lines: sale.items.map((item) => ({
         productId: item.productId,
@@ -1127,6 +1305,18 @@ export async function loadResumedTicket(
     );
   }
 
+  /*
+   * La remise **globale** du ticket est la part de `Sale.discountAmount` qui
+   * n'est pas portée par les lignes (`FCT-308`) : elle est restituée avec le
+   * panier à la reprise (`RG-013`).
+   */
+  const ticketDiscountAmount = sale.discountAmount.minus(
+    sale.items.reduce(
+      (total, item) => total.plus(item.discount),
+      new Prisma.Decimal(0),
+    ),
+  );
+
   return {
     ok: true,
     code: null,
@@ -1140,6 +1330,7 @@ export async function loadResumedTicket(
       registerId: sale.shift.registerId,
       subTotal: sale.subTotal.toString(),
       discountAmount: sale.discountAmount.toString(),
+      ticketDiscountAmount: ticketDiscountAmount.toString(),
       totalAmount: sale.totalAmount.toString(),
       lines,
       incoherentLines,
@@ -1262,6 +1453,10 @@ interface MergeSaleRow {
   readonly status: TicketStatus;
   /** Total du ticket. */
   readonly totalAmount: Prisma.Decimal;
+  /**
+   * Remise totale du ticket (remises de ligne + remise globale) — `FCT-308`.
+   */
+  readonly discountAmount: Prisma.Decimal;
   /** Shift qui porte le ticket. */
   readonly shift: {
     readonly id: string;
@@ -1500,6 +1695,92 @@ async function buildMergedLines(
 }
 
 /**
+ * Extrait la remise **globale** d'un ticket — `FCT-308`.
+ *
+ * La remise globale est la part de `Sale.discountAmount` qui n'est pas
+ * portée par les lignes : elle est donc **déduite** des remises de ligne.
+ *
+ * @param sale Ticket lu en base.
+ * @returns La remise globale du ticket.
+ */
+function globalDiscountOf(sale: MergeSaleRow): Prisma.Decimal {
+  const lineDiscounts = sale.items.reduce(
+    (total, item) => total.plus(item.discount),
+    new Prisma.Decimal(0),
+  );
+
+  return sale.discountAmount.minus(lineDiscounts);
+}
+
+/**
+ * Retient le **plus petit** de deux montants décimaux.
+ *
+ * @param left Premier montant.
+ * @param right Second montant.
+ * @returns Le plus petit des deux.
+ */
+function minDecimal(left: Prisma.Decimal, right: Prisma.Decimal): Prisma.Decimal {
+  return left.lessThanOrEqualTo(right) ? left : right;
+}
+
+/**
+ * Calcule les totaux d'un ticket **fusionné** — remises globales comprises.
+ *
+ * ## Les remises globales sont **conservées** (`FCT-308`, `A4`)
+ *
+ * La fusion **additionne** les remises globales des deux tickets : elle ne
+ * peut donc pas les perdre. La remise globale fusionnée est **bornée** au
+ * total net des lignes fusionnées : le total ne peut jamais être négatif.
+ *
+ * ## L'invariant de fusion reste **vrai**
+ *
+ * Le total fusionné vaut `total des lignes fusionnées − remises globales`.
+ * Les deux termes de l'invariant (`total A + total B`) sont construits de la
+ * même manière : la comparaison reste donc **équitable** — le total fusionné
+ * ne peut pas dépasser la somme des deux totaux.
+ *
+ * @param mergedLines Lignes fusionnées.
+ * @param first Premier ticket.
+ * @param second Second ticket.
+ * @returns Les totaux du ticket fusionné.
+ */
+function computeMergedTotals(
+  mergedLines: readonly MergedLine[],
+  first: MergeSaleRow,
+  second: MergeSaleRow,
+): {
+  readonly subTotal: Prisma.Decimal;
+  readonly discountAmount: Prisma.Decimal;
+  readonly totalAmount: Prisma.Decimal;
+  readonly ticketDiscount: Prisma.Decimal;
+} {
+  const subTotal = mergedLines.reduce(
+    (total, line) => total.plus(line.subtotal),
+    new Prisma.Decimal(0),
+  );
+  const lineDiscount = mergedLines.reduce(
+    (total, line) => total.plus(line.discount),
+    new Prisma.Decimal(0),
+  );
+  const lineTotal = mergedLines.reduce(
+    (total, line) => total.plus(line.totalPrice),
+    new Prisma.Decimal(0),
+  );
+
+  const ticketDiscount = minDecimal(
+    globalDiscountOf(first).plus(globalDiscountOf(second)),
+    lineTotal,
+  );
+
+  return {
+    subTotal,
+    discountAmount: lineDiscount.plus(ticketDiscount),
+    totalAmount: lineTotal.minus(ticketDiscount),
+    ticketDiscount,
+  };
+}
+
+/**
  * Fusionne deux **tickets suspendus** — `FCT-307`, `AD-18.5`.
  *
  * ## Ce que fait l'opération
@@ -1547,19 +1828,13 @@ export async function mergeSuspendedTickets(
 
       /*
        * Les totaux sont recalculés à partir des **lignes fusionnées** : ils
-       * restent donc exacts (`AD-19`).
+       * restent donc exacts (`AD-19`). Les **remises globales** des deux
+       * tickets sont conservées (`FCT-308`).
        */
-      const subTotal = mergedLines.reduce(
-        (total, line) => total.plus(line.subtotal),
-        new Prisma.Decimal(0),
-      );
-      const discountAmount = mergedLines.reduce(
-        (total, line) => total.plus(line.discount),
-        new Prisma.Decimal(0),
-      );
-      const totalAmount = mergedLines.reduce(
-        (total, line) => total.plus(line.totalPrice),
-        new Prisma.Decimal(0),
+      const { subTotal, discountAmount, totalAmount } = computeMergedTotals(
+        mergedLines,
+        first,
+        second,
       );
 
       /*
@@ -1672,6 +1947,7 @@ async function loadMergeCandidates(
       ticketName: true,
       status: true,
       totalAmount: true,
+      discountAmount: true,
       shift: {
         select: {
           id: true,
@@ -1837,17 +2113,10 @@ export async function previewSuspendedTicketMerge(
       ...second.items,
     ]);
 
-    const subTotal = mergedLines.reduce(
-      (total, line) => total.plus(line.subtotal),
-      new Prisma.Decimal(0),
-    );
-    const discountAmount = mergedLines.reduce(
-      (total, line) => total.plus(line.discount),
-      new Prisma.Decimal(0),
-    );
-    const totalAmount = mergedLines.reduce(
-      (total, line) => total.plus(line.totalPrice),
-      new Prisma.Decimal(0),
+    const { subTotal, discountAmount, totalAmount } = computeMergedTotals(
+      mergedLines,
+      first,
+      second,
     );
 
     const lines: MergePreviewLine[] = mergedLines.map((line) => ({

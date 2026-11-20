@@ -7,6 +7,7 @@ import {
   type TicketActionResult,
   type TicketErrorCode,
   type TicketLineInput,
+  type TicketManagerAuthorization,
   type TicketSuspendPreview,
   type TicketSuspendResult,
 } from "@/lib/pos-ticket";
@@ -24,6 +25,10 @@ import {
   traceTicketResume,
   type TicketActor,
 } from "./tickets";
+import {
+  cancelSuspendedTicketItem,
+  type CancelTicketItemData,
+} from "./ticket-items";
 
 /**
  * Server Actions des **tickets suspendus** — `FCT-307`, `RG-013`, `NFR-03`.
@@ -87,6 +92,15 @@ export async function suspendPosTicketAction(input: {
   readonly customerId: string | null;
   readonly sourceSaleId: string | null;
   readonly lines: readonly TicketLineInput[];
+  /**
+   * Remise **globale** du ticket, en centimes entiers — `FCT-308`.
+   */
+  readonly ticketDiscountCents?: number;
+  /**
+   * Autorisations du **PIN Manager** présentées pour les remises au-delà du
+   * seuil de `RG-009` — `A1`.
+   */
+  readonly managerAuthorizations?: readonly TicketManagerAuthorization[];
 }): Promise<TicketSuspendResult> {
   const resolution = await resolveTicketActor();
 
@@ -118,6 +132,8 @@ export async function suspendPosTicketAction(input: {
 export async function previewPosTicketSuspendAction(input: {
   readonly customerId: string | null;
   readonly lines: readonly TicketLineInput[];
+  readonly ticketDiscountCents?: number;
+  readonly managerAuthorizations?: readonly TicketManagerAuthorization[];
 }): Promise<TicketActionResult<TicketSuspendPreview>> {
   const resolution = await resolveTicketActor();
 
@@ -244,4 +260,42 @@ export async function previewPosTicketMergeAction(
   }
 
   return previewSuspendedTicketMerge(firstSaleId, secondSaleId);
+}
+
+/**
+ * Annuler un **article** d'un ticket suspendu — `RG-010`, `SEC-01`,
+ * `SEC-02`, `NFR-06`.
+ *
+ * ## Le PIN Manager est **obligatoire**
+ *
+ * L'action ne peut aboutir qu'avec une **autorisation valide** du PIN
+ * Manager (périmètre `CANCEL_ITEM`) : elle est vérifiée **côté serveur**
+ * (signature, expiration, usage unique) et **consommée** (`A1`). Le **motif**
+ * est obligatoire : il est écrit dans le journal d'audit (`NFR-06`).
+ *
+ * ## La vente **encaissée** est **refusée**
+ *
+ * L'annulation d'une vente encaissée relève d'un **remboursement**
+ * (`FCT-408`, `P3.8`) : elle est refusée explicitement, avec un code qui
+ * renvoie à l'encaissement. Aucune annulation n'est simulée (`A6`).
+ *
+ * @param input Ticket, article visé, motif et autorisation.
+ * @returns Le résultat de l'opération.
+ */
+export async function cancelPosTicketItemAction(input: {
+  readonly saleId: string;
+  readonly productId: string;
+  readonly reason: string;
+  readonly token: string;
+}): Promise<TicketActionResult<CancelTicketItemData>> {
+  const resolution = await resolveTicketActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, data: null };
+  }
+
+  return cancelSuspendedTicketItem(
+    { id: resolution.actor.id, name: resolution.actor.name },
+    input,
+  );
 }

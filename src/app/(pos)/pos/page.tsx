@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CartBottomSheet } from "@/components/pos/cart-bottom-sheet";
 import { CartPanel } from "@/components/pos/cart-panel";
+import { PinManagerProvider } from "@/components/pos/pin-manager-provider";
 import { PosCartProvider } from "@/components/pos/pos-cart-provider";
 import { PosSelectionProvider } from "@/components/pos/pos-selection-provider";
 import { PosTicketsProvider } from "@/components/pos/pos-tickets-provider";
@@ -115,15 +116,23 @@ export default async function PosPage({ searchParams }: PosPageProps) {
 
   return (
     <PosSelectionProvider>
-      <PosCartProvider initialStockLevels={stockLevels}>
-        {/*
-          Les **tickets suspendus** (`FCT-307`) sont portés par un fournisseur
-          dédié : il dépend du panier (suspension, reprise) et vit donc à
-          l'intérieur de `PosCartProvider`. Le shift courant lui est transmis :
-          la suspension **exige** un shift ouvert (`RG-020`).
-        */}
-        <PosTicketsProvider shiftId={openShift?.id ?? null}>
-          <section className="flex flex-col gap-4">
+      {/*
+        Le **PIN Manager** est un fournisseur **en amont** du panier : c'est
+        lui qui porte la modale superposée de validation (`SEC-02`). Le
+        panier et le panneau des tickets l'interrogent pour les gestes
+        sensibles — remise au-delà de 10 % (`RG-009`) et annulation d'un
+        article déjà saisi (`RG-010`).
+      */}
+      <PinManagerProvider>
+        <PosCartProvider initialStockLevels={stockLevels}>
+          {/*
+            Les **tickets suspendus** (`FCT-307`) sont portés par un
+            fournisseur dédié : il dépend du panier (suspension, reprise) et
+            vit donc à l'intérieur de `PosCartProvider`. Le shift courant lui
+            est transmis : la suspension **exige** un shift ouvert (`RG-020`).
+          */}
+          <PosTicketsProvider shiftId={openShift?.id ?? null}>
+            <section className="flex flex-col gap-4">
             {/*
               État du shift en **lecture seule** (`AD-16`, `RG-020`) : le
               caissier sait si sa caisse est ouverte, mais l'ouverture et la
@@ -172,9 +181,10 @@ export default async function PosPage({ searchParams }: PosPageProps) {
               porte le badge du total et se déploie par glissement ou par clic.
             */}
             <CartBottomSheet />
-          </section>
-        </PosTicketsProvider>
-      </PosCartProvider>
+            </section>
+          </PosTicketsProvider>
+        </PosCartProvider>
+      </PinManagerProvider>
     </PosSelectionProvider>
   );
 }

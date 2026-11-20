@@ -42,6 +42,12 @@ const TICKET_ERROR_MESSAGE_KEYS = {
   "ticket-delete-forbidden": "tickets.errors.ticket-delete-forbidden",
   "ticket-merge-total-increase": "tickets.errors.ticket-merge-total-increase",
   "ticket-number-conflict": "tickets.errors.ticket-number-conflict",
+  "manager-authorization-invalid": "tickets.errors.manager-authorization-invalid",
+  "reason-required": "tickets.errors.reason-required",
+  "ticket-item-not-found": "tickets.errors.ticket-item-not-found",
+  "sale-cancellation-requires-refund":
+    "tickets.errors.sale-cancellation-requires-refund",
+  "invalid-ticket-discount": "tickets.errors.invalid-ticket-discount",
   unknown: "tickets.errors.unknown",
 } as const satisfies Record<TicketErrorCode, string>;
 
@@ -126,6 +132,7 @@ export function TicketPanel({
     previewMerge,
     merge,
     remove,
+    cancelItem,
   } = usePosTickets();
   const [mergeSourceId, setMergeSourceId] = useState<string | null>(null);
   const [pendingMerge, setPendingMerge] = useState<{
@@ -205,6 +212,22 @@ export function TicketPanel({
     setPendingDelete(null);
   };
 
+  /**
+   * Annule un **article** d'un ticket suspendu — `RG-010`.
+   *
+   * Le PIN Manager est demandé par le fournisseur des tickets : le
+   * responsable valide le geste et saisit le **motif**.
+   *
+   * @param saleId Identifiant du ticket suspendu.
+   * @param line Ligne visée.
+   */
+  const handleCancelItem = async (
+    saleId: string,
+    line: SuspendedTicketSummary["lines"][number],
+  ): Promise<void> => {
+    await cancelItem(saleId, line.productId, line.name);
+  };
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -263,7 +286,7 @@ export function TicketPanel({
                   {/*
                     Lignes du ticket suspendu, avec leur badge « Prix gros
                     appliqué » (`FCT-309`). L'indicateur est celui **figé** en
-                    base (`SaleItem.isWholesale`, CDC v2.10) : il n'est jamais
+                    base (`SaleItem.isWholesale`, CDC v2.10) : il est jamais
                     reconstitué par comparaison de prix.
                   */}
                   {ticket.lines.length === 0 ? null : (
@@ -290,6 +313,28 @@ export function TicketPanel({
                                 price: formatFCFA(line.unitPrice),
                               })}
                             </span>
+                          ) : null}
+
+                          {/*
+                            Annulation d'un article **déjà saisi** :
+                            elle exige la validation du **PIN Manager** et
+                            un **motif** (`RG-010`, `SEC-02`, `NFR-06`). Le
+                            geste est proposé sur les tickets dont la
+                            caisse est encore ouverte : au-delà, le serveur
+                            refuse l'annulation.
+                          */}
+                          {ticket.resumable ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={isBusy}
+                              className="w-fit"
+                              onClick={() => {
+                                void handleCancelItem(ticket.id, line);
+                              }}
+                            >
+                              {t("tickets.panel.cancelItem")}
+                            </Button>
                           ) : null}
                         </li>
                       ))}

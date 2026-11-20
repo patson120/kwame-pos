@@ -13,6 +13,9 @@ import { TICKET_AUDIT_ACTIONS, type TicketAuditAction } from "@/lib/pos-ticket";
  * | `TICKET_RESUME` | Reprise d'un ticket suspendu par le panier |
  * | `TICKET_MERGE` | Fusion de deux tickets suspendus |
  * | `TICKET_DELETE` | Suppression d'un ticket suspendu |
+ * | `TICKET_DISCOUNT_APPLIED` | Remise globale du ticket au-delà de 10 % |
+ * | `LINE_DISCOUNT_AUTHORIZED` | Remise de ligne au-delà de 10 % |
+ * | `TICKET_ITEM_CANCELLED` | Annulation d'un article d'un ticket suspendu |
  *
  * ## Append-only — `SEC-01`
  *
@@ -68,6 +71,32 @@ export interface TicketAuditDetails {
   readonly sourceInvoiceNo?: string;
   /** Numéro du ticket fusionné (fusion). */
   readonly mergedInvoiceNo?: string;
+  /**
+   * Motif de l'action sensible — **obligatoire** (`NFR-06`, `RG-010`).
+   *
+   * Le motif est saisi par le caissier dans la modale du PIN Manager : il
+   * est ce qui rend la trace exploitable. C'est le motif **signé** dans
+   * l'autorisation du PIN Manager (`E1`) : la trace prouve donc **ce qui a
+   * été demandé** par le responsable, et non seulement **qui a validé**.
+   */
+  readonly reason?: string;
+  /**
+   * Nom du **responsable** qui a validé le geste (`RG-009`, `RG-010`).
+   *
+   * Son identifiant n'est pas journalisé ici : c'est le **responsable**
+   * lui-même qui est inscrit dans la charge utile signée du jeton, et c'est
+   * le caissier qui est l'auteur (`userId`) de l'entrée de journal.
+   */
+  readonly managerName?: string;
+  /** Produit concerné par l'action (annulation d'un article). */
+  readonly productId?: string;
+  /** Nom du produit concerné par l'action. */
+  readonly productName?: string;
+  /**
+   * Montant **retiré** du ticket par l'annulation d'un article — en chaîne
+   * décimale exacte.
+   */
+  readonly removedAmount?: string;
   /** Horodatage ISO 8601 de l'opération. */
   readonly occurredAt?: string;
 }
@@ -128,6 +157,26 @@ export function buildTicketAuditDetails(details: TicketAuditDetails): string {
 
   if (details.mergedInvoiceNo !== undefined) {
     payload["mergedInvoiceNo"] = details.mergedInvoiceNo;
+  }
+
+  if (details.reason !== undefined) {
+    payload["reason"] = details.reason;
+  }
+
+  if (details.managerName !== undefined) {
+    payload["managerName"] = details.managerName;
+  }
+
+  if (details.productId !== undefined) {
+    payload["productId"] = details.productId;
+  }
+
+  if (details.productName !== undefined) {
+    payload["productName"] = details.productName;
+  }
+
+  if (details.removedAmount !== undefined) {
+    payload["removedAmount"] = details.removedAmount;
   }
 
   if (details.occurredAt !== undefined) {

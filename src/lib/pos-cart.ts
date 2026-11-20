@@ -123,6 +123,20 @@ export type CartLineDiscount =
   | { readonly kind: "percent"; readonly basisPoints: number };
 
 /**
+ * Remise appliquée au **ticket** — `FCT-308`, `RG-009`.
+ *
+ * La remise de ticket est **soit** un montant en FCFA, **soit** un
+ * pourcentage : les deux formes sont exigées par `FCT-308` (« remise globale
+ * ticket (FCFA ou %) »), comme pour la remise de ligne (`FCT-305`).
+ *
+ * Elle s'applique **après** les remises de ligne : la base du seuil de
+ * `RG-009` est donc le total **net** des lignes.
+ */
+export type CartTicketDiscount =
+  | { readonly kind: "amount"; readonly amountCents: number }
+  | { readonly kind: "percent"; readonly basisPoints: number };
+
+/**
  * Données de **prix de gros** d'une ligne — `RG-008`, `CTX-09`.
  *
  * Elles proviennent du **catalogue** et suffisent à re-tarifier la ligne à
@@ -241,6 +255,17 @@ export interface CartState {
    * numérotation n'a lieu (`AD-18.2`).
    */
   readonly sourceTicketId?: string | null;
+  /**
+   * Remise **globale** du ticket — `FCT-308`, `RG-009`.
+   *
+   * Elle s'applique **après** les remises de ligne et elle est **bornée** au
+   * total : le total du panier ne peut donc jamais être négatif.
+   *
+   * La remise est conservée dans le **panier client** : elle survit donc à la
+   * suspension du ticket (champ `Sale.discountAmount`, §12) comme à sa
+   * reprise.
+   */
+  readonly ticketDiscount?: CartTicketDiscount | null;
 }
 
 /**
@@ -278,6 +303,15 @@ export interface CartTotals {
   /** Somme des totaux **bruts** des lignes (avant remise), en centimes. */
   readonly subtotalCents: number;
   /** Somme des remises **effectives** des lignes, en centimes. */
+  readonly lineDiscountCents: number;
+  /**
+   * Remise **globale** du ticket, en centimes (`FCT-308`).
+   *
+   * Elle s'applique après les remises de ligne et elle est bornée au total
+   * restant : le total du panier ne peut jamais être négatif.
+   */
+  readonly ticketDiscountCents: number;
+  /** Somme de **toutes** les remises (lignes + ticket), en centimes. */
   readonly discountCents: number;
   /** Total à payer, en centimes. */
   readonly totalCents: number;
@@ -290,19 +324,21 @@ export interface CartTotals {
  *
  * - `discount-requires-pin` : remise **> 10 %**, validation PIN Manager
  *   requise (`RG-009`, `AD-04`) ;
+ * - `detail-price-requires-pin` : retour au prix de détail refusé, validation
+ *   PIN Manager requise (`RG-008`, `AD-17.4`) ;
  * - `discount-exceeds-line` : remise supérieure au total de la ligne ;
  * - `invalid-discount` : remise illisible (montant ou pourcentage) ;
+ * - `invalid-ticket-discount` : remise **globale** illisible (`FCT-308`) ;
  * - `invalid-quantity` : quantité négative ou hors plafond ;
  * - `unknown-line` : la ligne visée n'existe plus ;
- * - `invalid-price` : prix du produit illisible : ligne non ajoutée ;
- * - `detail-price-requires-pin` : retour au prix de détail refusé, validation
- *   PIN Manager requise (`RG-008`, `AD-17.4`).
+ * - `invalid-price` : prix du produit illisible : ligne non ajoutée.
  */
 export type CartErrorCode =
   | "discount-requires-pin"
   | "detail-price-requires-pin"
   | "discount-exceeds-line"
   | "invalid-discount"
+  | "invalid-ticket-discount"
   | "invalid-quantity"
   | "unknown-line"
   | "invalid-price";
@@ -502,28 +538,88 @@ export function lineTotalCents(line: CartLine): number {
 }
 
 /**
- * Calcule les totaux du panier — `FCT-304`.
+ * Calcule les totaux du panier — `FCT-304`, `FCT-308`.
+ *
+ * ## La remise de ticket s'applique **après** les remises de ligne
+ *
+ * L'ordre est celui de `FCT-308` : les remises de ligne sont d'abord
+ * déduites, la remise **globale** du ticket est ensuite appliquée sur le
+ * total **net** des lignes. Le total ne peut jamais être négatif : la
+ * remise de ticket est **bornée** au total restant.
  *
  * @param state Panier courant.
  * @returns Les totaux (sous-total, remises, total, nombre de lignes).
  */
 export function computeCartTotals(state: CartState): CartTotals {
   let subtotalCents = 0;
-  let discountCents = 0;
+  let lineDiscountTotalCents = 0;
   let totalCents = 0;
 
   for (const line of state.lines) {
     subtotalCents += lineSubtotalCents(line);
-    discountCents += lineDiscountCents(line);
+    lineDiscountTotalCents += lineDiscountCents(line);
     totalCents += lineTotalCents(line);
   }
 
+  const ticketDiscountCents = computeCartTicketDiscountCents(
+    state,
+    totalCents,
+  );
+
   return {
     subtotalCents,
-    discountCents,
-    totalCents,
+    lineDiscountCents: lineDiscountTotalCents,
+    ticketDiscountCents,
+    discountCents: lineDiscountTotalCents + ticketDiscountCents,
+    totalCents: totalCents - ticketDiscountCents,
     lineCount: state.lines.length,
   };
+}
+
+/**
+ * Calcule la remise **globale** du ticket — `FCT-308`, `RG-009`.
+ *
+ * ## La remise est **bornée** au total
+ *
+ * Une remise de ticket ne peut pas dépasser le total net des lignes : elle
+ * est donc ramenée à ce plafond. Le total du panier ne peut ainsi jamais
+ * devenir négatif.
+ *
+ * @param state Panier courant.
+ * @param baseCents Total net des lignes (base de la remise), en centimes.
+ * @returns La remise effective du ticket, en centimes.
+ */
+export function computeCartTicketDiscountCents(
+  state: CartState,
+  baseCents?: number,
+): number {
+  const discount = state.ticketDiscount ?? null;
+
+  if (discount === null) {
+    return 0;
+  }
+
+  const base =
+    baseCents ??
+    state.lines.reduce(
+      (total, line) => total + lineTotalCents(line),
+      0,
+    );
+
+  if (base <= 0) {
+    return 0;
+  }
+
+  if (discount.kind === "amount") {
+    return Math.max(0, Math.min(discount.amountCents, base));
+  }
+
+  const scaled = BigInt(base) * BigInt(discount.basisPoints);
+  const computed = Number(
+    (scaled + BASIS_POINTS_SCALE_BIG / 2n) / BASIS_POINTS_SCALE_BIG,
+  );
+
+  return Math.max(0, Math.min(computed, base));
 }
 
 /**
@@ -645,7 +741,7 @@ export function addProductToCart(
  * @returns Le panier vide.
  */
 export function cartAfterSuspension(): CartState {
-  return { lines: [], customerId: null, sourceTicketId: null };
+  return { lines: [], customerId: null, sourceTicketId: null, ticketDiscount: null };
 }
 
 /**
@@ -849,6 +945,7 @@ export function requestDetailUnitPrice(
  *   entre la suspension et la reprise ne fasse pas disparaître l'indicateur
  *   d'une vente réellement faite au prix de gros ;
  * - les **remises de ligne** (montant effectif) ;
+ * - la **remise globale** du ticket (`FCT-308`) ;
  * - les **notes** de ligne ;
  * - le **client** associé (`RG-013`).
  *
@@ -887,9 +984,20 @@ export function buildCartFromSuspendedTicket(ticket: ResumedTicket): CartState {
     lines.push(buildCartLine(group));
   }
 
+  /*
+   * La remise **globale** du ticket est restaurée avec le reste de l'état
+   * (`RG-013`, `FCT-308`) : le ticket suspendu conserve ses remises, la
+   * reprise restitue donc l'état exact.
+   */
+  const ticketDiscountCents = parseCents(ticket.ticketDiscountAmount ?? "0") ?? 0;
+
   return {
     lines,
     customerId: ticket.customerId,
+    ticketDiscount:
+      ticketDiscountCents > 0
+        ? { kind: "amount", amountCents: ticketDiscountCents }
+        : null,
   };
 }
 
@@ -995,22 +1103,33 @@ function buildCartLine(group: readonly SuspendedTicketLine[]): CartLine {
  * en `P3.4`, est **requise** pour aller au-delà. Une remise **exactement**
  * égale à 10 % reste autorisée (`RG-009` vise « > 10 % »).
  *
+ * ## L'autorisation **débloque** le geste (`P3.4`)
+ *
+ * Quand le PIN Manager a validé le geste, l'autorisation est transmise au
+ * panier : la remise est alors acceptée, et elle sera **tracée** côté
+ * serveur (`SEC-01`). L'autorisation n'est qu'un **contrat d'appel** : le
+ * serveur revérifie le jeton signé avant d'écrire quoi que ce soit.
+ *
  * ## Ordre des contrôles
  *
  * 1. **illisible** → `invalid-discount` ;
  * 2. **supérieure au total de la ligne** → `discount-exceeds-line` (refus
  *    mathématique, plus précis que le garde-fou `RG-009`) ;
- * 3. **supérieure à 10 %** → `discount-requires-pin`.
+ * 3. **supérieure à 10 %** → `discount-requires-pin`, sauf si une
+ *    autorisation a été produite.
  *
  * @param state Panier courant.
  * @param productId Identifiant du produit de la ligne.
  * @param input Remise demandée, en FCFA ou en pourcentage.
+ * @param authorization Autorisation PIN Manager (`null` si elle n'a pas été
+ *                      produite).
  * @returns Le résultat de la mutation.
  */
 export function applyLineDiscount(
   state: CartState,
   productId: string,
   input: CartDiscountInput,
+  authorization: PinManagerAuthorization | null = null,
 ): CartMutationResult {
   const line = state.lines.find((entry) => entry.productId === productId);
 
@@ -1027,7 +1146,10 @@ export function applyLineDiscount(
       return { ok: false, error: "invalid-discount" };
     }
 
-    if (basisPoints > CART_DISCOUNT_LIMIT_BASIS_POINTS) {
+    if (
+      basisPoints > CART_DISCOUNT_LIMIT_BASIS_POINTS &&
+      authorization === null
+    ) {
       return { ok: false, error: "discount-requires-pin" };
     }
 
@@ -1060,7 +1182,10 @@ export function applyLineDiscount(
     return { ok: false, error: "discount-exceeds-line" };
   }
 
-  if (amountCents * CART_DISCOUNT_LIMIT_NUMERATOR > subtotal) {
+  if (
+    amountCents * CART_DISCOUNT_LIMIT_NUMERATOR > subtotal &&
+    authorization === null
+  ) {
     return { ok: false, error: "discount-requires-pin" };
   }
 
@@ -1079,6 +1204,125 @@ export function applyLineDiscount(
       ),
     },
   };
+}
+
+/**
+ * Applique une remise **globale** au ticket — `FCT-308`, `RG-009`.
+ *
+ * ## La remise s'applique **après** les remises de ligne
+ *
+ * La base de la remise est le total **net** des lignes : la remise globale
+ * se cumule donc avec les remises de ligne, et non avec leur montant brut.
+ *
+ * ## Le seuil de `RG-009` s'applique aussi au ticket
+ *
+ * Sans autorisation du PIN Manager, la remise est **limitée à 10 %** du
+ * total : au-delà, la demande est **refusée** (`discount-requires-pin`). Avec
+ * l'autorisation, la remise est acceptée et sera **tracée** côté serveur.
+ *
+ * ## La remise est **bornée** au total
+ *
+ * Une remise de ticket ne peut pas dépasser le total : elle est ramenée à ce
+ * plafond, et le total du panier ne peut donc jamais être négatif.
+ *
+ * @param state Panier courant.
+ * @param input Remise demandée, en FCFA ou en pourcentage.
+ * @param authorization Autorisation PIN Manager (`null` si elle n'a pas été
+ *                      produite).
+ * @returns Le résultat de la mutation.
+ */
+export function applyTicketDiscount(
+  state: CartState,
+  input: CartDiscountInput,
+  authorization: PinManagerAuthorization | null = null,
+): CartMutationResult {
+  const baseCents = state.lines.reduce(
+    (total, line) => total + lineTotalCents(line),
+    0,
+  );
+
+  /*
+   * Un panier **vide** ne porte aucune remise : la demande est sans effet
+   * et l'état reste inchangé (aucune remise « à zéro » n'est mémorisée).
+   */
+  if (baseCents <= 0) {
+    return { ok: true, state: { ...state, ticketDiscount: null } };
+  }
+
+  if (input.kind === "percent") {
+    const basisPoints = parseBasisPoints(input.value);
+
+    if (basisPoints === null) {
+      return { ok: false, error: "invalid-ticket-discount" };
+    }
+
+    if (basisPoints === 0) {
+      return {
+        ok: true,
+        state: { ...state, ticketDiscount: null },
+      };
+    }
+
+    const scaled = BigInt(baseCents) * BigInt(basisPoints);
+    const effective = Number(
+      (scaled + BASIS_POINTS_SCALE_BIG / 2n) / BASIS_POINTS_SCALE_BIG,
+    );
+
+    if (
+      effective * CART_DISCOUNT_LIMIT_NUMERATOR > baseCents &&
+      authorization === null
+    ) {
+      return { ok: false, error: "discount-requires-pin" };
+    }
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        ticketDiscount: { kind: "percent", basisPoints },
+      },
+    };
+  }
+
+  const amountCents = parseCents(input.value);
+
+  if (amountCents === null) {
+    return { ok: false, error: "invalid-ticket-discount" };
+  }
+
+  if (amountCents === 0) {
+    return {
+      ok: true,
+      state: { ...state, ticketDiscount: null },
+    };
+  }
+
+  const effective = Math.min(amountCents, baseCents);
+
+  if (
+    effective * CART_DISCOUNT_LIMIT_NUMERATOR > baseCents &&
+    authorization === null
+  ) {
+    return { ok: false, error: "discount-requires-pin" };
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      ticketDiscount: { kind: "amount", amountCents: effective },
+    },
+  };
+}
+
+/**
+ * Retire la remise **globale** du ticket — `FCT-308`.
+ *
+ * @param state Panier courant.
+ * @returns Le nouveau panier.
+ */
+export function removeTicketDiscount(state: CartState): CartState {
+  return { ...state, ticketDiscount: null };
 }
 
 /**

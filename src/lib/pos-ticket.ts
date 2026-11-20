@@ -262,6 +262,20 @@ export const TICKET_AUDIT_ACTIONS = {
   MERGE: "TICKET_MERGE",
   /** Suppression d'un ticket suspendu. */
   DELETE: "TICKET_DELETE",
+  /**
+   * Remise **globale** du ticket au-delà du seuil de `RG-009` — `FCT-308`,
+   * `SEC-01`.
+   */
+  TICKET_DISCOUNT_APPLIED: "TICKET_DISCOUNT_APPLIED",
+  /**
+   * Remise de **ligne** au-delà du seuil de `RG-009`, autorisée par le PIN
+   * Manager — `RG-009`, `SEC-01`.
+   */
+  LINE_DISCOUNT_AUTHORIZED: "LINE_DISCOUNT_AUTHORIZED",
+  /**
+   * Annulation d'un **article** d'un ticket suspendu — `RG-010`, `SEC-01`.
+   */
+  TICKET_ITEM_CANCELLED: "TICKET_ITEM_CANCELLED",
 } as const;
 
 /** Action de journalisation du module tickets. */
@@ -319,6 +333,29 @@ export type TicketErrorCode =
    * `D2`).
    */
   | "ticket-merge-total-increase"
+  /**
+   * L'autorisation du PIN Manager est **absente**, **forgée**, **expirée**,
+   * **déjà utilisée** ou de **mauvais périmètre** : l'action sensible est
+   * refusée (`A1`).
+   */
+  | "manager-authorization-invalid"
+  /**
+   * Le **motif** de l'action sensible est obligatoire (`NFR-06`, `RG-010`).
+   */
+  | "reason-required"
+  /**
+   * L'article visé n'existe pas dans le ticket (`RG-010`).
+   */
+  | "ticket-item-not-found"
+  /**
+   * La vente est **encaissée** : son annulation relève d'un **remboursement**
+   * (`FCT-408`, `P3.8`) et non d'une annulation d'article (`RG-010`).
+   */
+  | "sale-cancellation-requires-refund"
+  /**
+   * La remise **globale** du ticket est illisible (`FCT-308`).
+   */
+  | "invalid-ticket-discount"
   /** Le numéro de ticket n'a pas pu être attribué (conflit répété). */
   | "ticket-number-conflict"
   /** Échec inattendu. */
@@ -582,6 +619,18 @@ export interface ResumedTicket {
   readonly subTotal: string;
   /** Remise totale du ticket, en chaîne décimale exacte. */
   readonly discountAmount: string;
+  /**
+   * Remise **globale** du ticket, en chaîne décimale exacte — `FCT-308`.
+   *
+   * C'est la part **globale** de `Sale.discountAmount` : elle s'applique
+   * après les remises de ligne et elle est bornée au total. Elle est
+   * restaurée avec le panier lors de la reprise (`RG-013`).
+   *
+   * Le champ est **optionnel** : une vue produite par une version
+   * antérieure de l'application ne le porte pas, et le panier la traite
+   * alors comme une remise **nulle**.
+   */
+  readonly ticketDiscountAmount?: string;
   /** Total du ticket, en chaîne décimale exacte. */
   readonly totalAmount: string;
   /** Lignes du ticket, dans leur ordre de création. */
@@ -644,6 +693,13 @@ export interface SuspendedTicketSummary {
   readonly createdAt: string;
   /** Total du ticket, en chaîne décimale exacte. */
   readonly totalAmount: string;
+  /**
+   * Remise **globale** du ticket, en chaîne décimale exacte — `FCT-308`.
+   *
+   * Le champ est **optionnel** : une vue produite par une version
+   * antérieure de l'application ne le porte pas.
+   */
+  readonly ticketDiscountAmount?: string;
   /** Nombre de lignes du ticket. */
   readonly lineCount: number;
   /**
@@ -659,6 +715,20 @@ export interface SuspendedTicketSummary {
    * `AD-18.7`.
    */
   readonly resumable: boolean;
+}
+
+/**
+ * Autorisation du **PIN Manager** présentée à une action sensible — `A1`.
+ *
+ * Le jeton est **signé par le serveur** : il ne peut être ni fabriqué ni
+ * modifié par le client. Le motif l'accompagne : il est écrit dans le
+ * journal d'audit avec l'action (`NFR-06`).
+ */
+export interface TicketManagerAuthorization {
+  /** Jeton signé (`v1.<charge utile>.<signature>`). */
+  readonly token: string;
+  /** Motif de l'action sensible — obligatoire. */
+  readonly reason: string;
 }
 
 /**

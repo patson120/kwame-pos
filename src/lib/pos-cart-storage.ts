@@ -5,6 +5,7 @@ import {
   type CartLineDiscount,
   type CartLineWholesale,
   type CartState,
+  type CartTicketDiscount,
 } from "@/lib/pos-cart";
 import type { StockLevel } from "@/lib/stock-level";
 
@@ -61,6 +62,7 @@ export function serializeCart(state: CartState): string {
     version: CART_PAYLOAD_VERSION,
     customerId: state.customerId ?? null,
     sourceTicketId: state.sourceTicketId ?? null,
+    ticketDiscount: state.ticketDiscount ?? null,
     lines: state.lines,
   });
 }
@@ -76,7 +78,7 @@ export function serializeCart(state: CartState): string {
  */
 export function parseCartPayload(raw: string | null | undefined): CartState {
   if (typeof raw !== "string" || raw.trim().length === 0) {
-    return { lines: [] };
+    return { lines: [], ticketDiscount: null };
   }
 
   let parsed: unknown;
@@ -84,23 +86,23 @@ export function parseCartPayload(raw: string | null | undefined): CartState {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { lines: [] };
+    return { lines: [], ticketDiscount: null };
   }
 
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return { lines: [] };
+    return { lines: [], ticketDiscount: null };
   }
 
   const record = parsed as Record<string, unknown>;
 
   if (record["version"] !== CART_PAYLOAD_VERSION) {
-    return { lines: [] };
+    return { lines: [], ticketDiscount: null };
   }
 
   const rawLines = record["lines"];
 
   if (!Array.isArray(rawLines)) {
-    return { lines: [] };
+    return { lines: [], ticketDiscount: null };
   }
 
   const customerId = record["customerId"];
@@ -120,7 +122,53 @@ export function parseCartPayload(raw: string | null | undefined): CartState {
     customerId: typeof customerId === "string" ? customerId : null,
     sourceTicketId:
       typeof sourceTicketId === "string" ? sourceTicketId : null,
+    ticketDiscount: parseCartTicketDiscount(record["ticketDiscount"]),
   };
+}
+
+/**
+ * Analyse une remise **globale** brute — `FCT-308`.
+ *
+ * @param raw Remise brute.
+ * @returns La remise, ou `null` si elle est inexploitable ou absente.
+ */
+function parseCartTicketDiscount(raw: unknown): CartTicketDiscount | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+
+  const record = raw as Record<string, unknown>;
+  const kind = record["kind"];
+
+  if (kind === "amount") {
+    const amountCents = record["amountCents"];
+
+    if (
+      typeof amountCents !== "number" ||
+      !Number.isSafeInteger(amountCents) ||
+      amountCents <= 0
+    ) {
+      return null;
+    }
+
+    return { kind: "amount", amountCents };
+  }
+
+  if (kind === "percent") {
+    const basisPoints = record["basisPoints"];
+
+    if (
+      typeof basisPoints !== "number" ||
+      !Number.isSafeInteger(basisPoints) ||
+      basisPoints <= 0
+    ) {
+      return null;
+    }
+
+    return { kind: "percent", basisPoints };
+  }
+
+  return null;
 }
 
 /**
@@ -303,13 +351,13 @@ export function readCart(storage?: Storage | null): CartState {
   const target = storage ?? resolveDefaultStorage();
 
   if (target === null) {
-    return { lines: [] };
+    return { lines: [], ticketDiscount: null };
   }
 
   try {
     return parseCartPayload(target.getItem(POS_CART_STORAGE_KEY));
   } catch {
-    return { lines: [] };
+    return { lines: [], ticketDiscount: null };
   }
 }
 

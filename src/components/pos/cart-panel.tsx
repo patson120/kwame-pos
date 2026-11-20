@@ -1,6 +1,6 @@
 "use client";
 
-import { MoveHorizontal } from "lucide-react";
+import { MoveHorizontal, Percent } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -12,6 +12,7 @@ import { CartErrorAlert } from "./cart-error-alert";
 import { CartLineItem } from "./cart-line-item";
 import { usePosCart } from "./pos-cart-provider";
 import { TicketActionsBar } from "./ticket-actions-bar";
+import { TicketDiscountDialog } from "./ticket-discount-dialog";
 
 /**
  * Panneau du panier — `FCT-301`, `FCT-304`, `FCT-305`, `FCT-306`.
@@ -49,6 +50,7 @@ export function CartPanel() {
     setGesturesEnabled,
   } = usePosCart();
   const [openLineId, setOpenLineId] = useState<string | null>(null);
+  const [isDiscountOpen, setDiscountOpen] = useState(false);
 
   const showGlobalError = error !== null && error.productId !== openLineId;
 
@@ -137,11 +139,47 @@ export function CartPanel() {
           <Amount value={centsToDecimalString(totals.discountCents)} />
         </div>
 
+        {/*
+          La remise **globale** du ticket est affichée **à part** : elle
+          s'applique après les remises de ligne (`FCT-308`) et le caissier
+          doit voir ce qui vient d'où.
+        */}
+        {totals.ticketDiscountCents > 0 ? (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">
+              {t("cart.ticketDiscount.applied")}
+            </span>
+            <Amount
+              value={centsToDecimalString(totals.ticketDiscountCents)}
+            />
+          </div>
+        ) : null}
+
         <div className="flex items-center justify-between text-base font-semibold">
           <span>{t("cart.total")}</span>
           <Amount value={centsToDecimalString(totals.totalCents)} />
         </div>
       </div>
+
+      {/*
+        Remise **globale** du ticket (`FCT-308`) : elle s'applique après les
+        remises de ligne. Au-delà de 10 %, le **PIN Manager** est demandé
+        (`RG-009`, `SEC-02`).
+      */}
+      <Button
+        variant="outline"
+        onClick={() => {
+          setDiscountOpen(true);
+        }}
+      >
+        <Percent aria-hidden="true" />
+        {t("cart.ticketDiscount.button")}
+      </Button>
+
+      <TicketDiscountDialog
+        open={isDiscountOpen}
+        onOpenChange={setDiscountOpen}
+      />
 
       {/*
         Actions des **tickets suspendus** — « Suspendre » et « Tickets (N) »

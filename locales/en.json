@@ -1333,12 +1333,17 @@
         "resume": "Resume",
         "merge": "Merge",
         "delete": "Delete",
+        "cancelItem": "Cancel the item",
         "mergeHint": "Now choose the ticket to merge this one with.",
         "mergeSource": "Ticket kept in the merge:",
         "mergeWith": "Merge with {name}",
         "mergeCancel": "Cancel the merge",
         "close": "Close",
         "suspendedBy": "suspended by {name}"
+      },
+      "itemCancel": {
+        "title": "Cancelling an item",
+        "description": "Cancelling removes the item from the suspended ticket, recalculates the totals and is written in the audit log."
       },
       "mergeConfirm": {
         "title": "Merge the two tickets?",
@@ -1377,7 +1382,12 @@
         "unknown": "The operation failed. Please try again.",
         "discount-requires-pin": "Discount refused: the PIN Manager validation is required.",
         "ticket-delete-forbidden": "Deletion refused: this ticket comes from a closed till session. Only a manager (the “management” permission) may delete it.",
-        "ticket-merge-total-increase": "Merge refused: the merged total would exceed the sum of the two tickets."
+        "ticket-merge-total-increase": "Merge refused: the merged total would exceed the sum of the two tickets.",
+        "manager-authorization-invalid": "Action refused: a manager validation is required, their PIN code has expired, or the reason does not match the authorization.",
+        "reason-required": "The reason for the action is mandatory.",
+        "ticket-item-not-found": "This item is no longer part of the ticket.",
+        "sale-cancellation-requires-refund": "Paid sale: cancelling it means a refund, to be done from the checkout screen.",
+        "invalid-ticket-discount": "Invalid ticket discount: it is unreadable or exceeds the total."
       }
     },
     "cart": {
@@ -1408,10 +1418,25 @@
       "quickDiscountFive": "Discount −5 %",
       "quickDiscountTen": "Discount −10 %",
       "note": "Note",
+      "ticketDiscount": {
+        "button": "Ticket discount",
+        "title": "Global ticket discount",
+        "description": "The discount applies after the line discounts and is capped at the ticket total.",
+        "percent": "Discount in %",
+        "amount": "Discount in FCFA",
+        "value": "Discount value",
+        "apply": "Apply the discount",
+        "remove": "Remove the ticket discount",
+        "applied": "Ticket discount",
+        "hint": "E.g. 5 for 5%, or 500 for 500 FCFA.",
+        "limitHint": "Without a manager validation, the discount is limited to 10% of the total.",
+        "empty": "No discount on the ticket."
+      },
       "errors": {
         "discountRequiresPin": "Discount refused: a discount above 10% requires the PIN Manager validation.",
         "discountExceedsLine": "Discount refused: the discount amount exceeds the line total.",
         "invalidDiscount": "Discount refused: enter an amount in FCFA or a percentage.",
+        "invalidTicketDiscount": "Ticket discount refused: enter an amount in FCFA or a percentage.",
         "invalidQuantity": "Quantity refused: enter a number greater than zero.",
         "unknownLine": "This line no longer exists in the cart.",
         "invalidPrice": "Unreadable product price: the line was not added.",
@@ -1420,6 +1445,24 @@
       "discountPercentHint": "e.g. 5",
       "discountAmountHint": "e.g. 500",
       "noteHint": "Free note: delivery, preference, embargo…"
+    },
+    "pinManager": {
+      "reason": "Reason",
+      "reasonHint": "Mandatory: the reason is written in the audit log together with the action. E.g. “loyal customer”.",
+      "submit": "Validate",
+      "cancel": "Cancel",
+      "invalid": "Validation refused: check the PIN code and the reason.",
+      "rateLimited": "Too many attempts: wait one minute before trying again.",
+      "scope": {
+        "discount": {
+          "title": "Manager validation",
+          "description": "This discount exceeds 10%: a manager must validate it. Action concerned: {context}."
+        },
+        "cancelItem": {
+          "title": "Cancelling an item",
+          "description": "Cancelling an item already entered requires a manager validation. Item concerned: {context}."
+        }
+      }
     },
     "swipe": {
       "deleteAction": "Delete",

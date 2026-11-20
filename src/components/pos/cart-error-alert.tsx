@@ -21,6 +21,7 @@ const ERROR_MESSAGE_KEYS = {
   "detail-price-requires-pin": "cart.errors.detailPriceRequiresPin",
   "discount-exceeds-line": "cart.errors.discountExceedsLine",
   "invalid-discount": "cart.errors.invalidDiscount",
+  "invalid-ticket-discount": "cart.errors.invalidTicketDiscount",
   "invalid-quantity": "cart.errors.invalidQuantity",
   "unknown-line": "cart.errors.unknownLine",
   "invalid-price": "cart.errors.invalidPrice",

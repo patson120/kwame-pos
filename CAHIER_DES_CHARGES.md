@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.11 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.12 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.11** — Consolidée, Complète & Valide |
+| **Version** | **2.12** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -29,6 +29,7 @@
 | **2.8** | 19/11/2026 | **Rattachement des écrans de caisse et de rapports** | Le tableau de rattachement route → permission `§16.11` ne couvrait que **6 routes**. Les écrans de **caisse** (ouverture de shift, Pay-In/Pay-Out, fermeture à l'aveugle) et de **rapports** (Rapport Z, historique des shifts) — livrés en `P3.5` (`FCT-201`→`FCT-205`, `RG-020`→`RG-024`, `SEC-03`) — n'y figuraient pas : aucune permission ne pouvait leur être rattachée, alors que la matrice de référence `§14.4` leur attribue déjà `cashClose` (« Ouverture / fermeture de caisse, Pay-In/Out ») et `reports` (« Rapports, Rapport Z, historique »). Ajout de **2 lignes** : `/pos/shift` → `cashClose`, `/reports/shifts` → `reports` — détail ci-dessous |
 | **2.9** | 19/11/2026 | **Tickets suspendus : note de ligne et mode de paiement nullable** | `FCT-305` exige une **note libre par ligne**, mais `SaleItem` (§12) ne portait **aucun** champ `note` : la note était perdue dès qu'un ticket était persisté. Et `Sale.paymentMethod` était **obligatoire**, alors qu'un ticket **suspendu** (`TicketStatus.OPEN`, `FCT-307`, `RG-013`) n'est **pas encore encaissé** : le mode de paiement n'existe qu'à la validation (`P3.8`). Ajout du champ nullable **`SaleItem.note String?`** et passage de **`Sale.paymentMethod`** en **nullable** — **schéma Prisma porté à v2.6** — détail ci-dessous |
 | **2.10** | 19/11/2026 | **Indicateur de prix de gros porté par la ligne de vente** | `RG-008` et `FCT-309` imposent l'application automatique du prix de gros et son **indicateur visuel** « Prix gros appliqué », et §13 (règle 3) impose d'imprimer le libellé « **Prix gros** » **entre parenthèses** après le nom du produit sur le **reçu**. Or le modèle `SaleItem` ne portait **aucun** indicateur : le statut « gros » ne pouvait être que **reconstitué** par comparaison `unitPrice === Product.wholesalePrice` — fragile, car un **changement de tarif du catalogue** entre la suspension et l'impression du reçu ferait **disparaître** l'indicateur d'une vente réellement faite au prix de gros. Ajout du champ **`SaleItem.isWholesale Boolean @default(false)`** — **schéma Prisma porté à v2.7** — détail ci-dessous |
+| **2.12** | 19/11/2026 | **Vocabulaire des actions d'audit** | Le commentaire du modèle `AuditLog` (§12) listait six actions (`VOID_ITEM`, `CANCEL_SALE`, `OVERRIDE_DISCOUNT`, `REFUND`, `STOCK_ADJUST`, `PRICE_CHANGE`) comme si c'était une énumération fermée, alors que le champ est un `String` libre et que l'implémentation (validée jusqu'ici) utilise déjà des familles préfixées par domaine (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `SUPPLIER_*`, `TICKET_*`) | Le vocabulaire des actions d'audit est **ouvert**, avec la convention **`<DOMAINE>_<ACTION>`** ; les familles utilisées sont énumérées dans le commentaire du modèle §12 (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `STOCK_*`, `PRICE_*`, `SUPPLIER_*`, `TICKET_*`, `LINE_*`) — **schéma Prisma inchangé** (v2.8), **aucune exigence** nouvelle, **aucun compteur** modifié | Le journal d'audit (`SEC-01`, `FCT-805`) reste **lisible et prévisible** : les actions d'un même domaine partagent un préfixe, sans être enfermées dans une liste figée qui serait fausse dès la première évolution métier |
 | **2.11** | 19/11/2026 | **Numérotation des tickets suspendus et date de vente** | Le numéro `REC-YYYYMMDD-XXXX` est, d'après §13, le **numéro de reçu** : un ticket **suspendu** (`FCT-307`, statut `OPEN`) n'est pas encaissé et ne peut donc pas consommer un numéro de reçu — sans quoi la séquence des reçus serait **trouée** et le ticket ne pourrait pas être vendu sous le numéro de sa suspension. De plus, `Sale.createdAt`, seule source de la date du reçu (§13), porte la date de **suspension** et non celle de la **vente**. Deux corrections : `Sale.invoiceNo` porte `SUSP-YYYYMMDD-XXXX` tant que le ticket est suspendu et `REC-YYYYMMDD-XXXX` à la validation ; ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
@@ -804,7 +805,7 @@ model AuditLog {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  action    String // VOID_ITEM | CANCEL_SALE | OVERRIDE_DISCOUNT | REFUND | STOCK_ADJUST | PRICE_CHANGE
+  action    String // Vocabulaire ouvert, convention <DOMAINE>_<ACTION> : USER_*, ROLE_PERMISSION_*, SHIFT_*, CASH_*, STOCK_*, PRICE_*, SUPPLIER_*, TICKET_*, LINE_* (CDC v2.12)
   details   String
   createdAt DateTime @default(now())
 }
@@ -1067,6 +1068,12 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | :--- | :--- | :--- | :--- |
 | 1 | Le numéro d'un ticket **suspendu** consommait un numéro de **reçu** (`REC-YYYYMMDD-XXXX`) : la séquence des reçus était **trouée** à chaque suspension, et un ticket vendu plusieurs heures après sa suspension conservait le numéro — et la date — de la suspension. Un ticket suspendu (`status = OPEN`) n'est **pas** une vente encaissée : il ne peut pas immobiliser un numéro de reçu, d'autant que l'unicité de `Sale.invoiceNo` sert d'**idempotence** d'écriture (§4.1, `RG-001`) | `FCT-307` `RG-013` `RG-001` §13 | `Sale.invoiceNo` porte **`SUSP-YYYYMMDD-XXXX`** pour un ticket suspendu (`status = OPEN`) et **`REC-YYYYMMDD-XXXX`** pour une vente validée (`status = PAID`) — la **séquence des reçus reste contiguë** ; le ticket reprend un **nouveau** numéro de reçu au moment de la vente (`P3.8`) | La numérotation des reçus reflète l'ordre **réel** des ventes ; un ticket suspendu n'est **jamais** confondu avec une vente encaissée ; l'unicité de `Sale.invoiceNo` reste garantie |
 | 2 | La date du reçu (§13, variable `{date}`) provient de `Sale.createdAt`, qui, pour un ticket repris, porte la date de **suspension** : une vente encaissée à 18 h imprimait « 10 h » sur son reçu | `RG-020` §13 `FCT-406` | Ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — **nul** tant que le ticket est suspendu, renseigné à la validation ; le reçu porte `soldAt` | Le reçu porte la **date de la vente** ; la date de suspension reste conservée dans le journal d'audit (`AuditLog`, `SEC-01`) ; les analyses de chiffre d'affaires par jour (`P4.3`) s'appuient sur un **fait de vente**, non sur un horodatage de création de ligne |
+
+### 🔧 Corrections appliquées en v2.12
+
+| # | Défaut constaté en v2.11 | Correctif v2.12 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le commentaire du modèle `AuditLog` (§12) présentait six valeurs d'action (`VOID_ITEM`, `CANCEL_SALE`, `OVERRIDE_DISCOUNT`, `REFUND`, `STOCK_ADJUST`, `PRICE_CHANGE`) comme une énumération, alors que le champ est un `String` libre et que l'implémentation livrée et validée utilise déjà des familles préfixées par domaine (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `SUPPLIER_*`, `TICKET_*`, `LINE_*`) | `SEC-01` `FCT-805` §12 | Le vocabulaire est déclaré **ouvert**, avec la convention **`<DOMAINE>_<ACTION>`** ; les familles utilisées sont énumérées dans le commentaire du modèle §12. **Schéma Prisma inchangé** (v2.8) — seul le commentaire evolves | Le journal d'audit reste **lisible** : les actions d'un même domaine partagent un préfixe, et la liste n'est pas figée au point d'être fausse dès la première évolution métier |
 
 ---
 

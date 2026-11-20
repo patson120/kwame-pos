@@ -56,6 +56,15 @@ const SENSITIVE_AUDIT_ACTIONS: readonly string[] = [
   "CASH_PAY_IN",
   "CASH_PAY_OUT",
   "CASH_DIFFERENCE",
+  /*
+   * Actions sensibles du **PIN Manager** (`P3.4`) : une remise autorisée
+   * au-delà du seuil (`RG-009`) et l'annulation d'un article déjà saisi
+   * (`RG-010`). Elles figurent dans le bloc « Alertes » du Rapport Z : c'est
+   * là que l'expert constate les gestes sensibles du shift (`SEC-04`).
+   */
+  "TICKET_DISCOUNT_APPLIED",
+  "LINE_DISCOUNT_AUTHORIZED",
+  "TICKET_ITEM_CANCELLED",
 ];
 
 /**

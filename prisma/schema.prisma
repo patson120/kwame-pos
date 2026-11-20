@@ -363,7 +363,7 @@ model AuditLog {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  action    String // VOID_ITEM | CANCEL_SALE | OVERRIDE_DISCOUNT | REFUND | STOCK_ADJUST | PRICE_CHANGE
+  action    String // Vocabulaire ouvert, convention <DOMAINE>_<ACTION> : USER_*, ROLE_PERMISSION_*, SHIFT_*, CASH_*, STOCK_*, PRICE_*, SUPPLIER_*, TICKET_*, LINE_* (CDC v2.12)
   details   String
   createdAt DateTime @default(now())
 }

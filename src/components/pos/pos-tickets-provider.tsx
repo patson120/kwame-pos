@@ -10,7 +10,11 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { compareAppliedPrices, lineDiscountCents } from "@/lib/pos-cart";
+import {
+  compareAppliedPrices,
+  computeCartTicketDiscountCents,
+  lineDiscountCents,
+} from "@/lib/pos-cart";
 import type {
   MergePreview,
   SuspendedTicketSummary,
@@ -20,6 +24,7 @@ import type {
   TicketSuspendPreviewOutcome,
 } from "@/lib/pos-ticket";
 import {
+  cancelPosTicketItemAction,
   deletePosTicketAction,
   listPosTicketsAction,
   mergePosTicketsAction,
@@ -29,6 +34,7 @@ import {
   suspendPosTicketAction,
 } from "@/server/sales/ticket-actions";
 
+import { usePinManager } from "./pin-manager-provider";
 import { usePosCart } from "./pos-cart-provider";
 
 /**
@@ -126,6 +132,22 @@ export interface PosTicketsContextValue {
    * @returns `true` si la suppression a abouti.
    */
   readonly remove: (saleId: string) => Promise<boolean>;
+  /**
+   * Annuler un **article** d'un ticket suspendu — `RG-010`, `SEC-02`.
+   *
+   * Le **PIN Manager** est demandé : le responsable valide l'annulation et
+   * saisit le **motif**, qui est écrit dans le journal d'audit.
+   *
+   * @param saleId Identifiant du ticket suspendu.
+   * @param productId Produit de la ligne annulée.
+   * @param context Nom du produit, affiché au responsable.
+   * @returns `true` si l'annulation a abouti.
+   */
+  readonly cancelItem: (
+    saleId: string,
+    productId: string,
+    context: string,
+  ) => Promise<boolean>;
 }
 
 /** Propriétés du {@link PosTicketsProvider}. */
@@ -153,7 +175,9 @@ export function PosTicketsProvider({
   children,
   shiftId,
 }: PosTicketsProviderProps) {
-  const { state, clearCart, restoreTicket } = usePosCart();
+  const { state, clearCart, restoreTicket, managerAuthorizations } =
+    usePosCart();
+  const { requestAuthorization } = usePinManager();
   const [tickets, setTickets] = useState<readonly SuspendedTicketSummary[]>([]);
   const [error, setError] = useState<TicketErrorCode | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -198,6 +222,18 @@ export function PosTicketsProvider({
   );
 
   /**
+   * Remise **globale** du ticket, en centimes entiers — `FCT-308`.
+   *
+   * Le montant **effectif** est calculé par le domaine : il est borné au
+   * total et il s'applique après les remises de ligne. Le serveur le
+   * recalcule de son côté : la valeur transmise n'est qu'une demande.
+   */
+  const buildTicketDiscount = useCallback(
+    (): number => computeCartTicketDiscountCents(state),
+    [state],
+  );
+
+  /**
    * **Prévisualiser** la suspension du panier courant — correction `D1`.
    *
    * ## L'aperçu ne **bloque** rien
@@ -221,6 +257,8 @@ export function PosTicketsProvider({
     const result = await previewPosTicketSuspendAction({
       customerId: state.customerId ?? null,
       lines: buildTicketLines(),
+      ticketDiscountCents: buildTicketDiscount(),
+      managerAuthorizations,
     });
 
     if (!result.ok || result.data === null) {
@@ -235,7 +273,7 @@ export function PosTicketsProvider({
       preview: result.data,
       priceChanges: compareAppliedPrices(state.lines, result.data.lines),
     };
-  }, [buildTicketLines, state.customerId, state.lines]);
+  }, [buildTicketDiscount, buildTicketLines, managerAuthorizations, state.customerId, state.lines]);
 
   /**
    * Suspendre le panier courant — `FCT-307`.
@@ -274,6 +312,8 @@ export function PosTicketsProvider({
         customerId: state.customerId ?? null,
         sourceSaleId: state.sourceTicketId ?? null,
         lines: buildTicketLines(),
+        ticketDiscountCents: buildTicketDiscount(),
+        managerAuthorizations,
       });
 
       setIsBusy(false);
@@ -307,8 +347,10 @@ export function PosTicketsProvider({
       };
     },
     [
+      buildTicketDiscount,
       buildTicketLines,
       clearCart,
+      managerAuthorizations,
       refresh,
       shiftId,
       state.customerId,
@@ -449,6 +491,57 @@ export function PosTicketsProvider({
     [refresh],
   );
 
+  /**
+   * Annuler un **article** d'un ticket suspendu — `RG-010`, `SEC-02`.
+   *
+   * ## Le PIN Manager est **demandé**
+   *
+   * L'annulation d'un article **déjà saisi** est une action sensible : le
+   * responsable valide le geste et saisit le **motif**, qui est écrit dans
+   * le journal d'audit avec l'annulation (`NFR-06`).
+   *
+   * @param saleId Identifiant du ticket suspendu.
+   * @param productId Produit de la ligne annulée.
+   * @param context Nom du produit, affiché au responsable.
+   * @returns `true` si l'annulation a abouti.
+   */
+  const cancelItem = useCallback(
+    async (
+      saleId: string,
+      productId: string,
+      context: string,
+    ): Promise<boolean> => {
+      const grant = await requestAuthorization("CANCEL_ITEM", context);
+
+      if (grant === null) {
+        return false;
+      }
+
+      setIsBusy(true);
+
+      const result = await cancelPosTicketItemAction({
+        saleId,
+        productId,
+        reason: grant.reason,
+        token: grant.token,
+      });
+
+      setIsBusy(false);
+
+      if (!result.ok) {
+        setError(result.code);
+
+        return false;
+      }
+
+      setError(null);
+      await refresh();
+
+      return true;
+    },
+    [refresh, requestAuthorization],
+  );
+
   const value = useMemo(
     (): PosTicketsContextValue => ({
       tickets,
@@ -465,8 +558,10 @@ export function PosTicketsProvider({
       previewMerge,
       merge,
       remove,
+      cancelItem,
     }),
     [
+      cancelItem,
       error,
       isBusy,
       merge,

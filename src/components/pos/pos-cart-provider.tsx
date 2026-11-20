@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import {
   applyLineDiscount,
   applyQuickPercentDiscount,
+  applyTicketDiscount as applyTicketDiscountToCart,
   addProductToCart,
   buildCartFromSuspendedTicket,
   cartAfterSuspension,
@@ -22,6 +23,7 @@ import {
   parseCents,
   parseQuantityMilli,
   removeLineFromCart,
+  removeTicketDiscount,
   requestDetailUnitPrice,
   setLineNote,
   setLineQuantity,
@@ -32,6 +34,7 @@ import {
   type CartProductInput,
   type CartState,
   type CartTotals,
+  type PinManagerAuthorization,
 } from "@/lib/pos-cart";
 import {
   readCart,
@@ -40,10 +43,11 @@ import {
   writeCartGesturesEnabled,
 } from "@/lib/pos-cart-storage";
 import type { PosSelection } from "@/lib/pos-selection";
-import type { ResumedTicket } from "@/lib/pos-ticket";
+import type { ResumedTicket, TicketManagerAuthorization } from "@/lib/pos-ticket";
 import { toWholesaleMinQtyMilli } from "@/lib/pos-wholesale";
 import type { StockLevel } from "@/lib/stock-level";
 
+import { usePinManager } from "./pin-manager-provider";
 import { usePosSelection } from "./pos-selection-provider";
 
 /**
@@ -93,7 +97,27 @@ export interface PosCartContextValue {
    */
   readonly setQuantityText: (productId: string, raw: string) => void;
   /** Applique une remise de ligne (FCFA ou %). */
-  readonly applyDiscount: (productId: string, input: CartDiscountInput) => void;
+  readonly applyDiscount: (
+    productId: string,
+    input: CartDiscountInput,
+  ) => Promise<void>;
+  /**
+   * Applique une remise **globale** au ticket — `FCT-308`, `RG-009`.
+   *
+   * Sans validation du PIN Manager, la remise est **limitée à 10 %** du
+   * total : au-delà, le PIN Manager est demandé et la remise est appliquée
+   * dès que le responsable l'a validée.
+   */
+  readonly applyTicketDiscount: (input: CartDiscountInput) => Promise<void>;
+  /** Retire la remise **globale** du ticket. */
+  readonly clearTicketDiscount: () => void;
+  /**
+   * Autorisations du **PIN Manager** à présenter au serveur — `A1`.
+   *
+   * Elles ne sont **jamais** persistées : elles vivent le temps du panier et
+   * sont consommées (usage unique) au moment de l'écriture.
+   */
+  readonly managerAuthorizations: readonly TicketManagerAuthorization[];
   /** Applique une remise rapide en pourcentage (swipe droit). */
   readonly applyQuickDiscount: (productId: string, basisPoints: number) => void;
   /** Renseigne la note libre d'une ligne. */
@@ -148,10 +172,14 @@ export function PosCartProvider({
   initialStockLevels,
 }: PosCartProviderProps) {
   const { register } = usePosSelection();
+  const { requestAuthorization } = usePinManager();
   const [state, setState] = useState<CartState>(EMPTY_CART);
   const [error, setError] = useState<CartError | null>(null);
   const [gesturesEnabled, setGesturesEnabled] = useState(true);
   const [hydrated, setHydrated] = useState(false);
+  const [managerAuthorizations, setManagerAuthorizations] = useState<
+    readonly TicketManagerAuthorization[]
+  >([]);
   const stockLevelsRef = useRef<Map<string, StockLevel>>(
     new Map(Object.entries(initialStockLevels ?? {})),
   );
@@ -289,17 +317,148 @@ export function PosCartProvider({
   );
 
   /**
+   * Demande une autorisation au **PIN Manager** et la mémorise.
+   *
+   * L'autorisation obtenue est un **jeton signé** : elle est conservée le
+   * temps du panier et présentée au serveur au moment de l'écriture. Elle
+   * n'est **jamais** persistée : un rechargement de page fait perdre les
+   * validations, et le caissier doit alors revalider (le système échoue
+   * **du côté sûr**).
+   *
+   * @param scope Périmètre demandé.
+   * @param context Contexte du geste, affiché au responsable.
+   * @returns L'autorisation obtenue, ou `null` si la validation a échoué.
+   */
+  const askManager = useCallback(
+    async (
+      scope: "DISCOUNT" | "CANCEL_ITEM",
+      context: string,
+    ): Promise<PinManagerAuthorization | null> => {
+      const grant = await requestAuthorization(scope, context);
+
+      if (grant === null) {
+        return null;
+      }
+
+      setManagerAuthorizations((current) => [
+        ...current,
+        { token: grant.token, reason: grant.reason },
+      ]);
+
+      return {
+        managerId: grant.managerName,
+        reason: grant.reason,
+      };
+    },
+    [requestAuthorization],
+  );
+
+  /**
    * Applique une remise de ligne — `FCT-305`, `RG-009`, `AD-04`.
    *
-   * @param productId Ligne concernée.
+   * ## Le PIN Manager est demandé **automatiquement**
+   *
+   * Une remise **supérieure à 10 %** est d'abord refusée par le domaine
+   * (`discount-requires-pin`) : le panier demande alors la validation du
+   * responsable et **réapplique** la remise avec son autorisation. Le
+   * caissier n'a donc jamais à « retenter » sa saisie.
+   *
+   * @param productId Produit de la ligne.
    * @param input Remise demandée.
    */
-  const applyDiscount = useCallback(
-    (productId: string, input: CartDiscountInput): void => {
-      applyResult(applyLineDiscount(state, productId, input), productId);
+  const changeDiscount = useCallback(
+    async (productId: string, input: CartDiscountInput): Promise<void> => {
+      const probe = applyLineDiscount(state, productId, input, null);
+
+      if (probe.ok) {
+        applyResult(probe, productId);
+
+        return;
+      }
+
+      if (probe.error !== "discount-requires-pin") {
+        applyResult(probe, productId);
+
+        return;
+      }
+
+      const line = state.lines.find((entry) => entry.productId === productId);
+      const authorization = await askManager(
+        "DISCOUNT",
+        line?.name ?? productId,
+      );
+
+      if (authorization === null) {
+        setError({ code: "discount-requires-pin", productId });
+
+        return;
+      }
+
+      applyResult(
+        applyLineDiscount(state, productId, input, authorization),
+        productId,
+      );
     },
-    [applyResult, state],
+    [applyResult, askManager, state],
   );
+
+  /**
+   * Applique une remise **globale** au ticket — `FCT-308`, `RG-009`.
+   *
+   * ## Sans PIN, la remise est **limitée à 10 %**
+   *
+   * Au-delà, le PIN Manager est demandé et la remise est appliquée dès que
+   * le responsable l'a validée. La remise est de toute façon **bornée** au
+   * total : le total du panier ne peut jamais devenir négatif.
+   *
+   * @param input Remise demandée (FCFA ou pourcentage).
+   */
+  const changeTicketDiscount = useCallback(
+    async (input: CartDiscountInput): Promise<void> => {
+      const probe = applyTicketDiscountToCart(state, input, null);
+
+      if (probe.ok) {
+        setState(probe.state);
+        setError(null);
+
+        return;
+      }
+
+      if (probe.error !== "discount-requires-pin") {
+        setError({ code: probe.error, productId: null });
+
+        return;
+      }
+
+      const authorization = await askManager("DISCOUNT", "ticket");
+
+      if (authorization === null) {
+        setError({ code: "discount-requires-pin", productId: null });
+
+        return;
+      }
+
+      const result = applyTicketDiscountToCart(state, input, authorization);
+
+      if (result.ok) {
+        setState(result.state);
+        setError(null);
+
+        return;
+      }
+
+      setError({ code: result.error, productId: null });
+    },
+    [askManager, state],
+  );
+
+  /**
+   * Retire la remise **globale** du ticket — `FCT-308`.
+   */
+  const clearGlobalDiscount = useCallback((): void => {
+    setState((current) => removeTicketDiscount(current));
+    setError(null);
+  }, []);
 
   /**
    * Applique une remise rapide — `FCT-306` (swipe droit).
@@ -363,9 +522,14 @@ export function PosCartProvider({
 
   /**
    * Vide le panier — après la suspension d'un ticket (`FCT-307`).
+   *
+   * Les autorisations du PIN Manager sont **abandonnées** : elles ont été
+   * consommées (usage unique) par l'écriture de la suspension, ou elles ne
+   * sont plus utiles.
    */
   const clearCart = useCallback((): void => {
     setState(cartAfterSuspension());
+    setManagerAuthorizations([]);
     setError(null);
   }, []);
 
@@ -430,7 +594,10 @@ export function PosCartProvider({
       addProduct,
       setQuantity,
       setQuantityText: changeQuantityText,
-      applyDiscount,
+      applyDiscount: changeDiscount,
+      applyTicketDiscount: changeTicketDiscount,
+      clearTicketDiscount: clearGlobalDiscount,
+      managerAuthorizations,
       applyQuickDiscount,
       setNote,
       removeLine,
@@ -442,14 +609,16 @@ export function PosCartProvider({
     }),
     [
       addProduct,
-      applyDiscount,
-      applyQuickDiscount,
+      changeDiscount,
       changeGesturesEnabled,
       changeQuantityText,
+      changeTicketDiscount,
       changeToDetailPrice,
       clearCart,
+      clearGlobalDiscount,
       error,
       gesturesEnabled,
+      managerAuthorizations,
       registerStockLevel,
       removeLine,
       restoreTicket,
