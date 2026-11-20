@@ -1452,6 +1452,77 @@
       "discountAmountHint": "Ex. 500",
       "noteHint": "Note libre : livraison, préférence, embargo…"
     },
+    "payment": {
+      "title": "Encaissement",
+      "subtitle": "Composez le paiement : la monnaie à rendre est calculée et affichée avant toute validation.",
+      "total": "Total du ticket",
+      "modes": {
+        "label": "Mode de paiement",
+        "cash": "Espèces",
+        "momo": "MTN MoMo",
+        "orange": "Orange Money"
+      },
+      "cash": {
+        "amount": "Montant reçu en espèces",
+        "hint": "Composez le montant reçu avec les coupures rapides ou le pavé tactile."
+      },
+      "mobile": {
+        "amount": "Montant reçu",
+        "reference": "Référence de transaction",
+        "referenceHint": "Obligatoire : saisissez la référence reçue par SMS (MTN MoMo ou Orange Money)."
+      },
+      "add": "Ajouter le paiement {method}",
+      "pay": {
+        "label": "PAYER — {amount}"
+      },
+      "modal": {
+        "label": "Modale d'encaissement",
+        "close": "Fermer l'encaissement"
+      },
+      "plan": {
+        "title": "Plan de paiement",
+        "label": "Lignes du plan de paiement",
+        "empty": "Aucun paiement saisi.",
+        "remove": "Retirer ce paiement",
+        "reference": "Référence"
+      },
+      "totals": {
+        "received": "Total reçu",
+        "change": "Monnaie à rendre",
+        "changeHint": "La monnaie est calculée en temps réel, avant toute validation.",
+        "incomplete": "Le paiement est incomplet : le montant reçu est inférieur au total du ticket."
+      },
+      "floats": {
+        "title": "Soldes suivis",
+        "cash": "Espèces du tiroir",
+        "momo": "Flottant MTN MoMo",
+        "orange": "Flottant Orange Money",
+        "hint": "Les flottants mobiles sont suivis séparément des espèces de la caisse."
+      },
+      "validate": {
+        "button": "Vérifier le plan de paiement",
+        "hint": "Le serveur recalcule le total du ticket et vérifie que le paiement est complet.",
+        "pending": "Vérification en cours…",
+        "success": "Plan de paiement vérifié : {change} de monnaie à rendre, pour un total de {total}."
+      },
+      "errors": {
+        "unauthenticated": "Session expirée : reconnectez-vous.",
+        "forbidden": "Accès refusé : votre profil ne permet pas d'accéder à la caisse.",
+        "emptyCart": "Panier vide : une vente doit porter au moins un article.",
+        "noPayment": "Aucun paiement saisi : la vente ne peut pas être encaissée.",
+        "paymentIncomplete": "Paiement incomplet : le montant reçu est inférieur au total du ticket.",
+      "mobileOverpayment": "Surpaiement mobile refusé : le montant reçu par Mobile Money dépasse la part due. Seules les espèces peuvent créer de la monnaie.",
+      "shiftClosed": "Caisse fermée : ouvrez votre shift avant d'encaisser une vente.",
+        "invalidAmount": "Montant invalide : saisissez un montant en FCFA supérieur à zéro.",
+        "invalidMethod": "Mode de paiement inconnu.",
+        "referenceRequired": "Référence de transaction obligatoire : saisissez la référence reçue par SMS.",
+        "invalidReference": "Référence de transaction invalide : elle est trop longue ou contient des caractères non autorisés.",
+        "unknownProduct": "Un article du panier n'existe plus au catalogue.",
+        "invalidQuantity": "Quantité invalide : la ligne n'a pas été retenue.",
+        "invalidDiscount": "Remise invalide : elle est illisible ou dépasse le total de la ligne.",
+        "unknown": "L'opération a échoué. Réessayez."
+      }
+    },
     "pinManager": {
       "reason": "Motif",
       "reasonHint": "Obligatoire : le motif est écrit dans le journal d'audit avec l'action. Ex. « client fidèle ».",

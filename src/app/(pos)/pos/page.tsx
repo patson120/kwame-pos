@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 
 import { CartBottomSheet } from "@/components/pos/cart-bottom-sheet";
 import { CartPanel } from "@/components/pos/cart-panel";
+import { PaymentModal } from "@/components/pos/payment-modal";
 import { PinManagerProvider } from "@/components/pos/pin-manager-provider";
 import { PosCartProvider } from "@/components/pos/pos-cart-provider";
+import { PosPaymentProvider } from "@/components/pos/pos-payment-provider";
 import { PosSelectionProvider } from "@/components/pos/pos-selection-provider";
 import { PosTicketsProvider } from "@/components/pos/pos-tickets-provider";
 import { PosTerminal } from "@/components/pos/pos-terminal";
@@ -106,6 +108,15 @@ export default async function PosPage({ searchParams }: PosPageProps) {
   const t = await getTranslations("pos");
 
   /*
+   * Ouverture directe de la **modale d'encaissement** (`FCT-401`) : le lien
+   * `?pay=1` ouvre l'écran d'encaissement sans navigation. L'état de la
+   * modale reste **côté client** : la fermer ne réécrit pas l'URL.
+   */
+  const rawPay = searchParams["pay"];
+  const payValue = Array.isArray(rawPay) ? (rawPay[0] ?? "") : (rawPay ?? "");
+  const paymentOpen = payValue === "1";
+
+  /*
    * État de stock de la page affichée — `RG-003`. Il est transmis au panier
    * pour signaler les lignes en rupture : le stock n'est décrémenté qu'au
    * moment de la vente (`P3.8`).
@@ -125,6 +136,13 @@ export default async function PosPage({ searchParams }: PosPageProps) {
       */}
       <PinManagerProvider>
         <PosCartProvider initialStockLevels={stockLevels}>
+          {/*
+            Le **plan de paiement** est porté par un fournisseur dédié : il
+            dépend du panier (total du ticket) et vit donc à l'intérieur de
+            `PosCartProvider`. Il ne produit **aucune** écriture : la vente est
+            écrite par `P3.8`, dans une seule transaction (`RG-001`, `A7`).
+          */}
+          <PosPaymentProvider shiftOpen={openShift !== null}>
           {/*
             Les **tickets suspendus** (`FCT-307`) sont portés par un
             fournisseur dédié : il dépend du panier (suspension, reprise) et
@@ -181,8 +199,20 @@ export default async function PosPage({ searchParams }: PosPageProps) {
               porte le badge du total et se déploie par glissement ou par clic.
             */}
             <CartBottomSheet />
+
+            {/*
+              **Bouton géant « PAYER »** et **modale d'encaissement** —
+              `FCT-401`, `FCT-402`, `FCT-403`, `RG-011`, `RG-012`, `RG-025`.
+              Le bouton porte le total du ticket et ouvre la modale, qui
+              contient le panneau d'encaissement (coupures, saisie, monnaie,
+              onglets MoMo / Orange Money, références, flottants). La modale est
+              **superposée** : le panier et le ticket ne sont pas perdus. La
+              vente, elle, est écrite par `P3.8`.
+            */}
+            <PaymentModal defaultOpen={paymentOpen} />
             </section>
           </PosTicketsProvider>
+          </PosPaymentProvider>
         </PosCartProvider>
       </PinManagerProvider>
     </PosSelectionProvider>

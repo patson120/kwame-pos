@@ -1452,6 +1452,77 @@
       "discountAmountHint": "e.g. 500",
       "noteHint": "Free note: delivery, preference, embargo…"
     },
+    "payment": {
+      "title": "Checkout",
+      "subtitle": "Build the payment: the change is computed and displayed before any validation.",
+      "total": "Ticket total",
+      "modes": {
+        "label": "Payment method",
+        "cash": "Cash",
+        "momo": "MTN MoMo",
+        "orange": "Orange Money"
+      },
+      "cash": {
+        "amount": "Cash received",
+        "hint": "Build the amount received with the quick denominations or the keypad."
+      },
+      "mobile": {
+        "amount": "Amount received",
+        "reference": "Transaction reference",
+        "referenceHint": "Required: enter the reference received by SMS (MTN MoMo or Orange Money)."
+      },
+      "add": "Add the {method} payment",
+      "pay": {
+        "label": "PAYER — {amount}"
+      },
+      "modal": {
+        "label": "Checkout dialog",
+        "close": "Close the checkout"
+      },
+      "plan": {
+        "title": "Payment plan",
+        "label": "Payment plan lines",
+        "empty": "No payment entered.",
+        "remove": "Remove this payment",
+        "reference": "Reference"
+      },
+      "totals": {
+        "received": "Total received",
+        "change": "Change to give",
+        "changeHint": "The change is computed in real time, before any validation.",
+        "incomplete": "The payment is incomplete: the amount received is below the ticket total."
+      },
+      "floats": {
+        "title": "Tracked balances",
+        "cash": "Cash in the drawer",
+        "momo": "MTN MoMo float",
+        "orange": "Orange Money float",
+        "hint": "Mobile floats are tracked separately from the cash of the register."
+      },
+      "validate": {
+        "button": "Check the payment plan",
+        "hint": "The server recomputes the ticket total and checks that the payment is complete.",
+        "pending": "Checking…",
+        "success": "Payment plan checked: {change} of change to give, for a total of {total}."
+      },
+      "errors": {
+        "unauthenticated": "Session expired: please sign in again.",
+        "forbidden": "Access denied: your profile does not allow access to the register.",
+        "emptyCart": "Empty cart: a sale must contain at least one item.",
+        "noPayment": "No payment entered: the sale cannot be checked out.",
+        "paymentIncomplete": "Incomplete payment: the amount received is below the ticket total.",
+        "mobileOverpayment": "Mobile overpayment refused: the Mobile Money amount exceeds the amount due. Only cash can create change.",
+        "shiftClosed": "Register closed: open your shift before checking out a sale.",
+        "invalidAmount": "Invalid amount: enter an amount in FCFA greater than zero.",
+        "invalidMethod": "Unknown payment method.",
+        "referenceRequired": "Transaction reference required: enter the reference received by SMS.",
+        "invalidReference": "Invalid transaction reference: it is too long or contains unauthorized characters.",
+        "unknownProduct": "An item of the cart no longer exists in the catalogue.",
+        "invalidQuantity": "Invalid quantity: the line was not kept.",
+        "invalidDiscount": "Invalid discount: it is unreadable or exceeds the line total.",
+        "unknown": "The operation failed. Please try again."
+      }
+    },
     "pinManager": {
       "reason": "Reason",
       "reasonHint": "Mandatory: the reason is written in the audit log together with the action. E.g. “loyal customer”.",

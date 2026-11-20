@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.13 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.14 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.13** — Consolidée, Complète & Valide |
+| **Version** | **2.14** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -31,6 +31,7 @@
 | **2.10** | 19/11/2026 | **Indicateur de prix de gros porté par la ligne de vente** | `RG-008` et `FCT-309` imposent l'application automatique du prix de gros et son **indicateur visuel** « Prix gros appliqué », et §13 (règle 3) impose d'imprimer le libellé « **Prix gros** » **entre parenthèses** après le nom du produit sur le **reçu**. Or le modèle `SaleItem` ne portait **aucun** indicateur : le statut « gros » ne pouvait être que **reconstitué** par comparaison `unitPrice === Product.wholesalePrice` — fragile, car un **changement de tarif du catalogue** entre la suspension et l'impression du reçu ferait **disparaître** l'indicateur d'une vente réellement faite au prix de gros. Ajout du champ **`SaleItem.isWholesale Boolean @default(false)`** — **schéma Prisma porté à v2.7** — détail ci-dessous |
 | **2.12** | 19/11/2026 | **Vocabulaire des actions d'audit** | Le commentaire du modèle `AuditLog` (§12) listait six actions (`VOID_ITEM`, `CANCEL_SALE`, `OVERRIDE_DISCOUNT`, `REFUND`, `STOCK_ADJUST`, `PRICE_CHANGE`) comme si c'était une énumération fermée, alors que le champ est un `String` libre et que l'implémentation (validée jusqu'ici) utilise déjà des familles préfixées par domaine (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `SUPPLIER_*`, `TICKET_*`) | Le vocabulaire des actions d'audit est **ouvert**, avec la convention **`<DOMAINE>_<ACTION>`** ; les familles utilisées sont énumérées dans le commentaire du modèle §12 (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `STOCK_*`, `PRICE_*`, `SUPPLIER_*`, `TICKET_*`, `LINE_*`) — **schéma Prisma inchangé** (v2.8), **aucune exigence** nouvelle, **aucun compteur** modifié | Le journal d'audit (`SEC-01`, `FCT-805`) reste **lisible et prévisible** : les actions d'un même domaine partagent un préfixe, sans être enfermées dans une liste figée qui serait fausse dès la première évolution métier |
 | **2.13** | 19/11/2026 | **Dérogation « prix détail » portée par la ligne de vente** | `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») suppose qu'une ligne vendue **au prix détail sur dérogation** reste identifiable comme telle après la suspension et la reprise. Or `SaleItem` ne portait qu'un indicateur `isWholesale` : une ligne dérogée (`isWholesale = false`, `unitPrice` = prix détail) était **indiscernable** d'une ligne simplement **sous le seuil** de gros. Ajout du champ **`SaleItem.detailPriceAuthorized Boolean @default(false)`** — **schéma Prisma v2.9** — détail ci-dessous |
+| **2.14** | 19/11/2026 | **Rattachement de `FCT-401` à l'encaissement** | `FCT-401` (« Bouton géant "PAYER — X XXX FCFA" ouvrant la modale d'encaissement ») était listée dans le Module 4 du CDC mais **n'était rattachée à aucun livrable** de la table §16.5 : l'exigence restait **hors de tout plan de réalisation**. Elle est rattachée au livrable **3.15** (écran d'encaissement), dont elle fait partie — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) |
 | **2.11** | 19/11/2026 | **Numérotation des tickets suspendus et date de vente** | Le numéro `REC-YYYYMMDD-XXXX` est, d'après §13, le **numéro de reçu** : un ticket **suspendu** (`FCT-307`, statut `OPEN`) n'est pas encaissé et ne peut donc pas consommer un numéro de reçu — sans quoi la séquence des reçus serait **trouée** et le ticket ne pourrait pas être vendu sous le numéro de sa suspension. De plus, `Sale.createdAt`, seule source de la date du reçu (§13), porte la date de **suspension** et non celle de la **vente**. Deux corrections : `Sale.invoiceNo` porte `SUSP-YYYYMMDD-XXXX` tant que le ticket est suspendu et `REC-YYYYMMDD-XXXX` à la validation ; ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
@@ -1083,6 +1084,12 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | :--- | :--- | :--- | :--- |
 | 1 | `RG-008` autorise le caissier à **revenir au prix détail** sous validation PIN Manager, mais `SaleItem` ne portait que l'indicateur `isWholesale` : une ligne vendue **au prix détail sur dérogation** (`isWholesale = false`, `unitPrice` = prix détail) était **indiscernable**, après suspension et reprise, d'une ligne simplement **sous le seuil** de gros. L'indicateur figé ne portait donc qu'**une moitié** de l'information (§13 règle 3 n'imprime « (Prix gros) » que si l'indicateur est vrai) | `RG-008` `FCT-309` `SEC-01` §13 | Ajout du champ **`SaleItem.detailPriceAuthorized Boolean @default(false)`** — **schéma Prisma v2.9**. L'indicateur est **figé à la suspension**, comme `isWholesale`, `unitPrice` et `unitCost` (`RG-026`) : la dérogation **survit** à la suspension et à la reprise, et reste **auditable** ; le contrôle de cohérence en base est vérifiable (`scripts/verify-db.ts`) | Le statut « gros » et le statut « dérogé » sont **tous deux** traçables en base, dans les deux sens ; le reçu (`P3.8`) pourra distinguer une ligne au prix détail **normal** d'une ligne au prix détail **dérogée** |
 
+### 🔧 Corrections appliquées en v2.14
+
+| # | Défaut constaté en v2.13 | Correctif v2.14 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `FCT-401` (« Bouton géant "PAYER — X XXX FCFA" ouvrant la modale d'encaissement ») était énoncée dans le Module 4 du CDC mais **n'était rattachée à aucun livrable** de la table §16.5 : elle échappait à tout plan de réalisation, et l'écran de caisse pouvait être livré **sans** son entrée principale | `FCT-401` §16.5 | Rattachement explicite de `FCT-401` au livrable **3.15** (écran d'encaissement), aux côtés de `RG-012` et `FCT-402` — **documentation seule** : **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) | Le parcours de caisse — bouton PAYER, modale d'encaissement, validation, reçu — est **entièrement** couvert par le plan, sans zone grise |
+
 ---
 
 ## 1️⃣4️⃣ DONNÉES D'AMORÇAGE (SEED)
@@ -1416,7 +1423,7 @@ npx prisma db seed        # ou : npm run db:seed
 | 3.12 | **Blind Close** : montant compté sans afficher `expectedCash` | `RG-021` `FCT-203` `SEC-03` | — |
 | 3.13 | **Rapport Z** conforme `§13.3` | `RG-022` `RG-023` `FCT-204` | Écart → note obligatoire + alerte Admin |
 | 3.14 | Historique des shifts (Admin) | `FCT-205` | — |
-| 3.15 | Encaissement : Cash (coupures 500→10 000), monnaie calculée **avant** validation | `RG-012` `FCT-402` | `RG-011` vente incomplète refusée |
+| 3.15 | Écran d'encaissement : bouton géant « PAYER — X XXX FCFA » ouvrant la **modale** + Cash (coupures 500→10 000), monnaie calculée **avant** validation | `RG-012` `FCT-402` `FCT-401` | `RG-011` vente incomplète refusée |
 | 3.16 | Encaissement MTN MoMo / Orange Money + référence + Float MoMo séparé | `FCT-403` `RG-025` `CTX-05` | Vérification API **hors périmètre v1** (`§3.2`) |
 | 3.17 | Encaissement **Crédit** : client obligatoire + contrôle plafond + échéance | `RG-015` `RG-016` `FCT-404` `CTX-04` | Dettes jamais en trésorerie (`RG-019`) |
 | 3.18 | **Split Payment** : plusieurs modes, somme = total exact | `FCT-405` | — |
