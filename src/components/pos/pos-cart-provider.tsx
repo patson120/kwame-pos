@@ -46,6 +46,7 @@ import type { PosSelection } from "@/lib/pos-selection";
 import type { ResumedTicket, TicketManagerAuthorization } from "@/lib/pos-ticket";
 import { toWholesaleMinQtyMilli } from "@/lib/pos-wholesale";
 import type { StockLevel } from "@/lib/stock-level";
+import { authorizePosLineDetailPriceAction } from "@/server/sales/detail-price-actions";
 
 import { usePinManager } from "./pin-manager-provider";
 import { usePosSelection } from "./pos-selection-provider";
@@ -127,10 +128,13 @@ export interface PosCartContextValue {
   /**
    * Demande le **retour au prix de détail** d'une ligne — `RG-008`.
    *
-   * La demande est **refusée** tant que le PIN Manager n'est pas livré
-   * (`P3.4`) : l'erreur est exposée par le contexte et affichée à l'écran.
+   * Le parcours est encadré : le **PIN Manager** est demandé (portée
+   * `DETAIL_PRICE`, **liée à la ligne**), puis le serveur **vérifie** le
+   * jeton et renvoie le prix de détail courant. La ligne n'est dérogée
+   * qu'après ces deux étapes : sans validation du responsable, la demande
+   * est **refusée** et l'erreur est affichée.
    */
-  readonly requestDetailPrice: (productId: string) => void;
+  readonly requestDetailPrice: (productId: string) => Promise<void>;
   /** Vide le panier (après suspension d'un ticket). */
   readonly clearCart: () => void;
   /**
@@ -503,21 +507,104 @@ export function PosCartProvider({
   );
 
   /**
-   * Demande le **retour au prix de détail** — `RG-008`, `AD-17.4`.
+   * Demande le **retour au prix de détail** — `RG-008` (dernière clause).
    *
-   * Le PIN Manager n'est pas encore livré (`P3.4`, `FCT-308`) : aucune
-   * autorisation ne peut donc être produite, et la demande est **refusée**
-   * avec le message « validation PIN Manager requise ». `P3.4` n'aura qu'à
-   * transmettre l'autorisation obtenue au panier : la règle de prix ne
-   * change pas.
+   * ## Le parcours est **encadré**
+   *
+   * 1. le **PIN Manager** est demandé : le responsable valide le geste et
+   *    saisit le **motif**, qui est scellé dans le jeton signé (`E1`) ;
+   * 2. le jeton est **vérifié côté serveur** : la portée `DETAIL_PRICE`
+   *    exige que la ligne scellée dans le jeton soit **exactement** la ligne
+   *    visée (produit **et** quantité) ;
+   * 3. la ligne passe alors au **prix de détail courant** et porte le badge
+   *    « Prix détail appliqué (autorisé) ».
+   *
+   * Sans validation du responsable, la demande est **refusée** avec un code
+   * explicite : le prix de gros de la ligne est conservé.
    *
    * @param productId Identifiant du produit de la ligne.
    */
   const changeToDetailPrice = useCallback(
-    (productId: string): void => {
-      applyResult(requestDetailUnitPrice(state, productId, null), productId);
+    async (productId: string): Promise<void> => {
+      const line = state.lines.find((entry) => entry.productId === productId);
+
+      if (line === undefined) {
+        setError({ code: "unknown-line", productId });
+
+        return;
+      }
+
+      /*
+       * Une ligne qui n'est pas au prix de gros n'a rien à changer : la
+       * demande est sans effet (`RG-008`).
+       */
+      if (!line.isWholesale) {
+        return;
+      }
+
+      const grant = await requestAuthorization("DETAIL_PRICE", line.name, {
+        productId: line.productId,
+        quantityMilli: line.quantityMilli,
+      });
+
+      if (grant === null) {
+        setError({ code: "detail-price-requires-pin", productId });
+
+        return;
+      }
+
+      /*
+       * Le serveur **vérifie** le jeton et renvoie le **prix de détail
+       * courant** : le panier ne l'impose jamais (`AD-17.2`). L'opération
+       * est en lecture seule — la trace sera écrite à la suspension.
+       */
+      const authorization = await authorizePosLineDetailPriceAction({
+        productId: line.productId,
+        quantityMilli: line.quantityMilli,
+        reason: grant.reason,
+        token: grant.token,
+      });
+
+      if (!authorization.ok || authorization.data === null) {
+        setError(
+          {
+            code:
+              authorization.code === "detail-price-requires-pin"
+                ? "detail-price-requires-pin"
+                : "detail-price-authorization-invalid",
+            productId,
+          },
+        );
+
+        return;
+      }
+
+      /*
+       * La quantité de la ligne a pu **changer** pendant l'ouverture du PIN
+       * Manager : l'autorisation est alors liée à une quantité qui n'est
+       * plus celle de la ligne (`RG-008`, `B3`) — la demande est refusée.
+       */
+      const current = state.lines.find((entry) => entry.productId === productId);
+
+      if (current === undefined || current.quantityMilli !== line.quantityMilli) {
+        setError({ code: "detail-price-authorization-invalid", productId });
+
+        return;
+      }
+
+      applyResult(
+        requestDetailUnitPrice(state, productId, {
+          managerId: authorization.data.managerName,
+          reason: authorization.data.reason,
+          token: grant.token,
+          productId: line.productId,
+          quantityMilli: line.quantityMilli,
+          detailUnitPriceCents: authorization.data.detailUnitPriceCents,
+        }),
+        productId,
+      );
     },
-    [applyResult, state],
+    [applyResult, requestAuthorization, state],
   );
 
   /**

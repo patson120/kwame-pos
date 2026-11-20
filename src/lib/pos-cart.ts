@@ -1,7 +1,7 @@
 import { formatFCFA } from "@/lib/format";
 import {
   applyRetailPricing,
-  resolveWholesalePricing,
+  resolveLinePricing,
   toWholesaleMinQtyMilli,
 } from "@/lib/pos-wholesale";
 import {
@@ -62,10 +62,17 @@ import type { StockLevel } from "@/lib/stock-level";
  * PIN Manager. La demande est donc refusée tant qu'aucune autorisation n'est
  * produite : le refus est **explicite** (`detail-price-requires-pin`).
  *
- * L'autorisation elle-même est livrée en `P3.4` (`FCT-308`) : le panier en
- * consomme ici le **contrat** ({@link PinManagerAuthorization}), de sorte que
- * le PIN Manager n'a plus qu'à produire cet objet pour que le geste become
- * possible — sans que la règle de prix soit réécrite.
+ * L'autorisation est **liée à la ligne** qu'elle a autorisée (produit **et**
+ * quantité, `P3.4 bis`) : une dérogation vaut **uniquement** pour la
+ * quantité sur laquelle le responsable a validé. Un changement de quantité
+ * l'annule : la ligne retombe sur le prix de gros automatique, et
+ * l'interface **le signale**.
+ *
+ * Le PIN Manager (`P3.4`) et son service (`P3.4 bis`) produisent cette
+ * autorisation : le panier en consomme ici le **contrat**
+ * ({@link DetailPriceAuthorization}), de sorte que le PIN Manager n'a plus
+ * qu'à produire cet objet pour que le geste devienne possible — sans que la
+ * règle de prix soit réécrite.
  */
 
 /** Échelle des quantités : milli-unités (`1` unité = `1 000` milli-unités). */
@@ -182,6 +189,56 @@ export interface PinManagerAuthorization {
 }
 
 /**
+ * Dérogation « prix détail autorisé » — `RG-008` (dernière clause).
+ *
+ * ## Ce que la dérogation porte
+ *
+ * - le **jeton signé** du PIN Manager : il est présenté au serveur au moment
+ *   de la suspension, qui le revérifie (signature, périmètre, expiration,
+ *   usage unique, concordance de la ligne) ;
+ * - le **motif signé** : il est écrit dans le journal d'audit ;
+ * - la **quantité** pour laquelle la dérogation a été accordée : un
+ *   changement de quantité l'annule (`B3`) ;
+ * - le **prix de détail appliqué** : c'est le tarif **courant** au moment de
+ *   l'autorisation ; le serveur rejoue la dérogation sur le **tarif courant**
+ *   au moment de la suspension — le serveur fait foi (`AD-17.2`).
+ */
+export interface DetailPriceAuthorization extends PinManagerAuthorization {
+  /** Jeton signé du PIN Manager (`v1.<charge utile>.<signature>`). */
+  readonly token: string;
+  /** Produit visé par l'autorisation. */
+  readonly productId: string;
+  /** Quantité visée par l'autorisation, en milli-unités entières. */
+  readonly quantityMilli: number;
+  /** Prix de détail appliqué, en centimes entiers. */
+  readonly detailUnitPriceCents: number;
+}
+
+/**
+ * Dérogation « prix détail autorisé » **conservée sur la ligne** — `RG-008`.
+ *
+ * Elle est conservée **avec** la quantité qu'elle a autorisée : c'est cette
+ * quantité qui permet de savoir si la dérogation **vaut encore**. Un
+ * changement de quantité laisse donc la dérogation **visible** — mais
+ * **inapplicable** : l'interface signale alors que l'autorisation n'est
+ * plus valable.
+ */
+export interface CartDetailPriceAuthorization {
+  /** Jeton signé (`null` si l'autorisation n'est pas liée à un jeton). */
+  readonly token: string | null;
+  /** Motif **signé** de la validation. */
+  readonly reason: string;
+  /** Nom du responsable qui a validé le geste. */
+  readonly managerName: string;
+  /** Produit visé par l'autorisation. */
+  readonly productId: string;
+  /** Quantité visée par l'autorisation, en milli-unités entières. */
+  readonly quantityMilli: number;
+  /** Prix de détail appliqué, en centimes entiers. */
+  readonly detailUnitPriceCents: number;
+}
+
+/**
  * Ligne du panier — `FCT-304`, `FCT-305`, `RG-014`, `RG-008`.
  */
 export interface CartLine {
@@ -216,6 +273,15 @@ export interface CartLine {
    * `FCT-309`) : c'est l'indicateur qui porte le badge « Prix gros appliqué ».
    */
   readonly isWholesale: boolean;
+  /**
+   * Dérogation « prix détail autorisé » (`RG-008`, dernière clause).
+   *
+   * Elle est **non nulle** lorsqu'un responsable a validé le retour au prix
+   * de détail de la ligne. Elle reste attachée à la ligne même après un
+   * changement de quantité : c'est alors la **quantité** qu'elle porte qui
+   * indique qu'elle n'est **plus valable** (l'interface le signale).
+   */
+  readonly detailPriceAuthorization: CartDetailPriceAuthorization | null;
   /** Quantité, en **milli-unités entières** (`1 500` = `1,5`) (`RG-014`). */
   readonly quantityMilli: number;
   /** Remise appliquée à la ligne (`null` si aucune remise). */
@@ -336,6 +402,7 @@ export interface CartTotals {
 export type CartErrorCode =
   | "discount-requires-pin"
   | "detail-price-requires-pin"
+  | "detail-price-authorization-invalid"
   | "discount-exceeds-line"
   | "invalid-discount"
   | "invalid-ticket-discount"
@@ -636,15 +703,36 @@ export function computeCartTicketDiscountCents(
  * Le seuil est **inclusif** : une quantité exactement égale au seuil déclenche
  * la bascule.
  *
+ * ## La dérogation « prix détail autorisé » **prime** (`RG-008`)
+ *
+ * Lorsque la ligne porte une dérogation **valide** — c'est-à-dire dont la
+ * quantité autorisée est **exactement** celle de la ligne — le prix de
+ * détail est appliqué et l'indicateur « prix de gros » vaut `false` : il
+ * reste **cohérent** avec le prix appliqué (`CDC v2.10`).
+ *
+ * Une dérogation dont la quantité ne correspond **plus** est **inapplicable**
+ * : la ligne retombe sur le prix de gros automatique. La dérogation est
+ * alors **conservée** sur la ligne — l'interface signale ainsi que
+ * l'autorisation n'est plus valable.
+ *
  * @param line Ligne à re-tarifier.
  * @returns La ligne, avec son prix appliqué et son indicateur de gros.
  */
 export function priceCartLine(line: CartLine): CartLine {
-  const pricing = resolveWholesalePricing({
+  const authorization = line.detailPriceAuthorization;
+
+  const pricing = resolveLinePricing({
     detailUnitPriceCents: line.detailUnitPriceCents,
     wholesaleUnitPriceCents: line.wholesale?.unitPriceCents ?? null,
     wholesaleMinQtyMilli: line.wholesale?.minQtyMilli ?? null,
     quantityMilli: line.quantityMilli,
+    derogation:
+      authorization === null
+        ? null
+        : {
+            quantityMilli: authorization.quantityMilli,
+            detailUnitPriceCents: authorization.detailUnitPriceCents,
+          },
   });
 
   return {
@@ -652,6 +740,27 @@ export function priceCartLine(line: CartLine): CartLine {
     unitPriceCents: pricing.appliedUnitPriceCents,
     isWholesale: pricing.isWholesale,
   };
+}
+
+/**
+ * Indique si la dérogation « prix détail autorisé » **vaut encore** —
+ * `RG-008`.
+ *
+ * La dérogation est liée à la **quantité** pour laquelle elle a été
+ * accordée : elle cesse donc d'être valable dès que la quantité de la ligne
+ * change.
+ *
+ * @param line Ligne du panier.
+ * @returns `true` si la dérogation est encore applicable.
+ */
+export function isDetailPriceAuthorizationApplicable(line: CartLine): boolean {
+  const authorization = line.detailPriceAuthorization;
+
+  return (
+    authorization !== null &&
+    authorization.productId === line.productId &&
+    authorization.quantityMilli === line.quantityMilli
+  );
 }
 
 /**
@@ -717,6 +826,7 @@ export function addProductToCart(
           }
         : null,
     isWholesale: false,
+    detailPriceAuthorization: null,
     quantityMilli: CART_QUANTITY_SCALE,
     discount: null,
     note: "",
@@ -881,8 +991,15 @@ export function setLineQuantity(
  * ## L'autorisation débloque le geste
  *
  * Quand le PIN Manager (`P3.4`, `FCT-308`) a validé le geste, il transmet son
- * autorisation ({@link PinManagerAuthorization}) : la ligne passe alors au
- * **prix de détail** et perd son badge « Prix gros appliqué ».
+ * autorisation ({@link DetailPriceAuthorization}) : la ligne passe alors au
+ * **prix de détail** et perd son badge « Prix gros appliqué » — elle porte
+ * alors le badge « Prix détail appliqué (autorisé) » (`B2`).
+ *
+ * ## L'autorisation est **liée à la ligne** (`RG-008`)
+ *
+ * Une autorisation qui vise une autre ligne, ou une autre quantité, est
+ * **refusée** (`detail-price-authorization-invalid`) : la dérogation ne peut
+ * donc pas être reportée sur une ligne qui n'a pas été validée.
  *
  * ## La ligne déjà au prix de détail
  *
@@ -898,7 +1015,7 @@ export function setLineQuantity(
 export function requestDetailUnitPrice(
   state: CartState,
   productId: string,
-  authorization: PinManagerAuthorization | null,
+  authorization: PinManagerAuthorization | DetailPriceAuthorization | null,
 ): CartMutationResult {
   const line = state.lines.find((entry) => entry.productId === productId);
 
@@ -914,16 +1031,96 @@ export function requestDetailUnitPrice(
     return { ok: false, error: "detail-price-requires-pin" };
   }
 
+  const derogation = readDetailPriceAuthorization(authorization, line);
+
+  if (derogation === null) {
+    return { ok: false, error: "detail-price-authorization-invalid" };
+  }
+
   return {
     ok: true,
     state: {
       ...state,
       lines: state.lines.map((entry) =>
         entry.productId === productId
-          ? { ...entry, ...applyRetailPricing(entry) }
+          ? {
+              ...entry,
+              /*
+               * Le prix appliqué est celui du **catalogue courant** quand
+               * l'autorisation est liée à un jeton : le panier ne l'impose
+               * jamais (`AD-17.2`). L'autorisation **historique** (sans
+               * jeton) applique le prix de détail de la ligne.
+               */
+              ...(derogation.token === null
+                ? applyRetailPricing(entry)
+                : {
+                    unitPriceCents: derogation.detailUnitPriceCents,
+                    isWholesale: false,
+                  }),
+              detailPriceAuthorization: derogation,
+            }
           : entry,
       ),
     },
+  };
+}
+
+/**
+ * Normalise l'autorisation du PIN Manager en **dérogation de ligne** —
+ * `RG-008`.
+ *
+ * ## L'autorisation **sans jeton** reste acceptée
+ *
+ * Le contrat historique du panier ({@link PinManagerAuthorization}) ne porte
+ * pas de jeton : la dérogation est alors **liée** à la ligne et à la
+ * quantité courantes, mais **ne peut pas** être présentée au serveur — elle ne
+ * produit donc **aucune** dérogation écrite.
+ *
+ * ## L'autorisation **liée** est vérifiée
+ *
+ * Le produit et la quantité visés doivent être **exactement** ceux de la
+ * ligne : une autorisation émise pour une autre ligne, ou pour une autre
+ * quantité, est **rejetée**.
+ *
+ * @param authorization Autorisation transmise par le PIN Manager.
+ * @param line Ligne visée par le geste.
+ * @returns La dérogation normalisée, ou `null` si l'autorisation est
+ *          inexploitable.
+ */
+function readDetailPriceAuthorization(
+  authorization: PinManagerAuthorization | DetailPriceAuthorization,
+  line: CartLine,
+): CartDetailPriceAuthorization | null {
+  if (!("token" in authorization) || typeof authorization.token !== "string") {
+    /*
+     * Autorisation **historique** : elle n'est pas liée à un jeton signé. La
+     * dérogation est donc bornée à la ligne et à la quantité courantes, et
+     * elle ne produit aucune écriture côté serveur.
+     */
+    return {
+      token: null,
+      reason: authorization.reason,
+      managerName: authorization.managerId,
+      productId: line.productId,
+      quantityMilli: line.quantityMilli,
+      detailUnitPriceCents: line.detailUnitPriceCents,
+    };
+  }
+
+  if (
+    authorization.productId !== line.productId ||
+    authorization.quantityMilli !== line.quantityMilli
+  ) {
+    return null;
+  }
+
+  return {
+    token: authorization.token,
+    reason: authorization.reason,
+    managerName: authorization.managerId,
+    productId: authorization.productId,
+    quantityMilli: authorization.quantityMilli,
+    detailUnitPriceCents: authorization.detailUnitPriceCents,
   };
 }
 
@@ -1012,6 +1209,18 @@ export function buildCartFromSuspendedTicket(ticket: ResumedTicket): CartState {
  * l'indicateur « prix de gros » l'est également (jamais reconstitué par
  * comparaison de prix, `CDC v2.10`).
  *
+ * ## La dérogation « prix détail » **survit** au ticket (`CDC v2.13`)
+ *
+ * Une ligne dérogée porte l'indicateur figé `detailPriceAuthorized` : le
+ * panier la restaure donc comme **dérogée**, avec le responsable qui l'a
+ * validée et le motif qu'il a saisi. Le badge « Prix détail appliqué
+ * (autorisé) » est donc **restitué** après la reprise (`RG-008`).
+ *
+ * L'autorisation **vivante** n'est, elle, pas rendue : le jeton signé a été
+ * **consommé** à la suspension. La dérogation restaurée est donc liée à la
+ * ligne et à sa quantité : un changement de quantité l'annule, comme
+ * toute dérogation (`B3`).
+ *
  * ## Le prix est **re-tarifié** quand les prix divergent
  *
  * Des lignes de même produit portent des prix **différents** (fusion de deux
@@ -1061,6 +1270,13 @@ function buildCartLine(group: readonly SuspendedTicketLine[]): CartLine {
     .filter((note) => note.length > 0)
     .join(" / ");
 
+  /*
+   * La dérogation **figée** est restaurée : elle est liée à la quantité
+   * **d'origine** de la ligne, c'est donc elle qui détermine si la
+   * dérogation **vaut encore** (`B3`).
+   */
+  const derogated = group.every((line) => line.isDetailPriceAuthorized === true);
+
   const base: CartLine = {
     productId: first.productId,
     name: first.name,
@@ -1070,6 +1286,24 @@ function buildCartLine(group: readonly SuspendedTicketLine[]): CartLine {
     detailUnitPriceCents,
     wholesale,
     isWholesale: false,
+    /*
+     * Une ligne reprise d'un ticket suspendu ne porte **aucune** autorisation
+     * **vivante** : le jeton signé a été consommé à la suspension
+     * (`RG-008`). Elle porte en revanche la **dérogation figée** — sans
+     * jeton — lorsque la ligne a été dérogée (`CDC v2.13`) : la ligne reste
+     * ainsi identifiable, et le panier restitue le badge « Prix détail
+     * appliqué (autorisé) » ainsi que le nom du responsable.
+     */
+    detailPriceAuthorization: derogated
+      ? {
+          token: null,
+          reason: first.detailPriceReason ?? "",
+          managerName: first.detailPriceManagerName ?? "",
+          productId: first.productId,
+          quantityMilli: first.quantityMilli,
+          detailUnitPriceCents,
+        }
+      : null,
     quantityMilli,
     discount:
       discountCents > 0 ? { kind: "amount", amountCents: discountCents } : null,

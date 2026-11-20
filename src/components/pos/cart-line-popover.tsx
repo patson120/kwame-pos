@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import {
   formatCartFCFA,
   formatQuantityMilli,
+  isDetailPriceAuthorizationApplicable,
   parseQuantityMilli,
   type CartLine,
 } from "@/lib/pos-cart";
@@ -217,6 +218,15 @@ export function CartLinePopover({
 
   const lineError = error !== null && error.productId === line.productId ? error : null;
 
+  /*
+   * La dérogation « prix détail autorisé » (`RG-008`) : elle est
+   * **applicable** tant que la quantité de la ligne est celle qui a été
+   * autorisée. Un changement de quantité la rend **inapplicable** — et
+   * l'interface le signale.
+   */
+  const derogation = line.detailPriceAuthorization;
+  const derogationApplicable = isDetailPriceAuthorizationApplicable(line);
+
   if (typeof document === "undefined") {
     return null;
   }
@@ -320,9 +330,9 @@ export function CartLinePopover({
 
       {/*
         Prix de gros appliqué (`RG-008`, `FCT-309`). Le **retour au prix de
-        détail** y est proposé : il est **refusé** tant que le PIN Manager
-        n'a pas validé, et le refus s'affiche dans le popover (`role="alert"`)
-        — jamais en silence.
+        detail** y est proposé : il est **encadré** par le PIN Manager (portée
+        `DETAIL_PRICE`, liée à la ligne), et le refus s'affiche dans le
+        popover (`role="alert"`) — jamais en silence.
       */}
       {line.isWholesale ? (
         <div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-3">
@@ -339,12 +349,48 @@ export function CartLinePopover({
           <Button
             variant="outline"
             onClick={() => {
-              requestDetailPrice(line.productId);
+              void requestDetailPrice(line.productId);
             }}
           >
             {t("cart.detailPriceButton")}
           </Button>
         </div>
+      ) : null}
+
+      {/*
+        Prix de détail **autorisé** (`RG-008`, dernière clause) : le badge
+        « Prix gros appliqué » est **remplacé** par le badge de la
+        dérogation, et la ligne signale qu'elle a été **dérogée** par un
+        responsable.
+      */}
+      {derogationApplicable ? (
+        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-3">
+          <p className="text-sm font-semibold">
+            {t("wholesale.detailPriceBadge", {
+              price: formatCartFCFA(line.unitPriceCents),
+            })}
+          </p>
+
+          <p className="text-xs text-muted-foreground">
+            {t("wholesale.detailPriceAuthorized", {
+              manager: derogation?.managerName ?? "",
+            })}
+          </p>
+        </div>
+      ) : null}
+
+      {/*
+        La dérogation a été accordée pour une **autre quantité** : elle n'est
+        donc **plus valable** (`RG-008`). La ligne est revenue au prix de
+        gros automatique, et l'interface **le signale**.
+      */}
+      {derogation !== null && !derogationApplicable ? (
+        <p
+          role="alert"
+          className="rounded-2xl bg-brand-amber/15 px-4 py-3 text-sm font-medium text-foreground"
+        >
+          {t("wholesale.detailPriceInvalidated")}
+        </p>
       ) : null}
 
       <div className="flex flex-col gap-2">

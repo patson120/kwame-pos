@@ -58,6 +58,7 @@ import type { ManagerAuthorizationScope } from "@/lib/manager-authorization";
 const SCOPE_TITLE_KEYS = {
   DISCOUNT: "pinManager.scope.discount.title",
   CANCEL_ITEM: "pinManager.scope.cancelItem.title",
+  DETAIL_PRICE: "pinManager.scope.detailPrice.title",
 } as const satisfies Record<ManagerAuthorizationScope, string>;
 
 /**
@@ -66,6 +67,7 @@ const SCOPE_TITLE_KEYS = {
 const SCOPE_DESCRIPTION_KEYS = {
   DISCOUNT: "pinManager.scope.discount.description",
   CANCEL_ITEM: "pinManager.scope.cancelItem.description",
+  DETAIL_PRICE: "pinManager.scope.detailPrice.description",
 } as const satisfies Record<ManagerAuthorizationScope, string>;
 
 /** Propriétés de {@link PinManagerDialog}. */

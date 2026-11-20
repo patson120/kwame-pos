@@ -37,6 +37,9 @@ const TICKET_ERROR_MESSAGE_KEYS = {
   "invalid-quantity": "tickets.errors.invalid-quantity",
   "invalid-discount": "tickets.errors.invalid-discount",
   "discount-requires-pin": "tickets.errors.discount-requires-pin",
+  "detail-price-requires-pin": "tickets.errors.detail-price-requires-pin",
+  "detail-price-authorization-invalid":
+    "tickets.errors.detail-price-authorization-invalid",
   "unknown-product": "tickets.errors.unknown-product",
   "unknown-customer": "tickets.errors.unknown-customer",
   "ticket-delete-forbidden": "tickets.errors.ticket-delete-forbidden",
@@ -312,6 +315,34 @@ export function TicketPanel({
                               {t("wholesale.badge", {
                                 price: formatFCFA(line.unitPrice),
                               })}
+                            </span>
+                          ) : null}
+
+                          {/*
+                            Badge « Prix détail appliqué (autorisé) » —
+                            `RG-008` (dernière clause), `CDC v2.13` : il
+                            **remplace** le badge « Prix gros appliqué », et
+                            nomme le **responsable** qui a validé la
+                            dérogation. L'indicateur est celui **figé** en
+                            base (`SaleItem.detailPriceAuthorized`) : il n'est
+                            jamais reconstitué par comparaison de prix.
+                          */}
+                          {line.isDetailPriceAuthorized ? (
+                            <span className="inline-flex w-fit flex-col items-start gap-0.5">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 font-semibold text-foreground">
+                                {t("wholesale.detailPriceBadge", {
+                                  price: formatFCFA(line.unitPrice),
+                                })}
+                              </span>
+
+                              {line.detailPriceManagerName === null ||
+                              line.detailPriceManagerName === undefined ? null : (
+                                <span className="text-muted-foreground">
+                                  {t("wholesale.detailPriceAuthorized", {
+                                    manager: line.detailPriceManagerName,
+                                  })}
+                                </span>
+                              )}
                             </span>
                           ) : null}
 

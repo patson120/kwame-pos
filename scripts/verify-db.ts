@@ -416,6 +416,24 @@ async function main(): Promise<void> {
     0,
   );
 
+  // CDC v2.13 · une ligne au prix detail **derogue** (RG-008) est marquee
+  // et ne peut pas porter l'indicateur « prix de gros » : les deux statuts
+  // sont exclusifs, et figes a la suspension.
+  const derogatedItems = await prisma.saleItem.findMany({
+    where: { detailPriceAuthorized: true },
+    select: { isWholesale: true, sale: { select: { status: true } } },
+  });
+  checkEqual(
+    "CDC v2.13 · une ligne deroguee ne porte jamais l'indicateur « prix de gros »",
+    derogatedItems.filter((item) => item.isWholesale).length,
+    0,
+  );
+  checkEqual(
+    "CDC v2.13 · une ligne deroguee appartient a un ticket suspendu ou encaisse",
+    derogatedItems.filter((item) => item.sale.status === "OPEN" || item.sale.status === "PAID").length,
+    derogatedItems.length,
+  );
+
   console.log(`Contrôles réussis : ${String(checks.length)}`);
   for (const label of checks) {
     console.log(`  ✓ ${label}`);

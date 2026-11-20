@@ -19,6 +19,8 @@ import type { CartError } from "@/lib/pos-cart";
 const ERROR_MESSAGE_KEYS = {
   "discount-requires-pin": "cart.errors.discountRequiresPin",
   "detail-price-requires-pin": "cart.errors.detailPriceRequiresPin",
+  "detail-price-authorization-invalid":
+    "cart.errors.detailPriceAuthorizationInvalid",
   "discount-exceeds-line": "cart.errors.discountExceedsLine",
   "invalid-discount": "cart.errors.invalidDiscount",
   "invalid-ticket-discount": "cart.errors.invalidTicketDiscount",

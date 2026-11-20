@@ -64,6 +64,19 @@ export interface PinManagerGrant {
   readonly expiresAt: string;
 }
 
+/**
+ * Ligne visée par une autorisation de portée `DETAIL_PRICE` — `RG-008`.
+ *
+ * La ligne est **scellée** dans le jeton : l'autorisation ne peut donc pas
+ * être rejouée ni sur une autre ligne, ni sur une autre quantité.
+ */
+export interface PinManagerLineBinding {
+  /** Produit de la ligne visée. */
+  readonly productId: string;
+  /** Quantité de la ligne au moment de la validation, en milli-unités. */
+  readonly quantityMilli: number;
+}
+
 /** Valeur exposée par le contexte du PIN Manager. */
 export interface PinManagerContextValue {
   /**
@@ -72,13 +85,17 @@ export interface PinManagerContextValue {
    * La promesse est résolue par le jeton signé lorsque le responsable
    * valide, et par `null` lorsque la modale est fermée sans validation.
    *
-   * @param scope Périmètre demandé (`DISCOUNT` ou `CANCEL_ITEM`).
+   * @param scope Périmètre demandé (`DISCOUNT`, `CANCEL_ITEM` ou
+   *              `DETAIL_PRICE`).
    * @param context Contexte du geste, affiché au responsable.
+   * @param line Ligne visée — **obligatoire** pour la portée
+   *             `DETAIL_PRICE` (`RG-008`).
    * @returns L'autorisation obtenue, ou `null`.
    */
   readonly requestAuthorization: (
     scope: ManagerAuthorizationScope,
     context: string,
+    line?: PinManagerLineBinding | null,
   ) => Promise<PinManagerGrant | null>;
 }
 
@@ -98,6 +115,8 @@ interface PendingRequest {
   readonly scope: ManagerAuthorizationScope;
   /** Contexte du geste. */
   readonly context: string;
+  /** Ligne visée (`RG-008`) — `null` si le geste ne vise aucune ligne. */
+  readonly line: PinManagerLineBinding | null;
   /** Résolution de la promesse d'autorisation. */
   readonly resolve: (grant: PinManagerGrant | null) => void;
 }
@@ -119,12 +138,17 @@ export function PinManagerProvider({ children }: PinManagerProviderProps) {
    *
    * @param scope Périmètre demandé.
    * @param context Contexte du geste.
+   * @param line Ligne visée (`RG-008`).
    * @returns L'autorisation obtenue, ou `null`.
    */
   const requestAuthorization = useCallback(
-    (scope: ManagerAuthorizationScope, context: string): Promise<PinManagerGrant | null> =>
+    (
+      scope: ManagerAuthorizationScope,
+      context: string,
+      line: PinManagerLineBinding | null = null,
+    ): Promise<PinManagerGrant | null> =>
       new Promise<PinManagerGrant | null>((resolve) => {
-        setPending({ scope, context, resolve });
+        setPending({ scope, context, line, resolve });
       }),
     [],
   );
@@ -160,6 +184,7 @@ export function PinManagerProvider({ children }: PinManagerProviderProps) {
         pin: value,
         scope: pending.scope,
         reason,
+        line: pending.line,
       })
         .then((result) => {
           setIsBusy(false);

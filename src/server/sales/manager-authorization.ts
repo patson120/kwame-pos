@@ -6,10 +6,13 @@ import { prisma } from "@/lib/db";
 import {
   buildManagerAuthorizationPayload,
   computeManagerAuthorizationExpiry,
+  isLineBoundManagerAuthorizationScope,
+  isManagerAuthorizationLineIdentical,
   isManagerAuthorizationPayload,
   isManagerAuthorizationReasonIdentical,
   isManagerAuthorizationScope,
   normalizeManagerAuthorizationReason,
+  type ManagerAuthorizationLineBinding,
   type ManagerAuthorizationPayload,
   type ManagerAuthorizationRejectionCode,
   type ManagerAuthorizationScope,
@@ -95,6 +98,11 @@ export type ManagerAuthorizationRequestErrorCode =
   | "manager-rate-limited"
   /** Le motif est obligatoire (`NFR-06`). */
   | "reason-required"
+  /**
+   * La portée `DETAIL_PRICE` exige la **ligne visée** (produit et quantité)
+   * : une demande sans ligne est refusée (`RG-008`).
+   */
+  | "line-binding-required"
   /** Le secret de signature est absent : aucune autorisation ne peut être émise. */
   | "signature-unavailable"
   /** Échec inattendu. */
@@ -110,6 +118,15 @@ export interface ManagerAuthorizationRequest {
   readonly scope: ManagerAuthorizationScope;
   /** Motif de l'action sensible (`NFR-06`). */
   readonly reason: string;
+  /**
+   * Ligne visée par l'autorisation — **obligatoire** pour la portée
+   * `DETAIL_PRICE` (`RG-008`).
+   *
+   * L'autorisation est ainsi **épinglée** à la ligne qu'elle a autorisée :
+   * elle ne peut être rejouée ni sur une autre ligne, ni sur une autre
+   * quantité.
+   */
+  readonly line?: ManagerAuthorizationLineBinding | null;
 }
 
 /**
@@ -176,6 +193,11 @@ export interface ManagerAuthorizationGrant {
   readonly reason: string;
   /** Identifiant unique du jeton. */
   readonly jti: string;
+  /**
+   * Ligne visée par l'autorisation — présente **uniquement** pour la portée
+   * `DETAIL_PRICE` (`RG-008`).
+   */
+  readonly line?: ManagerAuthorizationLineBinding;
 }
 
 /**
@@ -407,7 +429,10 @@ async function resolveManagerName(userId: string): Promise<string | null> {
  * 6. l'**émission** : un `jti` inconnu du registre est refusé (le jeton
  *    n'a pas été émis par ce serveur) ;
  * 7. le **responsable** : il doit exister, être actif et porter la
- *    permission requise.
+ *    permission requise ;
+ * 8. la **ligne** (`RG-008`) : pour la portée `DETAIL_PRICE`, la ligne
+ *    scellée dans le jeton doit être **exactement** celle visée par l'action
+ *    sensible (produit **et** quantité).
  *
  * ## La consommation est **explicite**
  *
@@ -433,6 +458,11 @@ export async function verifyManagerAuthorizations(input: {
   readonly consume: boolean;
   /** Secret de signature (`null` si absent : tout est refusé). */
   readonly secret: string | null;
+  /**
+   * Ligne attendue — **obligatoire** pour la portée `DETAIL_PRICE`
+   * (`RG-008`).
+   */
+  readonly line?: ManagerAuthorizationLineBinding | null;
 }): Promise<ManagerAuthorizationVerification> {
   const grants: ManagerAuthorizationGrant[] = [];
   let rejection: ManagerAuthorizationRejectionCode | null = null;
@@ -460,6 +490,30 @@ export async function verifyManagerAuthorizations(input: {
       rejection ??= "wrong-scope";
 
       continue;
+    }
+
+    /*
+     * La portée `DETAIL_PRICE` est **liée à une ligne** (`RG-008`) : la
+     * ligne scellée dans le jeton doit être **exactement** celle visée par
+     * l'action sensible (produit **et** quantité). Une dérogation ne peut
+     * donc pas être reportée sur une autre ligne, ni sur une autre quantité.
+     */
+    if (isLineBoundManagerAuthorizationScope(input.scope)) {
+      const expected = input.line ?? null;
+
+      if (
+        expected === null ||
+        payload.line === undefined ||
+        !isManagerAuthorizationLineIdentical(
+          payload.line,
+          expected.productId,
+          expected.quantityMilli,
+        )
+      ) {
+        rejection ??= "line-mismatch";
+
+        continue;
+      }
     }
 
     /*
@@ -513,6 +567,7 @@ export async function verifyManagerAuthorizations(input: {
       managerName,
       reason: payload.reason,
       jti: payload.jti,
+      ...(payload.line === undefined ? {} : { line: payload.line }),
     });
   }
 
@@ -674,6 +729,57 @@ export async function requestManagerAuthorization(
 
   const now = new Date();
   const expiresAt = computeManagerAuthorizationExpiry(now);
+
+  /*
+   * La portée `DETAIL_PRICE` est **liée à une ligne** (`RG-008`) : l'émission
+   * sans ligne (produit ou quantité) est impossible. La ligne est donc
+   * **scellée** dans la charge utile signée, avec le motif.
+   */
+  if (isLineBoundManagerAuthorizationScope(input.scope)) {
+    const line = input.line ?? null;
+
+    if (
+      line === null ||
+      typeof line.productId !== "string" ||
+      line.productId.length === 0 ||
+      !Number.isSafeInteger(line.quantityMilli) ||
+      line.quantityMilli <= 0
+    ) {
+      return {
+        ok: false,
+        code: "line-binding-required",
+        token: null,
+        expiresAt: null,
+        managerName: null,
+        reason: null,
+        retryAfterSeconds: 0,
+      };
+    }
+
+    const detailPayload = buildManagerAuthorizationPayload({
+      sub: manager.id,
+      scope: input.scope,
+      jti: randomUUID(),
+      exp: expiresAt,
+      reason,
+      line: {
+        productId: line.productId,
+        quantityMilli: line.quantityMilli,
+      },
+    });
+
+    registerIssuedAuthorization(detailPayload.jti, expiresAt);
+
+    return {
+      ok: true,
+      code: null,
+      token: signManagerAuthorization(detailPayload, secret),
+      expiresAt: new Date(expiresAt * 1000).toISOString(),
+      managerName: manager.name,
+      reason: detailPayload.reason,
+    };
+  }
+
   const payload = buildManagerAuthorizationPayload({
     sub: manager.id,
     scope: input.scope,

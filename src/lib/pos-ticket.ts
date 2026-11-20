@@ -1,5 +1,8 @@
 import { businessDayBounds } from "@/lib/purchase-reference";
-import { resolveWholesalePricing } from "@/lib/pos-wholesale";
+import {
+  resolveLinePricing,
+  type DetailPriceDerogation,
+} from "@/lib/pos-wholesale";
 
 /**
  * Domaine **pur** des **tickets suspendus** du terminal POS — `FCT-307`,
@@ -189,22 +192,33 @@ export function priceTicketLine(input: {
   readonly quantityMilli: number;
   /** Remise demandée, en centimes entiers. */
   readonly discountCents: number;
+  /**
+   * Dérogation « prix détail autorisé » (`RG-008`, dernière clause).
+   *
+   * Elle est **absente** pour une ligne non dérogée : la règle `RG-008`
+   * s'applique alors normalement (prix de gros automatique).
+   */
+  readonly derogation?: DetailPriceDerogation | null;
 }): TicketLineAmounts & {
   /** Prix unitaire **appliqué**, en centimes entiers. */
   readonly unitPriceCents: number;
   /** `true` si le prix de gros est appliqué (`RG-008`). */
   readonly isWholesale: boolean;
+  /** `true` si la dérogation « prix détail autorisé » est appliquée. */
+  readonly isDerogated: boolean;
 } {
-  const pricing = resolveWholesalePricing({
+  const pricing = resolveLinePricing({
     detailUnitPriceCents: input.detailUnitPriceCents,
     wholesaleUnitPriceCents: input.wholesaleUnitPriceCents,
     wholesaleMinQtyMilli: input.wholesaleMinQtyMilli,
     quantityMilli: input.quantityMilli,
+    derogation: input.derogation ?? null,
   });
 
   return {
     unitPriceCents: pricing.appliedUnitPriceCents,
     isWholesale: pricing.isWholesale,
+    isDerogated: pricing.isDerogated,
     ...computeTicketLineAmounts({
       unitPriceCents: pricing.appliedUnitPriceCents,
       quantityMilli: input.quantityMilli,
@@ -273,6 +287,11 @@ export const TICKET_AUDIT_ACTIONS = {
    */
   LINE_DISCOUNT_AUTHORIZED: "LINE_DISCOUNT_AUTHORIZED",
   /**
+   * Retour au **prix de détail** d'une ligne, autorisé par le PIN Manager —
+   * `RG-008` (dernière clause), `SEC-01`.
+   */
+  LINE_DETAIL_PRICE_AUTHORIZED: "LINE_DETAIL_PRICE_AUTHORIZED",
+  /**
    * Annulation d'un **article** d'un ticket suspendu — `RG-010`, `SEC-01`.
    */
   TICKET_ITEM_CANCELLED: "TICKET_ITEM_CANCELLED",
@@ -317,6 +336,18 @@ export type TicketErrorCode =
    * du PIN Manager est requise.
    */
   | "discount-requires-pin"
+  /**
+   * Le retour au **prix de détail** d'une ligne exige la validation du PIN
+   * Manager (`RG-008`, dernière clause) : aucune autorisation n'a été
+   * présentée.
+   */
+  | "detail-price-requires-pin"
+  /**
+   * L'autorisation de retour au prix de détail est **invalide** : elle est
+   * forgée, expirée, déjà utilisée, de mauvais périmètre, ou liée à une autre
+   * ligne ou à une autre quantité (`RG-008`, `SEC-02`).
+   */
+  | "detail-price-authorization-invalid"
   /** Un produit du panier n'existe plus au catalogue. */
   | "unknown-product"
   /** Le client associé au ticket n'existe plus. */
@@ -394,6 +425,26 @@ export interface SuspendedAppliedLine {
   readonly unitPrice: string;
   /** `true` si le prix de gros a été appliqué (`RG-008`, `FCT-309`). */
   readonly isWholesale: boolean;
+  /**
+   * `true` si le **prix de détail autorisé** a été appliqué à la ligne
+   * (`RG-008`, dernière clause).
+   *
+   * L'interface affiche alors le badge « Prix détail appliqué (autorisé) »
+   * **à la place** du badge « Prix gros appliqué » : la ligne a été dérogée
+   * par un responsable.
+   *
+   * Le champ est **optionnel** : une vue produite par une version
+   * antérieure de l'application ne le porte pas.
+   */
+  readonly isDetailPriceAuthorized?: boolean;
+  /**
+   * Nom du **responsable** qui a dérogé la ligne (`null` si la ligne n'est
+   * pas dérogée) — `RG-008`, `SEC-01`.
+   *
+   * Il permet à l'interface de nommer le responsable : la ligne dérogée est
+   * donc **attribuée**, jamais anonyme.
+   */
+  readonly detailPriceManagerName?: string | null;
   /** Remise **effective** de la ligne, en chaîne décimale exacte. */
   readonly discountAmount: string;
   /** Total **brut** de la ligne, en chaîne décimale exacte. */
@@ -584,6 +635,37 @@ export interface SuspendedTicketLine {
    * l'indicateur d'une vente réellement faite au prix de gros.
    */
   readonly isWholesale: boolean;
+  /**
+   * `true` si la ligne a été vendue au **prix de détail sur dérogation**
+   * (`SaleItem.detailPriceAuthorized`, `CDC v2.13`).
+   *
+   * L'indicateur est **figé à la suspension**, comme `isWholesale`,
+   * `unitPrice` et `unitCost` (`RG-026`) : la dérogation **survit** à la
+   * suspension et à la reprise, et reste **auditable**. Les deux indicateurs
+   * sont **exclusifs** : une ligne dérogée ne porte jamais l'indicateur «
+   * prix de gros ».
+   */
+  readonly isDetailPriceAuthorized?: boolean;
+  /**
+   * Nom du **responsable** qui a dérogé la ligne (`null` si la ligne n'est
+   * pas dérogée) — `RG-008`, `SEC-01`.
+   *
+   * Il est relu dans le journal d'audit (`LINE_DETAIL_PRICE_AUTHORIZED`) :
+   * la ligne dérogée est donc **attribuée**, et l'interface peut nommer le
+   * responsable.
+   *
+   * Le champ est **optionnel** : une ligne écrite avant `CDC v2.13` ne le
+   * porte pas.
+   */
+  readonly detailPriceManagerName?: string | null;
+  /**
+   * Motif **signé** de la dérogation (`null` si la ligne n'est pas dérogée) —
+   * `E1`, `NFR-06`.
+   *
+   * Le champ est **optionnel** : une ligne écrite avant `CDC v2.13` ne le
+   * porte pas.
+   */
+  readonly detailPriceReason?: string | null;
   /** Prix de détail du catalogue — sert à la re-tarification (`AD-17.2`). */
   readonly sellPrice: string;
   /** Prix de gros du catalogue (`null` si absent). */
@@ -668,6 +750,23 @@ export interface SuspendedTicketLineSummary {
    * lui qui porte le badge « Prix gros appliqué » (`FCT-309`) dans la liste.
    */
   readonly isWholesale: boolean;
+  /**
+   * `true` si la ligne a été vendue au **prix de détail sur dérogation**
+   * (`SaleItem.detailPriceAuthorized`, `CDC v2.13`).
+   *
+   * L'indicateur est **figé à la suspension** : la liste « Tickets (N) »
+   * affiche donc le badge « Prix détail appliqué (autorisé) » sans jamais
+   * reconstituer la dérogation par comparaison de prix.
+   */
+  readonly isDetailPriceAuthorized?: boolean;
+  /**
+   * Nom du **responsable** qui a dérogé la ligne (`null` si la ligne n'est
+   * pas dérogée) — `RG-008`, `SEC-01`.
+   *
+   * Le champ est **optionnel** : une ligne écrite avant `CDC v2.13` ne le
+   * porte pas.
+   */
+  readonly detailPriceManagerName?: string | null;
 }
 
 /**
@@ -732,6 +831,21 @@ export interface TicketManagerAuthorization {
 }
 
 /**
+ * Autorisation de retour au **prix de détail** présentée pour une ligne —
+ * `RG-008` (dernière clause).
+ *
+ * Le jeton est **lié à la ligne** : il porte, dans sa charge utile signée,
+ * le produit et la quantité **au moment de la validation**. Le serveur
+ * revérifie cette concordance avant d'honorer la dérogation.
+ */
+export interface TicketLineDetailPriceAuthorization {
+  /** Jeton signé (`v1.<charge utile>.<signature>`). */
+  readonly token: string;
+  /** Motif **signé** de la validation — obligatoire (`NFR-06`). */
+  readonly reason: string;
+}
+
+/**
  * Ligne de panier transmise au serveur pour une suspension — `AD-19`,
  * `AD-20`.
  *
@@ -750,6 +864,13 @@ export interface TicketLineInput {
   readonly discountCents: number;
   /** Note libre de la ligne (`FCT-305`). */
   readonly note: string;
+  /**
+   * Autorisation de retour au **prix de détail** de la ligne — `RG-008`.
+   *
+   * Elle est **absente** (ou `null`) lorsque la ligne n'est pas dérogée : le
+   * serveur applique alors la règle `RG-008` (prix de gros automatique).
+   */
+  readonly detailPriceAuthorization?: TicketLineDetailPriceAuthorization | null;
 }
 
 /**

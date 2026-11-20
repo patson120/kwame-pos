@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildManagerAuthorizationPayload,
   computeManagerAuthorizationExpiry,
+  isLineBoundManagerAuthorizationScope,
   isManagerAuthorizationPayload,
   isManagerAuthorizationReasonAcceptable,
   isManagerAuthorizationReasonIdentical,
   isManagerAuthorizationScope,
   isManagerAuthorizationThresholdExceeded,
+  managerAuthorizationScopeRequiresLineBinding,
   MANAGER_AUTHORIZATION_DISCOUNT_LIMIT_BASIS_POINTS,
   MANAGER_AUTHORIZATION_REASON_MAX_LENGTH,
   MANAGER_AUTHORIZATION_SCOPES,
@@ -67,17 +69,74 @@ function payload(
 }
 
 describe("autorisation PIN Manager — vocabulaire (A1)", () => {
-  it("expose exactement les deux périmètres attendus", () => {
-    expect(MANAGER_AUTHORIZATION_SCOPES).toEqual(["DISCOUNT", "CANCEL_ITEM"]);
+  it("expose exactement les trois périmètres attendus", () => {
+    // Le catalogue est la **seule** source de vérité : il réunit les deux
+    // périmètres de `P3.4` et la portée du retour au prix de détail
+    // (`RG-008`, dernière clause).
+    expect(MANAGER_AUTHORIZATION_SCOPES).toEqual([
+      "DISCOUNT",
+      "CANCEL_ITEM",
+      "DETAIL_PRICE",
+    ]);
+  });
+
+  it("exige une liaison de ligne pour DETAIL_PRICE, et pour elle seule", () => {
+    // La propriété est **dérivée** du catalogue : elle n'est déclarée nulle
+    // part ailleurs.
+    expect(managerAuthorizationScopeRequiresLineBinding("DETAIL_PRICE")).toBe(
+      true,
+    );
+    expect(managerAuthorizationScopeRequiresLineBinding("DISCOUNT")).toBe(false);
+    expect(managerAuthorizationScopeRequiresLineBinding("CANCEL_ITEM")).toBe(
+      false,
+    );
+
+    expect(isLineBoundManagerAuthorizationScope("DETAIL_PRICE")).toBe(true);
+    expect(isLineBoundManagerAuthorizationScope("DISCOUNT")).toBe(false);
+    expect(isLineBoundManagerAuthorizationScope("CANCEL_ITEM")).toBe(false);
   });
 
   it("rejette tout périmètre inconnu", () => {
     expect(isManagerAuthorizationScope("DISCOUNT")).toBe(true);
     expect(isManagerAuthorizationScope("CANCEL_ITEM")).toBe(true);
+    expect(isManagerAuthorizationScope("DETAIL_PRICE")).toBe(true);
     expect(isManagerAuthorizationScope("CANCEL_SALE")).toBe(false);
     expect(isManagerAuthorizationScope("")).toBe(false);
     expect(isManagerAuthorizationScope(null)).toBe(false);
     expect(isManagerAuthorizationScope(42)).toBe(false);
+  });
+
+  it("n'exige une ligne que pour la portée liée à une ligne", () => {
+    const lineBound = buildManagerAuthorizationPayload({
+      sub: "responsable-1",
+      scope: "DETAIL_PRICE",
+      jti: "jti-lie",
+      exp: FAR_EXPIRY,
+      reason: TEST_REASON,
+      line: { productId: "produit-1", quantityMilli: 10_000 },
+    });
+
+    // La charge utile de la portée liée **porte** la ligne visée.
+    expect(lineBound.line?.productId).toBe("produit-1");
+    expect(isManagerAuthorizationPayload(lineBound)).toBe(true);
+
+    // Les deux autres portées n'en portent **aucune** : une ligne superflue
+    // y est rejetée.
+    for (const scope of ["DISCOUNT", "CANCEL_ITEM"] as const) {
+      const payload = buildManagerAuthorizationPayload({
+        sub: "responsable-1",
+        scope,
+        jti: `jti-${scope}`,
+        exp: FAR_EXPIRY,
+        reason: TEST_REASON,
+      });
+
+      expect(payload.line).toBeUndefined();
+      expect(isManagerAuthorizationPayload(payload)).toBe(true);
+      expect(
+        isManagerAuthorizationPayload({ ...payload, line: { productId: "p", quantityMilli: 1 } }),
+      ).toBe(false);
+    }
   });
 
   it("valide la charge utile signée", () => {

@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import {
   compareAppliedPrices,
   computeCartTicketDiscountCents,
+  isDetailPriceAuthorizationApplicable,
   lineDiscountCents,
 } from "@/lib/pos-cart";
 import type {
@@ -208,16 +209,34 @@ export function PosTicketsProvider({
    * Le client ne transmet que des **données** : le serveur relit le
    * catalogue et applique la règle `RG-008` (`AD-17.2`).
    *
+   * ## L'autorisation de retour au prix de détail est **transmise**
+   *
+   * Elle n'est transmise que lorsqu'elle **vaut encore** : un changement de
+   * quantité l'annule (`RG-008`), et la ligne est alors re-tarifiée
+   * normalement par le serveur — au prix de gros automatique.
+   *
    * @returns Les lignes du panier courant.
    */
   const buildTicketLines = useCallback(
     (): readonly TicketLineInput[] =>
-      state.lines.map((line) => ({
-        productId: line.productId,
-        quantityMilli: line.quantityMilli,
-        discountCents: lineDiscountCents(line),
-        note: line.note,
-      })),
+      state.lines.map((line) => {
+        const authorization = line.detailPriceAuthorization;
+
+        const detailPriceAuthorization =
+          authorization !== null &&
+          authorization.token !== null &&
+          isDetailPriceAuthorizationApplicable(line)
+            ? { token: authorization.token, reason: authorization.reason }
+            : null;
+
+        return {
+          productId: line.productId,
+          quantityMilli: line.quantityMilli,
+          discountCents: lineDiscountCents(line),
+          note: line.note,
+          detailPriceAuthorization,
+        };
+      }),
     [state.lines],
   );
 
@@ -259,6 +278,13 @@ export function PosTicketsProvider({
       lines: buildTicketLines(),
       ticketDiscountCents: buildTicketDiscount(),
       managerAuthorizations,
+      /*
+       * Le ticket repris est transmis à l'aperçu **comme** à la suspension :
+       * les dérogations figées sont donc les mêmes des deux côtés, et l'aperçu
+       * ne peut pas diverger de l'écriture (correction `D1`).
+       */
+      sourceSaleId: state.sourceTicketId ?? null,
+      shiftId,
     });
 
     if (!result.ok || result.data === null) {
@@ -273,7 +299,15 @@ export function PosTicketsProvider({
       preview: result.data,
       priceChanges: compareAppliedPrices(state.lines, result.data.lines),
     };
-  }, [buildTicketDiscount, buildTicketLines, managerAuthorizations, state.customerId, state.lines]);
+  }, [
+    buildTicketDiscount,
+    buildTicketLines,
+    managerAuthorizations,
+    shiftId,
+    state.customerId,
+    state.lines,
+    state.sourceTicketId,
+  ]);
 
   /**
    * Suspendre le panier courant — `FCT-307`.

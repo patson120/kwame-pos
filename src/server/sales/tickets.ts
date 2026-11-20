@@ -39,6 +39,10 @@ import {
 import type { Capability } from "@/server/auth/capabilities";
 
 import {
+  readDerogationTraces,
+  type DerogationTrace,
+} from "./derogation-trace";
+import {
   readManagerAuthorizationSecret,
   verifyManagerAuthorizations,
   type ManagerAuthorizationGrant,
@@ -206,6 +210,14 @@ interface PreparedLine {
    * ligne, et non déduit plus tard d'une comparaison de prix.
    */
   readonly isWholesale: boolean;
+  /**
+   * Indicateur « prix détail autorisé » **figé** (`CDC v2.13`).
+   *
+   * Il vaut `true` **si et seulement si** la ligne a été dérogée : les deux
+   * indicateurs — « prix de gros » et « prix détail autorisé » — sont
+   * **exclusifs**, et le contrôle de cohérence de `verify-db` l'exige.
+   */
+  readonly detailPriceAuthorized: boolean;
   /** Total brut de la ligne. */
   readonly subtotal: Prisma.Decimal;
   /** Remise effective de la ligne. */
@@ -219,6 +231,47 @@ interface PreparedLine {
    * acceptée que si une autorisation valide est présentée (`A5`).
    */
   readonly exceedsDiscountThreshold: boolean;
+  /**
+   * Dérogation « prix détail autorisé » (`RG-008`, dernière clause).
+   *
+   * Elle est **non nulle** lorsque la ligne a été dérogée : elle porte alors
+   * la trace à écrire (`LINE_DETAIL_PRICE_AUTHORIZED`).
+   */
+  readonly detailPriceDerogation: PreparedLineDerogation | null;
+}
+
+/**
+ * Dérogation « prix détail autorisé » **retenue** pour une ligne — `RG-008`.
+ *
+ * Elle porte le **responsable** qui a validé le geste et le **motif signé**
+ * qu'il a saisi (`E1`) : c'est ce couple qui est écrit dans le journal
+ * d'audit (`SEC-01`, `NFR-06`).
+ *
+ * Elle peut provenir de deux sources, **indistinguables** pour la ligne :
+ *
+ * - une **autorisation vivante**, présentée par le caissier et vérifiée côté
+ *   serveur (signature, périmètre, expiration, usage unique) ;
+ * - une **dérogation figée**, relue dans le ticket repris : la validation a
+ *   déjà eu lieu, elle est tracée, et elle **survit** au ticket
+ *   (`CDC v2.13`).
+ */
+interface LineDerogation {
+  /** Nom du responsable qui a validé le geste. */
+  readonly managerName: string;
+  /** Motif **signé** de la validation (`E1`). */
+  readonly reason: string;
+}
+
+/**
+ * Dérogation « prix détail autorisé » retenue pour une ligne — `RG-008`.
+ */
+interface PreparedLineDerogation {
+  /** Nom du responsable qui a validé le geste. */
+  readonly managerName: string;
+  /** Motif **signé** de la validation (`E1`). */
+  readonly reason: string;
+  /** Prix de gros de référence, en chaîne décimale exacte (`"0"` si absent). */
+  readonly wholesaleUnitPrice: string;
 }
 
 /**
@@ -319,6 +372,13 @@ function toCents(value: Prisma.Decimal): number {
  * total de la ligne : une remise supérieure au total de la ligne est
  * **refusée**.
  *
+ * ## La dérogation « prix détail autorisé » est **honorée** (`RG-008`)
+ *
+ * Lorsque la ligne porte une autorisation valide du PIN Manager (portée
+ * `DETAIL_PRICE`), le prix appliqué est le **prix de détail courant** du
+ * catalogue et l'indicateur « prix de gros » vaut `false` : il reste
+ * **cohérent** avec le prix appliqué (`CDC v2.10`).
+ *
  * ## La remise au-delà de 10 % est **exigée**, pas refusée d'emblée (`A5`)
  *
  * Le garde-fou `RG-009` est appliqué **côté serveur** : le client ne peut pas
@@ -337,19 +397,32 @@ function toCents(value: Prisma.Decimal): number {
  *
  * @param line Ligne transmise par le client.
  * @param product Produit lu en base.
+ * @param derogation Dérogation « prix détail autorisé » retenue (`null` si
+ *                   la ligne n'est pas dérogée).
  * @returns La ligne préparée, ou le code d'erreur du refus.
  */
 function prepareLine(
   line: TicketLineInput,
   product: TicketProductRow,
+  derogation: LineDerogation | null,
 ): PreparedLineResult {
+  const detailUnitPriceCents = toCents(product.sellPrice);
+  const wholesaleUnitPriceCents =
+    product.wholesalePrice === null ? null : toCents(product.wholesalePrice);
+
   const pricing = priceTicketLine({
-    detailUnitPriceCents: toCents(product.sellPrice),
-    wholesaleUnitPriceCents:
-      product.wholesalePrice === null ? null : toCents(product.wholesalePrice),
+    detailUnitPriceCents,
+    wholesaleUnitPriceCents,
     wholesaleMinQtyMilli: toWholesaleMinQtyMilli(product.wholesaleMinQty),
     quantityMilli: line.quantityMilli,
     discountCents: line.discountCents,
+    derogation:
+      derogation === null
+        ? null
+        : {
+            quantityMilli: line.quantityMilli,
+            detailUnitPriceCents,
+          },
   });
 
   const refusal = checkTicketDiscount(
@@ -370,12 +443,164 @@ function prepareLine(
       unitCost: product.costPrice,
       unitPrice: new Prisma.Decimal(pricing.unitPriceCents).div(100),
       isWholesale: pricing.isWholesale,
+      /*
+       * L'indicateur « prix détail autorisé » est **figé** comme l'indicateur
+       * « prix de gros » (`CDC v2.13`) : il est écrit **au moment de la
+       * facturation** de la ligne, et jamais déduit plus tard d'une
+       * comparaison de prix. Les deux indicateurs sont **exclusifs**.
+       */
+      detailPriceAuthorized: derogation !== null,
       subtotal: new Prisma.Decimal(pricing.subTotalCents).div(100),
       discount: new Prisma.Decimal(pricing.discountCents).div(100),
       total: new Prisma.Decimal(pricing.totalCents).div(100),
       exceedsDiscountThreshold: refusal === "discount-requires-pin",
+      detailPriceDerogation:
+        derogation === null
+          ? null
+          : {
+              managerName: derogation.managerName,
+              reason: derogation.reason,
+              wholesaleUnitPrice:
+                wholesaleUnitPriceCents === null
+                  ? "0"
+                  : new Prisma.Decimal(wholesaleUnitPriceCents).div(100).toString(),
+            },
     },
   };
+}
+
+/**
+ * Vérifie la dérogation « prix détail autorisé » d'une ligne — `RG-008`.
+ *
+ * ## Ce qui est vérifié
+ *
+ * L'autorisation présentée est **vérifiée côté serveur** : signature,
+ * portée `DETAIL_PRICE`, expiration, usage unique, motif signé, et
+ * **concordance** de la ligne (produit **et** quantité).
+ *
+ * ## Une dérogation **invalide** ne fait pas échouer l'opération
+ *
+ * La ligne est alors **re-tarifiée normalement** (prix de gros
+ * automatique) : la suspension aboutit, aucune écriture partielle n'est
+ * produite, et la ligne reste **cohérente** (`B4`).
+ *
+ * @param line Ligne transmise par le client.
+ * @param product Produit lu en base.
+ * @param consume Réserve le jeton lorsqu'elle vaut `true` (écriture).
+ * @returns L'autorisation retenue, ou `null` si la ligne n'est pas dérogée.
+ */
+async function resolveLineDerogation(
+  line: TicketLineInput,
+  product: TicketProductRow,
+  consume: boolean,
+): Promise<LineDerogation | null> {
+  const authorization = line.detailPriceAuthorization ?? null;
+
+  if (authorization === null) {
+    return null;
+  }
+
+  const verification = await verifyManagerAuthorizations({
+    entries: [{ token: authorization.token, reason: authorization.reason }],
+    scope: "DETAIL_PRICE",
+    line: {
+      productId: product.id,
+      quantityMilli: line.quantityMilli,
+    },
+    consume,
+    secret: readManagerAuthorizationSecret(),
+  });
+
+  const grant = verification.grants[0] ?? null;
+
+  if (grant === null) {
+    return null;
+  }
+
+  return { managerName: grant.managerName, reason: grant.reason };
+}
+
+/**
+ * Lit les **dérogations figées** du ticket repris — `RG-008`, `CDC v2.13`.
+ *
+ * ## La dérogation **survit** au ticket (`CDC v2.13`)
+ *
+ * Une ligne dérogée est **figée** dans `SaleItem.detailPriceAuthorized` : le
+ * fait est vérifiable en base, et il survit à la suspension, à la reprise et
+ * à la fusion. Le responsable et le motif, eux, sont consignés dans le
+ * journal d'audit (`SEC-01`) : ils sont relus **de la même** dérogation.
+ *
+ * ## Le ticket repris fait **foi** — le client ne peut pas l'imposer
+ *
+ * La dérogation n'est retenue que si la ligne **du ticket repris** est
+ * elle-même dérogée, pour le **même produit** et la **même quantité** : un
+ * changement de quantité annule de fait la dérogation (`RG-008`, `B3`). Le
+ * client ne peut donc pas obtenir le prix de détail en le **revendiquant** :
+ * c'est la base qui décide.
+ *
+ * @param sourceSaleId Ticket repris (`null` si le panier n'en est pas issu).
+ * @param shiftId Shift de l'écriture (`null` si aucune caisse n'est ouverte).
+ * @returns Les dérogations retenues, indexées par produit.
+ */
+async function readFrozenLineDerogations(
+  sourceSaleId: string | null,
+  shiftId: string | null,
+): Promise<ReadonlyMap<string, LineDerogation & { readonly quantityMilli: number }>> {
+  const frozen = new Map<
+    string,
+    LineDerogation & { readonly quantityMilli: number }
+  >();
+
+  if (sourceSaleId === null) {
+    return frozen;
+  }
+
+  const sale = await prisma.sale.findUnique({
+    where: { id: sourceSaleId },
+    select: {
+      id: true,
+      status: true,
+      shiftId: true,
+      items: {
+        where: { detailPriceAuthorized: true },
+        select: { productId: true, quantity: true },
+      },
+    },
+  });
+
+  /*
+   * Seul un ticket **suspendu** du **shift de l'écriture** porte une
+   * dérogation à reporter : un ticket supprimé, encaissé, inconnu ou
+   * appartenant à un autre shift n'en porte aucune.
+   */
+  if (
+    sale === null ||
+    sale.status !== TicketStatus.OPEN ||
+    shiftId === null ||
+    sale.shiftId !== shiftId
+  ) {
+    return frozen;
+  }
+
+  const traces = await readDerogationTraces([sale.id]);
+  const tracesForTicket =
+    traces.get(sale.id) ?? new Map<string, DerogationTrace>();
+
+  for (const item of sale.items) {
+    const trace = tracesForTicket.get(item.productId);
+
+    if (trace === undefined) {
+      continue;
+    }
+
+    frozen.set(item.productId, {
+      managerName: trace.managerName,
+      reason: trace.reason,
+      quantityMilli: Math.round(item.quantity * 1000),
+    });
+  }
+
+  return frozen;
 }
 
 /**
@@ -568,7 +793,10 @@ async function prepareSuspension(
   input: Pick<
     SuspendTicketInput,
     "customerId" | "lines" | "ticketDiscountCents" | "managerAuthorizations"
-  >,
+  > & {
+    readonly sourceSaleId?: string | null;
+    readonly shiftId?: string | null;
+  },
   options: { readonly consume: boolean },
 ): Promise<
   | { readonly ok: true; readonly data: PreparedSuspension }
@@ -627,6 +855,16 @@ async function prepareSuspension(
   const productsById = new Map(products.map((product) => [product.id, product]));
   const prepared: PreparedLine[] = [];
 
+  /*
+   * Les dérogations **figées** du ticket repris (`CDC v2.13`) : la ligne
+   * dérogée reste dérogée, et le fait est relu **en base** — jamais
+   * revendiqué par le client.
+   */
+  const frozenDerogations = await readFrozenLineDerogations(
+    input.sourceSaleId ?? null,
+    input.shiftId ?? null,
+  );
+
   for (const line of input.lines) {
     const product = productsById.get(line.productId);
 
@@ -634,7 +872,30 @@ async function prepareSuspension(
       return { ok: false, code: "unknown-product" };
     }
 
-    const preparedLine = prepareLine(line, product);
+    /*
+     * La dérogation « prix détail autorisé » (`RG-008`) est **vérifiée
+     * avant** la tarification : c'est elle qui détermine le prix appliqué.
+     * Une dérogation invalide ne fait **pas** échouer l'opération : la
+     * ligne est re-tarifiée normalement (`B4`).
+     *
+     * L'autorisation **vivante** prime sur la dérogation **figée** : c'est
+     * la plus récente des deux validations qui fait foi.
+     */
+    const liveDerogation = await resolveLineDerogation(
+      line,
+      product,
+      options.consume,
+    );
+
+    const frozen = frozenDerogations.get(line.productId) ?? null;
+
+    const derogation: LineDerogation | null =
+      liveDerogation ??
+      (frozen !== null && frozen.quantityMilli === line.quantityMilli
+        ? { managerName: frozen.managerName, reason: frozen.reason }
+        : null);
+
+    const preparedLine = prepareLine(line, product, derogation);
 
     if (!preparedLine.ok) {
       return { ok: false, code: preparedLine.code };
@@ -732,6 +993,8 @@ function toAppliedLine(line: PreparedLine): SuspendedAppliedLine {
     quantityMilli: line.quantityMilli,
     unitPrice: line.unitPrice.toString(),
     isWholesale: line.isWholesale,
+    isDetailPriceAuthorized: line.detailPriceAuthorized,
+    detailPriceManagerName: line.detailPriceDerogation?.managerName ?? null,
     discountAmount: line.discount.toString(),
     subTotal: line.subtotal.toString(),
     totalAmount: line.total.toString(),
@@ -765,7 +1028,10 @@ export async function previewTicketSuspension(
   input: Pick<
     SuspendTicketInput,
     "customerId" | "lines" | "ticketDiscountCents" | "managerAuthorizations"
-  >,
+  > & {
+    readonly sourceSaleId?: string | null;
+    readonly shiftId?: string | null;
+  },
 ): Promise<TicketActionResult<TicketSuspendPreview>> {
   /*
    * L'aperçu **vérifie** les autorisations sans les **consommer** : un jeton
@@ -902,6 +1168,13 @@ export async function suspendTicket(
               unitCost: line.unitCost,
               unitPrice: line.unitPrice,
               isWholesale: line.isWholesale,
+              /*
+               * L'indicateur « prix détail autorisé » est **figé** comme
+               * l'indicateur « prix de gros » (`CDC v2.13`) : la ligne
+               * dérogée reste identifiable en base, après la suspension
+               * comme après la reprise.
+               */
+              detailPriceAuthorized: line.detailPriceAuthorized,
               discount: line.discount,
               totalPrice: line.total,
               note: normalizeNote(input.lines[index]?.note),
@@ -960,6 +1233,13 @@ export async function suspendTicket(
               unitCost: line.unitCost,
               unitPrice: line.unitPrice,
               isWholesale: line.isWholesale,
+              /*
+               * L'indicateur « prix détail autorisé » est **figé** comme
+               * l'indicateur « prix de gros » (`CDC v2.13`) : la ligne
+               * dérogée reste identifiable en base, après la suspension
+               * comme après la reprise.
+               */
+              detailPriceAuthorized: line.detailPriceAuthorized,
               discount: line.discount,
               totalPrice: line.total,
               note: normalizeNote(input.lines[index]?.note),
@@ -1035,6 +1315,44 @@ export async function suspendTicket(
           );
         }
 
+        /*
+         * **Retour au prix de détail autorisé** (`RG-008`, dernière clause) :
+         * la trace porte le **motif signé**, le nom du responsable et les
+         * prix de référence (`SEC-01`, `NFR-06`, `E1`). Elle est écrite dans
+         * la **même** transaction que l'écriture métier : une trace
+         * impossible annule l'opération entière.
+         */
+        for (const line of prepared) {
+          if (line.detailPriceDerogation === null) {
+            continue;
+          }
+
+          await appendTicketAuditEntry(
+            tx,
+            actor.id,
+            TICKET_AUDIT_ACTIONS.LINE_DETAIL_PRICE_AUTHORIZED,
+            {
+              ticketId: saleId,
+              invoiceNo,
+              ticketName: name.value,
+              shiftId: shift.id,
+              productId: line.product.id,
+              productName: line.product.name,
+              quantity: line.quantity.toString(),
+              unitPrice: line.unitPrice.toString(),
+              wholesalePrice: line.detailPriceDerogation.wholesaleUnitPrice,
+              managerName: line.detailPriceDerogation.managerName,
+              reason: line.detailPriceDerogation.reason,
+              /*
+               * La ligne est **figée comme dérogée** (`CDC v2.13`) : le fait
+               * est donc tracé, au même titre que le prix appliqué.
+               */
+              detailPriceAuthorized: true,
+              occurredAt: new Date().toISOString(),
+            },
+          );
+        }
+
         return { saleId, invoiceNo };
       });
 
@@ -1098,6 +1416,14 @@ export async function suspendTicket(
  * badge « Prix gros appliqué » sans jamais reconstituer l'indicateur par
  * comparaison de prix.
  *
+ * ## La dérogation « prix détail » est **figée** elle aussi (`CDC v2.13`)
+ *
+ * L'indicateur `SaleItem.detailPriceAuthorized` est **relu tel quel** : la
+ * liste affiche donc le badge « Prix détail appliqué (autorisé) » et nomme
+ * le **responsable** qui a validé la dérogation. La ligne dérogée reste
+ * ainsi identifiable dans la liste « Tickets (N) », exactement comme la
+ * ligne au prix de gros.
+ *
  * ## Le ticket porte son **auteur** et son **heure**
  *
  * Le ticket suspendu appartient à la **caisse**, pas à la personne : la
@@ -1144,43 +1470,63 @@ export async function listSuspendedTickets(
           discount: true,
           note: true,
           isWholesale: true,
+          detailPriceAuthorized: true,
           product: { select: { name: true } },
         },
       },
     },
   });
 
+  /*
+   * Les **traces de dérogation** sont relues pour les seuls tickets qui
+   * portent une ligne dérogée : le responsable est ainsi nommé, sans que
+   * la liste ait à parcourir le journal d'audit en entier.
+   */
+  const derogatedSaleIds = sales
+    .filter((sale) => sale.items.some((item) => item.detailPriceAuthorized))
+    .map((sale) => sale.id);
+
+  const traces = await readDerogationTraces(derogatedSaleIds);
+
   return {
     ok: true,
     code: null,
-    data: sales.map((sale) => ({
-      id: sale.id,
-      invoiceNo: sale.invoiceNo,
-      ticketName: sale.ticketName ?? "",
-      cashierName: sale.cashier.name,
-      createdAt: sale.createdAt.toISOString(),
-      totalAmount: sale.totalAmount.toString(),
-      ticketDiscountAmount: sale.discountAmount
-        .minus(
-          sale.items.reduce(
-            (total, item) => total.plus(item.discount),
-            new Prisma.Decimal(0),
-          ),
-        )
-        .toString(),
-      lineCount: sale.items.length,
-      lines: sale.items.map((item) => ({
-        productId: item.productId,
-        name: item.product.name,
-        quantityMilli: Math.round(item.quantity * 1000),
-        unitPrice: item.unitPrice.toString(),
-        discountAmount: item.discount.toString(),
-        note: item.note ?? "",
-        isWholesale: item.isWholesale,
-      })),
-      shiftId: sale.shiftId,
-      resumable: sale.shift.closedAt === null,
-    })),
+    data: sales.map((sale) => {
+      const tracesForTicket =
+        traces.get(sale.id) ?? new Map<string, DerogationTrace>();
+
+      return {
+        id: sale.id,
+        invoiceNo: sale.invoiceNo,
+        ticketName: sale.ticketName ?? "",
+        cashierName: sale.cashier.name,
+        createdAt: sale.createdAt.toISOString(),
+        totalAmount: sale.totalAmount.toString(),
+        ticketDiscountAmount: sale.discountAmount
+          .minus(
+            sale.items.reduce(
+              (total, item) => total.plus(item.discount),
+              new Prisma.Decimal(0),
+            ),
+          )
+          .toString(),
+        lineCount: sale.items.length,
+        lines: sale.items.map((item) => ({
+          productId: item.productId,
+          name: item.product.name,
+          quantityMilli: Math.round(item.quantity * 1000),
+          unitPrice: item.unitPrice.toString(),
+          discountAmount: item.discount.toString(),
+          note: item.note ?? "",
+          isWholesale: item.isWholesale,
+          isDetailPriceAuthorized: item.detailPriceAuthorized,
+          detailPriceManagerName:
+            tracesForTicket.get(item.productId)?.managerName ?? null,
+        })),
+        shiftId: sale.shiftId,
+        resumable: sale.shift.closedAt === null,
+      };
+    }),
   };
 }
 
@@ -1204,6 +1550,14 @@ export async function listSuspendedTickets(
  * **changement de tarif du catalogue** entre la suspension et la reprise ne
  * peut donc **pas** faire disparaître l'indicateur d'une vente réellement faite
  * au prix de gros.
+ *
+ * ## La dérogation « prix détail » **survit** au ticket (`CDC v2.13`)
+ *
+ * L'indicateur `SaleItem.detailPriceAuthorized` est **relu tel quel** : la
+ * ligne dérogée reste identifiable après la reprise, et le panier restitue
+ * donc le badge « Prix détail appliqué (autorisé) » ainsi que le nom du
+ * **responsable** qui a validé la dérogation — celui-ci étant relu dans le
+ * journal d'audit (`SEC-01`).
  *
  * ## Le contrôle de cohérence
  *
@@ -1236,6 +1590,7 @@ export async function loadResumedTicket(
           quantity: true,
           unitPrice: true,
           isWholesale: true,
+          detailPriceAuthorized: true,
           discount: true,
           note: true,
           product: {
@@ -1261,24 +1616,42 @@ export async function loadResumedTicket(
     return { ok: false, code: "ticket-not-resumable", data: null };
   }
 
-  const lines: SuspendedTicketLine[] = sale.items.map((item) => ({
-    productId: item.productId,
-    name: item.product.name,
-    unit: item.product.unit,
-    barcode: item.product.barcode,
-    quantityMilli: Math.round(item.quantity * 1000),
-    unitPrice: item.unitPrice.toString(),
-    discountAmount: item.discount.toString(),
-    note: item.note ?? "",
-    // Indicateur **figé** : c'est lui qui fait foi (CDC v2.10).
-    isWholesale: item.isWholesale,
-    sellPrice: item.product.sellPrice.toString(),
-    wholesalePrice:
-      item.product.wholesalePrice === null
-        ? null
-        : item.product.wholesalePrice.toString(),
-    wholesaleMinQty: item.product.wholesaleMinQty,
-  }));
+  /*
+   * Les **traces de dérogation** sont relues : le responsable et le motif
+   * signé ne sont consignés que dans le journal d'audit (`SEC-01`,
+   * append-only).
+   */
+  const traces = await readDerogationTraces([sale.id]);
+  const tracesForTicket =
+    traces.get(sale.id) ?? new Map<string, DerogationTrace>();
+
+  const lines: SuspendedTicketLine[] = sale.items.map((item) => {
+    const trace = tracesForTicket.get(item.productId) ?? null;
+
+    return {
+      productId: item.productId,
+      name: item.product.name,
+      unit: item.product.unit,
+      barcode: item.product.barcode,
+      quantityMilli: Math.round(item.quantity * 1000),
+      unitPrice: item.unitPrice.toString(),
+      discountAmount: item.discount.toString(),
+      note: item.note ?? "",
+      // Indicateur **figé** : c'est lui qui fait foi (CDC v2.10).
+      isWholesale: item.isWholesale,
+      // Indicateur **figé** de dérogation (CDC v2.13) : les deux indicateurs
+      // sont **exclusifs**.
+      isDetailPriceAuthorized: item.detailPriceAuthorized,
+      detailPriceManagerName: trace?.managerName ?? null,
+      detailPriceReason: trace?.reason ?? null,
+      sellPrice: item.product.sellPrice.toString(),
+      wholesalePrice:
+        item.product.wholesalePrice === null
+          ? null
+          : item.product.wholesalePrice.toString(),
+      wholesaleMinQty: item.product.wholesaleMinQty,
+    };
+  });
 
   /*
    * **Contrôle de cohérence** (CDC v2.10) : l'indicateur figé est comparé au
@@ -1405,6 +1778,13 @@ interface MergedItemRow {
   readonly unitPrice: Prisma.Decimal;
   /** Indicateur « prix de gros » figé (`CDC v2.10`). */
   readonly isWholesale: boolean;
+  /**
+   * Indicateur « prix détail autorisé » figé (`CDC v2.13`).
+   *
+   * Il est **exclusif** de l'indicateur « prix de gros » : une ligne dérogée
+   * ne porte jamais les deux.
+   */
+  readonly detailPriceAuthorized: boolean;
   /** Remise effective de la ligne. */
   readonly discount: Prisma.Decimal;
   /** Note libre de la ligne (`FCT-305`). */
@@ -1429,6 +1809,14 @@ interface MergedLine {
   readonly unitPrice: Prisma.Decimal;
   /** Indicateur « prix de gros » (`CDC v2.10`). */
   readonly isWholesale: boolean;
+  /**
+   * Indicateur « prix détail autorisé » (`CDC v2.13`).
+   *
+   * Il ne survit qu'aux lignes **non cumulées** : une ligne dont la quantité
+   * a été cumulée est re-tarifiée, et la dérogation ne vaut plus
+   * (`RG-008`, `B3`).
+   */
+  readonly detailPriceAuthorized: boolean;
   /** Remise effective, cumulée et bornée au total brut. */
   readonly discount: Prisma.Decimal;
   /** Total **brut** de la ligne cumulée. */
@@ -1571,6 +1959,7 @@ function computeMergedLines(
 
     let unitPrice: Prisma.Decimal;
     let isWholesale: boolean;
+    let detailPriceAuthorized: boolean;
     let amounts: TicketLineAmounts;
 
     if (group.length > 1) {
@@ -1593,6 +1982,11 @@ function computeMergedLines(
 
       unitPrice = new Prisma.Decimal(pricing.unitPriceCents).div(100);
       isWholesale = pricing.isWholesale;
+      /*
+       * La quantité a été cumulée : la dérogation ne vaut plus (`RG-008`,
+       * `B3`). La ligne est donc écrite comme **non dérogée**.
+       */
+      detailPriceAuthorized = false;
       amounts = pricing;
     } else {
       /*
@@ -1601,6 +1995,11 @@ function computeMergedLines(
        */
       unitPrice = first.unitPrice;
       isWholesale = first.isWholesale;
+      /*
+       * La ligne est **unique** : son prix figé et ses indicateurs figés sont
+       * conservés tels quels (`CDC v2.10`, `CDC v2.13`).
+       */
+      detailPriceAuthorized = first.detailPriceAuthorized;
       amounts = computeTicketLineAmounts({
         unitPriceCents: toCents(first.unitPrice),
         quantityMilli,
@@ -1625,6 +2024,7 @@ function computeMergedLines(
       unitCost: first.unitCost,
       unitPrice,
       isWholesale,
+      detailPriceAuthorized,
       discount,
       subtotal,
       totalPrice: new Prisma.Decimal(amounts.totalCents).div(100),
@@ -1868,6 +2268,11 @@ export async function mergeSuspendedTickets(
           unitPrice: line.unitPrice,
           // L'indicateur « prix de gros » suit le prix appliqué (CDC v2.10).
           isWholesale: line.isWholesale,
+          /*
+           * L'indicateur « prix détail autorisé » suit lui aussi le prix
+           * appliqué (`CDC v2.13`) : les deux indicateurs sont **exclusifs**.
+           */
+          detailPriceAuthorized: line.detailPriceAuthorized,
           discount: line.discount,
           totalPrice: line.totalPrice,
           note: line.note,
@@ -1963,6 +2368,7 @@ async function loadMergeCandidates(
           unitCost: true,
           unitPrice: true,
           isWholesale: true,
+          detailPriceAuthorized: true,
           discount: true,
           note: true,
           product: { select: { name: true } },
@@ -1996,6 +2402,7 @@ function toMergedItemRow(item: {
   readonly unitCost: Prisma.Decimal;
   readonly unitPrice: Prisma.Decimal;
   readonly isWholesale: boolean;
+  readonly detailPriceAuthorized: boolean;
   readonly discount: Prisma.Decimal;
   readonly note: string | null;
   readonly product: { readonly name: string };
@@ -2007,6 +2414,7 @@ function toMergedItemRow(item: {
     unitCost: item.unitCost,
     unitPrice: item.unitPrice,
     isWholesale: item.isWholesale,
+    detailPriceAuthorized: item.detailPriceAuthorized,
     discount: item.discount,
     note: item.note,
   };

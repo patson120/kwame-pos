@@ -134,6 +134,21 @@ export async function previewPosTicketSuspendAction(input: {
   readonly lines: readonly TicketLineInput[];
   readonly ticketDiscountCents?: number;
   readonly managerAuthorizations?: readonly TicketManagerAuthorization[];
+  /**
+   * Ticket repris dont le panier est issu (`null` si aucun) — `AD-18.4`.
+   *
+   * Il est transmis à l'aperçu **comme** à la suspension : les deux opérations
+   * lisent donc les **mêmes** dérogations figées, et l'aperçu ne peut pas
+   * diverger de l'écriture (correction `D1`).
+   */
+  readonly sourceSaleId?: string | null;
+  /**
+   * Shift de l'écriture (`null` si aucune caisse n'est ouverte) — `RG-020`.
+   *
+   * Il borne la lecture des dérogations figées : seules celles du ticket
+   * repris **et** du shift courant sont reportées.
+   */
+  readonly shiftId?: string | null;
 }): Promise<TicketActionResult<TicketSuspendPreview>> {
   const resolution = await resolveTicketActor();
 

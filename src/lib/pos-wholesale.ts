@@ -10,7 +10,7 @@
  *   les **milli-unités entières** manipulées par le panier ;
  * - la **résolution** du prix unitaire applicable à une ligne, quantité donnée ;
  * - le **retour au prix de détail** d'une ligne, geste encadré par le PIN
- *   Manager (`RG-008`).
+ *   Manager (`RG-008`), y compris la **dérogation autorisée** (`P3.4 bis`).
  *
  * Il ne contient **aucune** dépendance à Prisma, à `next/*` ou à `next-intl` :
  * il est importable par un composant client, par un Server Component et par un
@@ -242,5 +242,97 @@ export function resolveWholesalePricing(input: {
       ? wholesaleUnitPriceCents
       : input.detailUnitPriceCents,
     isWholesale: reached,
+  };
+}
+
+/**
+ * Dérogation « prix détail autorisé » — `RG-008` (dernière clause).
+ *
+ * ## Ce qu'est la dérogation
+ *
+ * Le caissier peut revenir au prix de détail **uniquement** avec la
+ * validation du PIN Manager : l'autorisation est donc **liée à la ligne**
+ * qu'elle a autorisée (produit **et** quantité).
+ *
+ * ## Ce qu'elle **n'est pas**
+ *
+ * Elle ne fige **jamais** un prix : elle porte la **quantité** autorisée, et
+ * le prix de détail est **rejoué sur le tarif courant** au moment de
+ * l'écriture (`B3`) — le serveur fait foi (`AD-17.2`).
+ */
+export interface DetailPriceDerogation {
+  /**
+   * Quantité (milli-unités) pour laquelle l'autorisation a été accordée.
+   *
+   * La dérogation **cesse** d'être valable dès que la quantité de la ligne
+   * change : la ligne retombe alors sur le prix de gros automatique.
+   */
+  readonly quantityMilli: number;
+  /**
+   * Prix de détail à appliquer, en centimes entiers (`null` si la
+   * dérogation est inconnue).
+   */
+  readonly detailUnitPriceCents: number | null;
+}
+
+/**
+ * Tarification d'une ligne — **règle** et **dérogation** (`RG-008`).
+ *
+ * ## La fonction est **partagée**
+ *
+ * Le panier (client) et le service des tickets (serveur) passent tous deux
+ * par cette fonction : l'aperçu ne peut donc pas diverger de l'écriture
+ * (correction `D1`).
+ *
+ * ## La dérogation **prime** sur la règle, mais **pas** sur la quantité
+ *
+ * - la dérogation s'applique **uniquement** si la quantité de la ligne est
+ *   **exactement** celle qui a été autorisée : un changement de quantité
+ *   l'annule (`RG-008`, `B3`) ;
+ * - la dérogation porte sur le **prix de détail** : le prix appliqué est donc
+ *   le prix de detail courant, et l'indicateur « prix de gros » vaut
+ *   `false` — il reste **cohérent** avec le prix appliqué (`CDC v2.10`).
+ *
+ * @param input Données de tarification de la ligne.
+ * @returns Le prix appliqué, l'indicateur « prix de gros » et l'état de la
+ *          dérogation.
+ */
+export function resolveLinePricing(input: {
+  /** Prix de détail, en centimes entiers. */
+  readonly detailUnitPriceCents: number;
+  /** Prix de gros, en centimes entiers (`null` si absent). */
+  readonly wholesaleUnitPriceCents: number | null;
+  /** Seuil de bascule, en milli-unités (`null` si absent). */
+  readonly wholesaleMinQtyMilli: number | null;
+  /** Quantité de la ligne, en milli-unités entières. */
+  readonly quantityMilli: number;
+  /** Dérogation « prix détail autorisé » (`null` si aucune). */
+  readonly derogation: DetailPriceDerogation | null;
+}): WholesalePricing & {
+  /** `true` si la dérogation est **appliquée** à la ligne. */
+  readonly isDerogated: boolean;
+} {
+  const natural = resolveWholesalePricing({
+    detailUnitPriceCents: input.detailUnitPriceCents,
+    wholesaleUnitPriceCents: input.wholesaleUnitPriceCents,
+    wholesaleMinQtyMilli: input.wholesaleMinQtyMilli,
+    quantityMilli: input.quantityMilli,
+  });
+
+  const derogation = input.derogation;
+
+  if (
+    derogation === null ||
+    derogation.detailUnitPriceCents === null ||
+    derogation.quantityMilli !== input.quantityMilli
+  ) {
+    return { ...natural, isDerogated: false };
+  }
+
+  return {
+    ...natural,
+    appliedUnitPriceCents: derogation.detailUnitPriceCents,
+    isWholesale: false,
+    isDerogated: true,
   };
 }

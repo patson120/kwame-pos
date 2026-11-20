@@ -15,6 +15,7 @@ import { TICKET_AUDIT_ACTIONS, type TicketAuditAction } from "@/lib/pos-ticket";
  * | `TICKET_DELETE` | Suppression d'un ticket suspendu |
  * | `TICKET_DISCOUNT_APPLIED` | Remise globale du ticket au-delà de 10 % |
  * | `LINE_DISCOUNT_AUTHORIZED` | Remise de ligne au-delà de 10 % |
+ * | `LINE_DETAIL_PRICE_AUTHORIZED` | Retour au prix de détail autorisé (`RG-008`) |
  * | `TICKET_ITEM_CANCELLED` | Annulation d'un article d'un ticket suspendu |
  *
  * ## Append-only — `SEC-01`
@@ -97,6 +98,34 @@ export interface TicketAuditDetails {
    * décimale exacte.
    */
   readonly removedAmount?: string;
+  /**
+   * Quantité de la ligne — chaîne décimale exacte (`RG-008`).
+   *
+   * Elle est écrite pour le retour au prix de détail autorisé : la trace
+   * prouve la **quantité** pour laquelle le responsable a validé la
+   * dérogation.
+   */
+  readonly quantity?: string;
+  /**
+   * Prix unitaire **appliqué** à la ligne — chaîne décimale exacte
+   * (`RG-008`).
+   */
+  readonly unitPrice?: string;
+  /**
+   * Prix de gros **de référence** — chaîne décimale exacte (`RG-008`).
+   *
+   * Il documente le prix que la dérogation a **remplacé** : la trace montre
+   * donc l'écart réel entre le prix de gros et le prix de détail appliqué.
+   */
+  readonly wholesalePrice?: string;
+  /**
+   * `true` si la ligne est **figée comme dérogée** (`CDC v2.13`).
+   *
+   * La trace consigne ainsi le **fait** écrit en base
+   * (`SaleItem.detailPriceAuthorized`) : la dérogation est donc **auditable**
+   * et **reconstituable**, même après la reprise du ticket.
+   */
+  readonly detailPriceAuthorized?: boolean;
   /** Horodatage ISO 8601 de l'opération. */
   readonly occurredAt?: string;
 }
@@ -177,6 +206,22 @@ export function buildTicketAuditDetails(details: TicketAuditDetails): string {
 
   if (details.removedAmount !== undefined) {
     payload["removedAmount"] = details.removedAmount;
+  }
+
+  if (details.quantity !== undefined) {
+    payload["quantity"] = details.quantity;
+  }
+
+  if (details.unitPrice !== undefined) {
+    payload["unitPrice"] = details.unitPrice;
+  }
+
+  if (details.wholesalePrice !== undefined) {
+    payload["wholesalePrice"] = details.wholesalePrice;
+  }
+
+  if (details.detailPriceAuthorized !== undefined) {
+    payload["detailPriceAuthorized"] = String(details.detailPriceAuthorized);
   }
 
   if (details.occurredAt !== undefined) {

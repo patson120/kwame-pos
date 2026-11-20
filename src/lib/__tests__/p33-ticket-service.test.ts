@@ -320,7 +320,9 @@ describe("tickets suspendus — service (FCT-307, RG-013, RG-020)", () => {
     const lait = await productByBarcode(LAIT_BARCODE);
 
     const salesBefore = await prisma.sale.count({ where: { shiftId } });
-    const itemsBefore = await prisma.saleItem.count();
+    const itemsBefore = await prisma.saleItem.count({
+      where: { sale: { shiftId } },
+    });
 
     /*
      * L'auteur de la trace n'existe pas : l'écriture du journal échoue sur
@@ -345,7 +347,13 @@ describe("tickets suspendus — service (FCT-307, RG-013, RG-020)", () => {
     expect(result.ok).toBe(false);
 
     const salesAfter = await prisma.sale.count({ where: { shiftId } });
-    const itemsAfter = await prisma.saleItem.count();
+    // Le comptage des lignes est **borné au shift de la preuve** : un
+    // comptage global serait faussé par les autres fichiers de test, qui
+    // écrivent sur la même base en parallèle (vitest exécute les fichiers
+    // en parallèle).
+    const itemsAfter = await prisma.saleItem.count({
+      where: { sale: { shiftId } },
+    });
 
     expect(salesAfter).toBe(salesBefore);
     expect(itemsAfter).toBe(itemsBefore);

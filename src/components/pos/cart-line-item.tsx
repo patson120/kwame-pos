@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   formatCartFCFA,
   formatQuantityMilli,
+  isDetailPriceAuthorizationApplicable,
   lineTotalCents,
   type CartLine,
 } from "@/lib/pos-cart";
@@ -121,6 +122,13 @@ export function CartLineItem({
 
   const discount = line.discount;
 
+  /*
+   * La dérogation « prix détail autorisé » (`RG-008`) : elle n'est affichée
+   * que tant qu'elle **vaut encore** — c'est-à-dire tant que la quantité de
+   * la ligne est celle qui a été autorisée.
+   */
+  const derogationApplicable = isDetailPriceAuthorizationApplicable(line);
+
   return (
     <li data-cart-line className="relative">
       {/*
@@ -194,6 +202,19 @@ export function CartLineItem({
           {line.isWholesale ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-brand-emerald/15 px-2 py-0.5 text-xs font-semibold text-foreground">
               {t("wholesale.badge", { price: formatCartFCFA(line.unitPriceCents) })}
+            </span>
+          ) : null}
+
+          {/*
+            Badge « Prix détail appliqué (autorisé) » — `RG-008` (dernière
+            clause). Il **remplace** le badge « Prix gros appliqué » : la
+            ligne a été dérogée par un responsable, et l'interface le dit.
+          */}
+          {derogationApplicable ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-foreground">
+              {t("wholesale.detailPriceBadge", {
+                price: formatCartFCFA(line.unitPriceCents),
+              })}
             </span>
           ) : null}
 

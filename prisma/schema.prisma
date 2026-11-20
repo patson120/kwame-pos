@@ -283,6 +283,7 @@ model SaleItem {
   totalPrice Decimal @db.Decimal(12, 2)
   note       String? // Note libre de la ligne (FCT-305)
   isWholesale Boolean @default(false) // Prix de gros applique a la suspension (RG-008, CDC v2.10)
+  detailPriceAuthorized Boolean @default(false) // Prix detail applique sur autorisation PIN Manager (RG-008, CDC v2.13)
 }
 
 model PaymentDetail {

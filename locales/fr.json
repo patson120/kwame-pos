@@ -1297,7 +1297,10 @@
     "wholesale": {
       "label": "Prix gros",
       "badge": "Prix gros appliqué — {price}",
-      "detailPrice": "Prix de détail : {price}"
+      "detailPrice": "Prix de détail : {price}",
+      "detailPriceBadge": "Prix détail appliqué (autorisé) — {price}",
+      "detailPriceAuthorized": "Prix de détail accordé par {manager} : la ligne est dérogée.",
+      "detailPriceInvalidated": "L'autorisation du prix de détail n'est plus valable : la quantité de la ligne a changé. Le prix de gros automatique s'applique de nouveau."
     },
     "tickets": {
       "suspend": {
@@ -1387,7 +1390,9 @@
         "reason-required": "Le motif de l'action est obligatoire.",
         "ticket-item-not-found": "Cet article ne fait plus partie du ticket.",
         "sale-cancellation-requires-refund": "Vente encaissée : son annulation passe par un remboursement, à réaliser depuis l'encaissement.",
-        "invalid-ticket-discount": "Remise du ticket invalide : elle est illisible ou dépasse le total."
+        "invalid-ticket-discount": "Remise du ticket invalide : elle est illisible ou dépasse le total.",
+        "detail-price-requires-pin": "Retour au prix de détail refusé : la validation du PIN Manager est requise.",
+        "detail-price-authorization-invalid": "Retour au prix de détail refusé : l'autorisation du PIN Manager est invalide (forgée, expirée, déjà utilisée ou liée à une autre ligne)."
       }
     },
     "cart": {
@@ -1440,7 +1445,8 @@
         "invalidQuantity": "Quantité refusée : saisissez un nombre supérieur à zéro.",
         "unknownLine": "Cette ligne n'existe plus dans le panier.",
         "invalidPrice": "Prix du produit illisible : la ligne n'a pas été ajoutée.",
-        "detailPriceRequiresPin": "Retour au prix de détail refusé : la validation du PIN Manager est requise."
+        "detailPriceRequiresPin": "Retour au prix de détail refusé : la validation du PIN Manager est requise.",
+        "detailPriceAuthorizationInvalid": "Retour au prix de détail refusé : l'autorisation du PIN Manager est invalide (forgée, expirée, déjà utilisée ou liée à une autre ligne)."
       },
       "discountPercentHint": "Ex. 5",
       "discountAmountHint": "Ex. 500",
@@ -1461,6 +1467,10 @@
         "cancelItem": {
           "title": "Annulation d'un article",
           "description": "L'annulation d'un article déjà saisi exige la validation du responsable. Article concerné : {context}."
+        },
+        "detailPrice": {
+          "title": "Retour au prix de détail",
+          "description": "Le retour au prix de détail exige la validation du responsable. Article concerné : {context}."
         }
       }
     },

@@ -1,6 +1,7 @@
 import {
   CART_MAX_NOTE_LENGTH,
   CART_MAX_QUANTITY_MILLI,
+  type CartDetailPriceAuthorization,
   type CartLine,
   type CartLineDiscount,
   type CartLineWholesale,
@@ -241,10 +242,65 @@ function parseCartLine(entry: unknown): CartLine | null {
         : unitPriceCents,
     wholesale,
     isWholesale,
+    detailPriceAuthorization: parseCartDetailPriceAuthorization(
+      record["detailPriceAuthorization"],
+    ),
     quantityMilli,
     discount: parseCartDiscount(record["discount"]),
     note: typeof note === "string" ? note.slice(0, CART_MAX_NOTE_LENGTH) : "",
     stockLevel: parseStockLevel(stockLevel),
+  };
+}
+
+/**
+ * Analyse une dérogation « prix détail autorisé » brute — `RG-008`.
+ *
+ * La dérogation est **optionnelle** : un panier enregistré avant `P3.4 bis`
+ * est relu sans dérogation. Une dérogation **inexploitable** est également
+ * ignorée : la ligne conserve alors le prix **figé** qu'elle porte.
+ *
+ * @param raw Données brutes.
+ * @returns La dérogation, ou `null` si elle est inexploitable ou absente.
+ */
+function parseCartDetailPriceAuthorization(
+  raw: unknown,
+): CartDetailPriceAuthorization | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+
+  const record = raw as Record<string, unknown>;
+  const token = record["token"];
+  const reason = record["reason"];
+  const managerName = record["managerName"];
+  const productId = record["productId"];
+  const quantityMilli = record["quantityMilli"];
+  const detailUnitPriceCents = record["detailUnitPriceCents"];
+
+  if (
+    (token !== null && typeof token !== "string") ||
+    typeof reason !== "string" ||
+    reason.length === 0 ||
+    typeof managerName !== "string" ||
+    typeof productId !== "string" ||
+    productId.length === 0 ||
+    typeof quantityMilli !== "number" ||
+    !Number.isSafeInteger(quantityMilli) ||
+    quantityMilli <= 0 ||
+    typeof detailUnitPriceCents !== "number" ||
+    !Number.isSafeInteger(detailUnitPriceCents) ||
+    detailUnitPriceCents < 0
+  ) {
+    return null;
+  }
+
+  return {
+    token,
+    reason,
+    managerName,
+    productId,
+    quantityMilli,
+    detailUnitPriceCents,
   };
 }
 

@@ -1,5 +1,6 @@
 import "dotenv/config";
 
+import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -81,6 +82,54 @@ let registerId = "";
 
 /** Identifiant du shift de preuve. */
 let shiftId = "";
+
+/** Identifiant du shift **clôturé** créé par la preuve D3. */
+let closedShiftId = "";
+
+/** Identifiant de la caisse **clôturée** créée par la preuve D3. */
+let closedRegisterId = "";
+
+/**
+ * Jour **fictif** porté par le numéro du ticket de la preuve D3.
+ *
+ * La preuve D3 porte sur un ticket d'un shift **clôturé** : son numéro ne
+ *participe à aucune séquence de tickets du jour. Il reste donc conforme au
+ * format `SUSP-YYYYMMDD-XXXX` (`CDC v2.11`), mais il est ancré sur une date
+ * que **aucun** ticket réel ne porte : il ne peut donc pas entrer en conflit
+ * d'unicité avec les tickets créés par la preuve elle-même.
+ */
+const PROOF_TICKET_DAY = "19990101";
+
+/**
+ * Construit un **numéro de ticket unique** pour la preuve D3.
+ *
+ * ## La preuve doit être **rejouable**
+ *
+ * Un numéro figé rendrait la preuve **non rejouable** : un second passage,
+ * sans `db:reset` intermédiaire, buterait sur le conflit d'unicité de
+ * `Sale.invoiceNo`. Le rang du jour est donc tiré **au hasard** à chaque
+ * exécution, et l'unicité est **vérifiée en base** avant l'écriture : la
+ * preuve passe donc autant de fois que nécessaire.
+ *
+ * @returns Un numéro `SUSP-YYYYMMDD-XXXX` inexistant en base.
+ */
+async function buildUniqueProofInvoiceNo(): Promise<string> {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const sequence = String(randomInt(0, 10_000)).padStart(4, "0");
+    const invoiceNo = `SUSP-${PROOF_TICKET_DAY}-${sequence}`;
+
+    const existing = await prisma.sale.findUnique({
+      where: { invoiceNo },
+      select: { id: true },
+    });
+
+    if (existing === null) {
+      return invoiceNo;
+    }
+  }
+
+  throw new Error("numéro de ticket de preuve introuvable");
+}
 
 /**
  * Lit l'identifiant du lait Nido du seed.
@@ -325,6 +374,21 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
     await prisma.sale.deleteMany({ where: { shiftId } });
     await prisma.shift.deleteMany({ where: { id: shiftId } });
     await prisma.register.deleteMany({ where: { id: registerId } });
+
+    /*
+     * Le shift **clôturé** de la preuve D3 est nettoyé lui aussi : une
+     * exécution interrompue ne doit pas laisser de ticket derrière elle, et
+     * la preuve doit rester **rejouable** sans `db:reset`.
+     */
+    if (closedShiftId !== "") {
+      await prisma.sale.deleteMany({ where: { shiftId: closedShiftId } });
+      await prisma.shift.deleteMany({ where: { id: closedShiftId } });
+    }
+
+    if (closedRegisterId !== "") {
+      await prisma.register.deleteMany({ where: { id: closedRegisterId } });
+    }
+
     await prisma.$disconnect();
   });
 
@@ -893,9 +957,12 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       select: { id: true },
     });
 
+    closedShiftId = closedShift.id;
+    closedRegisterId = register.id;
+
     const sale = await prisma.sale.create({
       data: {
-        invoiceNo: "SUSP-19990101-8888",
+        invoiceNo: await buildUniqueProofInvoiceNo(),
         registerId: register.id,
         shiftId: closedShift.id,
         cashierId: cashierUser.id,
@@ -912,6 +979,10 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       },
       select: { id: true, invoiceNo: true },
     });
+
+    // Le numéro du ticket est **conforme** au format `SUSP-YYYYMMDD-XXXX`
+    // (`CDC v2.11`), et il est **unique** : la preuve est rejouable.
+    expect(sale.invoiceNo).toMatch(/^SUSP-\d{8}-\d{4}$/);
 
     // Le CASHIER est **refusé** : le ticket n'appartient pas au shift courant.
     const cashier = await login(CASHIER_PIN);

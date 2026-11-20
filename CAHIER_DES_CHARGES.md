@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.12 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.13 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.12** — Consolidée, Complète & Valide |
+| **Version** | **2.13** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -30,6 +30,7 @@
 | **2.9** | 19/11/2026 | **Tickets suspendus : note de ligne et mode de paiement nullable** | `FCT-305` exige une **note libre par ligne**, mais `SaleItem` (§12) ne portait **aucun** champ `note` : la note était perdue dès qu'un ticket était persisté. Et `Sale.paymentMethod` était **obligatoire**, alors qu'un ticket **suspendu** (`TicketStatus.OPEN`, `FCT-307`, `RG-013`) n'est **pas encore encaissé** : le mode de paiement n'existe qu'à la validation (`P3.8`). Ajout du champ nullable **`SaleItem.note String?`** et passage de **`Sale.paymentMethod`** en **nullable** — **schéma Prisma porté à v2.6** — détail ci-dessous |
 | **2.10** | 19/11/2026 | **Indicateur de prix de gros porté par la ligne de vente** | `RG-008` et `FCT-309` imposent l'application automatique du prix de gros et son **indicateur visuel** « Prix gros appliqué », et §13 (règle 3) impose d'imprimer le libellé « **Prix gros** » **entre parenthèses** après le nom du produit sur le **reçu**. Or le modèle `SaleItem` ne portait **aucun** indicateur : le statut « gros » ne pouvait être que **reconstitué** par comparaison `unitPrice === Product.wholesalePrice` — fragile, car un **changement de tarif du catalogue** entre la suspension et l'impression du reçu ferait **disparaître** l'indicateur d'une vente réellement faite au prix de gros. Ajout du champ **`SaleItem.isWholesale Boolean @default(false)`** — **schéma Prisma porté à v2.7** — détail ci-dessous |
 | **2.12** | 19/11/2026 | **Vocabulaire des actions d'audit** | Le commentaire du modèle `AuditLog` (§12) listait six actions (`VOID_ITEM`, `CANCEL_SALE`, `OVERRIDE_DISCOUNT`, `REFUND`, `STOCK_ADJUST`, `PRICE_CHANGE`) comme si c'était une énumération fermée, alors que le champ est un `String` libre et que l'implémentation (validée jusqu'ici) utilise déjà des familles préfixées par domaine (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `SUPPLIER_*`, `TICKET_*`) | Le vocabulaire des actions d'audit est **ouvert**, avec la convention **`<DOMAINE>_<ACTION>`** ; les familles utilisées sont énumérées dans le commentaire du modèle §12 (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `STOCK_*`, `PRICE_*`, `SUPPLIER_*`, `TICKET_*`, `LINE_*`) — **schéma Prisma inchangé** (v2.8), **aucune exigence** nouvelle, **aucun compteur** modifié | Le journal d'audit (`SEC-01`, `FCT-805`) reste **lisible et prévisible** : les actions d'un même domaine partagent un préfixe, sans être enfermées dans une liste figée qui serait fausse dès la première évolution métier |
+| **2.13** | 19/11/2026 | **Dérogation « prix détail » portée par la ligne de vente** | `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») suppose qu'une ligne vendue **au prix détail sur dérogation** reste identifiable comme telle après la suspension et la reprise. Or `SaleItem` ne portait qu'un indicateur `isWholesale` : une ligne dérogée (`isWholesale = false`, `unitPrice` = prix détail) était **indiscernable** d'une ligne simplement **sous le seuil** de gros. Ajout du champ **`SaleItem.detailPriceAuthorized Boolean @default(false)`** — **schéma Prisma v2.9** — détail ci-dessous |
 | **2.11** | 19/11/2026 | **Numérotation des tickets suspendus et date de vente** | Le numéro `REC-YYYYMMDD-XXXX` est, d'après §13, le **numéro de reçu** : un ticket **suspendu** (`FCT-307`, statut `OPEN`) n'est pas encaissé et ne peut donc pas consommer un numéro de reçu — sans quoi la séquence des reçus serait **trouée** et le ticket ne pourrait pas être vendu sous le numéro de sa suspension. De plus, `Sale.createdAt`, seule source de la date du reçu (§13), porte la date de **suspension** et non celle de la **vente**. Deux corrections : `Sale.invoiceNo` porte `SUSP-YYYYMMDD-XXXX` tant que le ticket est suspendu et `REC-YYYYMMDD-XXXX` à la validation ; ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — détail ci-dessous |
 
 ### 🔧 Corrections appliquées en v2.1
@@ -725,6 +726,7 @@ model SaleItem {
   totalPrice Decimal @db.Decimal(12, 2)
   note       String? // Note libre de la ligne (FCT-305)
   isWholesale Boolean @default(false) // Prix de gros applique a la suspension (RG-008, CDC v2.10)
+  detailPriceAuthorized Boolean @default(false) // Prix detail applique sur autorisation PIN Manager (RG-008, CDC v2.13)
 }
 
 model PaymentDetail {
@@ -1074,6 +1076,12 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | # | Défaut constaté en v2.11 | Correctif v2.12 | Impact |
 | :--- | :--- | :--- | :--- |
 | 1 | Le commentaire du modèle `AuditLog` (§12) présentait six valeurs d'action (`VOID_ITEM`, `CANCEL_SALE`, `OVERRIDE_DISCOUNT`, `REFUND`, `STOCK_ADJUST`, `PRICE_CHANGE`) comme une énumération, alors que le champ est un `String` libre et que l'implémentation livrée et validée utilise déjà des familles préfixées par domaine (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `SUPPLIER_*`, `TICKET_*`, `LINE_*`) | `SEC-01` `FCT-805` §12 | Le vocabulaire est déclaré **ouvert**, avec la convention **`<DOMAINE>_<ACTION>`** ; les familles utilisées sont énumérées dans le commentaire du modèle §12. **Schéma Prisma inchangé** (v2.8) — seul le commentaire evolves | Le journal d'audit reste **lisible** : les actions d'un même domaine partagent un préfixe, et la liste n'est pas figée au point d'être fausse dès la première évolution métier |
+
+### 🔧 Corrections appliquées en v2.13
+
+| # | Défaut constaté en v2.12 | Correctif v2.13 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `RG-008` autorise le caissier à **revenir au prix détail** sous validation PIN Manager, mais `SaleItem` ne portait que l'indicateur `isWholesale` : une ligne vendue **au prix détail sur dérogation** (`isWholesale = false`, `unitPrice` = prix détail) était **indiscernable**, après suspension et reprise, d'une ligne simplement **sous le seuil** de gros. L'indicateur figé ne portait donc qu'**une moitié** de l'information (§13 règle 3 n'imprime « (Prix gros) » que si l'indicateur est vrai) | `RG-008` `FCT-309` `SEC-01` §13 | Ajout du champ **`SaleItem.detailPriceAuthorized Boolean @default(false)`** — **schéma Prisma v2.9**. L'indicateur est **figé à la suspension**, comme `isWholesale`, `unitPrice` et `unitCost` (`RG-026`) : la dérogation **survit** à la suspension et à la reprise, et reste **auditable** ; le contrôle de cohérence en base est vérifiable (`scripts/verify-db.ts`) | Le statut « gros » et le statut « dérogé » sont **tous deux** traçables en base, dans les deux sens ; le reçu (`P3.8`) pourra distinguer une ligne au prix détail **normal** d'une ligne au prix détail **dérogée** |
 
 ---
 

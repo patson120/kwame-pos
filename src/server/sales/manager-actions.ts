@@ -68,6 +68,17 @@ export async function requestPosManagerAuthorizationAction(input: {
   readonly pin: string;
   readonly scope: string;
   readonly reason: string;
+  /**
+   * Ligne visée par l'autorisation — **obligatoire** pour la portée
+   * `DETAIL_PRICE` (`RG-008`).
+   *
+   * L'autorisation est ainsi liée à la ligne qu'elle a autorisée : elle ne
+   * peut être rejouée ni sur une autre ligne, ni sur une autre quantité.
+   */
+  readonly line?: {
+    readonly productId: string;
+    readonly quantityMilli: number;
+  } | null;
 }): Promise<PosManagerAuthorizationResult> {
   const actor = await resolveActor();
 
@@ -113,6 +124,7 @@ export async function requestPosManagerAuthorizationAction(input: {
     pin: input.pin,
     scope,
     reason: input.reason,
+    line: input.line ?? null,
   });
 
   if (!result.ok) {

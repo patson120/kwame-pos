@@ -1297,7 +1297,10 @@
     "wholesale": {
       "label": "Wholesale",
       "badge": "Wholesale price applied — {price}",
-      "detailPrice": "Retail price: {price}"
+      "detailPrice": "Retail price: {price}",
+      "detailPriceBadge": "Retail price applied (authorized) — {price}",
+      "detailPriceAuthorized": "Retail price granted by {manager}: the line is derogated.",
+      "detailPriceInvalidated": "The retail price authorization is no longer valid: the line quantity changed. The automatic wholesale price applies again."
     },
     "tickets": {
       "suspend": {
@@ -1387,7 +1390,9 @@
         "reason-required": "The reason for the action is mandatory.",
         "ticket-item-not-found": "This item is no longer part of the ticket.",
         "sale-cancellation-requires-refund": "Paid sale: cancelling it means a refund, to be done from the checkout screen.",
-        "invalid-ticket-discount": "Invalid ticket discount: it is unreadable or exceeds the total."
+        "invalid-ticket-discount": "Invalid ticket discount: it is unreadable or exceeds the total.",
+        "detail-price-requires-pin": "Return to the retail price refused: PIN Manager validation is required.",
+        "detail-price-authorization-invalid": "Return to the retail price refused: the PIN Manager authorization is invalid (forged, expired, already used or bound to another line)."
       }
     },
     "cart": {
@@ -1440,7 +1445,8 @@
         "invalidQuantity": "Quantity refused: enter a number greater than zero.",
         "unknownLine": "This line no longer exists in the cart.",
         "invalidPrice": "Unreadable product price: the line was not added.",
-        "detailPriceRequiresPin": "Return to the retail price refused: the PIN Manager validation is required."
+        "detailPriceRequiresPin": "Return to the retail price refused: PIN Manager validation is required.",
+        "detailPriceAuthorizationInvalid": "Return to the retail price refused: the PIN Manager authorization is invalid (forged, expired, already used or bound to another line)."
       },
       "discountPercentHint": "e.g. 5",
       "discountAmountHint": "e.g. 500",
@@ -1461,6 +1467,10 @@
         "cancelItem": {
           "title": "Cancelling an item",
           "description": "Cancelling an item already entered requires a manager validation. Item concerned: {context}."
+        },
+        "detailPrice": {
+          "title": "Return to the retail price",
+          "description": "Returning to the retail price requires the manager's validation. Item concerned: {context}."
         }
       }
     },

@@ -50,23 +50,59 @@
  * - `DISCOUNT` : autorise une remise de ligne ou de ticket **au-delà du
  *   seuil** de `RG-009` ;
  * - `CANCEL_ITEM` : autorise l'annulation d'un article **déjà saisi**
- *   (`RG-010`).
+ *   (`RG-010`) ;
+ * - `DETAIL_PRICE` : autorise le **retour au prix de détail** d'une ligne
+ *   (`RG-008`, dernière clause) — livrée par `P3.4 bis`.
  *
  * Un jeton `DISCOUNT` n'autorise donc **jamais** une annulation, et
  * réciproquement : le périmètre est vérifié **côté serveur**, à chaque usage.
+ *
+ * ## La portée `DETAIL_PRICE` est **liée à une ligne** (`RG-008`)
+ *
+ * Le retour au prix de détail ne porte pas sur un **montant** mais sur une
+ * **ligne** : l'autorisation porte donc l'identification de la ligne visée
+ * (`productId` + `quantityMilli` de la ligne **à l'instant de la
+ * validation**). Un jeton ne peut ainsi être rejoué ni sur une autre ligne,
+ * ni sur une autre quantité : il est **épinglé** à ce qu'il a autorisé.
+ *
+ * La quantité étant **liée**, le changement de quantité **annule** de fait
+ * la dérogation (`RG-008`) : la ligne retombe sur le prix de gros
+ * automatique.
+ *
+ * ## Le catalogue est **la seule source de vérité**
+ *
+ * {@link MANAGER_AUTHORIZATION_SCOPES} déclare **les trois** périmètres du
+ * PIN Manager : `DISCOUNT`, `CANCEL_ITEM` et `DETAIL_PRICE`. Il n'existe
+ * **aucune** déclaration parallèle : le vocabulaire effectif, les types et la
+ * propriété « cette portée exige-t-elle une liaison de ligne » en sont tous
+ * **dérivés** de ce tableau et de la table de propriétés qui l'accompagne
+ * ({@link MANAGER_AUTHORIZATION_SCOPE_BINDINGS}).
+ *
+ * La table de propriétés est typée `satisfies Record<ManagerAuthorizationScope, …>` :
+ * le compilateur **refuse** donc toute divergence entre le catalogue et les
+ * propriétés — un périmètre ajouté au catalogue sans propriété, ou une
+ * propriété pour un périmètre inconnu, ne compile pas.
  */
 
 /**
  * Périmètres d'autorisation du **PIN Manager** — `A1`.
  *
  * Le vocabulaire est **figé** : ces chaînes sont signées dans le jeton et ne
- * sont jamais construites dynamiquement.
+ * sont jamais construites dynamiquement. C'est le **catalogue unique** des
+ * périmètres : tout le reste — types, propriétés, contrôles — en est dérivé.
  */
 export const MANAGER_AUTHORIZATION_SCOPES = [
   /** Remise de ligne ou de ticket au-delà du seuil de `RG-009`. */
   "DISCOUNT",
   /** Annulation d'un article déjà saisi (`RG-010`). */
   "CANCEL_ITEM",
+  /**
+   * Retour au prix de détail d'une ligne (`RG-008`, dernière clause).
+   *
+   * C'est la seule portée **liée à une ligne** : l'autorisation porte alors
+   * le produit et la quantité visés.
+   */
+  "DETAIL_PRICE",
 ] as const;
 
 /**
@@ -74,6 +110,85 @@ export const MANAGER_AUTHORIZATION_SCOPES = [
  */
 export type ManagerAuthorizationScope =
   (typeof MANAGER_AUTHORIZATION_SCOPES)[number];
+
+/**
+ * Propriétés d'un périmètre d'autorisation.
+ */
+export interface ManagerAuthorizationScopeBinding {
+  /**
+   * `true` si le périmètre **exige une liaison de ligne** (`RG-008`).
+   *
+   * Une portée liée à une ligne vise une ligne **précise** du panier : son
+   * autorisation porte alors le produit et la quantité visés, et ne peut être
+   * rejouée ni sur une autre ligne, ni sur une autre quantité.
+   */
+  readonly requiresLineBinding: boolean;
+}
+
+/**
+ * Propriétés de chaque périmètre — **dérivées du catalogue**.
+ *
+ * Le typage `satisfies Record<ManagerAuthorizationScope, …>` impose la
+ * **parité** entre le catalogue {@link MANAGER_AUTHORIZATION_SCOPES} et cette
+ * table : aucune portée ne peut être déclarée dans l'un sans l'autre.
+ */
+export const MANAGER_AUTHORIZATION_SCOPE_BINDINGS = {
+  DISCOUNT: { requiresLineBinding: false },
+  CANCEL_ITEM: { requiresLineBinding: false },
+  DETAIL_PRICE: { requiresLineBinding: true },
+} as const satisfies Record<
+  ManagerAuthorizationScope,
+  ManagerAuthorizationScopeBinding
+>;
+
+/**
+ * Périmètres **liés à une ligne** — dérivés de la table de propriétés.
+ *
+ * Ils sont calculés **à partir du catalogue** : aucune portée n'est
+ * déclarée une seconde fois.
+ */
+export type ManagerAuthorizationLineBoundScope = {
+  [K in ManagerAuthorizationScope]: (typeof MANAGER_AUTHORIZATION_SCOPE_BINDINGS)[K]["requiresLineBinding"] extends true
+    ? K
+    : never;
+}[ManagerAuthorizationScope];
+
+/**
+ * Périmètres **non liés à une ligne** — dérivés de la table de propriétés.
+ */
+export type ManagerAuthorizationUnboundScope = {
+  [K in ManagerAuthorizationScope]: (typeof MANAGER_AUTHORIZATION_SCOPE_BINDINGS)[K]["requiresLineBinding"] extends false
+    ? K
+    : never;
+}[ManagerAuthorizationScope];
+
+/**
+ * Indique si un périmètre **exige une liaison de ligne** (`RG-008`).
+ *
+ * La réponse est lue dans la table de propriétés, elle n'est **jamais**
+ * décidée par un cas particulier : le comportement est donc **identique**
+ * partout.
+ *
+ * @param scope Périmètre concerné.
+ * @returns `true` si le périmètre vise une ligne du panier.
+ */
+export function managerAuthorizationScopeRequiresLineBinding(
+  scope: ManagerAuthorizationScope,
+): boolean {
+  return MANAGER_AUTHORIZATION_SCOPE_BINDINGS[scope].requiresLineBinding;
+}
+
+/**
+ * Indique si un périmètre **vise une ligne** — garde de type (`RG-008`).
+ *
+ * @param scope Périmètre concerné.
+ * @returns `true` si le périmètre exige une liaison de ligne.
+ */
+export function isLineBoundManagerAuthorizationScope(
+  scope: ManagerAuthorizationScope,
+): scope is ManagerAuthorizationLineBoundScope {
+  return managerAuthorizationScopeRequiresLineBinding(scope);
+}
 
 /**
  * Durée de vie d'une autorisation — **5 minutes** (`A1`).
@@ -106,6 +221,20 @@ export const MANAGER_AUTHORIZATION_REASON_MIN_LENGTH = 3;
 export const MANAGER_AUTHORIZATION_REASON_MAX_LENGTH = 240;
 
 /**
+ * Ligne visée par une autorisation de portée `DETAIL_PRICE` — `RG-008`.
+ *
+ * L'autorisation est **épinglée** à la ligne qu'elle a autorisée : le
+ * produit et la quantité **à l'instant de la validation**. Un jeton ne peut
+ * donc pas être rejoué sur une autre ligne, ni sur une autre quantité.
+ */
+export interface ManagerAuthorizationLineBinding {
+  /** Identifiant du produit de la ligne visée (`Product.id`). */
+  readonly productId: string;
+  /** Quantité de la ligne au moment de la validation, en milli-unités. */
+  readonly quantityMilli: number;
+}
+
+/**
  * Charge utile d'une autorisation — signée par le serveur (`A1`, `E1`).
  */
 export interface ManagerAuthorizationPayload {
@@ -125,6 +254,14 @@ export interface ManagerAuthorizationPayload {
    * sensible revérifie qu'elle reçoit **exactement** ce motif.
    */
   readonly reason: string;
+  /**
+   * Ligne visée — **présente uniquement** pour la portée `DETAIL_PRICE`
+   * (`RG-008`).
+   *
+   * Les deux autres portées ne portent **aucune** ligne : la charge utile
+   * reste donc identique à celle livrée par `P3.4`.
+   */
+  readonly line?: ManagerAuthorizationLineBinding;
 }
 
 /**
@@ -146,6 +283,11 @@ export type ManagerAuthorizationRejectionCode =
   | "already-used"
   /** L'autorisation porte un autre périmètre que celui demandé. */
   | "wrong-scope"
+  /**
+   * L'autorisation est liée à une **autre ligne** (produit ou quantité)
+   * que celle visée par l'action sensible (`RG-008`).
+   */
+  | "line-mismatch"
   /**
    * Le motif reçu par l'action sensible **diffère** du motif **signé** dans
    * le jeton (`E1`) : l'action est refusée, sans aucune écriture.
@@ -172,6 +314,102 @@ export function isManagerAuthorizationScope(
 }
 
 /**
+ * Vérifie qu'une valeur est une **ligne visée** exploitable (`RG-008`).
+ *
+ * @param value Valeur à vérifier.
+ * @returns `true` si la valeur décrit une ligne visée exploitable.
+ */
+export function isManagerAuthorizationLineBinding(
+  value: unknown,
+): value is ManagerAuthorizationLineBinding {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  return (
+    typeof record["productId"] === "string" &&
+    record["productId"].length > 0 &&
+    typeof record["quantityMilli"] === "number" &&
+    Number.isSafeInteger(record["quantityMilli"]) &&
+    record["quantityMilli"] > 0
+  );
+}
+
+/**
+ * Compare la ligne **signée** à la ligne visée par l'action sensible
+ * (`RG-008`).
+ *
+ * La comparaison est **exacte**, sur les deux composants : le produit **et**
+ * la quantité. Un jeton authorized pour une autre ligne, ou pour une autre
+ * quantité, est donc **refusé**.
+ *
+ * @param signed Ligne scellée dans la charge utile du jeton.
+ * @param productId Produit visé par l'action sensible.
+ * @param quantityMilli Quantité visée par l'action sensible.
+ * @returns `true` si les deux lignes sont identiques.
+ */
+export function isManagerAuthorizationLineIdentical(
+  signed: ManagerAuthorizationLineBinding,
+  productId: string,
+  quantityMilli: number,
+): boolean {
+  return (
+    signed.productId === productId && signed.quantityMilli === quantityMilli
+  );
+}
+
+/**
+ * Entrée de construction d'une charge utile d'autorisation.
+ *
+ * L'union est **discriminée** par le périmètre : une portée liée à une ligne
+ * **exige** la ligne visée, une portée non liée **interdit** de la porter.
+ */
+export type ManagerAuthorizationPayloadInput =
+  | {
+      /** Identifiant du responsable (`sub`). */
+      readonly sub: string;
+      /** Périmètre autorisé — **non lié** à une ligne. */
+      readonly scope: ManagerAuthorizationUnboundScope;
+      /** Identifiant unique du jeton (`jti`). */
+      readonly jti: string;
+      /** Expiration, en secondes depuis l'époque Unix. */
+      readonly exp: number;
+      /** Motif de l'action sensible — **signé** (`E1`). */
+      readonly reason: string;
+    }
+  | {
+      /** Identifiant du responsable (`sub`). */
+      readonly sub: string;
+      /** Périmètre autorisé — lié à une ligne (`RG-008`). */
+      readonly scope: ManagerAuthorizationLineBoundScope;
+      /** Identifiant unique du jeton (`jti`). */
+      readonly jti: string;
+      /** Expiration, en secondes depuis l'époque Unix. */
+      readonly exp: number;
+      /** Motif de l'action sensible — **signé** (`E1`). */
+      readonly reason: string;
+      /** Ligne visée par l'autorisation (`RG-008`). */
+      readonly line: ManagerAuthorizationLineBinding;
+    };
+
+/**
+ * Indique qu'une entrée de charge utile **vise une ligne** (`RG-008`).
+ *
+ * @param input Entrée de construction.
+ * @returns `true` si l'entrée porte une ligne visée.
+ */
+function isLineBoundPayloadInput(
+  input: ManagerAuthorizationPayloadInput,
+): input is Extract<
+  ManagerAuthorizationPayloadInput,
+  { readonly line: ManagerAuthorizationLineBinding }
+> {
+  return isLineBoundManagerAuthorizationScope(input.scope);
+}
+
+/**
  * Construit la charge utile d'une autorisation.
  *
  * ## Le motif est **scellé** dans la charge utile (`E1`)
@@ -180,27 +418,37 @@ export function isManagerAuthorizationScope(
  * donc toujours la forme canonique du motif, celle que l'action sensible
  * revérifiera.
  *
+ * ## La portée `DETAIL_PRICE` **exige** une ligne (`RG-008`)
+ *
+ * Le typage impose de fournir la ligne visée pour cette portée : une
+ * autorisation de retour au prix de detail **sans** ligne n'est donc pas
+ * constructible. Les deux autres portées ne portent **aucune** ligne : leur
+ * charge utile reste identique à celle livrée par `P3.4`.
+ *
  * @param input Identifiant du responsable, périmètre, expiration et motif.
  * @returns La charge utile signée.
  */
-export function buildManagerAuthorizationPayload(input: {
-  /** Identifiant du responsable (`sub`). */
-  readonly sub: string;
-  /** Périmètre autorisé. */
-  readonly scope: ManagerAuthorizationScope;
-  /** Identifiant unique du jeton (`jti`). */
-  readonly jti: string;
-  /** Expiration, en secondes depuis l'époque Unix. */
-  readonly exp: number;
-  /** Motif de l'action sensible — **signé** (`E1`). */
-  readonly reason: string;
-}): ManagerAuthorizationPayload {
-  return {
+export function buildManagerAuthorizationPayload(
+  input: ManagerAuthorizationPayloadInput,
+): ManagerAuthorizationPayload {
+  const base = {
     sub: input.sub,
     scope: input.scope,
     jti: input.jti,
     exp: input.exp,
     reason: normalizeManagerAuthorizationReason(input.reason),
+  };
+
+  if (!isLineBoundPayloadInput(input)) {
+    return base;
+  }
+
+  return {
+    ...base,
+    line: {
+      productId: input.line.productId,
+      quantityMilli: input.line.quantityMilli,
+    },
   };
 }
 
@@ -212,6 +460,13 @@ export function buildManagerAuthorizationPayload(input: {
  * entier ou dont le **motif signé** est absent est **rejetée**. Un jeton
  * émis avant la signature du motif (`E1`) est donc **invalide** : le système
  * échoue **du côté sûr**.
+ *
+ * ## La portée `DETAIL_PRICE` **exige** une ligne exploitable (`RG-008`)
+ *
+ * Une charge utile de portée `DETAIL_PRICE` sans ligne visée — ou avec une
+ * ligne inexploitable — est **rejetée** : la dérogation ne peut donc pas
+ * être appliquée à une ligne non identifiée. Les deux autres portées ne
+ * doivent **porter aucune** ligne : une ligne superflue y est rejetée.
  *
  * @param value Valeur à vérifier.
  * @returns `true` si la valeur est une charge utile exploitable.
@@ -225,19 +480,29 @@ export function isManagerAuthorizationPayload(
 
   const record = value as Record<string, unknown>;
 
-  return (
-    typeof record["sub"] === "string" &&
-    record["sub"].length > 0 &&
-    isManagerAuthorizationScope(record["scope"]) &&
-    typeof record["jti"] === "string" &&
-    record["jti"].length > 0 &&
-    typeof record["exp"] === "number" &&
-    Number.isSafeInteger(record["exp"]) &&
-    record["exp"] > 0 &&
-    typeof record["reason"] === "string" &&
-    record["reason"].length >= MANAGER_AUTHORIZATION_REASON_MIN_LENGTH &&
-    record["reason"].length <= MANAGER_AUTHORIZATION_REASON_MAX_LENGTH
-  );
+  const scope = record["scope"];
+
+  if (
+    typeof record["sub"] !== "string" ||
+    record["sub"].length === 0 ||
+    !isManagerAuthorizationScope(scope) ||
+    typeof record["jti"] !== "string" ||
+    record["jti"].length === 0 ||
+    typeof record["exp"] !== "number" ||
+    !Number.isSafeInteger(record["exp"]) ||
+    record["exp"] <= 0 ||
+    typeof record["reason"] !== "string" ||
+    record["reason"].length < MANAGER_AUTHORIZATION_REASON_MIN_LENGTH ||
+    record["reason"].length > MANAGER_AUTHORIZATION_REASON_MAX_LENGTH
+  ) {
+    return false;
+  }
+
+  if (managerAuthorizationScopeRequiresLineBinding(scope)) {
+    return isManagerAuthorizationLineBinding(record["line"]);
+  }
+
+  return record["line"] === undefined;
 }
 
 /**
