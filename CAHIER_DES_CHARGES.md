@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.14 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.15 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.14** — Consolidée, Complète & Valide |
+| **Version** | **2.15** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -33,6 +33,7 @@
 | **2.13** | 19/11/2026 | **Dérogation « prix détail » portée par la ligne de vente** | `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») suppose qu'une ligne vendue **au prix détail sur dérogation** reste identifiable comme telle après la suspension et la reprise. Or `SaleItem` ne portait qu'un indicateur `isWholesale` : une ligne dérogée (`isWholesale = false`, `unitPrice` = prix détail) était **indiscernable** d'une ligne simplement **sous le seuil** de gros. Ajout du champ **`SaleItem.detailPriceAuthorized Boolean @default(false)`** — **schéma Prisma v2.9** — détail ci-dessous |
 | **2.14** | 19/11/2026 | **Rattachement de `FCT-401` à l'encaissement** | `FCT-401` (« Bouton géant "PAYER — X XXX FCFA" ouvrant la modale d'encaissement ») était listée dans le Module 4 du CDC mais **n'était rattachée à aucun livrable** de la table §16.5 : l'exigence restait **hors de tout plan de réalisation**. Elle est rattachée au livrable **3.15** (écran d'encaissement), dont elle fait partie — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) |
 | **2.11** | 19/11/2026 | **Numérotation des tickets suspendus et date de vente** | Le numéro `REC-YYYYMMDD-XXXX` est, d'après §13, le **numéro de reçu** : un ticket **suspendu** (`FCT-307`, statut `OPEN`) n'est pas encaissé et ne peut donc pas consommer un numéro de reçu — sans quoi la séquence des reçus serait **trouée** et le ticket ne pourrait pas être vendu sous le numéro de sa suspension. De plus, `Sale.createdAt`, seule source de la date du reçu (§13), porte la date de **suspension** et non celle de la **vente**. Deux corrections : `Sale.invoiceNo` porte `SUSP-YYYYMMDD-XXXX` tant que le ticket est suspendu et `REC-YYYYMMDD-XXXX` à la validation ; ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — détail ci-dessous |
+| **2.15** | 23/11/2026 | **Formulation du contrôle de plafond de crédit** | `RG-015` (« encours client + **montant vente** > `creditLimit` ») ne distingue pas le **paiement fractionné** (`FCT-405`) : une vente de 10 000 FCFA payée 2 000 espèces + 8 000 crédit serait bloquée à tort, alors que l'**exposition réelle** du client n'est que de 8 000 (la part espèces n'ouvre aucune dette). `RG-015` est reformulé en « **montant crédité** », avec définition explicite de l'**encours client** (dettes non soldées `PENDING`/`PARTIAL`/`OVERDUE`) — **documentation seule**, **schéma Prisma inchangé** (v2.9), **aucun compteur** modifié |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -281,7 +282,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 - **RG-014** : Les quantités décimales sont autorisées (ex : `1.5 kg`, `0.5 L`).
 
 ### 6.3. Règles de crédit client
-- **RG-015** : Vente à crédit **bloquée** si `encours client + montant vente > creditLimit`. Message explicite affiché au caissier.
+- **RG-015** : Vente à crédit **bloquée** si `encours client + montant crédité > creditLimit`. Message explicite affiché au caissier. En cas de paiement fractionné (`FCT-405`), le contrôle porte sur la **seule part créditée** du plan : la part encaissée en espèces ou en Mobile Money n'ouvre aucune dette et ne consomme donc aucun plafond. `encours client` = somme des `totalAmount - paidAmount` des dettes **non soldées** (`PENDING`, `PARTIAL`, `OVERDUE`).
 - **RG-016** : Toute vente à crédit exige un **client identifié** (pas de crédit anonyme) et une **date d'échéance**.
 - **RG-017** : Les remboursements sont **partiels autorisés**. `statut = PARTIAL` tant que `paidAmount < totalAmount`.
 - **RG-018** : Dette non soldée après échéance → `OVERDUE` 🔴. > 30 jours → urgente, remontée en tête de liste.
@@ -350,7 +351,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 - **FCT-401** : Bouton géant « PAYER — X XXX FCFA » ouvrant la modale d'encaissement.
 - **FCT-402** : **Cash** : boutons coupures camerounaises `500 / 1 000 / 2 000 / 5 000 / 10 000 FCFA` + saisie libre + calcul monnaie en temps réel (`RG-012`).
 - **FCT-403** : **MTN MoMo / Orange Money** : champ référence de transaction + mise à jour du Float MoMo/OM (`RG-025`).
-- **FCT-404** : **Crédit** : sélection client obligatoire + contrôle plafond (`RG-015`) + date d'échéance.
+- **FCT-404** : **Crédit** : sélection client obligatoire + contrôle plafond (`RG-015`, sur le montant crédité) + date d'échéance.
 - **FCT-405** : **Split Payment** : addition de plusieurs modes avec contrôle que la somme = total exact.
 - **FCT-406** : Validation → son « Cha-Ching » + animation 3D de succès (pièce/confettis) + génération du reçu.
 - **FCT-407** : Reçu : impression **ESC/POS** (thermique 58/80 mm Bluetooth/USB) **et** partage **WhatsApp** en 1 clic.
@@ -1089,6 +1090,12 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | # | Défaut constaté en v2.13 | Correctif v2.14 | Impact |
 | :--- | :--- | :--- | :--- |
 | 1 | `FCT-401` (« Bouton géant "PAYER — X XXX FCFA" ouvrant la modale d'encaissement ») était énoncée dans le Module 4 du CDC mais **n'était rattachée à aucun livrable** de la table §16.5 : elle échappait à tout plan de réalisation, et l'écran de caisse pouvait être livré **sans** son entrée principale | `FCT-401` §16.5 | Rattachement explicite de `FCT-401` au livrable **3.15** (écran d'encaissement), aux côtés de `RG-012` et `FCT-402` — **documentation seule** : **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) | Le parcours de caisse — bouton PAYER, modale d'encaissement, validation, reçu — est **entièrement** couvert par le plan, sans zone grise |
+
+### 🔧 Corrections appliquées en v2.15
+
+| # | Défaut constaté en v2.14 | Correctif v2.15 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `RG-015` (« encours client + **montant vente** > `creditLimit` ») ne distingue pas le cas du **paiement fractionné** (`FCT-405`) : sur une vente de 10 000 FCFA payée 2 000 espèces + 8 000 crédit, la formule lirait « montant vente » = 10 000 et **bloquerait à tort** la vente alors que l'exposition réelle du client n'est que de **8 000** (la part espèces n'ouvre aucune dette). `RG-015` vise l'**encours de dette** : la lecture « montant crédité » est la seule cohérente avec ce terme | `RG-015` `FCT-404` `FCT-405` | Reformulation de `RG-015` : le contrôle porte sur le **montant crédité** du plan ; `encours client` est défini comme la somme des `totalAmount - paidAmount` des dettes **non soldées** (`PENDING`, `PARTIAL`, `OVERDUE`). Renvoi explicite dans `FCT-404` — **documentation seule** : **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) | Le plafond de crédit mesure l'**exposition de dette** réelle : un client qui solde une partie en espèces ne se voit pas refuser une vente pour un plafond qu'il n'a pas consommé |
 
 ---
 

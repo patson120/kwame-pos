@@ -1460,7 +1460,8 @@
         "label": "Payment method",
         "cash": "Cash",
         "momo": "MTN MoMo",
-        "orange": "Orange Money"
+        "orange": "Orange Money",
+        "credit": "Credit"
       },
       "cash": {
         "amount": "Cash received",
@@ -1490,7 +1491,8 @@
         "received": "Total received",
         "change": "Change to give",
         "changeHint": "The change is computed in real time, before any validation.",
-        "incomplete": "The payment is incomplete: the amount received is below the ticket total."
+        "incomplete": "The payment is incomplete: the amount received is below the ticket total.",
+        "credit": "Credited amount"
       },
       "floats": {
         "title": "Tracked balances",
@@ -1520,7 +1522,44 @@
         "unknownProduct": "An item of the cart no longer exists in the catalogue.",
         "invalidQuantity": "Invalid quantity: the line was not kept.",
         "invalidDiscount": "Invalid discount: it is unreadable or exceeds the line total.",
-        "unknown": "The operation failed. Please try again."
+        "unknown": "The operation failed. Please try again.",
+        "creditCustomerRequired": "Credit refused: a credit sale requires an identified customer.",
+        "creditDueDateRequired": "Credit refused: the due date is mandatory.",
+        "creditDueDateInvalid": "Credit refused: the due date is unreadable or already past.",
+        "creditLimitExceeded": "Credit refused: this customer has reached their credit limit.",
+        "creditOverpayment": "Credit refused: the credited amount exceeds the share of the total that comes back to it.",
+        "creditReferenceForbidden": "Credit refused: a credit sale carries no transaction reference.",
+        "unknownCustomer": "Customer not found: it no longer exists.",
+        "creditCustomerMismatch": "Credit refused: a ticket can credit only one customer."
+      },
+      "credit": {
+        "search": "Search for a customer",
+        "searchButton": "Search",
+        "searching": "Searching…",
+        "searchHint": "Search by name or by phone number. Two characters minimum.",
+        "results": "Suggested customers",
+        "noResults": "No customer matches this search.",
+        "noCustomer": "No customer selected: a credit sale requires an identified customer.",
+        "selected": "Selected customer: {name}",
+        "frozen": "Ticket credit: {name}, due on {date}.",
+        "outstanding": "Outstanding balance",
+        "limit": "Credit limit",
+        "remaining": "Remaining credit",
+        "dueDate": "Due date",
+        "dueDateHint": "Thirty days by default. An unreadable or past date is refused.",
+        "amount": "Credited amount",
+        "amountHint": "Credit brings no money to the register: it opens a customer debt."
+      },
+      "split": {
+        "title": "Allocation of the total",
+        "cash": "Cash",
+        "momo": "MTN MoMo",
+        "orange": "Orange Money",
+        "credit": "Credit",
+        "covered": "Total covered",
+        "exact": "The plan covers the ticket total exactly.",
+        "remaining": "{amount} is still to be collected.",
+        "change": "The plan covers the total: {amount} of change to give."
       }
     },
     "pinManager": {

@@ -1,23 +1,28 @@
 import { prisma } from "@/lib/db";
 import { CART_MAX_QUANTITY_MILLI, parseCents } from "@/lib/pos-cart";
+import { formatIsoDate } from "@/lib/pos-credit";
 import {
   computePaymentFloatIncrements,
   validatePaymentPlan,
+  type CreditPlanContext,
   type PaymentEntry,
   type PaymentEntryInput,
   type PaymentErrorCode,
   type PaymentFloatIncrements,
   type PaymentPlanTotals,
   type PaymentValidationResult,
-  type PosPaymentMethod,
+  type PosPlanMethod,
+  type ValidatedCredit,
 } from "@/lib/pos-payment";
 import { priceTicketLine } from "@/lib/pos-ticket";
 import { toWholesaleMinQtyMilli } from "@/lib/pos-wholesale";
 
+import { readPosCustomer } from "./customers";
+
 /**
  * Service **serveur** du **plan de paiement** — `FCT-402`, `FCT-403`,
- * `RG-011`, `RG-012`, `RG-025`, `CTX-05`, et les arbitrages `A1` à `A7`
- * (sous-lot `P3.6`).
+ * `RG-011`, `RG-012`, `RG-025`, `CTX-05`, et les arbitrages `A1` à `A9`
+ * (sous-lots `P3.6` et `P3.7`).
  *
  * ## Le serveur fait foi (`A1`, `A2`)
  *
@@ -34,7 +39,7 @@ import { toWholesaleMinQtyMilli } from "@/lib/pos-wholesale";
  * Un total erroné transmis par le client ne peut donc pas faire accepter un
  * paiement incomplet.
  *
- * ## Aucune écriture (`A7`)
+ * ## Aucune écriture (`A9`)
  *
  * Ce service est **en lecture seule** : il ne crée ni `Sale`, ni
  * `PaymentDetail`, ni `StockMovement`, ni `Debt`, et il ne touche aucun
@@ -80,6 +85,19 @@ export interface PaymentPlanRequest {
   readonly ticketDiscountCents?: number;
   /** Lignes de paiement composées par le caissier. */
   readonly entries: readonly PaymentEntryInput[];
+  /**
+   * Bloc de **crédit** du plan — `FCT-404`, `RG-016`, `A2`, `A4`.
+   *
+   * Le client transmet **seulement** l'identifiant du client et la date
+   * d'échéance : l'**encours** et le **plafond** sont **relu par le
+   * serveur** (`A3`, `A8`). Un plan sans ligne de crédit ignore ce bloc.
+   */
+  readonly credit?: {
+    /** Client crédité (`Customer.id`). */
+    readonly customerId: string | null;
+    /** Date d'échéance (`AAAA-MM-JJ`). */
+    readonly dueDate: string | null;
+  } | null;
 }
 
 /**
@@ -103,9 +121,17 @@ export interface PaymentPlanOutcome extends PaymentPlanTotals {
    * `P3.8` le porte dans `Sale.paymentMethod` : la source de vérité reste
    * `PaymentDetail[]`.
    */
-  readonly firstMethod: PosPaymentMethod;
+  readonly firstMethod: PosPlanMethod;
   /** Répartition des flottants — `RG-025`, `A4`. */
   readonly floatIncrements: PaymentFloatIncrements;
+  /**
+   * Crédit du plan (`null` si le plan n'est pas crédité) — `FCT-404`,
+   * `RG-015`, `RG-016`.
+   *
+   * `P3.8` en porte le client et l'échéance dans la `Debt` qu'il crée, **dans**
+   * la transaction unique vente + stock + paiement (`RG-001`).
+   */
+  readonly credit: ValidatedCredit | null;
 }
 
 /**
@@ -248,23 +274,32 @@ async function pricePlanLines(
 
 /**
  * Valide un **plan de paiement** côté serveur — `FCT-402`, `FCT-403`,
- * `RG-011`, `RG-012`, `RG-025`, `A1`, `A2`.
+ * `FCT-404`, `FCT-405`, `RG-011`, `RG-012`, `RG-015`, `RG-016`, `RG-019`,
+ * `A1`, `A2`, `A3`, `A4`.
  *
  * ## Ce que fait l'opération
  *
  * 1. le panier est **re-tarifié** côté serveur (`AD-17.2`) : le total
  *    **autoritatif** du ticket est calculé ;
  * 2. la remise globale du ticket est **bornée** au total net des lignes ;
- * 3. le plan est **validé** par les règles du domaine pur : article
- *    obligatoire (`RG-011`), paiement complet (`RG-011`), montants
- *    strictement positifs, référence obligatoire pour le paiement mobile
- *    (`FCT-403`), monnaie jamais négative (`RG-012`) ;
- * 4. la **répartition des flottants** est calculée (`RG-025`, `A4`).
+ * 3. le **client crédité** est **relu par le serveur** (`A8`) : l'encours et
+ *    le plafond sont recalculés sur les dettes non soldées du client, et le
+ *    contrôle de plafond est appliqué à la **part créditée** du plan
+ *    (`RG-015`, `A3`) ;
+ * 4. le plan est **validé** par les règles du domaine pur : article
+ *    obligatoire (`RG-011`), paiement complet (`RG-011`), client crédité
+ *    obligatoire (`RG-016`), échéance obligatoire et non passée (`RG-016`),
+ *    couverture **exacte** du total (`FCT-405`), montants strictement
+ *    positifs, référence obligatoire pour le paiement mobile (`FCT-403`),
+ *    monnaie jamais négative (`RG-012`) ;
+ * 5. la **répartition des flottants** est calculée (`RG-025`, `A4`) : le
+ *    crédit n'y touche **rien** (`RG-019`, `A6`).
  *
  * ## Ce que l'opération ne fait pas
  *
- * Elle n'écrit **rien** (`A7`) : la vente, ses lignes de paiement et ses
- * mouvements de stock sont écrits par `P3.8`, dans **une seule** transaction.
+ * Elle n'écrit **rien** (`A9`) : la vente, ses lignes de paiement, ses
+ * mouvements de stock et la dette sont écrits par `P3.8`, dans **une seule**
+ * transaction.
  *
  * @param request Plan soumis à la validation.
  * @returns Le plan validé, ou le code de refus.
@@ -297,10 +332,22 @@ export async function validatePosPaymentPlan(
   );
   const totalCents = pricing.netTotalCents - ticketDiscountCents;
 
+  /*
+   * Le **crédit** est résolu **côté serveur** (`A3`, `A8`) : le client ne
+   * transmet que l'identifiant du client et la date d'échéance. L'encours
+   * et le plafond sont donc **relu** de la base, jamais acceptés tels quels.
+   */
+  const creditContext = await resolveCreditContext(request);
+
+  if (!creditContext.ok) {
+    return { ok: false, code: creditContext.code };
+  }
+
   const validation = validatePaymentPlan({
     entries: request.entries,
     totalCents,
     lineCount: request.lines.length,
+    credit: creditContext.data,
   });
 
   if (!validation.ok) {
@@ -320,11 +367,68 @@ export async function validatePosPaymentPlan(
       cashCents: plan.cashCents,
       momoCents: plan.momoCents,
       orangeCents: plan.orangeCents,
+      creditCents: plan.creditCents,
       receivedCents: plan.receivedCents,
+      coveredCents: plan.coveredCents,
       cashDueCents: plan.cashDueCents,
       changeCents: plan.changeCents,
       firstMethod: plan.firstMethod,
       floatIncrements: planFloatIncrements(plan.entries),
+      credit: plan.credit,
+    },
+  };
+}
+
+/**
+ * Résout le **contexte de crédit** d'un plan, côté serveur — `A3`, `A8`.
+ *
+ * ## Ce que fait l'opération
+ *
+ * - elle **relu le client** demandé : un identifiant inconnu est refusé
+ *   (`unknown-customer`) ;
+ * - elle **recalcule l'encours** du client sur ses dettes **non soldées**
+ *   (`PENDING`, `PARTIAL`, `OVERDUE`) ;
+ * - elle **recalcule le plafond** du client ;
+ * - elle **fixe la date du jour** du serveur : c'est elle qui juge si
+ *   l'échéance est passée (`RG-016`, `A4`).
+ *
+ * Un plan **sans ligne de crédit** ne résout rien : le contexte renvoyé est
+ * `null`, et le domaine n'applique donc aucune règle de crédit.
+ *
+ * @param request Plan soumis à la validation.
+ * @returns Le contexte de crédit, ou le code de refus.
+ */
+async function resolveCreditContext(
+  request: PaymentPlanRequest,
+): Promise<PaymentValidationResult<CreditPlanContext | null>> {
+  const hasCreditLine = request.entries.some(
+    (entry) => entry.method === "CREDIT",
+  );
+
+  if (!hasCreditLine) {
+    return { ok: true, data: null };
+  }
+
+  const customerId = (request.credit?.customerId ?? "").trim();
+
+  if (customerId === "") {
+    return { ok: false, code: "credit-customer-required" };
+  }
+
+  const customer = await readPosCustomer(customerId);
+
+  if (customer === null) {
+    return { ok: false, code: "unknown-customer" };
+  }
+
+  return {
+    ok: true,
+    data: {
+      customerId: customer.id,
+      dueDate: request.credit?.dueDate ?? null,
+      today: formatIsoDate(new Date()),
+      outstandingCents: customer.outstandingCents,
+      creditLimitCents: customer.creditLimitCents,
     },
   };
 }

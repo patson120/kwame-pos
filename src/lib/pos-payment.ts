@@ -1,7 +1,9 @@
 /**
  * Domaine **pur** du **plan de paiement** — `FCT-402`, `FCT-403`, `RG-011`,
  * `RG-012`, `RG-025`, `CTX-05`, et les arbitrages de l'architecte `A1` à
- * `A6` (sous-lot `P3.6`).
+ * `A6` (sous-lot `P3.6`) ; complété par le **crédit client** et le **split
+ * payment** — `FCT-404`, `FCT-405`, `RG-015`, `RG-016`, `RG-019` (sous-lot
+ * `P3.7`).
  *
  * ## Ce que ce module contient — et ne contient pas
  *
@@ -13,12 +15,15 @@
  *   complet, montant strictement positif, référence obligatoire) ;
  * - le **calcul de la monnaie** à rendre, en **centimes entiers** (`RG-012`) ;
  * - la **répartition des flottants** : espèces d'un côté, flottants MoMo et
- *   Orange Money de l'autre, **jamais fusionnés** (`RG-025`).
+ *   Orange Money de l'autre, **jamais fusionnés** (`RG-025`) ;
+ * - les **règles du crédit** : client obligatoire, échéance obligatoire et
+ *   non passée, plafond du client (`FCT-404`, `RG-015`, `RG-016`) ;
+ * - la **couverture exacte** du total par les modes du plan (`FCT-405`).
  *
  * Il ne contient **aucune** dépendance à Prisma, à `next/*` ou à `next-intl` :
  * il est donc importable par un composant client, par un Server Component et
  * par un test unitaire, sans effet de bord. Il ne produit **aucune** écriture :
- * la persistance de la vente appartient à `P3.8` (arbitrage `A7`).
+ * la persistance de la vente appartient à `P3.8` (arbitrage `A9`).
  *
  * ## Les montants sont des **centimes entiers** (`AD-05`, `RG-014`)
  *
@@ -52,15 +57,41 @@
  * ({@link PaymentPlanValidation.firstMethod}) ; la **source de vérité** reste
  * `PaymentDetail[]`, et les agrégats par mode doivent toujours lire
  * `PaymentDetail`, jamais `Sale.paymentMethod`.
+ *
+ * ## Le **crédit** complète le plan (`P3.7`, `FCT-404`)
+ *
+ * Le crédit (`CREDIT`) est un **mode du plan** : il couvre une part du total
+ * du ticket, mais il ne rapporte **aucun argent**. Il ne touche donc ni le
+ * solde espèces, ni `Shift.momoFloat`, ni `Shift.orangeFloat` (`RG-019`,
+ * `A6`), et il **exige** un client identifié (`RG-016`, `A2`) et une date
+ * d'échéance (`RG-016`, `A4`).
+ *
+ * ## La **couverture** du plan est **exacte** (`P3.7`, `FCT-405`)
+ *
+ * Le total du ticket est **partitionné** entre les modes :
+ *
+ * ```
+ * part espèces due = total − (MoMo + Orange Money + crédit)
+ * ```
+ *
+ * Chaque mode **non espèces** ne peut dépasser la part qui lui revient, une
+ * fois les autres modes pris en compte ; les espèces, elles, peuvent dépasser
+ * leur part : c'est la **monnaie** (`RG-012`). Un plan complet couvre donc
+ * **exactement** le total, et le seul excédent possible est la monnaie.
  */
 
+import {
+  checkCreditLimit,
+  isCreditDueDatePast,
+  isValidIsoDate,
+} from "@/lib/pos-credit";
+
 /**
- * Mode de paiement du plan — `FCT-402`, `FCT-403`.
+ * Mode de paiement qui **rapporte de l'argent** — `FCT-402`, `FCT-403`.
  *
- * Le **crédit** (`FCT-404`) et le **split payment** exact (`FCT-405`) sont
- * livrés par `P3.7` : ils ne font donc **pas** partie de ce vocabulaire. Le
- * mode `SPLIT` de l'énumération Prisma est, lui, une **agrégation** de
- * plusieurs lignes de ce plan — il n'est donc jamais saisi directement.
+ * Le **crédit** (`FCT-404`) n'est pas un de ces modes : il n'apporte aucune
+ * recette à la caisse (`RG-019`). Il est donc typé à part, dans
+ * {@link PosPlanMethod}.
  */
 export type PosPaymentMethod = "CASH" | "MOMO" | "ORANGE_MONEY";
 
@@ -71,6 +102,22 @@ export const POS_PAYMENT_METHODS: readonly PosPaymentMethod[] = [
   "CASH",
   "MOMO",
   "ORANGE_MONEY",
+];
+
+/**
+ * Mode de paiement **du plan** — `FCT-402`, `FCT-403`, `FCT-404`.
+ *
+ * C'est l'union des modes qui rapportent de l'argent ({@link PosPaymentMethod})
+ * et du **crédit** (`CREDIT`), qui n'en rapporte pas.
+ */
+export type PosPlanMethod = PosPaymentMethod | "CREDIT";
+
+/**
+ * Modes de paiement acceptés par le plan, **crédit compris** — `FCT-404`.
+ */
+export const POS_PLAN_METHODS: readonly PosPlanMethod[] = [
+  ...POS_PAYMENT_METHODS,
+  "CREDIT",
 ];
 
 /**
@@ -148,6 +195,57 @@ export type PaymentErrorCode =
   | "invalid-quantity"
   /** Une remise de ligne est illisible ou supérieure au total de la ligne. */
   | "invalid-discount"
+  /**
+   * Une vente à crédit **sans client identifié** — `RG-016`, `A2`.
+   *
+   * Le crédit de quartier est un crédit **nominatif** : il n'existe pas de
+   * crédit anonyme. Le refus est explicite, le caissier doit donc choisir un
+   * client avant d'engager la vente.
+   */
+  | "credit-customer-required"
+  /**
+   * Une vente à crédit **sans date d'échéance** — `RG-016`, `A4`.
+   */
+  | "credit-due-date-required"
+  /**
+   * Une **date d'échéance** illisible ou **déjà passée** — `RG-016`, `A4`.
+   */
+  | "credit-due-date-invalid"
+  /**
+   * L'**encours** du client dépasse son **plafond** — `RG-015`, `A3`.
+   *
+   * Le message est explicite : le caissier doit choisir un autre client, ou
+   * réduire la part créditée du plan.
+   */
+  | "credit-limit-exceeded"
+  /**
+   * La **part créditée** dépasse la part du total qui lui revient — `FCT-405`.
+   *
+   * Le crédit ne peut pas « couvrir » une part déjà couverte par un autre
+   * mode : le plan doit couvrir le total **exactement** (`FCT-405`).
+   */
+  | "credit-overpayment"
+  /**
+   * Une ligne de crédit **porte une référence** — `A7`.
+   *
+   * Le crédit n'est pas un paiement mobile : il n'a pas de référence de
+   * transaction. Le lien avec la dette est `Debt.saleId`.
+   */
+  | "credit-reference-forbidden"
+  /**
+   * Le **client** choisi n'existe plus — `A8`.
+   *
+   * Le serveur relit le client : un identifiant forgé ou un client supprimé
+   * est donc refusé.
+   */
+  | "unknown-customer"
+  /**
+   * Le plan comporte des lignes de crédit pour **deux clients** — `A2`.
+   *
+   * Une vente n'ouvre qu'**une** dette : le plan ne peut donc pas créditer
+   * deux clients à la fois.
+   */
+  | "credit-customer-mismatch"
   /** Échec inattendu. */
   | "unknown";
 
@@ -173,6 +271,14 @@ export const PAYMENT_ERROR_CODES: readonly PaymentErrorCode[] = [
   "unknown-product",
   "invalid-quantity",
   "invalid-discount",
+  "credit-customer-required",
+  "credit-due-date-required",
+  "credit-due-date-invalid",
+  "credit-limit-exceeded",
+  "credit-overpayment",
+  "credit-reference-forbidden",
+  "unknown-customer",
+  "credit-customer-mismatch",
   "unknown",
 ];
 
@@ -200,19 +306,63 @@ export interface PaymentEntryInput {
 }
 
 /**
- * Ligne de paiement **validée** — `FCT-402`, `FCT-403`.
+ * Ligne de paiement **validée** — `FCT-402`, `FCT-403`, `FCT-404`.
  *
  * La référence est **normalisée** (`trim`) et **obligatoire** pour les
- * paiements mobiles : elle est nulle pour les espèces, qui n'ont pas de
- * référence de transaction.
+ * paiements mobiles : elle est nulle pour les espèces et pour le **crédit**,
+ * qui n'a pas de référence de transaction (`A7`).
  */
 export interface PaymentEntry {
   /** Mode de paiement de la ligne. */
-  readonly method: PosPaymentMethod;
+  readonly method: PosPlanMethod;
   /** Montant de la ligne, en **centimes entiers**. */
   readonly amountCents: number;
-  /** Référence de transaction (`null` pour les espèces). */
+  /** Référence de transaction (`null` pour les espèces et le crédit). */
   readonly reference: string | null;
+}
+
+/**
+ * Contexte de **crédit** soumis à la validation d'un plan — `FCT-404`,
+ * `A2`, `A3`, `A4`, `A8`.
+ *
+ * ## Ce que le serveur impose
+ *
+ * - le **client** est obligatoire : pas de crédit anonyme (`RG-016`, `A2`) ;
+ * - l'**échéance** est obligatoire, valide et non passée (`RG-016`, `A4`) ;
+ * - l'**encours** et le **plafond** sont ceux du client **relu par le
+ *   serveur** : le client ne peut donc pas annoncer un encours favorable
+ *   (`A8`).
+ */
+export interface CreditPlanContext {
+  /** Client crédité (`Customer.id`). */
+  readonly customerId: string | null;
+  /** Date d'échéance (`AAAA-MM-JJ`). */
+  readonly dueDate: string | null;
+  /** Date du jour de référence (`AAAA-MM-JJ`). */
+  readonly today: string;
+  /** Encours du client, en centimes (`null` si le serveur ne l'a pas résolu). */
+  readonly outstandingCents?: number | null;
+  /** Plafond de crédit du client, en centimes (`null` si non résolu). */
+  readonly creditLimitCents?: number | null;
+}
+
+/**
+ * Crédit **validé** d'un plan — `FCT-404`, `A3`, `A4`.
+ *
+ * C'est l'objet que `P3.8` porte dans la `Debt` qu'il crée, **dans** la
+ * transaction unique vente + stock + paiement (`RG-001`, `A1`).
+ */
+export interface ValidatedCredit {
+  /** Client crédité (`Customer.id`). */
+  readonly customerId: string;
+  /** Date d'échéance (`AAAA-MM-JJ`). */
+  readonly dueDate: string;
+  /** Montant crédité par le plan, en centimes. */
+  readonly amountCents: number;
+  /** Encours du client **avant** la vente, en centimes (`null` si non résolu). */
+  readonly outstandingCents: number | null;
+  /** Plafond de crédit du client, en centimes (`null` si non résolu). */
+  readonly creditLimitCents: number | null;
 }
 
 /**
@@ -225,8 +375,10 @@ export interface PaymentEntry {
  * | `cashCents` | espèces **reçues** (elles seules entrent dans le tiroir) |
  * | `momoCents` | montant reçu en **MTN MoMo** |
  * | `orangeCents` | montant reçu en **Orange Money** |
- * | `receivedCents` | total reçu, tous modes confondus |
- * | `cashDueCents` | **part espèces** du total (le reste est couvert par le mobile) |
+ * | `creditCents` | montant **crédité** — il ne rapporte aucun argent (`RG-019`) |
+ * | `receivedCents` | total **encaissé**, argent seul (crédit exclu, `RG-019`) |
+ * | `coveredCents` | total **couvert** par le plan, crédit compris (`FCT-405`) |
+ * | `cashDueCents` | **part espèces** du total (le reste est couvert par le mobile et le crédit) |
  * | `changeCents` | **monnaie à rendre** (`RG-012`) |
  */
 export interface PaymentPlanTotals {
@@ -238,8 +390,12 @@ export interface PaymentPlanTotals {
   readonly momoCents: number;
   /** Montant reçu en Orange Money, en centimes. */
   readonly orangeCents: number;
-  /** Total reçu, tous modes confondus, en centimes. */
+  /** Montant crédité, en centimes (`RG-019`). */
+  readonly creditCents: number;
+  /** Total **encaissé** (argent seul), en centimes. */
   readonly receivedCents: number;
+  /** Total **couvert** par le plan, crédit compris, en centimes. */
+  readonly coveredCents: number;
   /** Part espèces du total, en centimes. */
   readonly cashDueCents: number;
   /** Monnaie à rendre, en centimes (`RG-012`). */
@@ -274,7 +430,12 @@ export interface PaymentPlanValidation extends PaymentPlanTotals {
    * C'est la valeur que `P3.8` porte dans `Sale.paymentMethod` : la source
    * de vérité reste toutefois `PaymentDetail[]`.
    */
-  readonly firstMethod: PosPaymentMethod;
+  readonly firstMethod: PosPlanMethod;
+  /**
+   * Crédit du plan (`null` si le plan ne comporte aucune ligne de crédit) —
+   * `FCT-404`, `A2`, `A4`.
+   */
+  readonly credit: ValidatedCredit | null;
 }
 
 /**
@@ -287,6 +448,19 @@ export function isPosPaymentMethod(value: unknown): value is PosPaymentMethod {
   return (
     typeof value === "string" &&
     (POS_PAYMENT_METHODS as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Indique si une valeur est un mode de paiement **du plan**, crédit compris.
+ *
+ * @param value Valeur testée.
+ * @returns `true` si la valeur est un mode accepté.
+ */
+export function isPosPlanMethod(value: unknown): value is PosPlanMethod {
+  return (
+    typeof value === "string" &&
+    (POS_PLAN_METHODS as readonly string[]).includes(value)
   );
 }
 
@@ -317,15 +491,18 @@ export function paymentDigitsToCents(raw: string): number | null {
 }
 
 /**
- * Valide une **ligne de paiement** — `FCT-402`, `FCT-403`, `A5`.
+ * Valide une **ligne de paiement** — `FCT-402`, `FCT-403`, `FCT-404`, `A5`,
+ * `A7`.
  *
  * ## Les règles
  *
- * - le mode doit être l'un des trois modes du plan ;
+ * - le mode doit être l'un des modes du plan (crédit compris) ;
  * - le montant doit être un entier **strictement positif**, borné ;
  * - une **référence de transaction** est **obligatoire** pour MTN MoMo et
  *   Orange Money : elle est bornée et normalisée ; elle est **absente** pour
- *   les espèces, qui n'ont pas de référence.
+ *   les espèces, qui n'ont pas de référence ;
+ * - une ligne de **crédit** ne porte **jamais** de référence : le lien avec
+ *   la dette est `Debt.saleId` (`A7`).
  *
  * @param input Ligne reçue.
  * @returns La ligne validée, ou le code de refus.
@@ -333,7 +510,7 @@ export function paymentDigitsToCents(raw: string): number | null {
 export function validatePaymentEntry(
   input: PaymentEntryInput,
 ): PaymentValidationResult<PaymentEntry> {
-  if (!isPosPaymentMethod(input.method)) {
+  if (!isPosPlanMethod(input.method)) {
     return { ok: false, code: "invalid-method" };
   }
 
@@ -353,6 +530,22 @@ export function validatePaymentEntry(
   }
 
   const reference = (input.reference ?? "").trim();
+
+  if (input.method === "CREDIT") {
+    /*
+     * Le crédit n'est pas un paiement mobile : il n'a pas de référence de
+     * transaction (`A7`). Une référence sur une ligne de crédit est donc
+     * refusée explicitement, plutôt que silencieusement ignorée.
+     */
+    if (reference.length > 0) {
+      return { ok: false, code: "credit-reference-forbidden" };
+    }
+
+    return {
+      ok: true,
+      data: { method: "CREDIT", amountCents: input.amountCents, reference: null },
+    };
+  }
 
   if (reference.length === 0) {
     return { ok: false, code: "reference-required" };
@@ -393,6 +586,10 @@ export function validatePaymentEntry(
  * paiement mobile ne rend **jamais** de monnaie : la part espèces du total
  * est nulle, et les espèces reçues le sont aussi.
  *
+ * Le **crédit** ne rapporte aucun argent (`RG-019`) : il couvre une part du
+ * total, mais il n'entre ni dans `receivedCents` (total encaissé) ni dans la
+ * monnaie. Il est compté dans `coveredCents` (total couvert par le plan).
+ *
  * La fonction est **pure** : elle ne refuse rien et n'écrit rien. Le refus
  * d'une monnaie négative est posé par {@link validatePaymentPlan}.
  *
@@ -404,32 +601,121 @@ export function computePaymentPlanTotals(
   entries: readonly PaymentEntry[],
   totalCents: number,
 ): PaymentPlanTotals {
+  const sums = sumPaymentEntries(entries);
+
+  const nonCashCents = sums.momoCents + sums.orangeCents + sums.creditCents;
+  const cashDueCents = Math.max(0, totalCents - nonCashCents);
+  const receivedCents = sums.cashCents + sums.momoCents + sums.orangeCents;
+
+  return {
+    totalCents,
+    cashCents: sums.cashCents,
+    momoCents: sums.momoCents,
+    orangeCents: sums.orangeCents,
+    creditCents: sums.creditCents,
+    receivedCents,
+    coveredCents: receivedCents + sums.creditCents,
+    cashDueCents,
+    changeCents: sums.cashCents - cashDueCents,
+  };
+}
+
+/**
+ * Somme les montants d'un plan **par mode** — `FCT-405`.
+ *
+ * Les lignes d'un **même mode s'additionnent** (`A5`) : c'est cette somme
+ * qui est comparée à la part du total qui revient au mode.
+ *
+ * @param entries Lignes du plan.
+ * @returns Les quatre sommes, en centimes.
+ */
+export function sumPaymentEntries(entries: readonly PaymentEntry[]): {
+  readonly cashCents: number;
+  readonly momoCents: number;
+  readonly orangeCents: number;
+  readonly creditCents: number;
+} {
   let cashCents = 0;
   let momoCents = 0;
   let orangeCents = 0;
+  let creditCents = 0;
 
   for (const entry of entries) {
     if (entry.method === "CASH") {
       cashCents += entry.amountCents;
     } else if (entry.method === "MOMO") {
       momoCents += entry.amountCents;
-    } else {
+    } else if (entry.method === "ORANGE_MONEY") {
       orangeCents += entry.amountCents;
+    } else {
+      creditCents += entry.amountCents;
     }
   }
 
-  const mobileCents = momoCents + orangeCents;
-  const cashDueCents = Math.max(0, totalCents - mobileCents);
+  return { cashCents, momoCents, orangeCents, creditCents };
+}
 
-  return {
-    totalCents,
-    cashCents,
-    momoCents,
-    orangeCents,
-    receivedCents: cashCents + momoCents + orangeCents,
-    cashDueCents,
-    changeCents: cashCents - cashDueCents,
-  };
+/**
+ * Détermine si un plan de paiement **surpaie un mode non espèces** — `G1`,
+ * `FCT-405`.
+ *
+ * ## La règle
+ *
+ * Un mode **non espèces** (MTN MoMo, Orange Money, crédit) ne peut **pas**
+ * dépasser la part du total qui lui revient : on ne rend pas de monnaie
+ * mobile (`G1`), et un crédit ne peut pas couvrir une part déjà couverte
+ * (`FCT-405`). Seul le **cash** peut dépasser sa part — c'est la monnaie à
+ * rendre (`RG-012`).
+ *
+ * La **part due** d'un mode est ce qui lui revient une fois les autres modes
+ * pris en compte :
+ *
+ * ```
+ * part MoMo due   = max(0, total - espèces - Orange Money - crédit)
+ * part OM due     = max(0, total - espèces - MTN MoMo - crédit)
+ * part crédit due = max(0, total - espèces - MTN MoMo - Orange Money)
+ * ```
+ *
+ * Les **lignes d'un même mode s'additionnent** avant la comparaison.
+ *
+ * @param entries Lignes du plan.
+ * @param totalCents Total du ticket, en centimes.
+ * @returns Le mode qui surpaie, ou `null` si le plan est correct.
+ */
+export function findModeOverpayment(
+  entries: readonly PaymentEntry[],
+  totalCents: number,
+): PosPlanMethod | null {
+  const sums = sumPaymentEntries(entries);
+
+  const momoDueCents = Math.max(
+    0,
+    totalCents - sums.cashCents - sums.orangeCents - sums.creditCents,
+  );
+
+  if (sums.momoCents > momoDueCents) {
+    return "MOMO";
+  }
+
+  const orangeDueCents = Math.max(
+    0,
+    totalCents - sums.cashCents - sums.momoCents - sums.creditCents,
+  );
+
+  if (sums.orangeCents > orangeDueCents) {
+    return "ORANGE_MONEY";
+  }
+
+  const creditDueCents = Math.max(
+    0,
+    totalCents - sums.cashCents - sums.momoCents - sums.orangeCents,
+  );
+
+  if (sums.creditCents > creditDueCents) {
+    return "CREDIT";
+  }
+
+  return null;
 }
 
 /**
@@ -440,15 +726,8 @@ export function computePaymentPlanTotals(
  * retrace la différence. Seul le **cash** peut dépasser sa part — c'est la
  * monnaie à rendre (`RG-012`).
  *
- * La **part mobile due** d'un mode est ce qui lui revient une fois les autres
- * modes pris en compte :
- *
- * ```
- * part MoMo due = max(0, total - espèces - Orange Money)
- * part OM due   = max(0, total - espèces - MTN MoMo)
- * ```
- *
- * Les **lignes d'un même mode s'additionnent** avant la comparaison.
+ * La part mobile due tient compte du **crédit** : un crédit occupe sa part du
+ * total, le mobile ne peut donc pas la revendiquer à son tour (`FCT-405`).
  *
  * @param entries Lignes du plan.
  * @param totalCents Total du ticket, en centimes.
@@ -458,37 +737,35 @@ export function findMobileOverpayment(
   entries: readonly PaymentEntry[],
   totalCents: number,
 ): PosPaymentMethod | null {
-  let cashCents = 0;
-  let momoCents = 0;
-  let orangeCents = 0;
+  const overpayment = findModeOverpayment(entries, totalCents);
 
-  for (const entry of entries) {
-    if (entry.method === "CASH") {
-      cashCents += entry.amountCents;
-    } else if (entry.method === "MOMO") {
-      momoCents += entry.amountCents;
-    } else {
-      orangeCents += entry.amountCents;
-    }
-  }
-
-  const momoDueCents = Math.max(0, totalCents - cashCents - orangeCents);
-
-  if (momoCents > momoDueCents) {
-    return "MOMO";
-  }
-
-  const orangeDueCents = Math.max(0, totalCents - cashCents - momoCents);
-
-  if (orangeCents > orangeDueCents) {
-    return "ORANGE_MONEY";
+  if (overpayment === "MOMO" || overpayment === "ORANGE_MONEY") {
+    return overpayment;
   }
 
   return null;
 }
 
 /**
- * Répartit un plan entre les **flottants** — `RG-025`, `A4`.
+ * Détermine si un plan de paiement **surpaie en crédit** — `FCT-405`.
+ *
+ * La part créditée ne peut pas dépasser ce qui reste du total une fois les
+ * autres modes pris en compte : le plan couvrirait alors **plus** que le
+ * ticket, ce qui est refusé (`FCT-405`).
+ *
+ * @param entries Lignes du plan.
+ * @param totalCents Total du ticket, en centimes.
+ * @returns `true` si la part créditée dépasse sa part.
+ */
+export function findCreditOverpayment(
+  entries: readonly PaymentEntry[],
+  totalCents: number,
+): boolean {
+  return findModeOverpayment(entries, totalCents) === "CREDIT";
+}
+
+/**
+ * Répartit un plan entre les **flottants** — `RG-025`, `A4`, `A6`.
  *
  * ## La règle
  *
@@ -496,25 +773,30 @@ export function findMobileOverpayment(
  * - le paiement **Orange Money** incrémente le flottant Orange Money ;
  * - les **espèces** ne touchent **aucun** flottant mobile : elles rejoignent
  *   le tiroir de la caisse, dont le solde est calculé par `P3.5` ;
+ * - le **crédit** ne touche **rien** : il ne rapporte aucun argent, il
+ *   n'augmente ni le solde espèces, ni `Shift.momoFloat`, ni
+ *   `Shift.orangeFloat` (`RG-019`, `A6`) ;
  * - aucun de ces soldes n'est **fusionné** avec un autre.
  *
- * @param entries Lignes du plan.
+ * @param entries Lignes de paiement validées.
  * @returns Les trois soldes, distincts.
  */
 export function computePaymentFloatIncrements(
   entries: readonly PaymentEntry[],
 ): PaymentFloatIncrements {
-  const totals = computePaymentPlanTotals(entries, 0);
+  const sums = sumPaymentEntries(entries);
 
   return {
-    cashCents: totals.cashCents,
-    momoCents: totals.momoCents,
-    orangeCents: totals.orangeCents,
+    cashCents: sums.cashCents,
+    momoCents: sums.momoCents,
+    orangeCents: sums.orangeCents,
   };
 }
 
+
 /**
- * Valide un **plan de paiement** complet — `RG-011`, `RG-012`, `A2`.
+ * Valide un **plan de paiement** complet — `RG-011`, `RG-012`, `FCT-404`,
+ * `FCT-405`, `RG-015`, `RG-016`, `A2`, `A3`, `A4`.
  *
  * ## Les refus, dans l'ordre
  *
@@ -522,25 +804,38 @@ export function computePaymentFloatIncrements(
  * 2. total illisible → `invalid-amount` ;
  * 3. aucune ligne de paiement → `no-payment` (`RG-011`) ;
  * 4. ligne invalide (montant, mode, référence) → son code propre ;
- * 5. somme des paiements **inférieure** au total → `payment-incomplete`
+ * 5. plan **crédité** invalide → `credit-customer-required`,
+ *    `credit-due-date-required`, `credit-due-date-invalid` ou
+ *    `credit-limit-exceeded` (`RG-015`, `RG-016`) ;
+ * 6. somme des paiements **inférieure** au total → `payment-incomplete`
  *    (`RG-011`) ;
- * 6. **surpaiement mobile** → `mobile-overpayment` (`G1`).
+ * 7. **surpaiement mobile** → `mobile-overpayment` (`G1`) ;
+ * 8. **surpaiement de crédit** → `credit-overpayment` (`FCT-405`).
  *
- * La règle 5 autorise donc un plan **surpayé en espèces** : la monnaie à
+ * La règle 6 autorise donc un plan **surpayé en espèces** : la monnaie à
  * rendre est alors calculée et affichée **avant** validation (`RG-012`). Un
  * mode **mobile**, en revanche, ne peut pas surpayer (`G1`) : on ne rend pas
- * de monnaie mobile. L'égalité stricte exigée par le split payment
- * (`FCT-405`) relève de `P3.7`.
+ * de monnaie mobile. Le **crédit** ne peut pas non plus surpayer
+ * (`FCT-405`) : la couverture du total est **exacte**, le seul excédent
+ * possible étant la monnaie.
  *
  * ## La monnaie n'est **jamais** négative (`RG-012`)
  *
  * La monnaie à rendre est la part des espèces reçues qui excède la part
- * espèces du total. Un plan **complet** (règle 5) implique donc
+ * espèces du total. Un plan **complet** (règle 6) implique donc
  * `espèces reçues ≥ part espèces du total` : la monnaie est nécessairement
  * positive ou nulle. Aucun refus supplémentaire n'est donc nécessaire — et
  * aucun code de refus ne serait atteint.
  *
- * @param input Plan reçu, total du ticket et nombre d'articles.
+ * ## Le **crédit** est validé par les **mêmes fonctions pures** (`A3`)
+ *
+ * Le client et le serveur appellent cette fonction : il n'existe donc pas
+ * deux implémentations du contrôle de plafond qui pourraient diverger. Le
+ * serveur transmet l'**encours** et le **plafond** qu'il a **relu du client**
+ * (`A8`) : le client ne peut donc pas annoncer un encours favorable.
+ *
+ * @param input Plan reçu, total du ticket, nombre d'articles et contexte de
+ *              crédit.
  * @returns Le plan validé, ou le code de refus.
  */
 export function validatePaymentPlan(input: {
@@ -550,6 +845,13 @@ export function validatePaymentPlan(input: {
   readonly totalCents: number;
   /** Nombre d'articles du panier. */
   readonly lineCount: number;
+  /**
+   * Contexte de **crédit** du plan — `null` si le plan n'est pas crédité.
+   *
+   * L'absence de contexte alors que le plan comporte une ligne de crédit
+   * est refusée : `credit-customer-required` (`RG-016`, `A2`).
+   */
+  readonly credit?: CreditPlanContext | null;
 }): PaymentValidationResult<PaymentPlanValidation> {
   if (!Number.isSafeInteger(input.lineCount) || input.lineCount <= 0) {
     return { ok: false, code: "empty-cart" };
@@ -577,7 +879,25 @@ export function validatePaymentPlan(input: {
 
   const totals = computePaymentPlanTotals(validated, input.totalCents);
 
-  if (totals.receivedCents < input.totalCents) {
+  /*
+   * Le **crédit** est validé avant la complétude du plan : un refus de
+   * crédit (client manquant, échéance absente, plafond dépassé) est le
+   * refus **actionnable** — il dit au caissier quoi corriger (`RG-015`,
+   * `RG-016`).
+   */
+  let credit: ValidatedCredit | null = null;
+
+  if (totals.creditCents > 0) {
+    const creditResult = validateCreditContext(input.credit, totals.creditCents);
+
+    if (!creditResult.ok) {
+      return creditResult;
+    }
+
+    credit = creditResult.data;
+  }
+
+  if (totals.coveredCents < input.totalCents) {
     return { ok: false, code: "payment-incomplete" };
   }
 
@@ -600,6 +920,15 @@ export function validatePaymentPlan(input: {
     return { ok: false, code: "mobile-overpayment" };
   }
 
+  /*
+   * Le **surpaiement de crédit** est refusé (`FCT-405`) : la part créditée
+   * ne peut pas dépasser la part du total qui lui revient — le plan doit
+   * couvrir le ticket **exactement**.
+   */
+  if (findCreditOverpayment(validated, input.totalCents)) {
+    return { ok: false, code: "credit-overpayment" };
+  }
+
   const first = validated[0];
 
   if (first === undefined) {
@@ -612,6 +941,74 @@ export function validatePaymentPlan(input: {
       ...totals,
       entries: validated,
       firstMethod: first.method,
+      credit,
+    },
+  };
+}
+
+/**
+ * Valide le **contexte de crédit** d'un plan — `FCT-404`, `RG-015`, `RG-016`,
+ * `A2`, `A3`, `A4`.
+ *
+ * ## Les règles
+ *
+ * - le **client** est obligatoire : pas de crédit anonyme (`RG-016`) ;
+ * - la **date d'échéance** est obligatoire (`RG-016`) ;
+ * - l'échéance doit être une **date valide** et **non passée** (`RG-016`) ;
+ * - l'**encours** et le **plafond** ne sont contrôlés que s'ils sont connus :
+ *   le serveur les relit toujours (`A3`, `A8`), le client les affiche.
+ *
+ * @param context Contexte de crédit transmis.
+ * @param creditAmountCents Montant crédité par le plan, en centimes.
+ * @returns Le crédit validé, ou le code de refus.
+ */
+export function validateCreditContext(
+  context: CreditPlanContext | null | undefined,
+  creditAmountCents: number,
+): PaymentValidationResult<ValidatedCredit> {
+  if (context === null || context === undefined) {
+    return { ok: false, code: "credit-customer-required" };
+  }
+
+  const customerId = (context.customerId ?? "").trim();
+
+  if (customerId === "") {
+    return { ok: false, code: "credit-customer-required" };
+  }
+
+  const dueDate = (context.dueDate ?? "").trim();
+
+  if (dueDate === "") {
+    return { ok: false, code: "credit-due-date-required" };
+  }
+
+  if (!isValidIsoDate(dueDate) || isCreditDueDatePast(dueDate, context.today)) {
+    return { ok: false, code: "credit-due-date-invalid" };
+  }
+
+  const outstandingCents = context.outstandingCents ?? null;
+  const creditLimitCents = context.creditLimitCents ?? null;
+
+  if (outstandingCents !== null && creditLimitCents !== null) {
+    const withinLimit = checkCreditLimit({
+      outstandingCents,
+      creditLimitCents,
+      creditAmountCents,
+    });
+
+    if (!withinLimit) {
+      return { ok: false, code: "credit-limit-exceeded" };
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      customerId,
+      dueDate,
+      amountCents: creditAmountCents,
+      outstandingCents,
+      creditLimitCents,
     },
   };
 }

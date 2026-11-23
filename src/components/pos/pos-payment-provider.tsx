@@ -15,9 +15,17 @@ import {
   lineDiscountCents,
 } from "@/lib/pos-cart";
 import {
+  checkCreditLimit,
+  defaultCreditDueDate,
+  formatIsoDate,
+  isCreditDueDatePast,
+  isValidIsoDate,
+  type PosCreditCustomer,
+} from "@/lib/pos-credit";
+import {
   computePaymentFloatIncrements,
   computePaymentPlanTotals,
-  findMobileOverpayment,
+  findModeOverpayment,
   paymentDigitsToCents,
   validatePaymentEntry,
   validatePaymentPlan,
@@ -25,34 +33,44 @@ import {
   type PaymentErrorCode,
   type PaymentFloatIncrements,
   type PaymentPlanTotals,
-  type PosPaymentMethod,
+  type PosPlanMethod,
 } from "@/lib/pos-payment";
+import { searchPosCustomersAction } from "@/server/sales/customer-actions";
 
 import { usePosCart } from "./pos-cart-provider";
 
 /**
  * Fournisseur du **plan de paiement** du terminal POS — `FCT-402`, `FCT-403`,
- * `RG-011`, `RG-012`, `RG-025`, `A1`, `A6`.
+ * `FCT-404`, `FCT-405`, `RG-011`, `RG-012`, `RG-015`, `RG-016`, `RG-019`,
+ * `A1`, `A2`, `A3`, `A4`, `A6`, `A8`.
  *
- * ## Le plan est un **état client** (`A1`, `A7`)
+ * ## Le plan est un **état client** (`A1`, `A9`)
  *
  * Comme le panier, le plan de paiement est un état **client** : il vit dans
  * le navigateur, il est composé par le caissier, et il ne produit **aucune**
- * écriture. La vente, ses lignes de paiement et ses mouvements de stock sont
- * écrits par `P3.8`, dans **une seule** transaction (`RG-001`).
+ * écriture. La vente, ses lignes de paiement, ses mouvements de stock et la
+ * dette sont écrits par `P3.8`, dans **une seule** transaction (`RG-001`).
  *
  * ## Le plan est **validé côté serveur** avant d'être transmis (`A1`, `A2`)
  *
  * Le caissier compose librement (plusieurs lignes, un même mode plusieurs
  * fois — `A6`), mais le **serveur fait foi** : c'est lui qui recalcule le
  * total du ticket sur le catalogue courant, vérifie la complétude du
- * paiement (`RG-011`) et calcule la monnaie à rendre (`RG-012`).
+ * paiement (`RG-011`), **re-resout le client crédité** et contrôle son
+ * plafond (`RG-015`), et calcule la monnaie à rendre (`RG-012`).
  *
  * ## La monnaie est affichée **en temps réel** (`RG-012`, `A3`)
  *
  * Les totaux du fournisseur sont recalculés à **chaque** frappe : la monnaie
  * à rendre est donc affichée **avant** toute validation, en centimes
  * entiers, sans jamais passer par un flottant.
+ *
+ * ## Le **crédit** est **figé** dans le plan (`A2`, `A8`)
+ *
+ * Dès qu'une ligne de crédit est engagée, le **client** et la **date
+ * d'échéance** sont figés dans le plan : ils sont transmis au serveur, qui
+ * les relit (`Debt.customerId`, `Debt.dueDate`). Le caissier ne peut donc pas
+ * changer de client au milieu d'un plan, ni en changer l'échéance après coup.
  */
 
 /**
@@ -61,6 +79,16 @@ import { usePosCart } from "./pos-cart-provider";
 export interface PaymentEntryView extends PaymentEntry {
   /** Identifiant local de la ligne (pour sa suppression). */
   readonly id: string;
+}
+
+/**
+ * Crédit **figé** dans le plan — `FCT-404`, `A2`, `A4`, `A8`.
+ */
+export interface PosPlanCredit {
+  /** Client crédité, avec son encours et son plafond au moment du choix. */
+  readonly customer: PosCreditCustomer;
+  /** Date d'échéance (`AAAA-MM-JJ`). */
+  readonly dueDate: string;
 }
 
 /**
@@ -77,10 +105,20 @@ export interface PaymentPlanRequestView {
   readonly ticketDiscountCents: number;
   /** Lignes de paiement, telles que composées par le caissier. */
   readonly entries: readonly {
-    readonly method: PosPaymentMethod;
+    readonly method: PosPlanMethod;
     readonly amountCents: number;
     readonly reference: string | null;
   }[];
+  /**
+   * Bloc de **crédit** du plan — `FCT-404`, `A2`.
+   *
+   * Le serveur **re-resout** le client : l'encours et le plafond transmis
+   * par le client ne sont jamais repris tels quels (`A8`).
+   */
+  readonly credit: {
+    readonly customerId: string;
+    readonly dueDate: string;
+  } | null;
 }
 
 /** Valeur exposée par le contexte du plan de paiement. */
@@ -88,7 +126,7 @@ export interface PosPaymentContextValue {
   /** Lignes de paiement engagées dans le plan. */
   readonly entries: readonly PaymentEntryView[];
   /** Mode de paiement en cours de composition. */
-  readonly draftMethod: PosPaymentMethod;
+  readonly draftMethod: PosPlanMethod;
   /** Montant en cours de saisie (suite de chiffres). */
   readonly draftAmountDigits: string;
   /** Référence de transaction en cours de saisie. */
@@ -101,9 +139,10 @@ export interface PosPaymentContextValue {
    * Refus **calculé** du plan engagé (`null` si le plan est acceptable).
    *
    * Il porte les refus que le caissier ne peut pas ignorer : caisse fermée
-   * (`RG-020`), panier vide (`RG-011`) et surpaiement mobile (`G1`). Le
-   * paiement simplement incomplet est, lui, porté par le rappel affiché sous
-   * les totaux.
+   * (`RG-020`), panier vide (`RG-011`), surpaiement mobile (`G1`), crédit
+   * sans client (`RG-016`), échéance absente ou passée (`RG-016`) et
+   * plafond de crédit dépassé (`RG-015`). Le paiement simplement incomplet
+   * est, lui, porté par le rappel affiché sous les totaux.
    */
   readonly planError: PaymentErrorCode | null;
   /** `true` si une caisse (shift) est ouverte (`RG-020`). */
@@ -114,12 +153,34 @@ export interface PosPaymentContextValue {
   readonly totals: PaymentPlanTotals;
   /** Répartition des flottants du plan complet — `RG-025`, `A4`. */
   readonly floatIncrements: PaymentFloatIncrements;
+  /** Terme de recherche du client crédité — `A8`. */
+  readonly creditSearchTerm: string;
+  /** Clients proposés par la recherche — `A8`. */
+  readonly creditResults: readonly PosCreditCustomer[];
+  /** `true` pendant une recherche de client. */
+  readonly creditSearchPending: boolean;
+  /** `true` si une recherche a déjà été menée (le vide est alors signifié). */
+  readonly creditSearched: boolean;
+  /** Client **sélectionné** pour le crédit (saisie en cours) — `A2`. */
+  readonly creditCustomer: PosCreditCustomer | null;
+  /** Date d'échéance en cours de saisie (`AAAA-MM-JJ`) — `A4`. */
+  readonly creditDueDate: string;
+  /** Crédit **figé** dans le plan (`null` si le plan n'est pas crédité) — `A2`. */
+  readonly planCredit: PosPlanCredit | null;
   /** Change le mode de paiement en cours de composition. */
-  readonly setDraftMethod: (method: PosPaymentMethod) => void;
+  readonly setDraftMethod: (method: PosPlanMethod) => void;
   /** Remplace le montant en cours de saisie. */
   readonly setDraftAmountDigits: (value: string) => void;
   /** Remplace la référence en cours de saisie. */
   readonly setDraftReference: (value: string) => void;
+  /** Remplace le terme de recherche du client. */
+  readonly setCreditSearchTerm: (value: string) => void;
+  /** Recherche un client par nom ou par téléphone — `A8`. */
+  readonly searchCreditCustomers: () => void;
+  /** Sélectionne le client crédité — `A2`. */
+  readonly selectCreditCustomer: (customer: PosCreditCustomer) => void;
+  /** Remplace la date d'échéance en cours de saisie — `A4`. */
+  readonly setCreditDueDate: (value: string) => void;
   /** Engage la ligne en cours de composition dans le plan. */
   readonly commitDraft: () => void;
   /** Retire une ligne du plan. */
@@ -161,11 +222,23 @@ export function PosPaymentProvider({
 }: PosPaymentProviderProps) {
   const { state: cartState, totals: cartTotals } = usePosCart();
   const [entries, setEntries] = useState<readonly PaymentEntryView[]>([]);
-  const [draftMethod, setDraftMethodState] =
-    useState<PosPaymentMethod>("CASH");
+  const [draftMethod, setDraftMethodState] = useState<PosPlanMethod>("CASH");
   const [draftAmountDigits, setDraftAmountDigits] = useState("");
   const [draftReference, setDraftReference] = useState("");
   const [error, setError] = useState<PaymentErrorCode | null>(null);
+  const [creditSearchTerm, setCreditSearchTerm] = useState("");
+  const [creditResults, setCreditResults] = useState<
+    readonly PosCreditCustomer[]
+  >([]);
+  const [creditSearchPending, setCreditSearchPending] = useState(false);
+  const [creditSearched, setCreditSearched] = useState(false);
+  const [creditCustomer, setCreditCustomer] = useState<PosCreditCustomer | null>(
+    null,
+  );
+  const [creditDueDate, setCreditDueDateState] = useState(() =>
+    defaultCreditDueDate(formatIsoDate(new Date())),
+  );
+  const [planCredit, setPlanCredit] = useState<PosPlanCredit | null>(null);
   const sequenceRef = useRef(0);
 
   /**
@@ -209,7 +282,8 @@ export function PosPaymentProvider({
   );
 
   /**
-   * Refus **calculé** du plan engagé — `G1`, `G2`, `RG-020`, `RG-011`.
+   * Refus **calculé** du plan engagé — `G1`, `G2`, `RG-015`, `RG-016`,
+   * `RG-020`, `RG-011`.
    *
    * Les règles appliquées sont **exactement** celles du domaine pur : le
    * client et le serveur ne peuvent donc pas diverger. Le refus est calculé à
@@ -237,6 +311,16 @@ export function PosPaymentProvider({
       })),
       totalCents: cartTotals.totalCents,
       lineCount: cartState.lines.length,
+      credit:
+        planCredit === null
+          ? undefined
+          : {
+              customerId: planCredit.customer.id,
+              dueDate: planCredit.dueDate,
+              today: formatIsoDate(new Date()),
+              outstandingCents: planCredit.customer.outstandingCents,
+              creditLimitCents: planCredit.customer.creditLimitCents,
+            },
     });
 
     if (validation.ok) {
@@ -253,7 +337,13 @@ export function PosPaymentProvider({
     }
 
     return validation.code;
-  }, [cartState.lines.length, cartTotals.totalCents, entries, shiftOpen]);
+  }, [
+    cartState.lines.length,
+    cartTotals.totalCents,
+    entries,
+    planCredit,
+    shiftOpen,
+  ]);
 
   /**
    * Change le mode de paiement en cours de composition.
@@ -261,7 +351,7 @@ export function PosPaymentProvider({
    * La référence est **effacée** : une référence MTN MoMo n'a pas de sens
    * pour un paiement Orange Money, et inversement (`FCT-403`).
    *
-   * ## Le montant du paiement mobile est **proposé**
+   * ## Le montant du paiement mobile ou crédit est **proposé**
    *
    * Un paiement mobile couvre d'ordinaire **tout** ce qui reste à encaisser :
    * le montant est donc **pré-rempli** avec le reste à payer, pour éviter une
@@ -271,7 +361,7 @@ export function PosPaymentProvider({
    * @param method Mode choisi.
    */
   const setDraftMethod = useCallback(
-    (method: PosPaymentMethod): void => {
+    (method: PosPlanMethod): void => {
       setDraftMethodState(method);
       setDraftReference("");
       setError(null);
@@ -282,7 +372,7 @@ export function PosPaymentProvider({
 
       const remainingCents = Math.max(
         0,
-        cartTotals.totalCents - committedTotals.receivedCents,
+        cartTotals.totalCents - committedTotals.coveredCents,
       );
 
       if (remainingCents === 0) {
@@ -296,7 +386,7 @@ export function PosPaymentProvider({
        */
       setDraftAmountDigits(String(Math.floor(remainingCents / 100)));
     },
-    [cartTotals.totalCents, committedTotals.receivedCents, draftAmountDigits],
+    [cartTotals.totalCents, committedTotals.coveredCents, draftAmountDigits],
   );
 
   /**
@@ -315,6 +405,70 @@ export function PosPaymentProvider({
       return;
     }
 
+    /*
+     * Le **crédit** exige un **client identifié** (`RG-016`, `A2`) et une
+     * **date d'échéance** valide et non passée (`RG-016`, `A4`). Le plan ne
+     * peut créditer qu'**un** client : une seconde ligne de crédit pour un
+     * autre client est refusée (`credit-customer-mismatch`).
+     */
+    let creditToFreeze: PosPlanCredit | null = null;
+
+    if (draftMethod === "CREDIT") {
+      const customer = creditCustomer;
+
+      if (customer === null) {
+        setError("credit-customer-required");
+
+        return;
+      }
+
+      if (planCredit !== null && planCredit.customer.id !== customer.id) {
+        setError("credit-customer-mismatch");
+
+        return;
+      }
+
+      const dueDate = (planCredit?.dueDate ?? creditDueDate).trim();
+      const today = formatIsoDate(new Date());
+
+      if (dueDate === "") {
+        setError("credit-due-date-required");
+
+        return;
+      }
+
+      if (!isValidIsoDate(dueDate) || isCreditDueDatePast(dueDate, today)) {
+        setError("credit-due-date-invalid");
+
+        return;
+      }
+
+      /*
+       * Le **plafond** est contrôlé immédiatement, avec la **même** fonction
+       * pure que le serveur (`A3`) : le caissier voit donc immédiatement que
+       * la vente dépasse le plafond du client. Le serveur refait le contrôle
+       * sur l'encours **relu** de la base (`A8`).
+       */
+      const creditedCents = committedTotals.creditCents + amountCents;
+      const limitCustomer = planCredit?.customer ?? customer;
+
+      const withinLimit = checkCreditLimit({
+        outstandingCents: limitCustomer.outstandingCents,
+        creditLimitCents: limitCustomer.creditLimitCents,
+        creditAmountCents: creditedCents,
+      });
+
+      if (!withinLimit) {
+        setError("credit-limit-exceeded");
+
+        return;
+      }
+
+      if (planCredit === null) {
+        creditToFreeze = { customer, dueDate };
+      }
+    }
+
     const validated = validatePaymentEntry({
       method: draftMethod,
       amountCents,
@@ -328,21 +482,28 @@ export function PosPaymentProvider({
     }
 
     /*
-     * Le **surpaiement mobile** est refusé **avant** que la ligne n'entre dans
-     * le plan (`G1`) : on ne rend pas de monnaie mobile, et le client ne doit
-     * pas perdre la différence. Le serveur rejoue la même règle lors de la
-     * vérification du plan (`A2`).
+     * Le **surpaiement** est refusé **avant** que la ligne n'entre dans le
+     * plan (`G1`, `FCT-405`) : on ne rend pas de monnaie mobile, et le crédit
+     * ne peut pas couvrir une part déjà couverte. Le serveur rejoue la même
+     * règle lors de la vérification du plan (`A2`).
      */
-    if (
-      cartState.lines.length > 0 &&
-      findMobileOverpayment(
+    if (cartState.lines.length > 0) {
+      const overpayment = findModeOverpayment(
         [...entries, validated.data],
         cartTotals.totalCents,
-      ) !== null
-    ) {
-      setError("mobile-overpayment");
+      );
 
-      return;
+      if (overpayment === "CREDIT") {
+        setError("credit-overpayment");
+
+        return;
+      }
+
+      if (overpayment !== null) {
+        setError("mobile-overpayment");
+
+        return;
+      }
     }
 
     sequenceRef.current += 1;
@@ -351,27 +512,65 @@ export function PosPaymentProvider({
       ...current,
       { id: `paiement-${String(sequenceRef.current)}`, ...validated.data },
     ]);
+
+    /*
+     * Le crédit est **figé** dans le plan dès la première ligne de crédit
+     * (`A2`, `A4`) : le client et l'échéance transmis au serveur ne
+     * changent plus.
+     */
+    if (creditToFreeze !== null) {
+      setPlanCredit(creditToFreeze);
+      setCreditDueDateState(creditToFreeze.dueDate);
+    }
+
     setDraftAmountDigits("");
     setDraftReference("");
     setError(null);
   }, [
     cartState.lines.length,
     cartTotals.totalCents,
+    committedTotals.creditCents,
+    creditCustomer,
+    creditDueDate,
     draftAmountDigits,
     draftMethod,
     draftReference,
     entries,
+    planCredit,
   ]);
 
   /**
    * Retire une ligne du plan.
    *
+   * Le crédit **figé** est libéré avec sa dernière ligne : une vente sans
+   * ligne de crédit n'ouvre aucune dette (`A2`).
+   *
    * @param id Identifiant de la ligne.
    */
-  const removeEntry = useCallback((id: string): void => {
-    setEntries((current) => current.filter((entry) => entry.id !== id));
-    setError(null);
-  }, []);
+  const removeEntry = useCallback(
+    (id: string): void => {
+      const removed = entries.find((entry) => entry.id === id);
+
+      if (removed === undefined) {
+        return;
+      }
+
+      const remaining = entries.filter((entry) => entry.id !== id);
+
+      setEntries(remaining);
+
+      if (
+        removed.method === "CREDIT" &&
+        !remaining.some((entry) => entry.method === "CREDIT")
+      ) {
+        setPlanCredit(null);
+        setCreditCustomer(null);
+      }
+
+      setError(null);
+    },
+    [entries],
+  );
 
   /**
    * Vide le plan de paiement.
@@ -380,6 +579,65 @@ export function PosPaymentProvider({
     setEntries([]);
     setDraftAmountDigits("");
     setDraftReference("");
+    setPlanCredit(null);
+    setCreditCustomer(null);
+    setError(null);
+  }, []);
+
+  /**
+   * Recherche un client par **nom** ou par **téléphone** — `A8`.
+   *
+   * La recherche est **en lecture seule** : elle ne crée ni ne modifie
+   * aucun client (`A9`).
+   */
+  const searchCreditCustomers = useCallback((): void => {
+    const term = creditSearchTerm.trim();
+
+    if (term.length < 2) {
+      setCreditResults([]);
+      setCreditSearched(false);
+
+      return;
+    }
+
+    setCreditSearchPending(true);
+
+    void searchPosCustomersAction(term).then((result) => {
+      setCreditSearchPending(false);
+
+      if (!result.ok) {
+        setError(result.code);
+        setCreditResults([]);
+        setCreditSearched(true);
+
+        return;
+      }
+
+      setCreditResults(result.customers);
+      setCreditSearched(true);
+    });
+  }, [creditSearchTerm]);
+
+  /**
+   * Sélectionne le client crédité — `A2`.
+   *
+   * @param customer Client choisi dans la liste des résultats.
+   */
+  const selectCreditCustomer = useCallback(
+    (customer: PosCreditCustomer): void => {
+      setCreditCustomer(customer);
+      setError(null);
+    },
+    [],
+  );
+
+  /**
+   * Remplace la date d'échéance en cours de saisie — `A4`.
+   *
+   * @param value Date au format `AAAA-MM-JJ`.
+   */
+  const setCreditDueDate = useCallback((value: string): void => {
+    setCreditDueDateState(value);
     setError(null);
   }, []);
 
@@ -402,8 +660,15 @@ export function PosPaymentProvider({
         amountCents: entry.amountCents,
         reference: entry.reference,
       })),
+      credit:
+        planCredit === null
+          ? null
+          : {
+              customerId: planCredit.customer.id,
+              dueDate: planCredit.dueDate,
+            },
     };
-  }, [cartState, entries]);
+  }, [cartState, entries, planCredit]);
 
   const value = useMemo(
     (): PosPaymentContextValue => ({
@@ -418,6 +683,13 @@ export function PosPaymentProvider({
       committedTotals,
       totals,
       floatIncrements,
+      creditSearchTerm,
+      creditResults,
+      creditSearchPending,
+      creditSearched,
+      creditCustomer,
+      creditDueDate,
+      planCredit,
       setDraftMethod,
       setDraftAmountDigits: (value: string) => {
         setDraftAmountDigits(value);
@@ -427,6 +699,14 @@ export function PosPaymentProvider({
         setDraftReference(value);
         setError(null);
       },
+      setCreditSearchTerm: (value: string) => {
+        setCreditSearchTerm(value);
+        setCreditSearched(false);
+        setError(null);
+      },
+      searchCreditCustomers,
+      selectCreditCustomer,
+      setCreditDueDate,
       commitDraft,
       removeEntry,
       clearEntries,
@@ -440,14 +720,24 @@ export function PosPaymentProvider({
       clearEntries,
       commitDraft,
       committedTotals,
+      creditCustomer,
+      creditDueDate,
+      creditResults,
+      creditSearchPending,
+      creditSearched,
+      creditSearchTerm,
       draftAmountDigits,
       draftMethod,
       draftReference,
       entries,
       error,
       floatIncrements,
+      planCredit,
       planError,
       removeEntry,
+      searchCreditCustomers,
+      selectCreditCustomer,
+      setCreditDueDate,
       setDraftMethod,
       shiftOpen,
       totals,

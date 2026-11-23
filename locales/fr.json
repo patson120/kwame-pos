@@ -1460,7 +1460,8 @@
         "label": "Mode de paiement",
         "cash": "Espèces",
         "momo": "MTN MoMo",
-        "orange": "Orange Money"
+        "orange": "Orange Money",
+        "credit": "Crédit"
       },
       "cash": {
         "amount": "Montant reçu en espèces",
@@ -1490,7 +1491,8 @@
         "received": "Total reçu",
         "change": "Monnaie à rendre",
         "changeHint": "La monnaie est calculée en temps réel, avant toute validation.",
-        "incomplete": "Le paiement est incomplet : le montant reçu est inférieur au total du ticket."
+        "incomplete": "Le paiement est incomplet : le montant reçu est inférieur au total du ticket.",
+        "credit": "Montant crédité"
       },
       "floats": {
         "title": "Soldes suivis",
@@ -1511,8 +1513,8 @@
         "emptyCart": "Panier vide : une vente doit porter au moins un article.",
         "noPayment": "Aucun paiement saisi : la vente ne peut pas être encaissée.",
         "paymentIncomplete": "Paiement incomplet : le montant reçu est inférieur au total du ticket.",
-      "mobileOverpayment": "Surpaiement mobile refusé : le montant reçu par Mobile Money dépasse la part due. Seules les espèces peuvent créer de la monnaie.",
-      "shiftClosed": "Caisse fermée : ouvrez votre shift avant d'encaisser une vente.",
+        "mobileOverpayment": "Surpaiement mobile refusé : le montant reçu par Mobile Money dépasse la part due. Seules les espèces peuvent créer de la monnaie.",
+        "shiftClosed": "Caisse fermée : ouvrez votre shift avant d'encaisser une vente.",
         "invalidAmount": "Montant invalide : saisissez un montant en FCFA supérieur à zéro.",
         "invalidMethod": "Mode de paiement inconnu.",
         "referenceRequired": "Référence de transaction obligatoire : saisissez la référence reçue par SMS.",
@@ -1520,7 +1522,44 @@
         "unknownProduct": "Un article du panier n'existe plus au catalogue.",
         "invalidQuantity": "Quantité invalide : la ligne n'a pas été retenue.",
         "invalidDiscount": "Remise invalide : elle est illisible ou dépasse le total de la ligne.",
-        "unknown": "L'opération a échoué. Réessayez."
+        "unknown": "L'opération a échoué. Réessayez.",
+        "creditCustomerRequired": "Crédit refusé : une vente à crédit exige un client identifié.",
+        "creditDueDateRequired": "Crédit refusé : la date d'échéance est obligatoire.",
+        "creditDueDateInvalid": "Crédit refusé : la date d'échéance est illisible ou déjà passée.",
+        "creditLimitExceeded": "Crédit refusé : ce client a atteint son plafond de crédit.",
+        "creditOverpayment": "Crédit refusé : le montant crédité dépasse la part du total qui lui revient.",
+        "creditReferenceForbidden": "Crédit refusé : une vente à crédit ne porte pas de référence de transaction.",
+        "unknownCustomer": "Client introuvable : il n'existe plus.",
+        "creditCustomerMismatch": "Crédit refusé : un ticket ne peut créditer qu'un seul client."
+      },
+      "credit": {
+        "search": "Rechercher un client",
+        "searchButton": "Rechercher",
+        "searching": "Recherche…",
+        "searchHint": "Recherche par nom ou par téléphone. Deux caractères minimum.",
+        "results": "Clients proposés",
+        "noResults": "Aucun client ne correspond à cette recherche.",
+        "noCustomer": "Aucun client sélectionné : une vente à crédit exige un client identifié.",
+        "selected": "Client sélectionné : {name}",
+        "frozen": "Crédit du ticket : {name}, échéance le {date}.",
+        "outstanding": "Encours",
+        "limit": "Plafond",
+        "remaining": "Crédit restant",
+        "dueDate": "Date d'échéance",
+        "dueDateHint": "Trente jours par défaut. Une date illisible ou déjà passée est refusée.",
+        "amount": "Montant crédité",
+        "amountHint": "Le crédit n'apporte aucun argent à la caisse : il ouvre une dette client."
+      },
+      "split": {
+        "title": "Répartition du total",
+        "cash": "Espèces",
+        "momo": "MTN MoMo",
+        "orange": "Orange Money",
+        "credit": "Crédit",
+        "covered": "Total couvert",
+        "exact": "Le plan couvre exactement le total du ticket.",
+        "remaining": "Il manque {amount} à encaisser.",
+        "change": "Le plan couvre le total : {amount} de monnaie à rendre."
       }
     },
     "pinManager": {
