@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.15 (`CAHIER_DES_CHARGES.md` §16). **31 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.16 (`CAHIER_DES_CHARGES.md` §16). **33 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -21,10 +21,10 @@
 
 | Agent | Rôle | Sous-lots | Exigences |
 | :--- | :--- | :---: | :---: |
-| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 31 | 133 (transverse) |
+| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 33 | 133 (transverse) |
 | `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | 7 | 32 |
 | `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | 4 | 19 |
-| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 9 | 50 |
+| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 11 | 50 |
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 4 | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | 3 | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | 4 | 120 (revue) |
@@ -117,7 +117,9 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 | `P3.4 bis` | **Retour au prix détail autorisé** (PIN Manager, portée `DETAIL_PRICE`) + trace — complète `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») | 3.6 | `RG-008` `FCT-309` `SEC-01` | `P3.4` | ✅ |
 | `P3.6` | Encaissement **Cash** (coupures 500→10 000, monnaie avant validation) + **MoMo/OM** + flottants séparés + bouton géant « PAYER » ouvrant la modale (`FCT-401`, CDC v2.14) | 3.15, 3.16 | `RG-011` `RG-012` `FCT-401` `FCT-402` `FCT-403` `RG-025` `CTX-05` | `P3.4` `P3.5` | ✅ |
 | `P3.7` | Encaissement **Crédit** (client + plafond + échéance) + **Split Payment** | 3.17, 3.18 | `RG-015` `RG-016` `FCT-404` `FCT-405` `CTX-04` `RG-019` | `P3.6` | ✅ |
-| `P3.8` | Validation « Cha-Ching », **reçu ESC/POS 42 colonnes** + partage WhatsApp, remboursement, client optionnel | 3.19→3.21 | `FCT-406` `FCT-407` `FCT-408` `FCT-310` `I18N-03` | `P3.7` | ☐ |
+| `P3.8a` | **Validation « Cha-Ching » + transaction unique** (vente + stock + paiement + dette + fidélité) + client optionnel | 3.19, 3.21 | `FCT-406` `FCT-310` `RG-001` `RG-020` `RG-025` `RG-026` `I18N-03` `NFR-03` `SEC-01` | `P3.7` | ✅ |
+| `P3.8b` | **Reçu ESC/POS 42 colonnes** (format `§13.1`) + partage **WhatsApp** en 1 clic | 3.19 | `FCT-407` `I18N-03` `RG-029` | `P3.8a` | ☐ |
+| `P3.8c` | **Remboursement** d'une vente (`REFUNDED`) : PIN Manager + réintégration du stock + `AuditLog` | 3.20 | `FCT-408` `SEC-01` `SEC-02` `RG-001` `RG-019` `RG-025` | `P3.8a` | ☐ |
 
 **Gate P3** — [ ] **Vente complète en moins de 30 secondes** (scan → panier → split Cash+MoMo →
 reçu) chronométrée · [ ] Ticket suspendu repris à l'identique (articles, remises, client) ·
@@ -180,7 +182,7 @@ avertissement, build réussi · [ ] Performances **mesurées** conformes à `NFR
 | :--- | :--- | :--- | :--- |
 | P1 | `tsc` 0 · lint 0 · build OK · `prisma validate` 0 · seed ×3 sans doublon · PIN 4 utilisateurs FR/EN · bascule i18n sans rechargement · installable Android · 48 px + AA · **gestion des utilisateurs (CRUD + PIN + mot de passe + `AuditLog`)** · **permissions de rôle configurables** | `P1.7` | ✅ |
 | P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ▶ — **4/5 critères cochés** ; le 5ᵉ (« la vente se poursuit ») dépend de la **vente** (`P3`) : à rejouer en `P3.8` |
-| P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8` | ☐ || P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ |
+| P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8c` | ☐ || P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ☐ |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ☐ |
 
