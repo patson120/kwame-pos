@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.14 (`CAHIER_DES_CHARGES.md` §16). **31 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.15 (`CAHIER_DES_CHARGES.md` §16). **31 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -58,6 +58,9 @@ architecte                    sous-agent                       utilisateur
 > ainsi que `node_modules`, `.git`, `.next`, `.pg`, `.pgdata`, `coverage`, `.opencode`.
 > Décision humaine du 18/11/2026 (voir `SUIVI.md` #10) : `AC-14` vise « le code source
 > livré », le périmètre de recherche est donc restreint au code.
+> **Preuves HTTP** : après **tout** `npm run db:reset`, **redémarrer le serveur** de
+> production (`npm run start`) avant de rejouer une preuve — le reset recrée la base et
+> invalide le *plan cache* PostgreSQL des connexions ouvertes (`SUIVI.md` #69).
 - Format de commit : `feat(P3.2): <intitulé court> — <FCT-xxx>, <RG-xxx>` (jamais de `push`).
 - Commandes raccourcies : `/lot` (démarrer le prochain sous-lot), `/valider` (contrôler et
   présenter le point de validation).
@@ -113,7 +116,7 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 | `P3.4` | Remise ticket, **PIN Manager** superposé, `AuditLog`, annulation article/vente | 3.8, 3.9 | `RG-009` `RG-010` `FCT-308` `SEC-01` `SEC-02` `NFR-06` | `P3.3` | ✅ |
 | `P3.4 bis` | **Retour au prix détail autorisé** (PIN Manager, portée `DETAIL_PRICE`) + trace — complète `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») | 3.6 | `RG-008` `FCT-309` `SEC-01` | `P3.4` | ✅ |
 | `P3.6` | Encaissement **Cash** (coupures 500→10 000, monnaie avant validation) + **MoMo/OM** + flottants séparés + bouton géant « PAYER » ouvrant la modale (`FCT-401`, CDC v2.14) | 3.15, 3.16 | `RG-011` `RG-012` `FCT-401` `FCT-402` `FCT-403` `RG-025` `CTX-05` | `P3.4` `P3.5` | ✅ |
-| `P3.7` | Encaissement **Crédit** (client + plafond + échéance) + **Split Payment** | 3.17, 3.18 | `RG-015` `RG-016` `FCT-404` `FCT-405` `CTX-04` `RG-019` | `P3.6` | ☐ |
+| `P3.7` | Encaissement **Crédit** (client + plafond + échéance) + **Split Payment** | 3.17, 3.18 | `RG-015` `RG-016` `FCT-404` `FCT-405` `CTX-04` `RG-019` | `P3.6` | ✅ |
 | `P3.8` | Validation « Cha-Ching », **reçu ESC/POS 42 colonnes** + partage WhatsApp, remboursement, client optionnel | 3.19→3.21 | `FCT-406` `FCT-407` `FCT-408` `FCT-310` `I18N-03` | `P3.7` | ☐ |
 
 **Gate P3** — [ ] **Vente complète en moins de 30 secondes** (scan → panier → split Cash+MoMo →
