@@ -434,6 +434,38 @@ async function main(): Promise<void> {
     derogatedItems.length,
   );
 
+  // CDC v2.16 · `MovementType.SALE_CANCEL` : le remboursement d'une vente
+  // (FCT-408) reintegre le stock par un mouvement dedie, signe positif.
+  const movementTypeValues = await prisma.$queryRaw<Array<{ enumlabel: string }>>(Prisma.sql`
+    SELECT enumlabel
+    FROM pg_enum
+    JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
+    WHERE typname = 'MovementType'
+  `);
+  const movementTypeLabels = movementTypeValues.map((value) => value.enumlabel);
+  check(
+    "FCT-408 · un type de mouvement SALE_CANCEL existe (remboursement)",
+    movementTypeLabels.includes("SALE_CANCEL"),
+  );
+
+  const negativeCancelMovements = await prisma.stockMovement.count({
+    where: { type: "SALE_CANCEL", quantity: { lt: 0 } },
+  });
+  checkEqual(
+    "FCT-408 · un mouvement SALE_CANCEL reintegre le stock (quantite positive)",
+    negativeCancelMovements,
+    0,
+  );
+
+  const refundedSalesWithoutCancel = await prisma.sale.count({
+    where: { status: "REFUNDED", stockMovements: { none: { type: "SALE_CANCEL" } } },
+  });
+  checkEqual(
+    "FCT-408 · toute vente REFUNDED porte au moins un mouvement SALE_CANCEL",
+    refundedSalesWithoutCancel,
+    0,
+  );
+
   console.log(`Contrôles réussis : ${String(checks.length)}`);
   for (const label of checks) {
     console.log(`  ✓ ${label}`);

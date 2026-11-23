@@ -113,6 +113,7 @@ function toPosCreditCustomers(
     readonly name: string;
     readonly phone: string;
     readonly creditLimit: { toString: () => string };
+    readonly loyaltyPoints: number;
   }[],
   debts: ReadonlyMap<string, readonly CustomerDebtSnapshot[]>,
 ): PosCreditCustomer[] {
@@ -133,6 +134,7 @@ function toPosCreditCustomers(
       outstandingCents: computeOutstandingCents(
         debts.get(customer.id) ?? [],
       ),
+      loyaltyPoints: customer.loyaltyPoints,
     });
   }
 
@@ -162,7 +164,13 @@ export async function readPosCustomer(
 
   const customer = await prisma.customer.findUnique({
     where: { id: trimmed },
-    select: { id: true, name: true, phone: true, creditLimit: true },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      creditLimit: true,
+      loyaltyPoints: true,
+    },
   });
 
   if (customer === null) {
@@ -205,7 +213,13 @@ export async function searchPosCustomers(
         { phone: { contains: trimmed } },
       ],
     },
-    select: { id: true, name: true, phone: true, creditLimit: true },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      creditLimit: true,
+      loyaltyPoints: true,
+    },
     orderBy: { name: "asc" },
     take: POS_CUSTOMER_SEARCH_LIMIT,
   });

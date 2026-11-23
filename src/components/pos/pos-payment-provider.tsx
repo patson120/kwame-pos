@@ -35,21 +35,29 @@ import {
   type PaymentPlanTotals,
   type PosPlanMethod,
 } from "@/lib/pos-payment";
+import { playPosFeedback } from "@/lib/pos-feedback";
+import { readPosPreferences } from "@/lib/pos-preferences";
+import type {
+  SaleErrorCode,
+  SaleLineInput,
+  ValidatedSaleData,
+} from "@/lib/pos-sale";
 import { searchPosCustomersAction } from "@/server/sales/customer-actions";
+import { validatePosSaleAction } from "@/server/sales/sale-actions";
 
 import { usePosCart } from "./pos-cart-provider";
 
 /**
  * Fournisseur du **plan de paiement** du terminal POS — `FCT-402`, `FCT-403`,
- * `FCT-404`, `FCT-405`, `RG-011`, `RG-012`, `RG-015`, `RG-016`, `RG-019`,
- * `A1`, `A2`, `A3`, `A4`, `A6`, `A8`.
+ * `FCT-404`, `FCT-405`, `FCT-406`, `FCT-310`, `RG-001`, `RG-011`, `RG-012`,
+ * `RG-015`, `RG-016`, `RG-019`, `A1`, `A2`, `A3`, `A4`, `A6`, `A8`.
  *
  * ## Le plan est un **état client** (`A1`, `A9`)
  *
  * Comme le panier, le plan de paiement est un état **client** : il vit dans
  * le navigateur, il est composé par le caissier, et il ne produit **aucune**
  * écriture. La vente, ses lignes de paiement, ses mouvements de stock et la
- * dette sont écrits par `P3.8`, dans **une seule** transaction (`RG-001`).
+ * dette sont écrits par `P3.8a`, dans **une seule** transaction (`RG-001`).
  *
  * ## Le plan est **validé côté serveur** avant d'être transmis (`A1`, `A2`)
  *
@@ -71,6 +79,20 @@ import { usePosCart } from "./pos-cart-provider";
  * d'échéance** sont figés dans le plan : ils sont transmis au serveur, qui
  * les relit (`Debt.customerId`, `Debt.dueDate`). Le caissier ne peut donc pas
  * changer de client au milieu d'un plan, ni en changer l'échéance après coup.
+ *
+ * ## Le **client** est **optionnel** (`FCT-310`)
+ *
+ * Le client sélectionné est celui **du ticket** : il est associé à la vente
+ * (et rapporte donc des points de fidélité), et il devient le **client
+ * crédité** dès qu'une ligne de crédit est engagée. Une vente **sans**
+ * client reste valide.
+ *
+ * ## La **vente** est validée en **une seule** transaction (`RG-001`)
+ *
+ * Le bouton de validation appelle l'action serveur : la vente, le stock, les
+ * paiements, la dette, la fidélité et les flottants sont écrits **ensemble**,
+ * ou **pas du tout**. L'écran « Cha-Ching » est affiché après l'écriture,
+ * jamais avant.
  */
 
 /**
@@ -121,6 +143,48 @@ export interface PaymentPlanRequestView {
   } | null;
 }
 
+/**
+ * Requête de **vente** transmise au serveur — `A1`, `A2`.
+ *
+ * ## Ce qu'elle **ne** porte pas
+ *
+ * Elle ne porte **aucun** montant de vente : ni total, ni sous-total, ni
+ * prix. Le serveur relit le catalogue, retarife chaque ligne et recalcule
+ * les totaux (`AD-17.2`) : un total erroné ne peut donc pas faire passer une
+ * vente.
+ */
+export interface SaleRequestView {
+  /** Shift courant (`RG-020`). */
+  readonly shiftId: string;
+  /** Ticket repris dont le panier est issu (`null` si aucun). */
+  readonly sourceTicketId: string | null;
+  /** Client associé à la vente (`null` si aucun) — `FCT-310`. */
+  readonly customerId: string | null;
+  /** Lignes du panier (données seules : le serveur retarifie). */
+  readonly lines: readonly SaleLineInput[];
+  /** Remise globale du ticket, en centimes. */
+  readonly ticketDiscountCents: number;
+  /** Lignes de paiement, telles que composées par le caissier. */
+  readonly entries: readonly {
+    readonly method: PosPlanMethod;
+    readonly amountCents: number;
+    readonly reference: string | null;
+  }[];
+  /** Bloc de **crédit** du plan (`null` si la vente n'est pas créditée). */
+  readonly credit: {
+    readonly customerId: string;
+    readonly dueDate: string;
+  } | null;
+  /**
+   * Autorisations du **PIN Manager** présentées pour les remises au-delà du
+   * seuil de `RG-009` — `A1`.
+   */
+  readonly managerAuthorizations: readonly {
+    readonly token: string;
+    readonly reason: string;
+  }[];
+}
+
 /** Valeur exposée par le contexte du plan de paiement. */
 export interface PosPaymentContextValue {
   /** Lignes de paiement engagées dans le plan. */
@@ -154,15 +218,15 @@ export interface PosPaymentContextValue {
   /** Répartition des flottants du plan complet — `RG-025`, `A4`. */
   readonly floatIncrements: PaymentFloatIncrements;
   /** Terme de recherche du client crédité — `A8`. */
-  readonly creditSearchTerm: string;
+  readonly customerSearchTerm: string;
   /** Clients proposés par la recherche — `A8`. */
-  readonly creditResults: readonly PosCreditCustomer[];
+  readonly customerResults: readonly PosCreditCustomer[];
   /** `true` pendant une recherche de client. */
-  readonly creditSearchPending: boolean;
+  readonly customerSearchPending: boolean;
   /** `true` si une recherche a déjà été menée (le vide est alors signifié). */
-  readonly creditSearched: boolean;
+  readonly customerSearched: boolean;
   /** Client **sélectionné** pour le crédit (saisie en cours) — `A2`. */
-  readonly creditCustomer: PosCreditCustomer | null;
+  readonly customer: PosCreditCustomer | null;
   /** Date d'échéance en cours de saisie (`AAAA-MM-JJ`) — `A4`. */
   readonly creditDueDate: string;
   /** Crédit **figé** dans le plan (`null` si le plan n'est pas crédité) — `A2`. */
@@ -174,11 +238,16 @@ export interface PosPaymentContextValue {
   /** Remplace la référence en cours de saisie. */
   readonly setDraftReference: (value: string) => void;
   /** Remplace le terme de recherche du client. */
-  readonly setCreditSearchTerm: (value: string) => void;
+  readonly setCustomerSearchTerm: (value: string) => void;
   /** Recherche un client par nom ou par téléphone — `A8`. */
-  readonly searchCreditCustomers: () => void;
-  /** Sélectionne le client crédité — `A2`. */
-  readonly selectCreditCustomer: (customer: PosCreditCustomer) => void;
+  readonly searchCustomers: () => void;
+  /**
+   * Sélectionne le client du ticket — `FCT-310`, `A2`.
+   *
+   * `null` **retire** le client : la vente reste alors valable, sans client
+   * (`FCT-310`).
+   */
+  readonly selectCustomer: (customer: PosCreditCustomer | null) => void;
   /** Remplace la date d'échéance en cours de saisie — `A4`. */
   readonly setCreditDueDate: (value: string) => void;
   /** Engage la ligne en cours de composition dans le plan. */
@@ -191,6 +260,23 @@ export interface PosPaymentContextValue {
   readonly dismissError: () => void;
   /** Construit la requête de validation serveur. */
   readonly buildRequest: () => PaymentPlanRequestView;
+  /**
+   * Requête de **vente** transmise au serveur — `A1`, `A2`.
+   *
+   * Elle ne porte **aucun** montant calculé par le client : le serveur
+   * relit le catalogue et recalcule tout (`AD-17.2`).
+   */
+  readonly buildSaleRequest: () => SaleRequestView;
+  /** `true` pendant l'écriture de la vente (`RG-001`). */
+  readonly isValidating: boolean;
+  /** Dernier refus de la validation de vente (`null` si aucun) — `A11`. */
+  readonly saleError: SaleErrorCode | null;
+  /** Vente validée (`null` si aucune vente n'a été validée) — `FCT-406`. */
+  readonly sale: ValidatedSaleData | null;
+  /** Valide la vente — transaction unique (`RG-001`). */
+  readonly validateSale: () => void;
+  /** Ferme l'écran de succès et prépare la vente suivante. */
+  readonly dismissSale: () => void;
 }
 
 const PosPaymentContext = createContext<PosPaymentContextValue | null>(null);
@@ -202,12 +288,14 @@ export interface PosPaymentProviderProps {
   /** Enfants (panneau d'encaissement). */
   readonly children: ReactNode;
   /**
-   * `true` si une **caisse** (shift) est ouverte (`RG-020`).
+   * Identifiant du **shift** courant (`null` si aucune caisse n'est ouverte).
    *
    * Sans shift ouvert, aucune vente n'est possible : l'écran d'encaissement
-   * affiche alors le refus **dans** la modale (`G2`).
+   * affiche alors le refus **dans** la modale (`G2`). L'identifiant est
+   * transmis au serveur, qui **revérifie** que la caisse est bien ouverte
+   * (`RG-020`).
    */
-  readonly shiftOpen: boolean;
+  readonly shiftId: string | null;
 }
 
 /**
@@ -218,27 +306,36 @@ export interface PosPaymentProviderProps {
  */
 export function PosPaymentProvider({
   children,
-  shiftOpen,
+  shiftId,
 }: PosPaymentProviderProps) {
-  const { state: cartState, totals: cartTotals } = usePosCart();
+  const shiftOpen = shiftId !== null;
+  const {
+    state: cartState,
+    totals: cartTotals,
+    managerAuthorizations,
+    clearCart,
+  } = usePosCart();
   const [entries, setEntries] = useState<readonly PaymentEntryView[]>([]);
   const [draftMethod, setDraftMethodState] = useState<PosPlanMethod>("CASH");
   const [draftAmountDigits, setDraftAmountDigits] = useState("");
   const [draftReference, setDraftReference] = useState("");
   const [error, setError] = useState<PaymentErrorCode | null>(null);
-  const [creditSearchTerm, setCreditSearchTerm] = useState("");
-  const [creditResults, setCreditResults] = useState<
+  const [customerSearchTerm, setCustomerSearchTerm] = useState("");
+  const [customerResults, setCustomerResults] = useState<
     readonly PosCreditCustomer[]
   >([]);
-  const [creditSearchPending, setCreditSearchPending] = useState(false);
-  const [creditSearched, setCreditSearched] = useState(false);
-  const [creditCustomer, setCreditCustomer] = useState<PosCreditCustomer | null>(
+  const [customerSearchPending, setCustomerSearchPending] = useState(false);
+  const [customerSearched, setCustomerSearched] = useState(false);
+  const [customer, setCustomer] = useState<PosCreditCustomer | null>(
     null,
   );
   const [creditDueDate, setCreditDueDateState] = useState(() =>
     defaultCreditDueDate(formatIsoDate(new Date())),
   );
   const [planCredit, setPlanCredit] = useState<PosPlanCredit | null>(null);
+  const [isValidating, setIsValidating] = useState(false);
+  const [saleError, setSaleError] = useState<SaleErrorCode | null>(null);
+  const [sale, setSale] = useState<ValidatedSaleData | null>(null);
   const sequenceRef = useRef(0);
 
   /**
@@ -414,15 +511,15 @@ export function PosPaymentProvider({
     let creditToFreeze: PosPlanCredit | null = null;
 
     if (draftMethod === "CREDIT") {
-      const customer = creditCustomer;
+      const selected = customer;
 
-      if (customer === null) {
+      if (selected === null) {
         setError("credit-customer-required");
 
         return;
       }
 
-      if (planCredit !== null && planCredit.customer.id !== customer.id) {
+      if (planCredit !== null && planCredit.customer.id !== selected.id) {
         setError("credit-customer-mismatch");
 
         return;
@@ -450,7 +547,7 @@ export function PosPaymentProvider({
        * sur l'encours **relu** de la base (`A8`).
        */
       const creditedCents = committedTotals.creditCents + amountCents;
-      const limitCustomer = planCredit?.customer ?? customer;
+      const limitCustomer = planCredit?.customer ?? selected;
 
       const withinLimit = checkCreditLimit({
         outstandingCents: limitCustomer.outstandingCents,
@@ -465,7 +562,7 @@ export function PosPaymentProvider({
       }
 
       if (planCredit === null) {
-        creditToFreeze = { customer, dueDate };
+        creditToFreeze = { customer: selected, dueDate };
       }
     }
 
@@ -530,7 +627,7 @@ export function PosPaymentProvider({
     cartState.lines.length,
     cartTotals.totalCents,
     committedTotals.creditCents,
-    creditCustomer,
+    customer,
     creditDueDate,
     draftAmountDigits,
     draftMethod,
@@ -564,7 +661,7 @@ export function PosPaymentProvider({
         !remaining.some((entry) => entry.method === "CREDIT")
       ) {
         setPlanCredit(null);
-        setCreditCustomer(null);
+        setCustomer(null);
       }
 
       setError(null);
@@ -580,7 +677,7 @@ export function PosPaymentProvider({
     setDraftAmountDigits("");
     setDraftReference("");
     setPlanCredit(null);
-    setCreditCustomer(null);
+    setCustomer(null);
     setError(null);
   }, []);
 
@@ -590,42 +687,52 @@ export function PosPaymentProvider({
    * La recherche est **en lecture seule** : elle ne crée ni ne modifie
    * aucun client (`A9`).
    */
-  const searchCreditCustomers = useCallback((): void => {
-    const term = creditSearchTerm.trim();
+  const searchCustomers = useCallback((): void => {
+    const term = customerSearchTerm.trim();
 
     if (term.length < 2) {
-      setCreditResults([]);
-      setCreditSearched(false);
+      setCustomerResults([]);
+      setCustomerSearched(false);
 
       return;
     }
 
-    setCreditSearchPending(true);
+    setCustomerSearchPending(true);
 
     void searchPosCustomersAction(term).then((result) => {
-      setCreditSearchPending(false);
+      setCustomerSearchPending(false);
 
       if (!result.ok) {
         setError(result.code);
-        setCreditResults([]);
-        setCreditSearched(true);
+        setCustomerResults([]);
+        setCustomerSearched(true);
 
         return;
       }
 
-      setCreditResults(result.customers);
-      setCreditSearched(true);
+      setCustomerResults(result.customers);
+      setCustomerSearched(true);
     });
-  }, [creditSearchTerm]);
+  }, [customerSearchTerm]);
 
   /**
-   * Sélectionne le client crédité — `A2`.
+   * Sélectionne le client du ticket — `FCT-310`, `A2`.
    *
-   * @param customer Client choisi dans la liste des résultats.
+   * @param customer Client choisi dans la liste des résultats, ou `null` pour
+   *                 retirer le client associé.
    */
-  const selectCreditCustomer = useCallback(
-    (customer: PosCreditCustomer): void => {
-      setCreditCustomer(customer);
+  const selectCustomer = useCallback(
+    (customer: PosCreditCustomer | null): void => {
+      setCustomer(customer);
+
+      /*
+       * Le crédit **figé** est libéré avec son client : une vente sans
+       * client ne peut pas être créditée (`RG-016`).
+       */
+      if (customer === null) {
+        setPlanCredit(null);
+      }
+
       setError(null);
     },
     [],
@@ -670,6 +777,119 @@ export function PosPaymentProvider({
     };
   }, [cartState, entries, planCredit]);
 
+  /**
+   * Construit la requête de **vente** transmise au serveur — `A1`, `A2`.
+   *
+   * ## Ce que le client transmet
+   *
+   * Les **données** des lignes (produit, quantité, remise, note), le plan de
+   * paiement, le client choisi et le ticket repris. **Aucun** montant de
+   * vente : le serveur relit le catalogue et recalcule tout (`AD-17.2`).
+   *
+   * ## Les autorisations du PIN Manager sont jointes
+   *
+   * Les jetons validés par le responsable (remise au-delà de 10 %) sont
+   * transmis avec la vente : le serveur les **vérifie** et les **consomme**
+   * (`A1`). Sans jeton valide, la vente est refusée (`RG-009`).
+   */
+  const buildSaleRequest = useCallback((): SaleRequestView => {
+    if (shiftId === null) {
+      throw new Error("aucun shift ouvert : la vente ne peut pas être préparée.");
+    }
+
+    return {
+      shiftId,
+      sourceTicketId: cartState.sourceTicketId ?? null,
+      customerId: customer?.id ?? null,
+      lines: cartState.lines.map((line) => ({
+        productId: line.productId,
+        quantityMilli: line.quantityMilli,
+        discountCents: lineDiscountCents(line),
+        note: line.note,
+        detailPriceAuthorization:
+          line.detailPriceAuthorization === null ||
+          line.detailPriceAuthorization.token === null
+            ? null
+            : {
+                token: line.detailPriceAuthorization.token,
+                reason: line.detailPriceAuthorization.reason,
+              },
+      })),
+      ticketDiscountCents: computeCartTicketDiscountCents(cartState),
+      entries: entries.map((entry) => ({
+        method: entry.method,
+        amountCents: entry.amountCents,
+        reference: entry.reference,
+      })),
+      credit:
+        planCredit === null
+          ? null
+          : {
+              customerId: planCredit.customer.id,
+              dueDate: planCredit.dueDate,
+            },
+      managerAuthorizations: managerAuthorizations.map((authorization) => ({
+        token: authorization.token,
+        reason: authorization.reason,
+      })),
+    };
+  }, [cartState, customer, entries, managerAuthorizations, planCredit, shiftId]);
+
+  /**
+   * Valide la vente — **transaction unique** (`RG-001`).
+   *
+   * ## Le retour sensoriel est **unique**
+   *
+   * La vente encaissée joue le « Cha-Ching » (`FCT-406`, `UI-06`) et une
+   * impulsion haptique de 50 ms (`UI-05`) ; un refus joue le motif d'erreur.
+   * Le caissier sait donc, sans regarder l'écran, si la vente est passée.
+   *
+   * ## Après l'écriture
+   *
+   * Le panier et le plan de paiement sont **vidés** : la vente suivante
+   * commence sur un ticket vierge. L'écran de succès reste affiché jusqu'à ce
+   * que le caissier le referme.
+   */
+  const validateSale = useCallback((): void => {
+    if (isValidating || shiftId === null) {
+      return;
+    }
+
+    setIsValidating(true);
+    setSaleError(null);
+
+    void validatePosSaleAction(buildSaleRequest())
+      .then((result) => {
+        setIsValidating(false);
+
+        if (!result.ok) {
+          setSaleError(result.code);
+          playPosFeedback("error", readPosPreferences());
+
+          return;
+        }
+
+        setSale(result.data);
+        playPosFeedback("cha-ching", readPosPreferences());
+
+        clearCart();
+        clearEntries();
+      })
+      .catch(() => {
+        setIsValidating(false);
+        setSaleError("unknown");
+        playPosFeedback("error", readPosPreferences());
+      });
+  }, [buildSaleRequest, clearCart, isValidating, shiftId]);
+
+  /**
+   * Ferme l'écran de succès — la vente suivante peut commencer.
+   */
+  const dismissSale = useCallback((): void => {
+    setSale(null);
+    setSaleError(null);
+  }, []);
+
   const value = useMemo(
     (): PosPaymentContextValue => ({
       entries,
@@ -683,11 +903,11 @@ export function PosPaymentProvider({
       committedTotals,
       totals,
       floatIncrements,
-      creditSearchTerm,
-      creditResults,
-      creditSearchPending,
-      creditSearched,
-      creditCustomer,
+      customerSearchTerm,
+      customerResults,
+      customerSearchPending,
+      customerSearched,
+      customer,
       creditDueDate,
       planCredit,
       setDraftMethod,
@@ -699,13 +919,13 @@ export function PosPaymentProvider({
         setDraftReference(value);
         setError(null);
       },
-      setCreditSearchTerm: (value: string) => {
-        setCreditSearchTerm(value);
-        setCreditSearched(false);
+      setCustomerSearchTerm: (value: string) => {
+        setCustomerSearchTerm(value);
+        setCustomerSearched(false);
         setError(null);
       },
-      searchCreditCustomers,
-      selectCreditCustomer,
+      searchCustomers,
+      selectCustomer,
       setCreditDueDate,
       commitDraft,
       removeEntry,
@@ -714,33 +934,45 @@ export function PosPaymentProvider({
         setError(null);
       },
       buildRequest,
+      buildSaleRequest,
+      isValidating,
+      saleError,
+      sale,
+      validateSale,
+      dismissSale,
     }),
     [
       buildRequest,
+      buildSaleRequest,
       clearEntries,
       commitDraft,
       committedTotals,
-      creditCustomer,
+      customer,
       creditDueDate,
-      creditResults,
-      creditSearchPending,
-      creditSearched,
-      creditSearchTerm,
+      customerResults,
+      customerSearchPending,
+      customerSearched,
+      customerSearchTerm,
+      dismissSale,
       draftAmountDigits,
       draftMethod,
       draftReference,
       entries,
       error,
       floatIncrements,
+      isValidating,
       planCredit,
       planError,
       removeEntry,
-      searchCreditCustomers,
-      selectCreditCustomer,
+      sale,
+      saleError,
+      searchCustomers,
+      selectCustomer,
       setCreditDueDate,
       setDraftMethod,
       shiftOpen,
       totals,
+      validateSale,
     ],
   );
 

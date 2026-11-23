@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.15 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.16 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.15** — Consolidée, Complète & Valide |
+| **Version** | **2.16** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -32,6 +32,7 @@
 | **2.12** | 19/11/2026 | **Vocabulaire des actions d'audit** | Le commentaire du modèle `AuditLog` (§12) listait six actions (`VOID_ITEM`, `CANCEL_SALE`, `OVERRIDE_DISCOUNT`, `REFUND`, `STOCK_ADJUST`, `PRICE_CHANGE`) comme si c'était une énumération fermée, alors que le champ est un `String` libre et que l'implémentation (validée jusqu'ici) utilise déjà des familles préfixées par domaine (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `SUPPLIER_*`, `TICKET_*`) | Le vocabulaire des actions d'audit est **ouvert**, avec la convention **`<DOMAINE>_<ACTION>`** ; les familles utilisées sont énumérées dans le commentaire du modèle §12 (`USER_*`, `ROLE_PERMISSION_*`, `SHIFT_*`, `CASH_*`, `STOCK_*`, `PRICE_*`, `SUPPLIER_*`, `TICKET_*`, `LINE_*`) — **schéma Prisma inchangé** (v2.8), **aucune exigence** nouvelle, **aucun compteur** modifié | Le journal d'audit (`SEC-01`, `FCT-805`) reste **lisible et prévisible** : les actions d'un même domaine partagent un préfixe, sans être enfermées dans une liste figée qui serait fausse dès la première évolution métier |
 | **2.13** | 19/11/2026 | **Dérogation « prix détail » portée par la ligne de vente** | `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») suppose qu'une ligne vendue **au prix détail sur dérogation** reste identifiable comme telle après la suspension et la reprise. Or `SaleItem` ne portait qu'un indicateur `isWholesale` : une ligne dérogée (`isWholesale = false`, `unitPrice` = prix détail) était **indiscernable** d'une ligne simplement **sous le seuil** de gros. Ajout du champ **`SaleItem.detailPriceAuthorized Boolean @default(false)`** — **schéma Prisma v2.9** — détail ci-dessous |
 | **2.14** | 19/11/2026 | **Rattachement de `FCT-401` à l'encaissement** | `FCT-401` (« Bouton géant "PAYER — X XXX FCFA" ouvrant la modale d'encaissement ») était listée dans le Module 4 du CDC mais **n'était rattachée à aucun livrable** de la table §16.5 : l'exigence restait **hors de tout plan de réalisation**. Elle est rattachée au livrable **3.15** (écran d'encaissement), dont elle fait partie — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) |
+| **2.16** | 23/11/2026 | **Remboursement d'une vente : type de mouvement et effets** | `FCT-408` exige la **réintégration du stock** d'une vente remboursée, mais l'énumération `MovementType` (§12) ne comportait **aucun** type de mouvement de **retour** : `ADJUSTMENT` est réservé à l'**inventaire physique** (motif obligatoire), `SALE_OUT` est la sortie de vente. Un remboursement n'était donc **pas traçable** en stock. Deux corrections : ajout du type **`SALE_CANCEL`** (**schéma Prisma v2.10**) et explicitation des **effets** du remboursement (solde de fidélité restitué, dette de crédit soldée, chaque mode de paiement réintégré dans son solde) — détail ci-dessous |
 | **2.11** | 19/11/2026 | **Numérotation des tickets suspendus et date de vente** | Le numéro `REC-YYYYMMDD-XXXX` est, d'après §13, le **numéro de reçu** : un ticket **suspendu** (`FCT-307`, statut `OPEN`) n'est pas encaissé et ne peut donc pas consommer un numéro de reçu — sans quoi la séquence des reçus serait **trouée** et le ticket ne pourrait pas être vendu sous le numéro de sa suspension. De plus, `Sale.createdAt`, seule source de la date du reçu (§13), porte la date de **suspension** et non celle de la **vente**. Deux corrections : `Sale.invoiceNo` porte `SUSP-YYYYMMDD-XXXX` tant que le ticket est suspendu et `REC-YYYYMMDD-XXXX` à la validation ; ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — détail ci-dessous |
 | **2.15** | 23/11/2026 | **Formulation du contrôle de plafond de crédit** | `RG-015` (« encours client + **montant vente** > `creditLimit` ») ne distingue pas le **paiement fractionné** (`FCT-405`) : une vente de 10 000 FCFA payée 2 000 espèces + 8 000 crédit serait bloquée à tort, alors que l'**exposition réelle** du client n'est que de 8 000 (la part espèces n'ouvre aucune dette). `RG-015` est reformulé en « **montant crédité** », avec définition explicite de l'**encours client** (dettes non soldées `PENDING`/`PARTIAL`/`OVERDUE`) — **documentation seule**, **schéma Prisma inchangé** (v2.9), **aucun compteur** modifié |
 
@@ -355,7 +356,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 - **FCT-405** : **Split Payment** : addition de plusieurs modes avec contrôle que la somme = total exact.
 - **FCT-406** : Validation → son « Cha-Ching » + animation 3D de succès (pièce/confettis) + génération du reçu.
 - **FCT-407** : Reçu : impression **ESC/POS** (thermique 58/80 mm Bluetooth/USB) **et** partage **WhatsApp** en 1 clic.
-- **FCT-408** : Remboursement d'une vente (`REFUNDED`) avec PIN Manager + réintégration du stock + `AuditLog`.
+- **FCT-408** : Remboursement **total** d'une vente (`status = REFUNDED`) avec PIN Manager (portée `REFUND`) + **réintégration du stock** (mouvement `SALE_CANCEL`) + `AuditLog`. Le remboursement restitue les **points de fidélité** gagnés par la vente, **solde la dette de crédit** ouverte par la vente, et réintègre **chaque mode de paiement** dans son solde (espèces du tiroir, `Shift.momoFloat`, `Shift.orangeFloat`). Le **remboursement partiel** d'une dette client relève de `RG-017` et du carnet de dettes (`FCT-704`).
 
 ### 🧩 MODULE 5 — Inventaire & Stock
 - **FCT-501** : Liste produits : recherche, filtre catégorie, filtre « stock faible », tri par rentabilité. Badges 🟢/🟡/🔴 selon `RG-003`.
@@ -440,7 +441,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ---
 
-## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.5)
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.10)
 
 ```prisma
 datasource db {
@@ -474,6 +475,7 @@ enum PaymentMethod {
 enum MovementType {
   PURCHASE_IN
   SALE_OUT
+  SALE_CANCEL
   LOSS_EXPIRED
   LOSS_DAMAGED
   LOSS_STOLEN
@@ -1096,6 +1098,13 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | # | Défaut constaté en v2.14 | Correctif v2.15 | Impact |
 | :--- | :--- | :--- | :--- |
 | 1 | `RG-015` (« encours client + **montant vente** > `creditLimit` ») ne distingue pas le cas du **paiement fractionné** (`FCT-405`) : sur une vente de 10 000 FCFA payée 2 000 espèces + 8 000 crédit, la formule lirait « montant vente » = 10 000 et **bloquerait à tort** la vente alors que l'exposition réelle du client n'est que de **8 000** (la part espèces n'ouvre aucune dette). `RG-015` vise l'**encours de dette** : la lecture « montant crédité » est la seule cohérente avec ce terme | `RG-015` `FCT-404` `FCT-405` | Reformulation de `RG-015` : le contrôle porte sur le **montant crédité** du plan ; `encours client` est défini comme la somme des `totalAmount - paidAmount` des dettes **non soldées** (`PENDING`, `PARTIAL`, `OVERDUE`). Renvoi explicite dans `FCT-404` — **documentation seule** : **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) | Le plafond de crédit mesure l'**exposition de dette** réelle : un client qui solde une partie en espèces ne se voit pas refuser une vente pour un plafond qu'il n'a pas consommé |
+
+### 🔧 Corrections appliquées en v2.16
+
+| # | Défaut constaté en v2.15 | Correctif v2.16 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `FCT-408` exige la **réintégration du stock** d'une vente remboursée, mais l'énumération `MovementType` (§12) ne comportait **aucun** type de mouvement de **retour** : `ADJUSTMENT` est réservé à l'**inventaire physique** (motif obligatoire, `FCT-507`), `SALE_OUT` est la **sortie** de vente (`RG-001`). Le remboursement d'une vente n'était donc **pas traçable** en stock : impossible de distinguer « une vente reprise » d'« une vente remboursée » dans l'historique des mouvements | `FCT-408` `RG-001` `SEC-01` §12 | Ajout du type de mouvement **`SALE_CANCEL`** à l'énumération `MovementType` — **schéma Prisma v2.10** (migration `ALTER TYPE "MovementType" ADD VALUE 'SALE_CANCEL'`). Le mouvement de remboursement est **signé** (quantité **positive** = réintégration), valorisé au **prix d'achat** comme les autres sorties, et rattaché à la vente Concernée | L'historique du stock distingue désormais la **vente** (`SALE_OUT`) de son **remboursement** (`SALE_CANCEL`) ; le solde de stock reste **vérifiable** après un remboursement, et l'audit `SEC-01` peut tracer l'opération |
+| 2 | `FCT-408` énonçait le remboursement sans préciser ses **effets** : le sort des **points de fidélité** gagnés par la vente, de la **dette de crédit** ouverte par la vente, et des **soldes de caisse** par mode de paiement n'était écrit nulle part — trois interdictions de corrompre la comptabilité de la boutique que le CDC laissait ouverte | `FCT-408` `FCT-702` `RG-019` `RG-025` | Précision dans `FCT-408` : le remboursement restitue les **points de fidélité** gagnés par la vente, **solde la dette de crédit** ouverte par la vente, et réintègre **chaque mode de paiement** dans son solde (espèces, `Shift.momoFloat`, `Shift.orangeFloat`). Le **remboursement partiel** d'une dette client relève de `RG-017` (`FCT-704`) — **documentation seule**, hors schéma | Un remboursement **ne laisse aucun résidu** dans la fidélité, la dette ni la caisse : les trois grandeurs restent **cohérentes** avec le fait commercial refundé, et le **remboursement partiel** reste dans son périmètre (`P4.2`) |
 
 ---
 

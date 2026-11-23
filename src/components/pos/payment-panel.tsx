@@ -11,16 +11,18 @@ import { Label } from "@/components/ui/label";
 import { centsToDecimalString, formatCartFCFA } from "@/lib/pos-cart";
 import { formatIsoDate, remainingCreditCents } from "@/lib/pos-credit";
 import type { PaymentErrorCode, PosPlanMethod } from "@/lib/pos-payment";
+import type { SaleErrorCode } from "@/lib/pos-sale";
 import { validatePosPaymentPlanAction } from "@/server/sales/payment-actions";
 
 import { AmountKeypad } from "./amount-keypad";
+import { PosCustomerPicker } from "./pos-customer-picker";
 import { usePosPayment } from "./pos-payment-provider";
 import { QuickDenominations } from "./quick-denominations";
 
 /**
  * Panneau d'**encaissement** du terminal POS — `FCT-402`, `FCT-403`,
- * `FCT-404`, `FCT-405`, `RG-011`, `RG-012`, `RG-015`, `RG-016`, `RG-019`,
- * `CTX-04`, `NFR-07`.
+ * `FCT-404`, `FCT-405`, `FCT-406`, `FCT-310`, `RG-001`, `RG-011`, `RG-012`,
+ * `RG-015`, `RG-016`, `RG-019`, `CTX-04`, `NFR-07`.
  *
  * ## Ce que le panneau permet
  *
@@ -29,8 +31,11 @@ import { QuickDenominations } from "./quick-denominations";
  *   **saisie libre** (`FCT-402`) ;
  * - de composer un paiement **MTN MoMo** ou **Orange Money**, avec sa
  *   **référence de transaction** (`FCT-403`, `CTX-05`) ;
- * - de composer une vente à **crédit** : **client obligatoire** (recherche
- *   par nom ou par téléphone), **encours** et **plafond** affichés, **date
+ * - d'**associer un client** à la vente — facultatif — avec ses **points de
+ *   fidélité** et son **encours** affichés (`FCT-310`) ; ce client devient le
+ *   **client crédité** dès qu'une ligne de crédit est engagée (`FCT-404`,
+ *   `RG-015`, `RG-016`) ;
+ * - de composer une vente à **crédit** : **client obligatoire**, **date
  *   d'échéance** obligatoire (`FCT-404`, `RG-015`, `RG-016`) ;
  * - de **voir la couverture du total en temps réel** : la somme des modes
  *   est affichée, et le contrôle de **couverture exacte** est visible avant
@@ -39,14 +44,17 @@ import { QuickDenominations } from "./quick-denominations";
  *   (`RG-012`, `A3`) ;
  * - de **vérifier le plan côté serveur** : le serveur recalcule le total du
  *   ticket sur le catalogue courant, **re-resout le client crédité** et
- *   vérifie que le paiement est complet (`RG-011`, `A1`).
+ *   vérifie que le paiement est complet (`RG-011`, `A1`) ;
+ * - de **valider la vente** : la vente, le stock, les paiements, la dette,
+ *   les points de fidélité et les flottants sont écrits dans **une seule**
+ *   transaction, puis l'écran « Cha-Ching » s'affiche (`FCT-406`, `RG-001`).
  *
- * ## Ce que le panneau ne fait pas
+ * ## Vérifier, puis valider
  *
- * Il **n'encaisse rien** : la vente, ses lignes de paiement, ses
- * mouvements de stock et la dette sont écrits par `P3.8`, dans **une seule**
- * transaction (`RG-001`, `A9`). Le panneau prépare et fait **vérifier** le
- * plan ; il ne produit aucune écriture.
+ * La **vérification** est une opération **en lecture seule** : elle annonce
+ * le total et la monnaie que le serveur retient, sans rien écrire. La
+ * **validation** est l'opération qui écrit : elle est **atomique** — la
+ * vente est validée ou refusée **entièrement** (`RG-001`).
  *
  * ## Les flottants sont affichés **séparément** (`RG-025`, `A4`)
  *
@@ -107,6 +115,43 @@ const ERROR_KEYS = {
 } as const satisfies Record<PaymentErrorCode, string>;
 
 /**
+ * Clés de traduction des refus de la **validation de vente** — `A11`.
+ *
+ * Le vocabulaire est **figé** : chaque code de refus a son message, et aucun
+ * geste n'est silencieusement bloqué (`AD-08`).
+ */
+const SALE_ERROR_KEYS = {
+  unauthenticated: "errors.unauthenticated",
+  forbidden: "errors.forbidden",
+  "shift-closed": "errors.shiftClosed",
+  "empty-cart": "errors.emptyCart",
+  "no-payment": "errors.noPayment",
+  "payment-incomplete": "errors.paymentIncomplete",
+  "mobile-overpayment": "errors.mobileOverpayment",
+  "credit-overpayment": "errors.creditOverpayment",
+  "credit-customer-required": "errors.creditCustomerRequired",
+  "unknown-customer": "errors.unknownCustomer",
+  "credit-customer-mismatch": "errors.creditCustomerMismatch",
+  "credit-limit-exceeded": "errors.creditLimitExceeded",
+  "credit-due-date-invalid": "errors.creditDueDateInvalid",
+  "stock-unavailable": "errors.stockUnavailable",
+  "sale-conflict": "errors.saleConflict",
+  "invalid-quantity": "errors.invalidQuantity",
+  "invalid-discount": "errors.invalidDiscount",
+  "invalid-amount": "errors.invalidAmount",
+  "invalid-method": "errors.invalidMethod",
+  "reference-required": "errors.referenceRequired",
+  "invalid-reference": "errors.invalidReference",
+  "credit-due-date-required": "errors.creditDueDateRequired",
+  "credit-reference-forbidden": "errors.creditReferenceForbidden",
+  "discount-requires-pin": "errors.discountRequiresPin",
+  "detail-price-requires-pin": "errors.detailPriceRequiresPin",
+  "unknown-product": "errors.unknownProduct",
+  "ticket-not-found": "errors.ticketNotFound",
+  unknown: "errors.unknown",
+} as const satisfies Record<SaleErrorCode, string>;
+
+/**
  * Résultat de la **vérification serveur** du plan — `A1`.
  */
 type Verification =
@@ -120,6 +165,8 @@ type Verification =
  */
 export function PaymentPanel() {
   const t = useTranslations("pos.payment");
+  const tSale = useTranslations("pos.sale");
+  const tCustomer = useTranslations("pos.sale.customer");
   const payment = usePosPayment();
   const [isPending, startTransition] = useTransition();
   const [verification, setVerification] = useState<Verification | null>(null);
@@ -182,13 +229,13 @@ export function PaymentPanel() {
    * à chaque frappe, à partir de l'encours et du plafond **relu par le
    * serveur**.
    */
-  const creditCustomer = payment.planCredit?.customer ?? payment.creditCustomer;
+  const customer = payment.planCredit?.customer ?? payment.customer;
   const creditRemainingCents =
-    creditCustomer === null
+    customer === null
       ? null
       : remainingCreditCents({
-          outstandingCents: creditCustomer.outstandingCents,
-          creditLimitCents: creditCustomer.creditLimitCents,
+          outstandingCents: customer.outstandingCents,
+          creditLimitCents: customer.creditLimitCents,
           creditAmountCents: payment.totals.creditCents,
         });
 
@@ -212,6 +259,14 @@ export function PaymentPanel() {
         <span>{t("total")}</span>
         <Amount value={centsToDecimalString(payment.totals.totalCents)} />
       </div>
+
+      {/*
+        Le **client** est **optionnel** (`FCT-310`) : le sélecteur affiche
+        ses **points de fidélité** et son **encours** au moment du choix. Il
+        est aussi le client **crédité** dès qu'une ligne de crédit est
+        engagée (`FCT-404`, `RG-016`).
+      */}
+      <PosCustomerPicker />
 
       {/*
         Choix du mode de paiement — `FCT-402` (espèces), `FCT-403` (MTN
@@ -273,116 +328,20 @@ export function PaymentPanel() {
       ) : payment.draftMethod === "CREDIT" ? (
         <div className="flex flex-col gap-3">
           {/*
-            **Sélection du client** — `FCT-404`, `RG-016`, `A2`, `A8`. La
-            recherche porte sur le **nom** ou le **téléphone** ; chaque
-            résultat affiche l'**encours** et le **plafond** du client.
+            Le **crédit** exige un **client identifié** (`RG-016`) : le
+            sélecteur de client — affiché au-dessus du plan de paiement —
+            porte ce choix. Son absence est donc signalée ici, dans la
+            branche du crédit (`A11`).
           */}
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="pos-payment-credit-search">
-              {t("credit.search")}
-            </Label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                id="pos-payment-credit-search"
-                autoComplete="off"
-                value={payment.creditSearchTerm}
-                aria-describedby="pos-payment-credit-search-hint"
-                onChange={(event) => {
-                  payment.setCreditSearchTerm(event.target.value);
-                }}
-              />
-              <Button
-                variant="secondary"
-                disabled={payment.creditSearchPending}
-                onClick={() => {
-                  payment.searchCreditCustomers();
-                }}
-              >
-                {payment.creditSearchPending
-                  ? t("credit.searching")
-                  : t("credit.searchButton")}
-              </Button>
-            </div>
-            <p
-              id="pos-payment-credit-search-hint"
-              className="text-xs text-muted-foreground"
-            >
-              {t("credit.searchHint")}
-            </p>
-          </div>
-
-          {payment.creditResults.length === 0 ? null : (
-            <ul
-              aria-label={t("credit.results")}
-              className="flex flex-col gap-2"
-            >
-              {payment.creditResults.map((customer) => (
-                <li key={customer.id}>
-                  <Button
-                    variant="outline"
-                    className="h-auto w-full flex-col items-start gap-1 py-3 text-left"
-                    aria-pressed={
-                      creditCustomer?.id === customer.id &&
-                      payment.planCredit === null
-                    }
-                    onClick={() => {
-                      payment.selectCreditCustomer(customer);
-                    }}
-                  >
-                    <span className="text-sm font-medium">{customer.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {customer.phone}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {t("credit.outstanding")} :{" "}
-                      {formatCartFCFA(customer.outstandingCents)} ·{" "}
-                      {t("credit.limit")} :{" "}
-                      {formatCartFCFA(customer.creditLimitCents)}
-                    </span>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {payment.creditResults.length === 0 &&
-          payment.creditSearched &&
-          !payment.creditSearchPending ? (
+          {customer === null ? (
             <p className="text-sm text-muted-foreground">
-              {t("credit.noResults")}
+              {tCustomer("creditRequired")}
             </p>
-          ) : null}
-
-          {/*
-            **Client sélectionné** — `A2`, `A8`. L'encours, le plafond et le
-            crédit restant sont affichés : le caissier voit ce que la vente
-            consomme du plafond du client.
-          */}
-          {creditCustomer === null ? (
-            <p className="text-sm text-muted-foreground">
-              {t("credit.noCustomer")}
+          ) : creditRemainingCents === null ? null : (
+            <p className="text-xs font-medium">
+              {t("credit.remaining")} :{" "}
+              {formatCartFCFA(creditRemainingCents)}
             </p>
-          ) : (
-            <div className="flex flex-col gap-1 rounded-2xl bg-secondary/60 px-4 py-3">
-              <p className="text-sm font-medium">
-                {t("credit.selected", { name: creditCustomer.name })}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {creditCustomer.phone}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {t("credit.outstanding")} :{" "}
-                {formatCartFCFA(creditCustomer.outstandingCents)} ·{" "}
-                {t("credit.limit")} :{" "}
-                {formatCartFCFA(creditCustomer.creditLimitCents)}
-              </p>
-              {creditRemainingCents === null ? null : (
-                <p className="text-xs font-medium">
-                  {t("credit.remaining")} :{" "}
-                  {formatCartFCFA(creditRemainingCents)}
-                </p>
-              )}
-            </div>
           )}
 
           {/*
@@ -721,6 +680,40 @@ export function PaymentPanel() {
               : t(ERROR_KEYS[verification.code])}
           </p>
         ) : null}
+      </div>
+
+      {/*
+        **Validation de la vente** — `FCT-406`, `RG-001`. Le bouton n'est
+        **jamais désactivé** : un refus est **explicite** et affiché dans le
+        panneau (`AD-08`, `A11`). La vente, le stock, les paiements, la
+        dette, la fidélité et les flottants sont écrits dans **une seule**
+        transaction : elle est donc **entièrement** validée ou **entièrement**
+        annulée.
+      */}
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <Button
+          variant="accent"
+          size="lg"
+          disabled={payment.isValidating}
+          onClick={() => {
+            payment.validateSale();
+          }}
+        >
+          {payment.isValidating
+            ? tSale("validating")
+            : tSale("validate")}
+        </Button>
+
+        <p className="text-xs text-muted-foreground">{tSale("validateHint")}</p>
+
+        {payment.saleError === null ? null : (
+          <p
+            role="alert"
+            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+          >
+            {tSale(SALE_ERROR_KEYS[payment.saleError])}
+          </p>
+        )}
       </div>
     </section>
   );

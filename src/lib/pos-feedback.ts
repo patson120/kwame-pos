@@ -16,11 +16,10 @@
  *
  * ## Point d'extension — « Cha-Ching » d'encaissement
  *
- * Le sous-lot `P3.8` livrera le « Cha-Ching » de l'encaissement. Il n'a
- * **pas** de son propre fichier : il ajoutera une entrée à
- * {@link POS_TONE_RECIPES} (et l'entrée correspondante dans
- * {@link PosFeedbackKind}), puis appellera {@link playPosTone}. Le registre
- * est le **seul** point à étendre.
+ * Le « Cha-Ching » de la vente encaissée (`P3.8a`, `FCT-406`) est **devenu**
+ * une entrée de {@link POS_TONE_RECIPES} (le motif `cha-ching`) : il
+ * réutilise ce moteur — **aucune** seconde implémentation du retour sonore
+ * n'existe dans le projet. Le registre reste le **seul** point à étendre.
  *
  * ## L'état du contexte audio
  *
@@ -36,12 +35,13 @@
  *
  * - `scan-success` : code-barres lu, produit trouvé ;
  * - `add` : produit sélectionné (ajout au panier, sous-lot `P3.2`) ;
- * - `error` : code-barres inconnu, refus, erreur technique.
+ * - `error` : code-barres inconnu, refus, erreur technique ;
+ * - `cha-ching` : vente encaissée (sous-lot `P3.8a`).
  *
- * Le « Cha-Ching » d'encaissement (`P3.8`) extended ce registre : il y
- * ajoutera une entrée, sans rien changer au reste du moteur.
+ * Le « Cha-Ching » d'encaissement (`P3.8a`) extended ce registre : il y
+ * ajoute une entrée, sans rien changer au reste du moteur.
  */
-export type PosFeedbackKind = "scan-success" | "add" | "error";
+export type PosFeedbackKind = "scan-success" | "add" | "error" | "cha-ching";
 
 /**
  * Recette d'un bip : fréquences jouées successivement, durée et timbre.
@@ -82,13 +82,27 @@ export const POS_TONE_RECIPES: Readonly<Record<PosFeedbackKind, PosToneRecipe>> 
     waveform: "square",
     gain: 0.14,
   },
+  /*
+   * Le « Cha-Ching » d'encaissement (`FCT-406`, `P3.8a`) : deux notes
+   * **brèves** et **aiguës**, comme le tintement d'une caisse enregistreuse.
+   * Il reste **synthétisé** : aucun fichier audio n'est ajouté au dépôt
+   * (`UI-06`, `CTX-08`).
+   */
+  "cha-ching": {
+    frequencies: [1046, 1568],
+    durationMs: 110,
+    waveform: "triangle",
+    gain: 0.2,
+  },
 };
 
 /**
- * Motifs de vibration — `UI-05`.
+ * Motifs de vibration du terminal — `UI-05`.
  *
  * - `scan-success` et `add` : **une impulsion de 50 ms** (valeur imposée par
  *   le CDC pour l'ajout) ;
+ * - `cha-ching` : **une impulsion de 50 ms** — le retour de succès est le
+ *   même que celui d'une sélection validée (`FCT-406`) ;
  * - `error` : **double vibration** (deux impulsions séparées par une pause),
  *   comme l'exige le CDC pour les erreurs.
  *
@@ -111,8 +125,10 @@ export const POS_VIBRATION_PATTERNS: Readonly<
 > = {
   "scan-success": { pulses: [50], pauseMs: 0 },
   add: { pulses: [50], pauseMs: 0 },
+  "cha-ching": { pulses: [50], pauseMs: 0 },
   error: { pulses: [120, 120], pauseMs: 60 },
 };
+
 
 /**
  * Traduit un motif de vibration en motif accepté par `navigator.vibrate`.

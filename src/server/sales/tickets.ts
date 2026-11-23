@@ -542,7 +542,7 @@ async function resolveLineDerogation(
  * @param shiftId Shift de l'écriture (`null` si aucune caisse n'est ouverte).
  * @returns Les dérogations retenues, indexées par produit.
  */
-async function readFrozenLineDerogations(
+export async function readFrozenLineDerogations(
   sourceSaleId: string | null,
   shiftId: string | null,
 ): Promise<ReadonlyMap<string, LineDerogation & { readonly quantityMilli: number }>> {

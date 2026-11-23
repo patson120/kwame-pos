@@ -6,6 +6,25 @@ import { defineConfig } from "vitest/config";
  *
  * Les tests unitaires vivent dans `src/lib/__tests__/` (le dossier `tests/**` est
  * réservé à l'agent recette).
+ *
+ * ## Les fichiers de test s'exécutent **l'un après l'autre**
+ *
+ * Plusieurs fichiers de recette écrivent dans la **même base de données** et
+ * comparent des **comptages globaux** (reçus `REC-`, ventes `PAID`, bons de
+ * commande du jour, mouvements de stock, dettes). Exécutés **en parallèle**,
+ * ils se parasitent : un fichier peut créer un bon de commande entre le
+ * comptage et l'affirmation d'un autre, ou nettoyer une vente pendant qu'un
+ * tiers la compte. Le résultat est une suite **instable** — un échec
+ * aléatoire qui ne signale aucun défaut du code.
+ *
+ * Le parallélisme entre **fichiers** est donc **désactivé**
+ * (`fileParallelism: false`). Les tests d'un même fichier restent
+ * indépendants et rapides ; la base de données, elle, n'est plus partagée
+ * entre deux writers simultanés. Le sacrifice porte sur la durée (la suite
+ * complète passe de ~15 s à ~1 min), pas sur la couverture.
+ *
+ * Les preuves HTTP sont, elles, **opt-in** (variables d'environnement) :
+ * elles restent rejouables **une par une**, contre un serveur de production.
  */
 export default defineConfig({
   resolve: {
@@ -17,5 +36,6 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts"],
     reporters: ["default"],
+    fileParallelism: false,
   },
 });

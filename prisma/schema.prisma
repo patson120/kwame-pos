@@ -29,6 +29,7 @@ enum PaymentMethod {
 enum MovementType {
   PURCHASE_IN
   SALE_OUT
+  SALE_CANCEL
   LOSS_EXPIRED
   LOSS_DAMAGED
   LOSS_STOLEN

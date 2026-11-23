@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 import { usePosCart } from "./pos-cart-provider";
 import { PaymentPanel } from "./payment-panel";
+import { usePosPayment } from "./pos-payment-provider";
+import { SaleSuccessOverlay } from "./sale-success-overlay";
 
 /**
  * Modale d'**encaissement** du terminal POS — `FCT-401`, `FCT-402`, `FCT-403`,
@@ -42,6 +44,13 @@ import { PaymentPanel } from "./payment-panel";
  * Le panneau d'encaissement est rendu en permanence et masqué (`display:
  * none`) tant que la modale est fermée : le montant, les coupures et les
  * onglets sont donc déjà là, et la modale s'ouvre sans latence.
+ *
+ * ## Après la vente, l'écran de **succès** (`FCT-406`)
+ *
+ * La validation de la vente remplace le panneau par l'écran « Cha-Ching » :
+ * le caissier y vérifie le récapitulatif de ce qui a été encaissé, puis le
+ * referme pour la vente suivante. L'écran est **non bloquant** : la vente
+ * est déjà écrite, et le panier est déjà vidé.
  */
 
 /** Identifiant de la modale (cible de `aria-controls`). */
@@ -77,6 +86,7 @@ export interface PaymentModalProps {
 export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
   const t = useTranslations("pos.payment");
   const { totals } = usePosCart();
+  const payment = usePosPayment();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -221,7 +231,22 @@ export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
             <X aria-hidden="true" />
           </Button>
 
-          <PaymentPanel />
+          {/*
+            L'écran de **succès** remplace le panneau d'encaissement après
+            l'écriture de la vente (`FCT-406`) : le caissier voit le
+            récapitulatif de ce qui a été encaissé, puis referme l'écran
+            pour la vente suivante.
+          */}
+          {payment.sale === null ? (
+            <PaymentPanel />
+          ) : (
+            <SaleSuccessOverlay
+              sale={payment.sale}
+              onClose={() => {
+                payment.dismissSale();
+              }}
+            />
+          )}
         </div>
       </div>
     </>

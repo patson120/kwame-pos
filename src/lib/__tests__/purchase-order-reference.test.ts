@@ -1,17 +1,11 @@
 import "dotenv/config";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
 
-import { prisma } from "@/lib/db";
-import {
-  businessDayBounds,
-  formatPurchaseOrderReference,
-} from "@/lib/purchase-reference";
-import {
-  createPurchaseOrder,
-  listPurchaseOrders,
-} from "@/server/purchase/orders";
-import { createSupplier } from "@/server/purchase/suppliers";
+import { Prisma } from "@prisma/client";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
  * Preuve de la **référence stockée** d'un bon de commande — `FCT-602`.
@@ -32,12 +26,70 @@ import { createSupplier } from "@/server/purchase/suppliers";
  * **motif** de la référence et sur son **unicité**, jamais sur une valeur
  * chiffrée.
  *
+ * ## Le test s'exécute dans un **schéma PostgreSQL isolé**
+ *
+ * Le rang du jour est alloué par **comptage** (`nombre de bons du jour + 1`,
+ * `src/server/purchase/order-reference.ts`) : sur la base de développement, ce
+ * comptage est **partagé** avec les autres fichiers de test, qui créent des
+ * bons **en parallèle**. La preuve (d), qui vérifie le rang **exact** de la
+ * reprise sur conflit, était donc **instable** — un bon créé par un autre
+ * fichier entre le comptage et la création suffisait à faire échouer le
+ * test.
+ *
+ * Le test s'exécute donc dans un **schéma dédié**, dont les tables sont
+ * créées par les migrations du projet et peuplées par le seed du §14 : le
+ * comptage du jour n'y est partagé avec **aucun** autre fichier. Aucun code
+ * de production n'est modifié — le client Prisma du schéma isolé **remplace**
+ * le client partagé (`@/lib/db`) pour la seule durée de ce fichier.
+ *
  * ## Fixtures et nettoyage
  *
  * Le fournisseur de recette et le produit commandé n'existent pas dans le
  * seed : ils sont supprimés en fin de fichier, bons de commande et lignes
- * compris.
+ * compris. Les traces d'audit qu'ils produisent restent **dans le schéma
+ * isolé** : la base de développement reste dans l'état du seed du §14.
  */
+
+/**
+ * Client Prisma du schéma isolé et URL de connexion correspondante.
+ *
+ * Le client est instancié **avant** l'import des modules : la connexion est
+ * paresseuse, le schéma n'existe donc pas encore — il est créé par les
+ * migrations, dans `beforeAll`.
+ */
+const { testDatabaseUrl } = vi.hoisted(() => {
+  const base = new URL(
+    process.env["DATABASE_URL"] ??
+      "postgresql://kwame:kwame_dev_2026@127.0.0.1:5432/kwame?schema=public",
+  );
+
+  base.searchParams.set("schema", "purchase_ref_isolated");
+
+  return { testDatabaseUrl: base.toString() };
+});
+
+/**
+ * Le client du schéma isolé **remplace** le client partagé pour ce fichier.
+ *
+ * Tous les modules applicatifs importent `{ prisma }` de `@/lib/db` : le
+ * remplacement est donc total, sans modification du code de production.
+ */
+vi.mock("@/lib/db", async () => {
+  const { PrismaClient } = await import("@prisma/client");
+
+  return {
+    prisma: new PrismaClient({ datasourceUrl: testDatabaseUrl }),
+  };
+});
+
+const { prisma } = await import("@/lib/db");
+const { businessDayBounds, formatPurchaseOrderReference } = await import(
+  "@/lib/purchase-reference"
+);
+const { createPurchaseOrder, listPurchaseOrders } = await import(
+  "@/server/purchase/orders"
+);
+const { createSupplier } = await import("@/server/purchase/suppliers");
 
 /** Code-barres du produit commandé (recette). */
 const PRODUCT_BARCODE = "9990007773301";
@@ -64,6 +116,67 @@ const actor = {
 };
 
 /**
+ * Applique les **migrations** au schéma isolé, si elles manquent.
+ *
+ * Le schéma isolé **persiste** entre les exécutions : les migrations ne sont
+ * donc appliquées que lorsqu'elles sont **manquantes** — le moteur de
+ * migration est trop lent pour être relancé à chaque exécution.
+ */
+async function ensureIsolatedSchema(): Promise<void> {
+  const migrationsDirectory = resolve(process.cwd(), "prisma/migrations");
+  const expected = readdirSync(migrationsDirectory, {
+    withFileTypes: true,
+  }).filter((entry) => entry.isDirectory()).length;
+
+  let applied = 0;
+
+  try {
+    const rows = await prisma.$queryRaw<readonly { readonly count: bigint }[]>(
+      Prisma.sql`SELECT count(*)::bigint AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL`,
+    );
+
+    applied = Number(rows[0]?.count ?? 0);
+  } catch {
+    // Le schéma n'existe pas encore : les migrations vont le créer.
+    applied = 0;
+  }
+
+  if (applied > 0 && applied >= expected) {
+    return;
+  }
+
+  execFileSync(
+    resolve(process.cwd(), "node_modules/.bin/prisma"),
+    ["migrate", "deploy"],
+    {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+      stdio: "ignore",
+    },
+  );
+}
+
+/**
+ * Peuple le schéma isolé avec le **seed** du §14, s'il est vide.
+ *
+ * La preuve a besoin de l'`ADMIN` du seed (auteur des écritures) et de la
+ * catégorie « Frais » (catégorie du produit commandé). Le seed est
+ * **idempotent** : le relancer ne duplique aucune ligne — il n'est donc
+ * relancé que si le schéma est réellement vide.
+ */
+function seedIsolatedSchema(): void {
+  execFileSync(
+    resolve(process.cwd(), "node_modules/.bin/prisma"),
+    ["db", "seed"],
+    {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+      stdio: "ignore",
+    },
+  );
+}
+
+/**
  * Supprime les bons de commande du fournisseur de recette.
  */
 async function clearOrders(): Promise<void> {
@@ -75,6 +188,20 @@ async function clearOrders(): Promise<void> {
 }
 
 beforeAll(async () => {
+  await ensureIsolatedSchema();
+
+  // Le schéma isolé n'est peuplé que s'il est **vide** : le seed du §14 est
+  // idempotent, mais le relancer à chaque exécution coûte plusieurs
+  // secondes pour rien.
+  const seeded = await prisma.user.findUnique({
+    where: { email: "admin@kwame.cm" },
+    select: { id: true },
+  });
+
+  if (seeded === null) {
+    seedIsolatedSchema();
+  }
+
   const author = await prisma.user.findUniqueOrThrow({
     where: { email: "admin@kwame.cm" },
     select: { id: true },

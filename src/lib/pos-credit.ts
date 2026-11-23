@@ -90,9 +90,13 @@ export interface CustomerDebtSnapshot {
  * | `phone` | téléphone (unique au §12) — sert aussi à la recherche |
  * | `outstandingCents` | **encours** : ce que le client doit déjà |
  * | `creditLimitCents` | **plafond** de crédit accordé |
+ * | `loyaltyPoints` | **points de fidélité** du client (`FCT-310`) |
  *
  * Les deux montants sont **recalculés par le serveur** à chaque lecture : le
  * client ne peut donc pas annoncer un encours favorable (`A8`).
+ *
+ * Les **points de fidélité** sont eux aussi relus en base : c'est eux que
+ * l'interface affiche au moment du choix du client optionnel (`FCT-310`).
  */
 export interface PosCreditCustomer {
   /** Identifiant du client (`Customer.id`). */
@@ -105,6 +109,8 @@ export interface PosCreditCustomer {
   readonly outstandingCents: number;
   /** Plafond de crédit du client, en centimes. */
   readonly creditLimitCents: number;
+  /** Points de fidélité du client (`FCT-310`, `FCT-702`). */
+  readonly loyaltyPoints: number;
 }
 
 /**

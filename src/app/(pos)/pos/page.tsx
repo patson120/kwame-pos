@@ -140,9 +140,9 @@ export default async function PosPage({ searchParams }: PosPageProps) {
             Le **plan de paiement** est porté par un fournisseur dédié : il
             dépend du panier (total du ticket) et vit donc à l'intérieur de
             `PosCartProvider`. Il ne produit **aucune** écriture : la vente est
-            écrite par `P3.8`, dans une seule transaction (`RG-001`, `A7`).
+            écrite par `P3.8a`, dans une seule transaction (`RG-001`, `A1`).
           */}
-          <PosPaymentProvider shiftOpen={openShift !== null}>
+          <PosPaymentProvider shiftId={openShift?.id ?? null}>
           {/*
             Les **tickets suspendus** (`FCT-307`) sont portés par un
             fournisseur dédié : il dépend du panier (suspension, reprise) et
