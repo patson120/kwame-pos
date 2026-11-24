@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.16 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.18 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.16** — Consolidée, Complète & Valide |
+| **Version** | **2.18** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -33,8 +33,10 @@
 | **2.13** | 19/11/2026 | **Dérogation « prix détail » portée par la ligne de vente** | `RG-008` (« le caissier peut revenir au prix détail **uniquement** avec validation PIN Manager ») suppose qu'une ligne vendue **au prix détail sur dérogation** reste identifiable comme telle après la suspension et la reprise. Or `SaleItem` ne portait qu'un indicateur `isWholesale` : une ligne dérogée (`isWholesale = false`, `unitPrice` = prix détail) était **indiscernable** d'une ligne simplement **sous le seuil** de gros. Ajout du champ **`SaleItem.detailPriceAuthorized Boolean @default(false)`** — **schéma Prisma v2.9** — détail ci-dessous |
 | **2.14** | 19/11/2026 | **Rattachement de `FCT-401` à l'encaissement** | `FCT-401` (« Bouton géant "PAYER — X XXX FCFA" ouvrant la modale d'encaissement ») était listée dans le Module 4 du CDC mais **n'était rattachée à aucun livrable** de la table §16.5 : l'exigence restait **hors de tout plan de réalisation**. Elle est rattachée au livrable **3.15** (écran d'encaissement), dont elle fait partie — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.9) |
 | **2.16** | 23/11/2026 | **Remboursement d'une vente : type de mouvement et effets** | `FCT-408` exige la **réintégration du stock** d'une vente remboursée, mais l'énumération `MovementType` (§12) ne comportait **aucun** type de mouvement de **retour** : `ADJUSTMENT` est réservé à l'**inventaire physique** (motif obligatoire), `SALE_OUT` est la sortie de vente. Un remboursement n'était donc **pas traçable** en stock. Deux corrections : ajout du type **`SALE_CANCEL`** (**schéma Prisma v2.10**) et explicitation des **effets** du remboursement (solde de fidélité restitué, dette de crédit soldée, chaque mode de paiement réintégré dans son solde) — détail ci-dessous |
+| **2.17** | 23/11/2026 | **Séparateur de milliers du reçu de référence** | Le format de référence du reçu (`TEMPLATE_RECU.md` et le bloc `§13.1`) portait un **espace ordinaire** comme séparateur de milliers, alors que la règle 1 de `§13.1` et `RG-029` imposent l'**espace insécable** (`U+00A0`) : le reçu produit, lui, appliquait `RG-029`. La comparaison « **identique octet pour octet** » avec le modèle était donc **impossible** sans une exception (9 positions sur 19 lignes). Le code avait  raison ; c'est le **modèle** qui était incohérent avec la règle | `RG-029` `§13.1` `FCT-407` | Le format de référence (`TEMPLATE_RECU.md` **et** le bloc `§13.1`) utilise désormais l'**espace insécable** (`U+00A0`) dans les 9 séparateurs de milliers du modèle — **documentation seule** : aucune exigence nouvelle, aucun compteur modifié, **schéma Prisma inchangé** (v2.10) | Le reçu imprimé est désormais **identique octet pour octet** au modèle, sans aucune tolérance : la règle `RG-029` et le format de référence disent enfin la même chose |
 | **2.11** | 19/11/2026 | **Numérotation des tickets suspendus et date de vente** | Le numéro `REC-YYYYMMDD-XXXX` est, d'après §13, le **numéro de reçu** : un ticket **suspendu** (`FCT-307`, statut `OPEN`) n'est pas encaissé et ne peut donc pas consommer un numéro de reçu — sans quoi la séquence des reçus serait **trouée** et le ticket ne pourrait pas être vendu sous le numéro de sa suspension. De plus, `Sale.createdAt`, seule source de la date du reçu (§13), porte la date de **suspension** et non celle de la **vente**. Deux corrections : `Sale.invoiceNo` porte `SUSP-YYYYMMDD-XXXX` tant que le ticket est suspendu et `REC-YYYYMMDD-XXXX` à la validation ; ajout du champ **`Sale.soldAt DateTime?`** — **schéma Prisma v2.8** — détail ci-dessous |
 | **2.15** | 23/11/2026 | **Formulation du contrôle de plafond de crédit** | `RG-015` (« encours client + **montant vente** > `creditLimit` ») ne distingue pas le **paiement fractionné** (`FCT-405`) : une vente de 10 000 FCFA payée 2 000 espèces + 8 000 crédit serait bloquée à tort, alors que l'**exposition réelle** du client n'est que de 8 000 (la part espèces n'ouvre aucune dette). `RG-015` est reformulé en « **montant crédité** », avec définition explicite de l'**encours client** (dettes non soldées `PENDING`/`PARTIAL`/`OVERDUE`) — **documentation seule**, **schéma Prisma inchangé** (v2.9), **aucun compteur** modifié |
+| **2.18** | 24/11/2026 | **Solde de fidélité figé sur la vente** | Le reçu de `§13.1` imprime le **solde de fidélité du client** (« Points fidélité : +11 (Total : 47) »), mais le modèle `Sale` (§12) ne portait que le **delta** gagné par la vente : le solde ne pouvait être lu qu'**en direct** chez le client. Un reçu **réimprimé** après une autre vente du même client affichait un solde **différent** de celui du jour de la vente. Même raisonnement que **v2.10** (`SaleItem.isWholesale`) et **v2.13** (`SaleItem.detailPriceAuthorized`) : un fait constaté à la vente est **figé**, jamais **reconstitué** | `FCT-407` `FCT-702` `§13.1` `I18N-03` | Ajout du champ **`Sale.loyaltyPointsBalanceAfter Int?`** — **schéma Prisma v2.11** (migration `20261124061500_add_sale_loyalty_points_balance_after`) — **figé à la validation**, dans la **même transaction** que la vente (`RG-001`) ; le reçu lit ce solde **figé**, le solde courant ne servant qu'au carnet (`P4.1`) et au dashboard (`P4.3`) | Un reçu réimprimé est **rigoureusement identique** à celui du jour de la vente ; le total de points acquis par le client à cette date reste **vérifiable en base** |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -441,7 +443,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ---
 
-## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.10)
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.11)
 
 ```prisma
 datasource db {
@@ -710,6 +712,7 @@ model Sale {
   amountTendered      Decimal         @default(0) @db.Decimal(12, 2)
   changeGiven         Decimal         @default(0) @db.Decimal(12, 2)
   loyaltyPointsEarned Int             @default(0) // Points gagnes sur cette vente (FCT-702)
+  loyaltyPointsBalanceAfter Int?     // Solde de fidelite du client apres cette vente, fige (CDC v2.18)
   items               SaleItem[]
   payments            PaymentDetail[]
   stockMovements      StockMovement[]
@@ -917,14 +920,14 @@ Le reçu thermique existe en **deux largeurs**. La structure est identique ; seu
 Ticket : REC-20250601-0042
 Date : 01/06/2025 18:34 | Caissier : Marie
 ------------------------------------------
-Riz Dinor 5kg .......... 2 x 3 800 = 7 600
-Huile 1L ............... 1 x 1 100 = 1 100
-Lait Nido (Prix gros) ... 10 x 320 = 3 200
+Riz Dinor 5kg .......... 2 x 3 800 = 7 600
+Huile 1L ............... 1 x 1 100 = 1 100
+Lait Nido (Prix gros) ... 10 x 320 = 3 200
 ------------------------------------------
-Sous-total ................... 11 900 FCFA
+Sous-total ................... 11 900 FCFA
 Remise ......................... -400 FCFA
-TOTAL ........................ 11 500 FCFA
-Paiement : Cash 15 000 | Rendu : 3 500
+TOTAL ........................ 11 500 FCFA
+Paiement : Cash 15 000 | Rendu : 3 500
 Points fidélité : +11 (Total : 47)
 ------------------------------------------
    Merci de votre visite ! / Thank you!
@@ -1105,6 +1108,18 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | :--- | :--- | :--- | :--- |
 | 1 | `FCT-408` exige la **réintégration du stock** d'une vente remboursée, mais l'énumération `MovementType` (§12) ne comportait **aucun** type de mouvement de **retour** : `ADJUSTMENT` est réservé à l'**inventaire physique** (motif obligatoire, `FCT-507`), `SALE_OUT` est la **sortie** de vente (`RG-001`). Le remboursement d'une vente n'était donc **pas traçable** en stock : impossible de distinguer « une vente reprise » d'« une vente remboursée » dans l'historique des mouvements | `FCT-408` `RG-001` `SEC-01` §12 | Ajout du type de mouvement **`SALE_CANCEL`** à l'énumération `MovementType` — **schéma Prisma v2.10** (migration `ALTER TYPE "MovementType" ADD VALUE 'SALE_CANCEL'`). Le mouvement de remboursement est **signé** (quantité **positive** = réintégration), valorisé au **prix d'achat** comme les autres sorties, et rattaché à la vente Concernée | L'historique du stock distingue désormais la **vente** (`SALE_OUT`) de son **remboursement** (`SALE_CANCEL`) ; le solde de stock reste **vérifiable** après un remboursement, et l'audit `SEC-01` peut tracer l'opération |
 | 2 | `FCT-408` énonçait le remboursement sans préciser ses **effets** : le sort des **points de fidélité** gagnés par la vente, de la **dette de crédit** ouverte par la vente, et des **soldes de caisse** par mode de paiement n'était écrit nulle part — trois interdictions de corrompre la comptabilité de la boutique que le CDC laissait ouverte | `FCT-408` `FCT-702` `RG-019` `RG-025` | Précision dans `FCT-408` : le remboursement restitue les **points de fidélité** gagnés par la vente, **solde la dette de crédit** ouverte par la vente, et réintègre **chaque mode de paiement** dans son solde (espèces, `Shift.momoFloat`, `Shift.orangeFloat`). Le **remboursement partiel** d'une dette client relève de `RG-017` (`FCT-704`) — **documentation seule**, hors schéma | Un remboursement **ne laisse aucun résidu** dans la fidélité, la dette ni la caisse : les trois grandeurs restent **cohérentes** avec le fait commercial refundé, et le **remboursement partiel** reste dans son périmètre (`P4.2`) |
+
+### 🔧 Corrections appliquées en v2.17
+
+| # | Défaut constaté en v2.16 | Correctif v2.17 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le format de **référence** du reçu — `TEMPLATE_RECU.md` et le bloc `§13.1` — portait un **espace ordinaire** (`U+0020`) comme séparateur de milliers, alors que la règle 1 de `§13.1` et `RG-029` imposent l'**espace insécable** (`U+00A0`), et que le reçu produit appliquait `RG-029`. Le CDC exigeait pourtant une structure « **identique octet pour octet** à `TEMPLATE_RECU.md` » : la comparaison exigeait une **tolérance** sur 9 positions, et la règle de format contredisait la règle de montant | `RG-029` `§13.1` `FCT-407` | Les 9 séparateurs de milliers du format de référence (`TEMPLATE_RECU.md` **et** bloc `§13.1`) sont des **espaces insécables** (`U+00A0`) — **documentation seule** : **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.10) | Le reçu imprimé est **identique octet pour octet** au modèle, sans aucune tolérance ; `RG-029` et le format de référence disent enfin **la même chose** |
+
+### 🔧 Corrections appliquées en v2.18
+
+| # | Défaut constaté en v2.17 | Correctif v2.18 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le reçu de `§13.1` (ligne « Points fidélité : +11 (Total : 47) ») imprime le **solde de fidélité du client**, mais le modèle `Sale` (§12) ne portait que le **delta** gagné par la vente (`Sale.loyaltyPointsEarned`) : le solde affiché ne pouvait être lu que **en direct** chez le client (`Customer.loyaltyPoints`). Un reçu **réimprimé** après une autre vente du même client affichait alors un solde **différent** de celui du jour de la vente — or un reçu est une **pièce comptable** : il doit rester identique à lui-même. Même raisonnement que les corrections **v2.10** (`SaleItem.isWholesale`) et **v2.13** (`SaleItem.detailPriceAuthorized`) : un fait constaté au moment de la vente est **figé**, jamais **reconstitué** | `FCT-407` `FCT-702` `§13.1` `I18N-03` | Ajout du champ **`Sale.loyaltyPointsBalanceAfter Int?`** — **schéma Prisma v2.11** (migration `20261124061500_add_sale_loyalty_points_balance_after`) — **figé à la validation**, dans la **même transaction** que la vente (`RG-001`), au même titre que `loyaltyPointsEarned`. Le reçu imprimé lit ce **solde figé** ; le solde **courant** du client ne sert qu'au **carnet** (`P4.1`) et au **dashboard** (`P4.3`). Le champ est **nul** tant que la vente n'a produit **aucun** point (pas de client, ou fidélité nulle) : la ligne de fidélité n'est de toute façon imprimée que si des points ont été gagnés | Un reçu réimprimé est **rigoureusement identique** à celui du jour de la vente, et le total de points acquis par le client à cette date reste **vérifiable en base** |
 
 ---
 

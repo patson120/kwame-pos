@@ -371,6 +371,7 @@
   "receipt": {
     "appName": "KWAMÉ POS SUPER-APP",
     "shopLine": "{area} — Tél : {phone}",
+    "shopPhoneLine": "Tél : {phone}",
     "ticket": "Ticket",
     "date": "Date",
     "cashier": "Caissier",
@@ -382,10 +383,18 @@
     "loyalty": "Points fidélité",
     "loyaltyTotal": "Total : {total}",
     "wholesalePrice": "Prix gros",
+    "detailPrice": "Prix détail autorisé",
+    "creditMarker": "Crédit",
     "items": "Articles",
     "thanks": "Merci de votre visite !",
     "thanksEn": "Thank you!",
-    "footer": "Merci de votre visite ! / Thank you!"
+    "footer": "Merci de votre visite ! / Thank you!",
+    "modes": {
+      "cash": "Cash",
+      "momo": "MTN MoMo",
+      "orange": "Orange Money",
+      "credit": "Crédit"
+    }
   },
   "whatsapp": {
     "reminder": {
@@ -1614,6 +1623,39 @@
         "unknownProduct": "Un article du panier n'existe plus au catalogue.",
         "ticketNotFound": "Ce ticket n'existe plus : la vente n'a pas pu être enregistrée.",
         "unknown": "L'opération a échoué. Réessayez."
+      }
+    },
+    "receipt": {
+      "title": "Reçu de vente",
+      "preview": "Aperçu du reçu",
+      "previewLabel": "Aperçu du reçu, {columns} colonnes",
+      "widthLabel": "Largeur du papier",
+      "width58": "58 mm",
+      "width80": "80 mm",
+      "loading": "Chargement du reçu…",
+      "unavailable": "Le reçu est indisponible.",
+      "print": "Imprimer le reçu",
+      "printDone": "Reçu envoyé à l'imprimante.",
+      "printFailed": "L'impression a échoué : la vente reste encaissée.",
+      "whatsapp": "Partager sur WhatsApp",
+      "whatsappOpened": "Le reçu est prêt à être partagé sur WhatsApp.",
+      "whatsappUnavailable": "Aucun numéro disponible : le reçu a été copié dans le presse-papiers.",
+      "download": "Télécharger le flux ESC/POS",
+      "downloadDone": "Flux ESC/POS téléchargé.",
+      "downloadFailed": "Le téléchargement du flux a échoué.",
+      "copyStream": "Copier le flux ESC/POS",
+      "copyStreamDone": "Flux ESC/POS copié dans le presse-papiers.",
+      "copyStreamBase64": "Flux ESC/POS copié en base64 : le presse-papiers refuse les données binaires.",
+      "copyStreamFailed": "La copie du flux ESC/POS a échoué.",
+      "copy": "Copier le reçu",
+      "copyDone": "Reçu copié dans le presse-papiers.",
+      "copyFailed": "La copie du reçu a échoué.",
+      "hint": "L'impression est non bloquante : un échec n'annule jamais la vente.",
+      "errors": {
+        "unauthenticated": "Session expirée : reconnectez-vous.",
+        "forbidden": "Accès refusé : votre profil ne permet pas de lire les reçus.",
+        "notFound": "Ce reçu est introuvable : la vente n'a pas été encaissée.",
+        "unknown": "Le reçu n'a pas pu être chargé. Réessayez."
       }
     },
     "pinManager": {

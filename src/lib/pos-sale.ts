@@ -551,6 +551,15 @@ export interface ValidatedSaleData {
   readonly paymentMethod: SalePaymentMethod;
   /** Points de fidélité gagnés par la vente (`FCT-702`). */
   readonly loyaltyPointsEarned: number;
+  /**
+   * Solde de fidélité du client **après** cette vente, **figé** sur la vente
+   * (`CDC v2.18`).
+   *
+   * Le champ est **nul** tant que la vente n'a produit **aucun** point (pas
+   * de client, ou fidélité nulle) : il ne sert qu'au **reçu**, qui affiche
+   * un solde **jamais** relu « en direct » chez le client.
+   */
+  readonly loyaltyPointsBalanceAfter: number | null;
   /** Client associé à la vente (`null` si aucun) — `FCT-310`. */
   readonly customerId: string | null;
   /** Lignes de la vente, telles qu'enregistrées. */

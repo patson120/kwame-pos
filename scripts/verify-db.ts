@@ -466,6 +466,28 @@ async function main(): Promise<void> {
     0,
   );
 
+  // CDC v2.18 · le solde de fidelite affiche sur le recu est **fige** sur la
+  // vente : une reimpression doit afficher le meme solde que le recu du jour
+  // de la vente (FCT-407, FCT-702).
+  const salesWithPoints = await prisma.sale.findMany({
+    where: { loyaltyPointsEarned: { gt: 0 } },
+    select: { loyaltyPointsEarned: true, loyaltyPointsBalanceAfter: true },
+  });
+  checkEqual(
+    "CDC v2.18 · toute vente ayant gagne des points porte un solde de fidelite fige",
+    salesWithPoints.filter((sale) => sale.loyaltyPointsBalanceAfter === null).length,
+    0,
+  );
+  checkEqual(
+    "CDC v2.18 · le solde de fidelite fige couvre les points gagnes par la vente",
+    salesWithPoints.filter(
+      (sale) =>
+        sale.loyaltyPointsBalanceAfter !== null &&
+        sale.loyaltyPointsBalanceAfter < sale.loyaltyPointsEarned,
+    ).length,
+    0,
+  );
+
   console.log(`Contrôles réussis : ${String(checks.length)}`);
   for (const label of checks) {
     console.log(`  ✓ ${label}`);

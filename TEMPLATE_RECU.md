@@ -5,14 +5,14 @@
 Ticket : REC-20250601-0042
 Date : 01/06/2025 18:34 | Caissier : Marie
 ------------------------------------------
-Riz Dinor 5kg .......... 2 x 3 800 = 7 600
-Huile 1L ............... 1 x 1 100 = 1 100
-Lait Nido (Prix gros) ... 10 x 320 = 3 200
+Riz Dinor 5kg .......... 2 x 3 800 = 7 600
+Huile 1L ............... 1 x 1 100 = 1 100
+Lait Nido (Prix gros) ... 10 x 320 = 3 200
 ------------------------------------------
-Sous-total ................... 11 900 FCFA
+Sous-total ................... 11 900 FCFA
 Remise ......................... -400 FCFA
-TOTAL ........................ 11 500 FCFA
-Paiement : Cash 15 000 | Rendu : 3 500
+TOTAL ........................ 11 500 FCFA
+Paiement : Cash 15 000 | Rendu : 3 500
 Points fidélité : +11 (Total : 47)
 ------------------------------------------
    Merci de votre visite ! / Thank you!

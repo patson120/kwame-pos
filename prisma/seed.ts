@@ -526,7 +526,7 @@ async function main(): Promise<void> {
   await prisma.shopSettings.upsert({
     where: { id: "shop-default" },
     update: {
-      shopName: "KWAMÉ POS Super-App",
+      shopName: "KWAMÉ POS SUPER-APP",
       shopArea: "Bamboushe",
       shopPhone: "6XX XXX XXX",
       loyaltyPointValue: 1000,
@@ -534,7 +534,7 @@ async function main(): Promise<void> {
     },
     create: {
       id: "shop-default",
-      shopName: "KWAMÉ POS Super-App",
+      shopName: "KWAMÉ POS SUPER-APP",
       shopArea: "Bamboushe",
       shopPhone: "6XX XXX XXX",
       loyaltyPointValue: 1000,

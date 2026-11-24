@@ -264,6 +264,7 @@ model Sale {
   amountTendered      Decimal         @default(0) @db.Decimal(12, 2)
   changeGiven         Decimal         @default(0) @db.Decimal(12, 2)
   loyaltyPointsEarned Int             @default(0) // Points gagnes sur cette vente (FCT-702)
+  loyaltyPointsBalanceAfter Int?     // Solde de fidelite du client apres cette vente, fige (CDC v2.18)
   items               SaleItem[]
   payments            PaymentDetail[]
   stockMovements      StockMovement[]

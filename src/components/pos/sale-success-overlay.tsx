@@ -9,6 +9,8 @@ import { formatQuantityMilli } from "@/lib/pos-cart";
 import type { SalePaymentMethod, ValidatedSaleData } from "@/lib/pos-sale";
 import { formatShiftDateTime } from "@/lib/pos-shift";
 
+import { ReceiptPanel } from "./receipt-panel";
+
 /**
  * Écran de **succès** d'une vente encaissée — `FCT-406` (volet validation),
  * `FCT-310`, `RG-001`, `RG-025`.
@@ -28,11 +30,13 @@ import { formatShiftDateTime } from "@/lib/pos-shift";
  * `prefers-reduced-motion` : l'animation est alors **supprimée**, et l'écran
  * reste pleinement lisible.
  *
- * ## Le **reçu** n'est pas produit ici (`A10`)
+ * ## Le **reçu** est produit par le serveur (`FCT-407`)
  *
- * Le format du reçu (42 colonnes) et le flux ESC/POS appartiennent à
- * `P3.8b` : cet écran porte le **récapitulatif** de la vente encaissée, pas
- * le reçu imprimable.
+ * L'écran de succès affiche le **reçu** de la vente : il est relu **en
+ * base** par le service `src/server/sales/receipt.ts` et rendu par la
+ * fonction pure `src/lib/pos-receipt.ts`. Le texte affiché, le flux ESC/POS
+ * téléchargé et le message WhatsApp proviennent donc de la **même** source —
+ * un reçu réimprimé est **strictement identique** à celui-ci.
  */
 
 /**
@@ -252,6 +256,13 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
           {t("loyalty", { count: sale.loyaltyPointsEarned })}
         </p>
       ) : null}
+
+      {/*
+        Le **reçu** de la vente : il est relu en base et rendu par le serveur
+        (`FCT-407`). L'impression est **non bloquante** — un échec n'annule
+        jamais la vente, déjà écrite.
+      */}
+      <ReceiptPanel saleId={sale.saleId} />
 
       <Button variant="accent" className="w-full" onClick={onClose}>
         {t("close")}

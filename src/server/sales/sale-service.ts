@@ -69,6 +69,7 @@ import { readFrozenLineDerogations } from "./tickets";
  * | `StockMovement[]` | la sortie `SALE_OUT`, en lots **FEFO** (`RG-006`) |
  * | `Debt` | la dette ouverte par une part créditée (`RG-016`) |
  * | `Customer.loyaltyPoints` | les points gagnés par la vente (`FCT-702`) |
+ * | `Sale.loyaltyPointsBalanceAfter` | le solde de fidélité **figé** sur la vente (`CDC v2.18`) |
  * | `Shift.momoFloat` / `orangeFloat` | les flottants mobiles, **séparés** (`RG-025`) |
  * | `AuditLog` | la trace `SALE_VALIDATED` (`SEC-01`) |
  *
@@ -1248,6 +1249,38 @@ export async function validatePosSale(
 
           const soldAt = new Date();
 
+          /*
+           * Les **points de fidélité** sont crédités au client de la vente
+           * (`FCT-702`, `A7`), et le **solde obtenu** est **figé sur la
+           * vente** (`CDC v2.18`).
+           *
+           * ## Le solde figé vient de la **même** écriture
+           *
+           * Le solde figé est celui **retourné par l'unique incrément** du
+           * client : il vaut donc, par construction, le solde du client
+           * **avant** l'incrément **plus** les points gagnés par la vente. Il
+           * ne peut pas diverger du solde réellement obtenu — même si une
+           * autre vente du même client est encaissée entre la préparation et
+           * l'écriture.
+           *
+           * Le champ reste **nul** tant que la vente n'a produit **aucun**
+           * point (pas de client, ou fidélité nulle) : la ligne de fidélité
+           * n'est de toute façon imprimée que si des points ont été gagnés.
+           */
+          let loyaltyPointsBalanceAfter: number | null = null;
+
+          if (prepared.customerId !== null && prepared.loyaltyPointsEarned > 0) {
+            const credited = await tx.customer.update({
+              where: { id: prepared.customerId },
+              data: {
+                loyaltyPoints: { increment: prepared.loyaltyPointsEarned },
+              },
+              select: { id: true, loyaltyPoints: true },
+            });
+
+            loyaltyPointsBalanceAfter = credited.loyaltyPoints;
+          }
+
           const saleData = {
             invoiceNo,
             registerId: currentShift.registerId,
@@ -1263,6 +1296,12 @@ export async function validatePosSale(
             amountTendered: fromCents(prepared.cashCents),
             changeGiven: fromCents(prepared.changeCents),
             loyaltyPointsEarned: prepared.loyaltyPointsEarned,
+            /*
+             * Le solde de fidélité est **figé** sur la vente (`CDC v2.18`) :
+             * le reçu réimprimé plus tard affichera donc **exactement** le
+             * solde du jour de la vente.
+             */
+            loyaltyPointsBalanceAfter,
           };
 
           let saleId = "";
@@ -1354,20 +1393,6 @@ export async function validatePosSale(
                 paidAmount: fromCents(0),
                 dueDate: dueDate ?? soldAt,
                 status: "PENDING",
-              },
-              select: { id: true },
-            });
-          }
-
-          /*
-           * Les **points de fidélité** sont crédités au client de la vente
-           * (`FCT-702`, `A7`).
-           */
-          if (prepared.customerId !== null && prepared.loyaltyPointsEarned > 0) {
-            await tx.customer.update({
-              where: { id: prepared.customerId },
-              data: {
-                loyaltyPoints: { increment: prepared.loyaltyPointsEarned },
               },
               select: { id: true },
             });
@@ -1514,6 +1539,7 @@ export async function validatePosSale(
           changeGiven: true,
           paymentMethod: true,
           loyaltyPointsEarned: true,
+          loyaltyPointsBalanceAfter: true,
           customerId: true,
           items: {
             orderBy: { id: "asc" },
@@ -1556,6 +1582,7 @@ export async function validatePosSale(
           changeGiven: sale.changeGiven.toFixed(2),
           paymentMethod: (sale.paymentMethod ?? paymentMethod) as SalePaymentMethod,
           loyaltyPointsEarned: sale.loyaltyPointsEarned,
+          loyaltyPointsBalanceAfter: sale.loyaltyPointsBalanceAfter,
           customerId: sale.customerId,
           lines: sale.items.map((item) => ({
             productId: item.productId,

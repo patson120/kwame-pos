@@ -371,6 +371,7 @@
   "receipt": {
     "appName": "KWAMÉ POS SUPER-APP",
     "shopLine": "{area} — Tél : {phone}",
+    "shopPhoneLine": "Tél : {phone}",
     "ticket": "Ticket",
     "date": "Date",
     "cashier": "Cashier",
@@ -382,10 +383,18 @@
     "loyalty": "Loyalty points",
     "loyaltyTotal": "Total: {total}",
     "wholesalePrice": "Wholesale price",
+    "detailPrice": "Authorized retail price",
+    "creditMarker": "Credit",
     "items": "Items",
     "thanks": "Merci de votre visite !",
     "thanksEn": "Thank you!",
-    "footer": "Merci de votre visite ! / Thank you!"
+    "footer": "Merci de votre visite ! / Thank you!",
+    "modes": {
+      "cash": "Cash",
+      "momo": "MTN MoMo",
+      "orange": "Orange Money",
+      "credit": "Credit"
+    }
   },
   "whatsapp": {
     "reminder": {
@@ -1614,6 +1623,39 @@
         "unknownProduct": "An item of the cart no longer exists in the catalogue.",
         "ticketNotFound": "This ticket no longer exists: the sale could not be recorded.",
         "unknown": "The operation failed. Please try again."
+      }
+    },
+    "receipt": {
+      "title": "Sale receipt",
+      "preview": "Receipt preview",
+      "previewLabel": "Receipt preview, {columns} columns",
+      "widthLabel": "Paper width",
+      "width58": "58 mm",
+      "width80": "80 mm",
+      "loading": "Loading the receipt…",
+      "unavailable": "The receipt is unavailable.",
+      "print": "Print the receipt",
+      "printDone": "Receipt sent to the printer.",
+      "printFailed": "Printing failed: the sale is still recorded.",
+      "whatsapp": "Share on WhatsApp",
+      "whatsappOpened": "The receipt is ready to be shared on WhatsApp.",
+      "whatsappUnavailable": "No number available: the receipt was copied to the clipboard.",
+      "download": "Download the ESC/POS stream",
+      "downloadDone": "ESC/POS stream downloaded.",
+      "downloadFailed": "The stream download failed.",
+      "copyStream": "Copy the ESC/POS stream",
+      "copyStreamDone": "ESC/POS stream copied to the clipboard.",
+      "copyStreamBase64": "ESC/POS stream copied as base64: the clipboard refuses binary data.",
+      "copyStreamFailed": "Copying the ESC/POS stream failed.",
+      "copy": "Copy the receipt",
+      "copyDone": "Receipt copied to the clipboard.",
+      "copyFailed": "Copying the receipt failed.",
+      "hint": "Printing is non-blocking: a failure never cancels the sale.",
+      "errors": {
+        "unauthenticated": "Session expired: please sign in again.",
+        "forbidden": "Access denied: your profile cannot read receipts.",
+        "notFound": "This receipt cannot be found: the sale was not completed.",
+        "unknown": "The receipt could not be loaded. Try again."
       }
     },
     "pinManager": {
