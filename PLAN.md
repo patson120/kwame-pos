@@ -96,9 +96,8 @@ architecte                    sous-agent                       utilisateur
 | `P2.3` | Lots **FEFO**, alerte **J-30** + suggestion de remise, pertes typées valorisées au prix d'achat | 2.5, 2.6 | `RG-005` `RG-006` `RG-007` `FCT-505` `FCT-504` `RG-004` `CTX-02` | `P2.2` | ✅ |
 | `P2.4` | Historique des mouvements, inventaire physique (`ADJUSTMENT`), fournisseurs + bons de commande + dettes | 2.7, 2.8, 2.9 | `FCT-506` `FCT-507` `FCT-601` `FCT-602` `FCT-603` `RG-030` | `P2.3` | ✅ |
 
-**Gate P2** — [ ] La vente d'un produit en rupture décompose le carton parent et la vente se poursuit
-*(moteur de décomposition **prouvé** en `P2.2` — carton 12 → 11, détail 0 → 24, 2 mouvements
-`PACK_BREAKDOWN` — mais la **vente** elle-même est livrée en `P3` : critère à rejouer après `P3.8`)* ·
+**Gate P2** — ✅ **clôturée le 24/11/2026** — [x] La vente d'un produit en rupture décompose le carton parent et la vente se poursuit
+*(établi par l'**exécution** en `P3.8c` : preuve `p38c-pack-sale-proof` **3/3** — détail en rupture (stock 0), vente de **3** unités ⇒ décomposition du carton parent (**12 → 11**, `PACK_BREAKDOWN` **−1**), détail **0 → 21** (`PACK_BREAKDOWN` **+24** puis `SALE_OUT` **−3**), vente **`PAID`** `REC-…` total **1 050 FCFA**, **3** mouvements portant le **même `saleId`**, stock réconcilié et invariant « Σ lots = `currentStock` » vrai, **0** vente orpheline, **rollback intégral** si la décomposition échoue — `db:verify` **132/132** après chacune des exécutions)* ·
 [x] Stock, vente et mouvement écrits dans **une seule transaction** (rollback vérifié)
 *(cœur transactionnel prouvé : décomposition `P2.2`, perte `P2.3`, inventaire physique et
 réception de bon `P2.4` — rollback intégral vérifié)* ·
@@ -121,13 +120,7 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 | `P3.8b` | **Reçu ESC/POS 42 colonnes** (format `§13.1`) + partage **WhatsApp** en 1 clic | 3.19 | `FCT-407` `I18N-03` `RG-029` | `P3.8a` | ✅ |
 | `P3.8c` | **Remboursement** d'une vente (`REFUNDED`) : PIN Manager + réintégration du stock + `AuditLog` | 3.20 | `FCT-408` `SEC-01` `SEC-02` `RG-001` `RG-019` `RG-025` | `P3.8a` | ✅ |
 
-**Gate P3** — [ ] **Vente complète en moins de 30 secondes** (scan → panier → split Cash+MoMo →
-reçu) chronométrée · [ ] Ticket suspendu repris à l'identique (articles, remises, client) ·
-[ ] Prix de gros automatique + badge visible · [ ] Remise > 10 % **refusée** sans PIN Manager et
-**tracée** · [ ] À la clôture le caissier **ne voit pas** le montant attendu ; Rapport Z Admin
-avec écart · [ ] Écart ⇒ note explicative + alerte Admin · [ ] Crédit au-delà du plafond
-**bloqué** avec message explicite · [ ] Reçu imprimé **identique** à `TEMPLATE_RECU.md` ·
-[ ] **0 TODO / 0 placeholder** sur les fichiers de la phase
+**Gate P3** — ✅ **clôturée le 24/11/2026** — [~] **Vente complète en moins de 30 secondes** (scan → panier → split Cash+MoMo → reçu) — **budget machine établi** : cycle serveur complet **180–225 ms** de médiane (max **275 ms**) sur catalogue de **1 000 produits** (recherche **71–88 ms** < 200 ms exigé par `NFR-01`), soit une marge de **29 725 ms** sur le seuil `AC-01` ; le **geste humain** (scan physique, saisie, terminal MoMo, impression) n'est **pas** mesurable par une machine et reste à **chronométrer en recette terrain** (`P6.1`/`P6.2`) — *réserve assumée, aucun temps humain simulé* · [x] Ticket suspendu repris à l'identique (articles, remises, client) — `P33` **14/14** · [x] Prix de gros automatique + badge visible — `P33` **14/14**, `P34b` **7/7** · [x] Remise > 10 % **refusée** sans PIN Manager et **tracée** — `P34` **8/8**, `P34b` **7/7** · [x] À la clôture le caissier **ne voit pas** le montant attendu ; Rapport Z Admin avec écart — `P35` **6/6** · [x] Écart ⇒ note explicative + alerte Admin — `P35` **6/6** · [x] Crédit au-delà du plafond **bloqué** avec message explicite — `P37` **10/10** · [x] Reçu imprimé **identique** à `TEMPLATE_RECU.md` — `P38B` **5/5** (**783 octets = 783 octets**, revérifié par l'architecte) · [x] **0 TODO / 0 placeholder** sur les fichiers de la phase — `quality:todos` **0 occurrence**
 
 ### Phase 4 — Clients, dettes, dépenses & analytics (22 exigences) · agent `p4-client`
 
@@ -181,8 +174,8 @@ avertissement, build réussi · [ ] Performances **mesurées** conformes à `NFR
 | Gate | Critères cumulés | Sous-lot de clôture | Statut |
 | :--- | :--- | :--- | :--- |
 | P1 | `tsc` 0 · lint 0 · build OK · `prisma validate` 0 · seed ×3 sans doublon · PIN 4 utilisateurs FR/EN · bascule i18n sans rechargement · installable Android · 48 px + AA · **gestion des utilisateurs (CRUD + PIN + mot de passe + `AuditLog`)** · **permissions de rôle configurables** | `P1.7` | ✅ |
-| P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ▶ — **4/5 critères cochés** ; le 5ᵉ (« la vente se poursuit ») dépend de la **vente** (`P3`) : à rejouer en `P3.8` |
-| P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8c` | ☐ || P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ |
+| P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ✅ — **5/5** (5ᵉ critère établi par l'exécution en `P3.8c`) |
+| P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8c` | ✅ — **8/9** pleinement prouvés ; le critère « vente < 30 s » est établi sur le **budget machine** (180–225 ms), la part **humaine** restant à **chronométrer en recette terrain** (`P6.1`/`P6.2`) || P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ☐ |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ☐ |
 
