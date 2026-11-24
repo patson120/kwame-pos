@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.16 (`CAHIER_DES_CHARGES.md` §16). **33 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.18 (`CAHIER_DES_CHARGES.md` §16). **33 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -118,7 +118,7 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 | `P3.6` | Encaissement **Cash** (coupures 500→10 000, monnaie avant validation) + **MoMo/OM** + flottants séparés + bouton géant « PAYER » ouvrant la modale (`FCT-401`, CDC v2.14) | 3.15, 3.16 | `RG-011` `RG-012` `FCT-401` `FCT-402` `FCT-403` `RG-025` `CTX-05` | `P3.4` `P3.5` | ✅ |
 | `P3.7` | Encaissement **Crédit** (client + plafond + échéance) + **Split Payment** | 3.17, 3.18 | `RG-015` `RG-016` `FCT-404` `FCT-405` `CTX-04` `RG-019` | `P3.6` | ✅ |
 | `P3.8a` | **Validation « Cha-Ching » + transaction unique** (vente + stock + paiement + dette + fidélité) + client optionnel | 3.19, 3.21 | `FCT-406` `FCT-310` `RG-001` `RG-020` `RG-025` `RG-026` `I18N-03` `NFR-03` `SEC-01` | `P3.7` | ✅ |
-| `P3.8b` | **Reçu ESC/POS 42 colonnes** (format `§13.1`) + partage **WhatsApp** en 1 clic | 3.19 | `FCT-407` `I18N-03` `RG-029` | `P3.8a` | ☐ |
+| `P3.8b` | **Reçu ESC/POS 42 colonnes** (format `§13.1`) + partage **WhatsApp** en 1 clic | 3.19 | `FCT-407` `I18N-03` `RG-029` | `P3.8a` | ✅ |
 | `P3.8c` | **Remboursement** d'une vente (`REFUNDED`) : PIN Manager + réintégration du stock + `AuditLog` | 3.20 | `FCT-408` `SEC-01` `SEC-02` `RG-001` `RG-019` `RG-025` | `P3.8a` | ☐ |
 
 **Gate P3** — [ ] **Vente complète en moins de 30 secondes** (scan → panier → split Cash+MoMo →
