@@ -24,7 +24,7 @@
  * | Claim | Rôle |
  * | :--- | :--- |
  * | `sub` | identifiant du responsable qui a validé le geste |
- * | `scope` | périmètre autorisé (`DISCOUNT` ou `CANCEL_ITEM`) |
+ * | `scope` | périmètre autorisé (`DISCOUNT`, `CANCEL_ITEM`, `DETAIL_PRICE` ou `REFUND`) |
  * | `jti` | identifiant unique du jeton (usage unique) |
  * | `exp` | expiration (secondes depuis l'époque Unix) |
  * | `reason` | **motif** de l'action sensible, **signé** (`E1`) |
@@ -52,7 +52,9 @@
  * - `CANCEL_ITEM` : autorise l'annulation d'un article **déjà saisi**
  *   (`RG-010`) ;
  * - `DETAIL_PRICE` : autorise le **retour au prix de détail** d'une ligne
- *   (`RG-008`, dernière clause) — livrée par `P3.4 bis`.
+ *   (`RG-008`, dernière clause) — livrée par `P3.4 bis` ;
+ * - `REFUND` : autorise le **remboursement total** d'une vente
+ *   (`FCT-408`, `P3.8c`).
  *
  * Un jeton `DISCOUNT` n'autorise donc **jamais** une annulation, et
  * réciproquement : le périmètre est vérifié **côté serveur**, à chaque usage.
@@ -69,13 +71,21 @@
  * la dérogation (`RG-008`) : la ligne retombe sur le prix de gros
  * automatique.
  *
+ * ## La portée `REFUND` est **liée à une vente** (`FCT-408`)
+ *
+ * Le remboursement porte sur une **vente entière** : l'autorisation scelle
+ * donc l'identifiant de la vente visée dans sa charge utile **signée**. Un
+ * jeton émis pour une vente ne peut donc **pas** rembourser une autre
+ * vente : le remboursement est un geste **ciblé**, jamais un geste global.
+ *
  * ## Le catalogue est **la seule source de vérité**
  *
- * {@link MANAGER_AUTHORIZATION_SCOPES} déclare **les trois** périmètres du
- * PIN Manager : `DISCOUNT`, `CANCEL_ITEM` et `DETAIL_PRICE`. Il n'existe
- * **aucune** déclaration parallèle : le vocabulaire effectif, les types et la
- * propriété « cette portée exige-t-elle une liaison de ligne » en sont tous
- * **dérivés** de ce tableau et de la table de propriétés qui l'accompagne
+ * {@link MANAGER_AUTHORIZATION_SCOPES} déclare **les quatre** périmètres du
+ * PIN Manager : `DISCOUNT`, `CANCEL_ITEM`, `DETAIL_PRICE` et `REFUND`. Il
+ * n'existe **aucune** déclaration parallèle : le vocabulaire effectif, les
+ * types et les propriétés « cette portée exige-t-elle une liaison de ligne »
+ * ou « une liaison de vente » en sont tous **dérivés** de ce tableau et de
+ * la table de propriétés qui l'accompagne
  * ({@link MANAGER_AUTHORIZATION_SCOPE_BINDINGS}).
  *
  * La table de propriétés est typée `satisfies Record<ManagerAuthorizationScope, …>` :
@@ -103,6 +113,13 @@ export const MANAGER_AUTHORIZATION_SCOPES = [
    * le produit et la quantité visés.
    */
   "DETAIL_PRICE",
+  /**
+   * Remboursement **total** d'une vente (`FCT-408`, `P3.8c`).
+   *
+   * C'est la seule portée **liée à une vente** : l'autorisation porte alors
+   * l'identifiant de la vente visée.
+   */
+  "REFUND",
 ] as const;
 
 /**
@@ -123,6 +140,14 @@ export interface ManagerAuthorizationScopeBinding {
    * rejouée ni sur une autre ligne, ni sur une autre quantité.
    */
   readonly requiresLineBinding: boolean;
+  /**
+   * `true` si le périmètre **exige une liaison de vente** (`FCT-408`).
+   *
+   * Une portée liée à une vente vise une vente **précise** : son autorisation
+   * porte alors l'identifiant de la vente visée, et ne peut être rejouée
+   * sur aucune autre vente.
+   */
+  readonly requiresSaleBinding: boolean;
 }
 
 /**
@@ -133,9 +158,10 @@ export interface ManagerAuthorizationScopeBinding {
  * table : aucune portée ne peut être déclarée dans l'un sans l'autre.
  */
 export const MANAGER_AUTHORIZATION_SCOPE_BINDINGS = {
-  DISCOUNT: { requiresLineBinding: false },
-  CANCEL_ITEM: { requiresLineBinding: false },
-  DETAIL_PRICE: { requiresLineBinding: true },
+  DISCOUNT: { requiresLineBinding: false, requiresSaleBinding: false },
+  CANCEL_ITEM: { requiresLineBinding: false, requiresSaleBinding: false },
+  DETAIL_PRICE: { requiresLineBinding: true, requiresSaleBinding: false },
+  REFUND: { requiresLineBinding: false, requiresSaleBinding: true },
 } as const satisfies Record<
   ManagerAuthorizationScope,
   ManagerAuthorizationScopeBinding
@@ -154,11 +180,26 @@ export type ManagerAuthorizationLineBoundScope = {
 }[ManagerAuthorizationScope];
 
 /**
- * Périmètres **non liés à une ligne** — dérivés de la table de propriétés.
+ * Périmètres **liés à une vente** — dérivés de la table de propriétés.
+ */
+export type ManagerAuthorizationSaleBoundScope = {
+  [K in ManagerAuthorizationScope]: (typeof MANAGER_AUTHORIZATION_SCOPE_BINDINGS)[K]["requiresSaleBinding"] extends true
+    ? K
+    : never;
+}[ManagerAuthorizationScope];
+
+/**
+ * Périmètres **non liés** — ni à une ligne, ni à une vente.
+ *
+ * Ils sont dérivés de la table de propriétés : une portée liée à une vente
+ * (`REFUND`) n'en fait donc **pas** partie, même si elle n'est pas liée à
+ * une ligne.
  */
 export type ManagerAuthorizationUnboundScope = {
   [K in ManagerAuthorizationScope]: (typeof MANAGER_AUTHORIZATION_SCOPE_BINDINGS)[K]["requiresLineBinding"] extends false
-    ? K
+    ? (typeof MANAGER_AUTHORIZATION_SCOPE_BINDINGS)[K]["requiresSaleBinding"] extends false
+      ? K
+      : never
     : never;
 }[ManagerAuthorizationScope];
 
@@ -188,6 +229,30 @@ export function isLineBoundManagerAuthorizationScope(
   scope: ManagerAuthorizationScope,
 ): scope is ManagerAuthorizationLineBoundScope {
   return managerAuthorizationScopeRequiresLineBinding(scope);
+}
+
+/**
+ * Indique si un périmètre **exige une liaison de vente** (`FCT-408`).
+ *
+ * @param scope Périmètre concerné.
+ * @returns `true` si le périmètre exige une liaison de vente.
+ */
+export function managerAuthorizationScopeRequiresSaleBinding(
+  scope: ManagerAuthorizationScope,
+): boolean {
+  return MANAGER_AUTHORIZATION_SCOPE_BINDINGS[scope].requiresSaleBinding;
+}
+
+/**
+ * Indique si un périmètre **vise une vente** — garde de type (`FCT-408`).
+ *
+ * @param scope Périmètre concerné.
+ * @returns `true` si le périmètre exige une liaison de vente.
+ */
+export function isSaleBoundManagerAuthorizationScope(
+  scope: ManagerAuthorizationScope,
+): scope is ManagerAuthorizationSaleBoundScope {
+  return managerAuthorizationScopeRequiresSaleBinding(scope);
 }
 
 /**
@@ -235,6 +300,17 @@ export interface ManagerAuthorizationLineBinding {
 }
 
 /**
+ * Vente visée par une autorisation de portée `REFUND` — `FCT-408`.
+ *
+ * L'autorisation est **épinglée** à la vente qu'elle a autorisée : un jeton
+ * émis pour une vente ne peut donc pas rembourser une autre vente.
+ */
+export interface ManagerAuthorizationSaleBinding {
+  /** Identifiant de la vente visée (`Sale.id`). */
+  readonly saleId: string;
+}
+
+/**
  * Charge utile d'une autorisation — signée par le serveur (`A1`, `E1`).
  */
 export interface ManagerAuthorizationPayload {
@@ -262,6 +338,14 @@ export interface ManagerAuthorizationPayload {
    * reste donc identique à celle livrée par `P3.4`.
    */
   readonly line?: ManagerAuthorizationLineBinding;
+  /**
+   * Vente visée — **présente uniquement** pour la portée `REFUND`
+   * (`FCT-408`).
+   *
+   * Elle est scellée dans la signature : un jeton émis pour une vente ne
+   * peut donc pas rembourser une autre vente.
+   */
+  readonly sale?: ManagerAuthorizationSaleBinding;
 }
 
 /**
@@ -288,6 +372,12 @@ export type ManagerAuthorizationRejectionCode =
    * que celle visée par l'action sensible (`RG-008`).
    */
   | "line-mismatch"
+  /**
+   * L'autorisation est **forgée**, **expirée**, **déjà utilisée**, de
+   * **mauvais périmètre**, ou liée à une **autre vente** que celle visée par
+   * l'action sensible (`FCT-408`).
+   */
+  | "sale-mismatch"
   /**
    * Le motif reçu par l'action sensible **diffère** du motif **signé** dans
    * le jeton (`E1`) : l'action est refusée, sans aucune écriture.
@@ -361,6 +451,44 @@ export function isManagerAuthorizationLineIdentical(
 }
 
 /**
+ * Vérifie qu'une valeur est une **vente visée** exploitable (`FCT-408`).
+ *
+ * @param value Valeur à vérifier.
+ * @returns `true` si la valeur décrit une vente visée exploitable.
+ */
+export function isManagerAuthorizationSaleBinding(
+  value: unknown,
+): value is ManagerAuthorizationSaleBinding {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  return (
+    typeof record["saleId"] === "string" && record["saleId"].length > 0
+  );
+}
+
+/**
+ * Compare la vente **signée** à la vente visée par l'action sensible
+ * (`FCT-408`).
+ *
+ * La comparaison est **exacte** : un jeton émis pour une autre vente est
+ * **refusé**, et l'action sensible n'écrit **rien**.
+ *
+ * @param signed Vente scellée dans la charge utile du jeton.
+ * @param saleId Vente visée par l'action sensible.
+ * @returns `true` si les deux ventes sont identiques.
+ */
+export function isManagerAuthorizationSaleIdentical(
+  signed: ManagerAuthorizationSaleBinding,
+  saleId: string,
+): boolean {
+  return signed.saleId === saleId;
+}
+
+/**
  * Entrée de construction d'une charge utile d'autorisation.
  *
  * L'union est **discriminée** par le périmètre : une portée liée à une ligne
@@ -370,7 +498,7 @@ export type ManagerAuthorizationPayloadInput =
   | {
       /** Identifiant du responsable (`sub`). */
       readonly sub: string;
-      /** Périmètre autorisé — **non lié** à une ligne. */
+      /** Périmètre autorisé — **non lié**. */
       readonly scope: ManagerAuthorizationUnboundScope;
       /** Identifiant unique du jeton (`jti`). */
       readonly jti: string;
@@ -392,6 +520,20 @@ export type ManagerAuthorizationPayloadInput =
       readonly reason: string;
       /** Ligne visée par l'autorisation (`RG-008`). */
       readonly line: ManagerAuthorizationLineBinding;
+    }
+  | {
+      /** Identifiant du responsable (`sub`). */
+      readonly sub: string;
+      /** Périmètre autorisé — lié à une vente (`FCT-408`). */
+      readonly scope: ManagerAuthorizationSaleBoundScope;
+      /** Identifiant unique du jeton (`jti`). */
+      readonly jti: string;
+      /** Expiration, en secondes depuis l'époque Unix. */
+      readonly exp: number;
+      /** Motif de l'action sensible — **signé** (`E1`). */
+      readonly reason: string;
+      /** Vente visée par l'autorisation (`FCT-408`). */
+      readonly sale: ManagerAuthorizationSaleBinding;
     };
 
 /**
@@ -410,6 +552,21 @@ function isLineBoundPayloadInput(
 }
 
 /**
+ * Indique qu'une entrée de charge utile **vise une vente** (`FCT-408`).
+ *
+ * @param input Entrée de construction.
+ * @returns `true` si l'entrée porte une vente visée.
+ */
+function isSaleBoundPayloadInput(
+  input: ManagerAuthorizationPayloadInput,
+): input is Extract<
+  ManagerAuthorizationPayloadInput,
+  { readonly sale: ManagerAuthorizationSaleBinding }
+> {
+  return isSaleBoundManagerAuthorizationScope(input.scope);
+}
+
+/**
  * Construit la charge utile d'une autorisation.
  *
  * ## Le motif est **scellé** dans la charge utile (`E1`)
@@ -422,8 +579,13 @@ function isLineBoundPayloadInput(
  *
  * Le typage impose de fournir la ligne visée pour cette portée : une
  * autorisation de retour au prix de detail **sans** ligne n'est donc pas
- * constructible. Les deux autres portées ne portent **aucune** ligne : leur
- * charge utile reste identique à celle livrée par `P3.4`.
+ * constructible.
+ *
+ * ## La portée `REFUND` **exige** une vente (`FCT-408`)
+ *
+ * Le typage impose de fournir la vente visée pour cette portée : une
+ * autorisation de remboursement **sans** vente n'est donc pas constructible.
+ * Les portées non liées ne portent **ni** ligne **ni** vente.
  *
  * @param input Identifiant du responsable, périmètre, expiration et motif.
  * @returns La charge utile signée.
@@ -439,17 +601,26 @@ export function buildManagerAuthorizationPayload(
     reason: normalizeManagerAuthorizationReason(input.reason),
   };
 
-  if (!isLineBoundPayloadInput(input)) {
-    return base;
+  if (isLineBoundPayloadInput(input)) {
+    return {
+      ...base,
+      line: {
+        productId: input.line.productId,
+        quantityMilli: input.line.quantityMilli,
+      },
+    };
   }
 
-  return {
-    ...base,
-    line: {
-      productId: input.line.productId,
-      quantityMilli: input.line.quantityMilli,
-    },
-  };
+  if (isSaleBoundPayloadInput(input)) {
+    return {
+      ...base,
+      sale: {
+        saleId: input.sale.saleId,
+      },
+    };
+  }
+
+  return base;
 }
 
 /**
@@ -465,8 +636,14 @@ export function buildManagerAuthorizationPayload(
  *
  * Une charge utile de portée `DETAIL_PRICE` sans ligne visée — ou avec une
  * ligne inexploitable — est **rejetée** : la dérogation ne peut donc pas
- * être appliquée à une ligne non identifiée. Les deux autres portées ne
- * doivent **porter aucune** ligne : une ligne superflue y est rejetée.
+ * être appliquée à une ligne non identifiée.
+ *
+ * ## La portée `REFUND` **exige** une vente exploitable (`FCT-408`)
+ *
+ * Une charge utile de portée `REFUND` sans vente visée — ou avec une vente
+ * inexploitable — est **rejetée** : un remboursement ne peut donc pas
+ * viser une vente non identifiée. Les portées non liées ne doivent porter
+ * **ni** ligne **ni** vente.
  *
  * @param value Valeur à vérifier.
  * @returns `true` si la valeur est une charge utile exploitable.
@@ -499,10 +676,20 @@ export function isManagerAuthorizationPayload(
   }
 
   if (managerAuthorizationScopeRequiresLineBinding(scope)) {
-    return isManagerAuthorizationLineBinding(record["line"]);
+    return (
+      isManagerAuthorizationLineBinding(record["line"]) &&
+      record["sale"] === undefined
+    );
   }
 
-  return record["line"] === undefined;
+  if (managerAuthorizationScopeRequiresSaleBinding(scope)) {
+    return (
+      isManagerAuthorizationSaleBinding(record["sale"]) &&
+      record["line"] === undefined
+    );
+  }
+
+  return record["line"] === undefined && record["sale"] === undefined;
 }
 
 /**

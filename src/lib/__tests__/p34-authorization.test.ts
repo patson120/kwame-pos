@@ -69,14 +69,16 @@ function payload(
 }
 
 describe("autorisation PIN Manager — vocabulaire (A1)", () => {
-  it("expose exactement les trois périmètres attendus", () => {
+  it("expose exactement les quatre périmètres attendus", () => {
     // Le catalogue est la **seule** source de vérité : il réunit les deux
-    // périmètres de `P3.4` et la portée du retour au prix de détail
-    // (`RG-008`, dernière clause).
+    // périmètres de `P3.4`, la portée du retour au prix de détail
+    // (`RG-008`, dernière clause) et la portée du remboursement
+    // (`FCT-408`, `P3.8c`).
     expect(MANAGER_AUTHORIZATION_SCOPES).toEqual([
       "DISCOUNT",
       "CANCEL_ITEM",
       "DETAIL_PRICE",
+      "REFUND",
     ]);
   });
 

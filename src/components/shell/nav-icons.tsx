@@ -5,6 +5,7 @@ import {
   Receipt,
   ShieldCheck,
   Truck,
+  Undo2,
   Users,
   Wallet,
   type LucideIcon,
@@ -27,6 +28,7 @@ export const SHELL_NAV_ICONS: Readonly<Record<ShellNavIcon, LucideIcon>> = {
   suppliers: Truck,
   cashSession: Banknote,
   cashReports: ClipboardList,
+  refunds: Undo2,
   adminUsers: Users,
   adminRoles: ShieldCheck,
 };

@@ -77,6 +77,17 @@ export interface PinManagerLineBinding {
   readonly quantityMilli: number;
 }
 
+/**
+ * Vente visée par une autorisation de portée `REFUND` — `FCT-408`.
+ *
+ * La vente est **scellée** dans le jeton : l'autorisation ne peut donc pas
+ * rembourser une autre vente.
+ */
+export interface PinManagerSaleBinding {
+  /** Identifiant de la vente visée. */
+  readonly saleId: string;
+}
+
 /** Valeur exposée par le contexte du PIN Manager. */
 export interface PinManagerContextValue {
   /**
@@ -85,17 +96,23 @@ export interface PinManagerContextValue {
    * La promesse est résolue par le jeton signé lorsque le responsable
    * valide, et par `null` lorsque la modale est fermée sans validation.
    *
-   * @param scope Périmètre demandé (`DISCOUNT`, `CANCEL_ITEM` ou
-   *              `DETAIL_PRICE`).
+   * @param scope Périmètre demandé (`DISCOUNT`, `CANCEL_ITEM`,
+   *              `DETAIL_PRICE` ou `REFUND`).
    * @param context Contexte du geste, affiché au responsable.
    * @param line Ligne visée — **obligatoire** pour la portée
    *             `DETAIL_PRICE` (`RG-008`).
+   * @param sale Vente visée — **obligatoire** pour la portée `REFUND`
+   *             (`FCT-408`).
+   * @param initialReason Motif **pré-saisi** — repris dans la modale, que
+   *                      le responsable peut modifier (`E1`).
    * @returns L'autorisation obtenue, ou `null`.
    */
   readonly requestAuthorization: (
     scope: ManagerAuthorizationScope,
     context: string,
     line?: PinManagerLineBinding | null,
+    sale?: PinManagerSaleBinding | null,
+    initialReason?: string | null,
   ) => Promise<PinManagerGrant | null>;
 }
 
@@ -117,6 +134,10 @@ interface PendingRequest {
   readonly context: string;
   /** Ligne visée (`RG-008`) — `null` si le geste ne vise aucune ligne. */
   readonly line: PinManagerLineBinding | null;
+  /** Vente visée (`FCT-408`) — `null` si le geste ne vise aucune vente. */
+  readonly sale: PinManagerSaleBinding | null;
+  /** Motif **pré-saisi** (`null` si le geste n'en propose aucun). */
+  readonly initialReason: string | null;
   /** Résolution de la promesse d'autorisation. */
   readonly resolve: (grant: PinManagerGrant | null) => void;
 }
@@ -146,9 +167,11 @@ export function PinManagerProvider({ children }: PinManagerProviderProps) {
       scope: ManagerAuthorizationScope,
       context: string,
       line: PinManagerLineBinding | null = null,
+      sale: PinManagerSaleBinding | null = null,
+      initialReason: string | null = null,
     ): Promise<PinManagerGrant | null> =>
       new Promise<PinManagerGrant | null>((resolve) => {
-        setPending({ scope, context, line, resolve });
+        setPending({ scope, context, line, sale, initialReason, resolve });
       }),
     [],
   );
@@ -185,6 +208,7 @@ export function PinManagerProvider({ children }: PinManagerProviderProps) {
         scope: pending.scope,
         reason,
         line: pending.line,
+        sale: pending.sale,
       })
         .then((result) => {
           setIsBusy(false);
@@ -248,6 +272,7 @@ export function PinManagerProvider({ children }: PinManagerProviderProps) {
         }}
         scope={pending?.scope ?? "DISCOUNT"}
         context={pending?.context ?? ""}
+        initialReason={pending?.initialReason ?? ""}
         isBusy={isBusy}
         error={error}
         onSubmit={handleSubmit}

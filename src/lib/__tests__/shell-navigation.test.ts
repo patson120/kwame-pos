@@ -58,25 +58,41 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/suppliers",
       "/pos/shift",
       "/reports/shifts",
+      "/pos/refunds",
       "/admin/users",
       "/admin/roles",
     ]);
   });
 
-  it("n'expose que la caisse au caissier", () => {
+  it("n'expose au caissier que la caisse et l'écran de remboursement", () => {
     const navigation = resolveShellNavigation(["checkout", "debts"]);
 
     expect(navigation.primary.map((entry) => entry.id)).toEqual([
       "pos",
       "debts",
     ]);
-    expect(navigation.admin).toEqual([]);
+
+    // L'écran de **remboursement** (`FCT-408`, `P3.8c`) est protégé par la
+    // permission `checkout` : le caissier qui encaisse peut donc y accéder
+    // — le geste lui-même exige en outre la validation d'un responsable
+    // (`SEC-02`).
+    expect(navigation.admin.map((entry) => entry.id)).toEqual(["refunds"]);
   });
 
-  it("n'expose pas les entrées d'administration à un caissier", () => {
+  it("n'expose pas les autres entrées d'administration à un caissier", () => {
     const navigation = resolveShellNavigation(["checkout", "debts"]);
 
-    expect(navigation.admin).toEqual([]);
+    for (const href of [
+      "/suppliers",
+      "/pos/shift",
+      "/reports/shifts",
+      "/admin/users",
+      "/admin/roles",
+    ]) {
+      expect(
+        navigation.admin.some((entry) => entry.href === href),
+      ).toBe(false);
+    }
   });
 
   it("n'expose « Permissions des rôles » qu'aux porteurs de la permission « users »", () => {
@@ -96,9 +112,8 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
   it("masque « Fournisseurs » aux sessions sans la permission « purchases »", () => {
     const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
 
-    expect(navigation.admin).toEqual([]);
     expect(
-      navigation.primary.some((entry) => entry.href === "/suppliers"),
+      navigation.admin.some((entry) => entry.href === "/suppliers"),
     ).toBe(false);
   });
 
@@ -129,7 +144,6 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
   it("masque « Session de caisse » aux sessions sans la permission « cashClose »", () => {
     const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
 
-    expect(navigation.admin).toEqual([]);
     expect(
       navigation.admin.some((entry) => entry.href === "/pos/shift"),
     ).toBe(false);
@@ -148,7 +162,6 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
   it("masque « Rapports de caisse » aux sessions sans la permission « reports »", () => {
     const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
 
-    expect(navigation.admin).toEqual([]);
     expect(
       navigation.admin.some((entry) => entry.href === "/reports/shifts"),
     ).toBe(false);
@@ -189,6 +202,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/suppliers", "purchases"],
       ["/pos/shift", "cashClose"],
       ["/reports/shifts", "reports"],
+      ["/pos/refunds", "checkout"],
       ["/admin/users", "management"],
       ["/admin/roles", "users"],
     ]);

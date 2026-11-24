@@ -134,7 +134,8 @@
     "logout": "Sign out",
     "adminUsers": "Users / employees",
     "adminRoles": "Role permissions",
-    "admin": "Administration"
+    "admin": "Administration",
+    "refunds": "Refunds"
   },
   "auth": {
     "title": "Cashier sign-in",
@@ -1677,6 +1678,10 @@
         "detailPrice": {
           "title": "Return to the retail price",
           "description": "Returning to the retail price requires the manager's validation. Item concerned: {context}."
+        },
+        "refund": {
+          "title": "Refund of a sale",
+          "description": "Refunding a sale in full requires a manager validation. Sale concerned: {context}."
         }
       }
     },
@@ -1734,7 +1739,8 @@
         },
         "submit": "Record the movement",
         "listTitle": "Shift movements",
-        "empty": "No cash movement recorded."
+        "empty": "No cash movement recorded.",
+        "refund": "Refund"
       },
       "close": {
         "title": "Blind close",
@@ -1842,7 +1848,10 @@
           "outstanding": "Customer balance",
           "noMovements": "No cash movement on this shift.",
           "noDebts": "No credit sale on this shift.",
-          "noAlerts": "No alert on this shift."
+          "noAlerts": "No alert on this shift.",
+          "refunds": "Refunds",
+          "refundsCount": "Number of refunds",
+          "refund": "Refund"
         },
         "alerts": {
           "cash-difference": "Cash difference",
@@ -1851,6 +1860,66 @@
           "sensitive-action": "Traced sensitive action"
         }
       }
+    }
+  },
+  "refunds": {
+    "title": "Refunds",
+    "subtitle": "Refund a paid sale: stock, loyalty points and debt are restored, and the money leaves the current shift's drawer.",
+    "searchLabel": "Search a sale",
+    "searchPlaceholder": "Receipt number, customer name or phone",
+    "search": "Search",
+    "clear": "Clear the search",
+    "listTitle": "Refundable sales (last 30 days)",
+    "empty": "No paid sale to refund.",
+    "noShift": "No open drawer: a refund requires an open cash register, because the money must leave an identified drawer.",
+    "shiftOpen": "Outgoing drawer: {register} — opened on {date}",
+    "invoiceNo": "Receipt",
+    "date": "Sale date",
+    "customer": "Customer",
+    "noCustomer": "Sale without a customer",
+    "total": "Sale total",
+    "payment": "Payment",
+    "items": "Items",
+    "refund": "Refund",
+    "dialog": {
+      "title": "Refund of sale {invoiceNo}",
+      "reason": "Reason for the refund",
+      "reasonHint": "Mandatory: the reason is written in the audit log together with the refund.",
+      "expiration": "Expiration date of the returned batch",
+      "expirationHint": "The date is mandatory: the returned stock goes into an identified batch, so that “Σ batches = stock” stays true.",
+      "recapTitle": "What will be refunded",
+      "cash": "Cash handed back",
+      "momo": "MTN MoMo",
+      "orangeMoney": "Orange Money",
+      "credit": "Credit — debt settled",
+      "points": "Loyalty points restored",
+      "stock": "Items returned to stock",
+      "debt": "Customer debt settled",
+      "confirm": "Confirm the refund",
+      "cancel": "Cancel",
+      "pinContext": "Refund of sale {invoiceNo} — {total}"
+    },
+    "state": {
+      "busy": "Refund in progress…",
+      "done": "Sale {invoiceNo} refunded.",
+      "failed": "The refund failed."
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "Your profile does not allow this action.",
+      "sale-not-found": "Sale not found.",
+      "sale-not-refundable": "Only a paid sale can be refunded.",
+      "sale-already-refunded": "This sale has already been refunded.",
+      "shift-closed": "No open drawer: a refund requires an open cash register.",
+      "reason-required": "The reason for the refund is mandatory.",
+      "expiration-date-required": "The expiration date of the returned batch is mandatory for every item returned to stock.",
+      "invalid-expiration-date": "Invalid expiration date: use the YYYY-MM-DD format.",
+      "stock-unavailable": "The stock could not be restored: nothing was written.",
+      "manager-authorization-invalid": "Manager validation refused: the authorisation is missing, expired, already used or bound to another sale.",
+      "insufficient-momo-float": "The MTN MoMo float is insufficient: this amount was never collected.",
+      "insufficient-orange-float": "The Orange Money float is insufficient: this amount was never collected.",
+      "refund-conflict": "The refund could not be recorded: please try again.",
+      "unknown": "The refund failed: please try again."
     }
   }
 }

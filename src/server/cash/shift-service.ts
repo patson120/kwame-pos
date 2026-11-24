@@ -327,15 +327,19 @@ export async function closeShiftBlind(
       }
 
       /*
-       * Les ventes retenues sont les ventes **encaissées** du shift
-       * (`status = PAID`) : un ticket suspendu (`OPEN`) n'entre dans aucun
-       * agrégat de caisse. Le mode de paiement est nullable (`CDC v2.9`) :
-       * `saleCashReceived()` applique explicitement l'invariant « `PAID` ⇒
-       * mode de paiement présent » et écarte toute vente qui n'en porterait
-       * pas.
+       * Les ventes retenues sont les ventes **encaissées dans le tiroir** du
+       * shift (`PAID` **ou** `REFUNDED`) : l'argent d'une vente encaissée y
+       * est entré, il y reste compté même si la vente a été remboursée
+       * depuis (`CDC v2.19`). Le mode de paiement est nullable
+       * (`CDC v2.9`) : `saleCashReceived()` applique explicitement l'invariant
+       * « `PAID` ⇒ mode de paiement présent » et écarte toute vente qui n'en
+       * porterait pas.
        */
       const sales = await tx.sale.findMany({
-        where: { shiftId: shift.id, status: TicketStatus.PAID },
+        where: {
+          shiftId: shift.id,
+          status: { in: [TicketStatus.PAID, TicketStatus.REFUNDED] },
+        },
         select: {
           status: true,
           paymentMethod: true,
@@ -379,11 +383,23 @@ export async function closeShiftBlind(
           new Prisma.Decimal(0),
         );
 
+      /*
+       * Les **remboursements** sont des **sorties** de caisse : ils sont
+       * portés par des mouvements de type `REFUND` (`CDC v2.19`, `RG-022`).
+       */
+      const refundTotal = movements
+        .filter((movement) => movement.type === "REFUND")
+        .reduce(
+          (total, movement) => total.plus(movement.amount),
+          new Prisma.Decimal(0),
+        );
+
       const expectedCash = computeExpectedCash({
         startingCash: shift.startingCash,
         cashReceived,
         payInTotal,
         payOutTotal,
+        refundTotal,
       });
 
       const actualCash = new Prisma.Decimal(closing.counted);

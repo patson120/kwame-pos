@@ -10,11 +10,14 @@ import {
   isManagerAuthorizationLineIdentical,
   isManagerAuthorizationPayload,
   isManagerAuthorizationReasonIdentical,
+  isManagerAuthorizationSaleIdentical,
   isManagerAuthorizationScope,
+  isSaleBoundManagerAuthorizationScope,
   normalizeManagerAuthorizationReason,
   type ManagerAuthorizationLineBinding,
   type ManagerAuthorizationPayload,
   type ManagerAuthorizationRejectionCode,
+  type ManagerAuthorizationSaleBinding,
   type ManagerAuthorizationScope,
 } from "@/lib/manager-authorization";
 import { isValidPin } from "@/server/auth/credentials";
@@ -103,6 +106,11 @@ export type ManagerAuthorizationRequestErrorCode =
    * : une demande sans ligne est refusée (`RG-008`).
    */
   | "line-binding-required"
+  /**
+   * La portée `REFUND` exige la **vente visée** : une demande sans vente est
+   * refusée (`FCT-408`).
+   */
+  | "sale-binding-required"
   /** Le secret de signature est absent : aucune autorisation ne peut être émise. */
   | "signature-unavailable"
   /** Échec inattendu. */
@@ -127,6 +135,14 @@ export interface ManagerAuthorizationRequest {
    * quantité.
    */
   readonly line?: ManagerAuthorizationLineBinding | null;
+  /**
+   * Vente visée par l'autorisation — **obligatoire** pour la portée
+   * `REFUND` (`FCT-408`).
+   *
+   * L'autorisation est ainsi **épinglée** à la vente qu'elle a autorisée :
+   * elle ne peut pas rembourser une autre vente.
+   */
+  readonly sale?: ManagerAuthorizationSaleBinding | null;
 }
 
 /**
@@ -198,6 +214,11 @@ export interface ManagerAuthorizationGrant {
    * `DETAIL_PRICE` (`RG-008`).
    */
   readonly line?: ManagerAuthorizationLineBinding;
+  /**
+   * Vente visée par l'autorisation — présente **uniquement** pour la portée
+   * `REFUND` (`FCT-408`).
+   */
+  readonly sale?: ManagerAuthorizationSaleBinding;
 }
 
 /**
@@ -463,6 +484,11 @@ export async function verifyManagerAuthorizations(input: {
    * (`RG-008`).
    */
   readonly line?: ManagerAuthorizationLineBinding | null;
+  /**
+   * Vente attendue — **obligatoire** pour la portée `REFUND`
+   * (`FCT-408`).
+   */
+  readonly sale?: ManagerAuthorizationSaleBinding | null;
 }): Promise<ManagerAuthorizationVerification> {
   const grants: ManagerAuthorizationGrant[] = [];
   let rejection: ManagerAuthorizationRejectionCode | null = null;
@@ -511,6 +537,26 @@ export async function verifyManagerAuthorizations(input: {
         )
       ) {
         rejection ??= "line-mismatch";
+
+        continue;
+      }
+    }
+
+    /*
+     * La portée `REFUND` est **liée à une vente** (`FCT-408`) : la vente
+     * scellée dans le jeton doit être **exactement** celle visée par l'action
+     * sensible. Un jeton émis pour une autre vente est donc **refusé** : le
+     * remboursement est un geste **ciblé**, jamais un geste global.
+     */
+    if (isSaleBoundManagerAuthorizationScope(input.scope)) {
+      const expected = input.sale ?? null;
+
+      if (
+        expected === null ||
+        payload.sale === undefined ||
+        !isManagerAuthorizationSaleIdentical(payload.sale, expected.saleId)
+      ) {
+        rejection ??= "sale-mismatch";
 
         continue;
       }
@@ -568,6 +614,7 @@ export async function verifyManagerAuthorizations(input: {
       reason: payload.reason,
       jti: payload.jti,
       ...(payload.line === undefined ? {} : { line: payload.line }),
+      ...(payload.sale === undefined ? {} : { sale: payload.sale }),
     });
   }
 
@@ -585,16 +632,27 @@ export async function verifyManagerAuthorizations(input: {
  * peut donc pas distinguer « PIN inconnu » de « PIN sans droit » — aucune
  * information n'est divulguée (`A2`).
  *
+ * ## La portée `REFUND` exige la permission `management` (`FCT-408`)
+ *
+ * Un remboursement restitue de l'argent, du stock et de la fidélité : il
+ * exige donc un **responsable** (`MANAGER` ou `ADMIN`), pas un simple
+ * porteur du droit de remise. Un caissier ne peut donc **pas**
+ * s'auto-valider : c'est la règle de `D3` de l'architecte.
+ *
  * @param pin Code PIN saisi en clair.
+ * @param scope Périmètre demandé.
  * @returns Le responsable, ou `null` si aucun compte ne correspond.
  */
 async function findManagerByPin(
   pin: string,
+  scope: ManagerAuthorizationScope,
 ): Promise<{ readonly id: string; readonly name: string } | null> {
   const candidates = await prisma.user.findMany({
     where: { active: true },
     select: { id: true, name: true, pinCode: true, role: true },
   });
+
+  const requiresManagement = scope === "REFUND";
 
   for (const candidate of candidates) {
     const matches = await bcrypt.compare(pin, candidate.pinCode);
@@ -605,10 +663,12 @@ async function findManagerByPin(
 
     const capabilities = await getRoleCapabilities(candidate.role);
 
-    if (
-      capabilities.includes("discounts") ||
-      capabilities.includes("management")
-    ) {
+    const allowed = requiresManagement
+      ? capabilities.includes("management")
+      : capabilities.includes("discounts") ||
+        capabilities.includes("management");
+
+    if (allowed) {
       return { id: candidate.id, name: candidate.name };
     }
   }
@@ -698,7 +758,7 @@ export async function requestManagerAuthorization(
   let manager: { readonly id: string; readonly name: string } | null = null;
 
   try {
-    manager = await findManagerByPin(input.pin);
+    manager = await findManagerByPin(input.pin, input.scope);
   } catch {
     return {
       ok: false,
@@ -777,6 +837,47 @@ export async function requestManagerAuthorization(
       expiresAt: new Date(expiresAt * 1000).toISOString(),
       managerName: manager.name,
       reason: detailPayload.reason,
+    };
+  }
+
+  /*
+   * La portée `REFUND` est **liée à une vente** (`FCT-408`) : l'émission
+   * sans vente (identifiant non vide) est impossible. La vente est donc
+   * **scellée** dans la charge utile signée, avec le motif.
+   */
+  if (isSaleBoundManagerAuthorizationScope(input.scope)) {
+    const sale = input.sale ?? null;
+
+    if (sale === null || typeof sale.saleId !== "string" || sale.saleId.length === 0) {
+      return {
+        ok: false,
+        code: "sale-binding-required",
+        token: null,
+        expiresAt: null,
+        managerName: null,
+        reason: null,
+        retryAfterSeconds: 0,
+      };
+    }
+
+    const refundPayload = buildManagerAuthorizationPayload({
+      sub: manager.id,
+      scope: input.scope,
+      jti: randomUUID(),
+      exp: expiresAt,
+      reason,
+      sale: { saleId: sale.saleId },
+    });
+
+    registerIssuedAuthorization(refundPayload.jti, expiresAt);
+
+    return {
+      ok: true,
+      code: null,
+      token: signManagerAuthorization(refundPayload, secret),
+      expiresAt: new Date(expiresAt * 1000).toISOString(),
+      managerName: manager.name,
+      reason: refundPayload.reason,
     };
   }
 

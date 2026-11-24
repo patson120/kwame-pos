@@ -34,8 +34,13 @@
  * (`src/server/cash/`) et ne sont affichés qu'à l'`Admin`, dans le Rapport Z.
  */
 
-/** Type de mouvement de caisse — `ShiftCashMovement.type` (§12). */
-export type CashMovementType = "PAY_IN" | "PAY_OUT";
+/**
+ * Type de mouvement de caisse — `ShiftCashMovement.type` (§12).
+ *
+ * Le type `REFUND` a été ajouté par le CDC v2.19 : il porte la **sortie**
+ * d'espèces consécutive à un remboursement de vente (`FCT-408`).
+ */
+export type CashMovementType = "PAY_IN" | "PAY_OUT" | "REFUND";
 
 /**
  * Actions de journalisation du module caisse — `SEC-01`, `AD-12`.
@@ -108,6 +113,25 @@ export interface ShiftActionResult {
   readonly code: ShiftErrorCode | null;
   /** Identifiant du shift concerné, lorsqu'il est connu. */
   readonly shiftId: string | null;
+}
+
+/**
+ * Convertit le **type brut** d'un mouvement de caisse en type connu.
+ *
+ * Le champ `ShiftCashMovement.type` est une chaîne libre (§12) : le
+ * mouvement de remboursement y porte `REFUND` (`CDC v2.19`). Un type
+ * inconnu est traité comme un **Pay-In** : le mouvement reste lisible, et
+ * l'écran n'affiche jamais un type qu'il ne sait pas nommer.
+ *
+ * @param raw Type brut lu en base.
+ * @returns Le type de mouvement connu.
+ */
+export function toCashMovementType(raw: string): CashMovementType {
+  if (raw === "PAY_OUT" || raw === "REFUND") {
+    return raw;
+  }
+
+  return "PAY_IN";
 }
 
 /**
@@ -444,6 +468,13 @@ export interface ZIdentityBlock {
 
 /**
  * Bloc 2 du Rapport Z — chiffre d'affaires (`§13.3`).
+ *
+ * ## C'est l'agrégat **commercial**
+ *
+ * Les ventes **remboursées** (`REFUNDED`) sont **exclues** : une vente
+ * remboursée n'est pas du chiffre d'affaires (`CDC v2.19`). Lagrégat de
+ * **caisse** — qui, lui, compte les ventes remboursées — est porté par le
+ * bloc 4.
  */
 export interface ZRevenueBlock {
   /** Chiffre d'affaires total — chaîne décimale exacte. */
@@ -452,6 +483,20 @@ export interface ZRevenueBlock {
   readonly salesCount: number;
   /** Panier moyen — chaîne décimale exacte. */
   readonly averageBasket: string;
+}
+
+/**
+ * Bloc 2bis du Rapport Z — **remboursements** (`CDC v2.19`).
+ *
+ * Le bloc est **distinct** du chiffre d'affaires : la vente remboursée en
+ * **sort**, mais le remboursement **reste visible** — c'est l'expert qui doit
+ * pouvoir lire, dans le Rapport Z, l'argent qui est **sorti** du tiroir.
+ */
+export interface ZRefundsBlock {
+  /** Nombre de remboursements portés par ce shift. */
+  readonly count: number;
+  /** Total des remboursements en espèces — chaîne décimale exacte. */
+  readonly total: string;
 }
 
 /**
@@ -562,6 +607,8 @@ export interface ZReportView {
   readonly identity: ZIdentityBlock;
   /** Bloc 2 — chiffre d'affaires. */
   readonly revenue: ZRevenueBlock;
+  /** Bloc 2bis — remboursements (`CDC v2.19`). */
+  readonly refunds: ZRefundsBlock;
   /** Bloc 3 — encaissements par mode. */
   readonly payments: ZPaymentsBlock;
   /** Bloc 4 — caisse. */

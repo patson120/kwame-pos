@@ -94,13 +94,15 @@ function authorization(
 }
 
 describe("portée DETAIL_PRICE — vocabulaire (B1)", () => {
-  it("déclare les trois portées dans le catalogue unique", () => {
+  it("déclare les quatre portées dans le catalogue unique", () => {
     // Le catalogue est la **seule** source de vérité : il réunit les
-    // deux portées de `P3.4` et la portée du retour au prix de détail.
+    // deux portées de `P3.4`, la portée du retour au prix de détail et la
+    // portée du remboursement (`FCT-408`, `P3.8c`).
     expect(MANAGER_AUTHORIZATION_SCOPES).toEqual([
       "DISCOUNT",
       "CANCEL_ITEM",
       "DETAIL_PRICE",
+      "REFUND",
     ]);
   });
 

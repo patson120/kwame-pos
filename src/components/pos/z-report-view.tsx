@@ -94,6 +94,18 @@ export function ZReportView({ report }: ZReportViewProps) {
     }
   }
 
+  function movementLabel(type: "PAY_IN" | "PAY_OUT" | "REFUND"): string {
+    if (type === "PAY_IN") {
+      return t("z.fields.payIn");
+    }
+
+    if (type === "REFUND") {
+      return t("z.fields.refund");
+    }
+
+    return t("z.fields.payOut");
+  }
+
   function exportCsv(): void {
     const rows: string[][] = [
       [t("z.title"), t("z.fields.shiftId"), report.identity.shiftId],
@@ -130,6 +142,16 @@ export function ZReportView({ report }: ZReportViewProps) {
         t("z.blocks.revenue"),
         t("z.fields.averageBasket"),
         report.revenue.averageBasket,
+      ],
+      [
+        t("z.blocks.revenue"),
+        t("z.fields.refunds"),
+        report.refunds.total,
+      ],
+      [
+        t("z.blocks.revenue"),
+        t("z.fields.refundsCount"),
+        String(report.refunds.count),
       ],
       [t("z.blocks.payments"), t("z.fields.cash"), report.payments.cash],
       [t("z.blocks.payments"), t("z.fields.momo"), report.payments.momo],
@@ -170,7 +192,7 @@ export function ZReportView({ report }: ZReportViewProps) {
     for (const movement of report.movements.entries) {
       rows.push([
         t("z.blocks.movements"),
-        movement.type === "PAY_IN" ? t("z.fields.payIn") : t("z.fields.payOut"),
+        movementLabel(movement.type),
         `${movement.amount} — ${movement.reason} — ${formatShiftDateTime(movement.createdAt, language)}`,
       ]);
     }
@@ -287,6 +309,22 @@ export function ZReportView({ report }: ZReportViewProps) {
             value={formatAmount(report.revenue.averageBasket)}
           />
         </CardContent>
+
+        {/*
+          Les **remboursements** sont **distincts** du chiffre d'affaires
+          (`CDC v2.19`) : la vente remboursée en **sort**, mais l'argent
+          sorti du tiroir reste **visible** pour l'expert.
+        */}
+        <CardContent className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+          <Field
+            label={t("z.fields.refunds")}
+            value={formatAmount(report.refunds.total)}
+          />
+          <Field
+            label={t("z.fields.refundsCount")}
+            value={String(report.refunds.count)}
+          />
+        </CardContent>
       </Card>
 
       <Card>
@@ -367,12 +405,14 @@ export function ZReportView({ report }: ZReportViewProps) {
                   <div className="flex items-center gap-2">
                     <Badge
                       variant={
-                        movement.type === "PAY_IN" ? "success" : "warning"
+                        movement.type === "PAY_IN"
+                          ? "success"
+                          : movement.type === "REFUND"
+                            ? "destructive"
+                            : "warning"
                       }
                     >
-                      {movement.type === "PAY_IN"
-                        ? t("z.fields.payIn")
-                        : t("z.fields.payOut")}
+                      {movementLabel(movement.type)}
                     </Badge>
                     <span className="text-sm">{movement.reason}</span>
                   </div>

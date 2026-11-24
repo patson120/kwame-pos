@@ -1,5 +1,7 @@
 import { TICKET_AUDIT_ACTIONS } from "@/lib/pos-ticket";
 
+import { REFUND_AUDIT_ACTIONS } from "@/lib/pos-refund";
+
 import type { PaymentEntry } from "@/lib/pos-payment";
 
 /**
@@ -235,6 +237,14 @@ export const SALE_AUDIT_ACTIONS = {
    */
   LINE_DETAIL_PRICE_AUTHORIZED:
     TICKET_AUDIT_ACTIONS.LINE_DETAIL_PRICE_AUTHORIZED,
+  /**
+   * Remboursement **total** d'une vente (`FCT-408`, `P3.8c`).
+   *
+   * Le remboursement sort de l'argent du tiroir, restitue du stock, de la
+   * fidélité et solde une dette : c'est un geste **sensible**, tracé comme
+   * les autres (`SEC-01`).
+   */
+  SALE_REFUNDED: REFUND_AUDIT_ACTIONS.REFUNDED,
 } as const;
 
 /** Action de journalisation de la vente. */

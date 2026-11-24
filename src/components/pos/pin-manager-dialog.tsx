@@ -59,6 +59,7 @@ const SCOPE_TITLE_KEYS = {
   DISCOUNT: "pinManager.scope.discount.title",
   CANCEL_ITEM: "pinManager.scope.cancelItem.title",
   DETAIL_PRICE: "pinManager.scope.detailPrice.title",
+  REFUND: "pinManager.scope.refund.title",
 } as const satisfies Record<ManagerAuthorizationScope, string>;
 
 /**
@@ -68,6 +69,7 @@ const SCOPE_DESCRIPTION_KEYS = {
   DISCOUNT: "pinManager.scope.discount.description",
   CANCEL_ITEM: "pinManager.scope.cancelItem.description",
   DETAIL_PRICE: "pinManager.scope.detailPrice.description",
+  REFUND: "pinManager.scope.refund.description",
 } as const satisfies Record<ManagerAuthorizationScope, string>;
 
 /** Propriétés de {@link PinManagerDialog}. */
@@ -83,6 +85,14 @@ export interface PinManagerDialogProps {
    * **autorise** (ex. « Riz Dinor 5kg »).
    */
   readonly context: string;
+  /**
+   * Motif **pré-saisi** — repris dans le champ, que le responsable peut
+   * modifier (`E1`).
+   *
+   * Le motif reste **modifiable** : c'est le motif **signé** par le serveur
+   * qui fait foi, et il est revérifié à l'usage.
+   */
+  readonly initialReason?: string;
   /** `true` pendant la validation du PIN. */
   readonly isBusy: boolean;
   /** Code d'erreur du dernier essai (`null` si aucun). */
@@ -107,6 +117,7 @@ export function PinManagerDialog({
   onOpenChange,
   scope,
   context,
+  initialReason = "",
   isBusy,
   error,
   onSubmit,
@@ -118,13 +129,14 @@ export function PinManagerDialog({
   const reasonRef = useRef<HTMLInputElement>(null);
 
   // La saisie repart à zéro à chaque ouverture : un PIN n'est jamais
-  // réutilisable d'un geste à l'autre.
+  // réutilisable d'un geste à l'autre. Le **motif** pré-saisi, lui, est
+  // repris : il a été saisi par le demandeur du geste.
   useEffect(() => {
     if (open) {
       setPin("");
-      setReason("");
+      setReason(initialReason);
     }
-  }, [open]);
+  }, [open, initialReason]);
 
   // Le focus entre dans le **motif** : c'est le premier geste attendu du
   // responsable, et il est obligatoire.

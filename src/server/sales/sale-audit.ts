@@ -16,6 +16,7 @@ import {
  * | `LINE_DISCOUNT_AUTHORIZED` | Remise de ligne au-delà de 10 % (`RG-009`) |
  * | `TICKET_DISCOUNT_APPLIED` | Remise globale du ticket au-delà de 10 % (`FCT-308`) |
  * | `LINE_DETAIL_PRICE_AUTHORIZED` | Retour au prix de détail autorisé (`RG-008`) |
+ * | `SALE_REFUNDED` | Remboursement total d'une vente (`FCT-408`, `P3.8c`) |
  *
  * ## Append-only — `SEC-01`
  *
@@ -45,8 +46,14 @@ export interface SaleAuditDetails {
   readonly saleId: string;
   /** Numéro de reçu (`REC-YYYYMMDD-XXXX`). */
   readonly invoiceNo: string;
-  /** Identifiant du shift qui porte la vente (`RG-020`). */
-  readonly shiftId: string;
+  /**
+   * Identifiant du shift qui porte la vente (`RG-020`).
+   *
+   * Il est **absent** du remboursement (`FCT-408`) : l'argent du
+   * remboursement sort du shift **courant**, qui n'est pas celui de la vente
+   * d'origine.
+   */
+  readonly shiftId?: string;
   /** Identifiant de la caisse. */
   readonly registerId?: string;
   /** Nom de la caisse. */
@@ -103,6 +110,37 @@ export interface SaleAuditDetails {
    * (`SaleItem.detailPriceAuthorized`).
    */
   readonly detailPriceAuthorized?: boolean;
+  /**
+   * Total de la vente — chaîne décimale exacte.
+   *
+   * Dans le **remboursement** (`FCT-408`), le champ porte le total
+   * **remboursé**.
+   */
+  readonly totalAmount?: string;
+  /** Part **espèces** remboursée — chaîne décimale exacte (`FCT-408`). */
+  readonly cashAmount?: string;
+  /** Part **MTN MoMo** remboursée — chaîne décimale exacte (`FCT-408`). */
+  readonly momoAmount?: string;
+  /** Part **Orange Money** remboursée — chaîne décimale exacte (`FCT-408`). */
+  readonly orangeAmount?: string;
+  /** Part **crédit** soldée — chaîne décimale exacte (`FCT-408`). */
+  readonly creditAmount?: string;
+  /**
+   * Points de fidélité **restitués** par le remboursement (`FCT-408`).
+   */
+  readonly loyaltyPointsRestored?: number;
+  /**
+   * Quantité de stock **réintégrée** par le remboursement — chaîne
+   * décimale exacte (`FCT-408`).
+   */
+  readonly stockRestored?: string;
+  /**
+   * Identifiant de l'**auteur** du geste (`FCT-408`).
+   *
+   * Le journal d'audit porte déjà `userId` : ce champ rend la trace
+   * **autonome**, lisible sans jointure.
+   */
+  readonly authorId?: string;
   /** Horodatage ISO 8601 de l'opération. */
   readonly occurredAt?: string;
 }
@@ -128,8 +166,11 @@ export function buildSaleAuditDetails(details: SaleAuditDetails): string {
   const payload: SaleAuditPayload = {
     saleId: details.saleId,
     invoiceNo: details.invoiceNo,
-    shiftId: details.shiftId,
   };
+
+  if (details.shiftId !== undefined) {
+    payload["shiftId"] = details.shiftId;
+  }
 
   if (details.registerId !== undefined) {
     payload["registerId"] = details.registerId;
@@ -201,6 +242,38 @@ export function buildSaleAuditDetails(details: SaleAuditDetails): string {
 
   if (details.detailPriceAuthorized !== undefined) {
     payload["detailPriceAuthorized"] = details.detailPriceAuthorized;
+  }
+
+  if (details.totalAmount !== undefined) {
+    payload["totalAmount"] = details.totalAmount;
+  }
+
+  if (details.cashAmount !== undefined) {
+    payload["cashAmount"] = details.cashAmount;
+  }
+
+  if (details.momoAmount !== undefined) {
+    payload["momoAmount"] = details.momoAmount;
+  }
+
+  if (details.orangeAmount !== undefined) {
+    payload["orangeAmount"] = details.orangeAmount;
+  }
+
+  if (details.creditAmount !== undefined) {
+    payload["creditAmount"] = details.creditAmount;
+  }
+
+  if (details.loyaltyPointsRestored !== undefined) {
+    payload["loyaltyPointsRestored"] = details.loyaltyPointsRestored;
+  }
+
+  if (details.stockRestored !== undefined) {
+    payload["stockRestored"] = details.stockRestored;
+  }
+
+  if (details.authorId !== undefined) {
+    payload["authorId"] = details.authorId;
   }
 
   if (details.occurredAt !== undefined) {

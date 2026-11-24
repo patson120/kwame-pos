@@ -239,12 +239,18 @@ export function CashMovementPanel({
                   <div className="flex items-center justify-between gap-2">
                     <Badge
                       variant={
-                        movement.type === "PAY_IN" ? "success" : "warning"
+                        movement.type === "PAY_IN"
+                          ? "success"
+                          : movement.type === "REFUND"
+                            ? "destructive"
+                            : "warning"
                       }
                     >
                       {movement.type === "PAY_IN"
                         ? t("movement.payIn")
-                        : t("movement.payOut")}
+                        : movement.type === "REFUND"
+                          ? t("movement.refund")
+                          : t("movement.payOut")}
                     </Badge>
 
                     <Amount value={movement.amount} className="font-semibold" />

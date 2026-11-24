@@ -134,7 +134,8 @@
     "logout": "Se déconnecter",
     "adminUsers": "Utilisateurs / employés",
     "adminRoles": "Permissions des rôles",
-    "admin": "Administration"
+    "admin": "Administration",
+    "refunds": "Remboursements"
   },
   "auth": {
     "title": "Connexion caissier",
@@ -1677,6 +1678,10 @@
         "detailPrice": {
           "title": "Retour au prix de détail",
           "description": "Le retour au prix de détail exige la validation du responsable. Article concerné : {context}."
+        },
+        "refund": {
+          "title": "Remboursement d'une vente",
+          "description": "Le remboursement total d'une vente exige la validation d'un responsable. Vente concernée : {context}."
         }
       }
     },
@@ -1734,7 +1739,8 @@
         },
         "submit": "Enregistrer le mouvement",
         "listTitle": "Mouvements du shift",
-        "empty": "Aucun mouvement enregistré."
+        "empty": "Aucun mouvement enregistré.",
+        "refund": "Remboursement"
       },
       "close": {
         "title": "Clôture à l'aveugle",
@@ -1842,7 +1848,10 @@
           "outstanding": "Encours client",
           "noMovements": "Aucun mouvement de caisse sur ce shift.",
           "noDebts": "Aucune vente à crédit sur ce shift.",
-          "noAlerts": "Aucune alerte sur ce shift."
+          "noAlerts": "Aucune alerte sur ce shift.",
+          "refunds": "Remboursements",
+          "refundsCount": "Nombre de remboursements",
+          "refund": "Remboursement"
         },
         "alerts": {
           "cash-difference": "Écart de caisse",
@@ -1851,6 +1860,66 @@
           "sensitive-action": "Action sensible tracée"
         }
       }
+    }
+  },
+  "refunds": {
+    "title": "Remboursements",
+    "subtitle": "Remboursez une vente encaissée : le stock, la fidélité et la dette sont restitués, et l'argent sort du tiroir du shift courant.",
+    "searchLabel": "Rechercher une vente",
+    "searchPlaceholder": "Numéro de reçu, nom ou téléphone du client",
+    "search": "Rechercher",
+    "clear": "Effacer la recherche",
+    "listTitle": "Ventes remboursables (30 derniers jours)",
+    "empty": "Aucune vente encaissée à rembourser.",
+    "noShift": "Aucun tiroir ouvert : un remboursement exige une caisse ouverte, car l'argent doit sortir d'un tiroir identifié.",
+    "shiftOpen": "Tiroir de sortie : {register} — ouvert le {date}",
+    "invoiceNo": "Reçu",
+    "date": "Date de la vente",
+    "customer": "Client",
+    "noCustomer": "Vente sans client",
+    "total": "Total de la vente",
+    "payment": "Paiement",
+    "items": "Articles",
+    "refund": "Rembourser",
+    "dialog": {
+      "title": "Remboursement de la vente {invoiceNo}",
+      "reason": "Motif du remboursement",
+      "reasonHint": "Obligatoire : le motif est écrit dans le journal d'audit avec le remboursement.",
+      "expiration": "Péremption du lot de restitution",
+      "expirationHint": "La date est obligatoire : le stock rendu est versé dans un lot identifié, pour que « Σ lots = stock » reste vrai.",
+      "recapTitle": "Ce qui va être remboursé",
+      "cash": "Espèces rendues",
+      "momo": "MTN MoMo",
+      "orangeMoney": "Orange Money",
+      "credit": "Crédit — dette soldée",
+      "points": "Points de fidélité restitués",
+      "stock": "Articles réintégrés en stock",
+      "debt": "Dette de crédit soldée",
+      "confirm": "Confirmer le remboursement",
+      "cancel": "Annuler",
+      "pinContext": "Remboursement de la vente {invoiceNo} — {total}"
+    },
+    "state": {
+      "busy": "Remboursement en cours…",
+      "done": "Vente {invoiceNo} remboursée.",
+      "failed": "Le remboursement a échoué."
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Votre profil ne permet pas cette action.",
+      "sale-not-found": "Vente introuvable.",
+      "sale-not-refundable": "Seule une vente encaissée peut être remboursée.",
+      "sale-already-refunded": "Cette vente a déjà été remboursée.",
+      "shift-closed": "Aucun tiroir ouvert : le remboursement exige une caisse ouverte.",
+      "reason-required": "Le motif du remboursement est obligatoire.",
+      "expiration-date-required": "La péremption du lot de restitution est obligatoire pour chaque article réintégré.",
+      "invalid-expiration-date": "Péremption invalide : utilisez le format AAAA-MM-JJ.",
+      "stock-unavailable": "Le stock n'a pas pu être réintégré : aucune écriture n'a été faite.",
+      "manager-authorization-invalid": "Validation du responsable refusée : l'autorisation est absente, expirée, déjà utilisée ou liée à une autre vente.",
+      "insufficient-momo-float": "Le flottant MTN MoMo est insuffisant : ce montant n'a pas été encaissé.",
+      "insufficient-orange-float": "Le flottant Orange Money est insuffisant : ce montant n'a pas été encaissé.",
+      "refund-conflict": "Le remboursement n'a pas pu être enregistré : réessayez.",
+      "unknown": "Le remboursement a échoué : réessayez."
     }
   }
 }

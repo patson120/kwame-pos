@@ -2,12 +2,13 @@ import { Prisma, TicketStatus } from "@prisma/client";
 import type { PaymentMethod } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
-import type {
-  CashMovementView,
-  OpenShiftView,
-  RegisterView,
-  ShiftHistoryFilters,
-  ShiftSummaryView,
+import {
+  toCashMovementType,
+  type CashMovementView,
+  type OpenShiftView,
+  type RegisterView,
+  type ShiftHistoryFilters,
+  type ShiftSummaryView,
 } from "@/lib/pos-shift";
 
 import { sumCashReceived, type ShiftSaleCashInput } from "./shift-math";
@@ -48,7 +49,7 @@ function toMovementView(movement: {
 }): CashMovementView {
   return {
     id: movement.id,
-    type: movement.type === "PAY_OUT" ? "PAY_OUT" : "PAY_IN",
+    type: toCashMovementType(movement.type),
     amount: movement.amount.toString(),
     reason: movement.reason,
     createdAt: movement.createdAt.toISOString(),
@@ -294,7 +295,14 @@ export async function listShiftHistory(
 }
 
 /**
- * Somme le **cash encaissé** par les ventes payées d'un shift — `RG-022`.
+ * Somme le **cash encaissé** par les ventes encaissées d'un shift — `RG-022`.
+ *
+ * ## C'est l'agrégat de **caisse**
+ *
+ * Les ventes **remboursées** (`REFUNDED`) y sont **comptées** : l'argent
+ * est entré dans le tiroir du shift où la vente a eu lieu, il y reste
+ * compté. La **sortie** correspondante est portée par le mouvement `REFUND`
+ * (`CDC v2.19`).
  *
  * @param shiftId Identifiant du shift.
  * @returns Le total des espèces entrées dans le tiroir.
@@ -303,7 +311,10 @@ export async function sumShiftCashReceived(
   shiftId: string,
 ): Promise<Prisma.Decimal> {
   const sales = await prisma.sale.findMany({
-    where: { shiftId, status: TicketStatus.PAID },
+    where: {
+      shiftId,
+      status: { in: [TicketStatus.PAID, TicketStatus.REFUNDED] },
+    },
     select: {
       status: true,
       paymentMethod: true,
@@ -330,12 +341,16 @@ export async function sumShiftCashReceived(
 /**
  * Somme les **mouvements de caisse** d'un shift par type — `RG-022`.
  *
+ * Le **remboursement** (`REFUND`, `CDC v2.19`) est une **sortie** : son
+ * total est renvoyé à part, pour ne jamais être confondu avec un Pay-Out.
+ *
  * @param shiftId Identifiant du shift.
- * @returns Les totaux Pay-In et Pay-Out.
+ * @returns Les totaux Pay-In, Pay-Out et remboursement.
  */
 export async function sumShiftCashMovements(shiftId: string): Promise<{
   readonly payInTotal: Prisma.Decimal;
   readonly payOutTotal: Prisma.Decimal;
+  readonly refundTotal: Prisma.Decimal;
 }> {
   const movements = await prisma.shiftCashMovement.findMany({
     where: { shiftId },
@@ -356,7 +371,14 @@ export async function sumShiftCashMovements(shiftId: string): Promise<{
       new Prisma.Decimal(0),
     );
 
-  return { payInTotal, payOutTotal };
+  const refundTotal = movements
+    .filter((movement) => movement.type === "REFUND")
+    .reduce(
+      (total, movement) => total.plus(movement.amount),
+      new Prisma.Decimal(0),
+    );
+
+  return { payInTotal, payOutTotal, refundTotal };
 }
 
 /**

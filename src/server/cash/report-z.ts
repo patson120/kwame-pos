@@ -14,6 +14,7 @@ import {
   saleCashReceived,
   splitPaymentsByMethod,
 } from "./shift-math";
+import { toCashMovementType } from "@/lib/pos-shift";
 
 /**
  * Construction du **Rapport Z** — `FCT-204`, `§13.3`, `AD-14`.
@@ -65,6 +66,12 @@ const SENSITIVE_AUDIT_ACTIONS: readonly string[] = [
   "TICKET_DISCOUNT_APPLIED",
   "LINE_DISCOUNT_AUTHORIZED",
   "TICKET_ITEM_CANCELLED",
+  /*
+   * Le **remboursement** d'une vente (`FCT-408`, `P3.8c`) : c'est un geste
+   * sensible — il sort de l'argent du tiroir, restitue du stock et de la
+   * fidélité. Il figure donc, lui aussi, dans le bloc « Alertes ».
+   */
+  "SALE_REFUNDED",
 ];
 
 /**
@@ -162,6 +169,9 @@ export async function buildZReport(
    * par une fonction **pure** qui n'applique qu'aux ventes **encaissées**
    * (`PAID` **et** mode de paiement présent — invariant `CDC v2.9`) : un
    * ticket suspendu (`OPEN`) n'entre dans aucun total.
+   *
+   * C'est l'agrégat **commercial** : une vente remboursée (`REFUNDED`) en
+   * **sort** (`CDC v2.19`).
    */
   const paymentsByMethod = splitPaymentsByMethod(paidSales);
 
@@ -174,10 +184,12 @@ export async function buildZReport(
   /*
    * Bloc 4 — cash effectivement entré dans le tiroir (`RG-022`). Le calcul
    * est celui de `saleCashReceived()`, qui n'accepte que les ventes
-   * **encaissées** : un ticket suspendu n'y contribue rien.
+   * **encaissées dans le tiroir** (`PAID` **ou** `REFUNDED`) : l'argent
+   * d'une vente encaissée y est entré, il y reste compté même si la vente a
+   * été remboursée depuis (`CDC v2.19`).
    */
   const cashReceived = totalOf(
-    paidSales.map((sale) =>
+    shift.sales.map((sale) =>
       saleCashReceived({
         status: sale.status,
         paymentMethod: sale.paymentMethod,
@@ -203,16 +215,29 @@ export async function buildZReport(
       .map((movement) => movement.amount),
   );
 
+  /*
+   * Les **remboursements** sont des **sorties** de caisse : ils sont
+   * portés par des mouvements de type `REFUND` (`CDC v2.19`).
+   */
+  const refundMovements = shift.cashMovements.filter(
+    (movement) => movement.type === "REFUND",
+  );
+
+  const refundTotal = totalOf(
+    refundMovements.map((movement) => movement.amount),
+  );
+
   const computedExpected = computeExpectedCash({
     startingCash: shift.startingCash,
     cashReceived,
     payInTotal,
     payOutTotal,
+    refundTotal,
   });
 
   const movements: CashMovementView[] = shift.cashMovements.map((movement) => ({
     id: movement.id,
-    type: movement.type === "PAY_OUT" ? "PAY_OUT" : "PAY_IN",
+    type: toCashMovementType(movement.type),
     amount: movement.amount.toString(),
     reason: movement.reason,
     createdAt: movement.createdAt.toISOString(),
@@ -242,6 +267,10 @@ export async function buildZReport(
       total: revenueTotal.toString(),
       salesCount,
       averageBasket: averageBasket.toString(),
+    },
+    refunds: {
+      count: refundMovements.length,
+      total: refundTotal.toString(),
     },
     payments: {
       cash: cash.toString(),

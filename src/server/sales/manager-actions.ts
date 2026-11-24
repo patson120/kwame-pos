@@ -60,6 +60,8 @@ export interface PosManagerAuthorizationResult {
  * qui protège la route `/pos` (§16.11), appliquée ici **en défense de
  * profondeur**. Le **PIN validé**, lui, peut être celui d'un autre compte :
  * c'est le responsable (`discounts` ou `management`) qui autorise le geste.
+ * La portée `REFUND` exige en outre la permission **`management`**
+ * (`FCT-408`) : un caissier ne peut donc pas s'auto-valider.
  *
  * @param input PIN saisi, périmètre demandé et motif.
  * @returns L'autorisation émise, ou le code d'échec.
@@ -78,6 +80,16 @@ export async function requestPosManagerAuthorizationAction(input: {
   readonly line?: {
     readonly productId: string;
     readonly quantityMilli: number;
+  } | null;
+  /**
+   * Vente visée par l'autorisation — **obligatoire** pour la portée
+   * `REFUND` (`FCT-408`).
+   *
+   * L'autorisation est ainsi liée à la vente qu'elle a autorisée : elle ne
+   * peut pas rembourser une autre vente.
+   */
+  readonly sale?: {
+    readonly saleId: string;
   } | null;
 }): Promise<PosManagerAuthorizationResult> {
   const actor = await resolveActor();
@@ -125,6 +137,7 @@ export async function requestPosManagerAuthorizationAction(input: {
     scope,
     reason: input.reason,
     line: input.line ?? null,
+    sale: input.sale ?? null,
   });
 
   if (!result.ok) {

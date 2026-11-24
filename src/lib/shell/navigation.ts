@@ -82,6 +82,7 @@ export type ShellNavIcon =
   | "suppliers"
   | "cashSession"
   | "cashReports"
+  | "refunds"
   | "adminUsers"
   | "adminRoles";
 
@@ -102,6 +103,7 @@ export type ShellNavLabelKey =
   | "suppliers"
   | "cashSession"
   | "cashReports"
+  | "refunds"
   | "adminUsers"
   | "adminRoles";
 
@@ -180,6 +182,21 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     labelKey: "cashReports",
     icon: "cashReports",
     capability: "reports",
+    group: "admin",
+  },
+  {
+    /*
+     * L'écran de **remboursement** (`FCT-408`, `P3.8c`) : il est protégé
+     * par la permission `checkout` — le même rattachement que la route
+     * `/pos` (§16.11). Il rejoint le groupe `admin` : la barre de navigation
+     * basse (mobile) reste limitée à « Caisse / Stock / Dettes / Plus »
+     * (`UI-07`, `UI-08`).
+     */
+    id: "refunds",
+    href: "/pos/refunds",
+    labelKey: "refunds",
+    icon: "refunds",
+    capability: "checkout",
     group: "admin",
   },
   {
