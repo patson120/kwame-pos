@@ -118,6 +118,7 @@
     "stock": "Stock",
     "customers": "Clients",
     "debts": "Dettes",
+    "clients": "Clients",
     "dashboard": "Tableau de bord",
     "settings": "Paramètres",
     "more": "Plus",
@@ -1248,6 +1249,136 @@
       "openingBelowPaid": "Le nouveau solde impayé est inférieur au montant déjà réglé sur la dette d'ouverture : la variation n'est pas possible.",
       "hasDebtHistory": "Ce fournisseur porte un historique de dettes : sa suppression romprait la traçabilité des règlements.",
       "referenceUnavailable": "Le numéro du bon de commande n'a pas pu être attribué : trop de bons sont créés en même temps. Réessayez."
+    }
+  },
+  "customers": {
+    "title": "Carnet clients",
+    "subtitle": "Fiche client, fidélité et carnet de dettes : plafond consommé, échéances et dettes en retard.",
+    "search": {
+      "label": "Rechercher un client",
+      "hint": "Recherche par nom ou par téléphone. Le filtrage est appliqué par le serveur.",
+      "resultCount": "{count, plural, one {# client trouvé} other {# clients trouvés}}"
+    },
+    "empty": {
+      "title": "Aucun client",
+      "description": "Aucun client ne correspond à cette recherche. Créez le premier client de la boutique pour démarrer le carnet de dettes."
+    },
+    "list": {
+      "create": "Nouveau client",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "points": "{count, plural, one {# point fidélité} other {# points fidélité}}",
+      "language": "Langue préférée : {language}",
+      "outstanding": "Encours : {amount} FCFA"
+    },
+    "pagination": {
+      "info": "Page {page} sur {count}",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "form": {
+      "createTitle": "Nouveau client",
+      "editTitle": "Modifier le client",
+      "createDescription": "Nom, téléphone, quartier, langue préférée et plafond de crédit. Le téléphone est unique et enregistré au format camerounais.",
+      "editDescription": "Le nom, le téléphone, le quartier, la langue préférée et le plafond de crédit sont modifiables. Les points de fidélité se gagnent par les ventes et ne sont jamais saisis.",
+      "name": "Nom",
+      "phone": "Téléphone",
+      "phoneHint": "Numéro camerounais attendu : 9 chiffres commençant par 6 (mobile) ou 2 (fixe). Les formes +237 et 00237 sont acceptées et normalisées.",
+      "address": "Quartier",
+      "preferredLang": "Langue préférée",
+      "preferredLangHint": "Langue du client : elle sert à la langue des relances WhatsApp, jamais à celle de l'interface.",
+      "languages": {
+        "FR": "Français",
+        "EN": "Anglais"
+      },
+      "creditLimit": "Plafond de crédit",
+      "creditLimitHint": "Montant en FCFA. L'encours est calculé par le serveur à partir des dettes non soldées.",
+      "cancel": "Annuler",
+      "create": "Créer",
+      "save": "Enregistrer"
+    },
+    "delete": {
+      "title": "Supprimer le client",
+      "description": "Le client « {name} » sera supprimé. La suppression est refusée s'il porte des ventes ou des dettes.",
+      "historyWarning": "Ce client porte un historique (ventes ou dettes) : sa suppression sera refusée et le refus sera tracé.",
+      "cancel": "Annuler",
+      "confirm": "Supprimer"
+    },
+    "debts": {
+      "title": "Carnet de dettes",
+      "summary": "{count, plural, one {# dette non soldée — {amount} FCFA} other {# dettes non soldées — {amount} FCFA}}",
+      "sortLabel": "Trier les dettes",
+      "emptyTitle": "Aucune dette",
+      "emptyDescription": "Aucun client n'a de dette non soldée : le carnet est vide.",
+      "urgent": "Urgente",
+      "dueOn": "Échéance : {date}",
+      "daysLate": "{count, plural, one {# jour de retard} other {# jours de retard}}",
+      "sort": {
+        "default": "Urgentes en tête (plus de 30 jours)",
+        "status": "Par statut",
+        "amount": "Par montant",
+        "dueDate": "Par échéance",
+        "name": "Par client"
+      },
+      "level": {
+        "onTrack": "En cours",
+        "dueSoon": "Échéance proche",
+        "overdue": "En retard"
+      }
+    },
+    "gauge": {
+      "level": {
+        "low": "Plafond peu consommé",
+        "medium": "Plafond presque atteint",
+        "high": "Plafond atteint ou dépassé"
+      },
+      "percent": "{percent} %",
+      "noLimit": "Aucun plafond",
+      "ariaLabel": "Part du plafond de crédit consommée",
+      "ariaValue": "{level} — {percent} %",
+      "detail": "Consommé {consumed} sur {limit}"
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Action réservée aux profils autorisés sur la gestion des clients.",
+      "accessDenied": "Accès refusé : reconnectez-vous ou demandez l'autorisation à un administrateur.",
+      "notFound": "Ce client n'existe pas.",
+      "invalidName": "Le nom du client est obligatoire (2 caractères minimum).",
+      "invalidAddress": "Le quartier saisi est trop long (120 caractères maximum).",
+      "invalidPhone": "Numéro camerounais attendu : 9 chiffres commençant par 6 ou 2.",
+      "duplicatePhone": "Ce numéro de téléphone est déjà porté par un autre client.",
+      "invalidLanguage": "Langue préférée invalide : choisissez français ou anglais.",
+      "invalidCreditLimit": "Le plafond de crédit saisi est invalide (montant positif attendu).",
+      "hasHistory": "Ce client porte un historique (ventes ou dettes) : sa suppression romprait la traçabilité commerciale.",
+      "invalidPoints": "Le nombre de points est invalide.",
+      "insufficientPoints": "Le client ne porte pas assez de points de fidélité.",
+      "invalidPointValue": "La valeur du point de fidélité est invalide.",
+      "unknown": "L'opération a échoué. Réessayez."
+    }
+  },
+  "settings": {
+    "title": "Paramètres de la boutique",
+    "subtitle": "Nom, quartier, téléphone de la boutique et valeur du point de fidélité.",
+    "form": {
+      "title": "Identité de la boutique et fidélité",
+      "shopName": "Nom de la boutique",
+      "shopArea": "Quartier",
+      "shopPhone": "Téléphone de la boutique",
+      "shopPhoneHint": "Numéro camerounais attendu : 9 chiffres commençant par 6 (mobile) ou 2 (fixe). Ce numéro sert au lien WhatsApp du reçu ; laissez le champ vide si la boutique n'en a pas. La valeur masquée 6XX XXX XXX est acceptée : elle signifie « non configuré » et ne produit aucun lien WhatsApp.",
+      "loyaltyPointValue": "Valeur d'un point de fidélité",
+      "loyaltyPointValueHint": "Montant en FCFA par point (1 000 FCFA = 1 point par défaut). La valeur s'applique aux ventes à venir : les points déjà gagnés restent figés.",
+      "save": "Enregistrer",
+      "saved": "Paramètres enregistrés."
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Action réservée aux profils autorisés sur les paramètres.",
+      "accessDenied": "Accès refusé : reconnectez-vous ou demandez l'autorisation à un administrateur.",
+      "invalidShopName": "Le nom de la boutique est obligatoire (2 caractères minimum).",
+      "invalidShopArea": "Le quartier saisi est trop long.",
+      "invalidShopPhone": "Numéro camerounais attendu : 9 chiffres commençant par 6 ou 2.",
+      "invalidPointValue": "La valeur d'un point doit être un entier supérieur ou égal à 1.",
+      "unknown": "L'opération a échoué. Réessayez."
     }
   },
   "pos": {

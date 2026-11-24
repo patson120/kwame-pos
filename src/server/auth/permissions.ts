@@ -33,28 +33,38 @@ import type { Capability } from "./capabilities";
  * permission à un rôle **ouvre** la route correspondante, **la retirer** la
  * ferme.
  *
- * | Route | Permission requise | Rôles par défaut (§14.4) |
+ * | Route | Permission requise | Exigence d'origine |
  * | :--- | :--- | :--- |
- * | `/pos/shift` | `cashClose` | `ADMIN`, `MANAGER` |
- * | `/pos` | `checkout` | `ADMIN`, `MANAGER`, `CASHIER` |
- * | `/reports/shifts` | `reports` | `ADMIN`, `MANAGER` |
- * | `/debts` | `debts` | `ADMIN`, `MANAGER`, `CASHIER` |
- * | `/admin/roles` | `users` | `ADMIN` |
- * | `/admin/*` | `management` | `ADMIN`, `MANAGER` |
- * | `/analytics` | `reports` | `ADMIN`, `MANAGER` |
- * | `/inventory` | `stock` | `ADMIN`, `MANAGER` |
- * | `/suppliers` | `purchases` | `ADMIN`, `MANAGER` |
+ * | `/pos` | `checkout` | `FCT-105` (tous les rôles) |
+ * | `/debts` | `debts` | `FCT-105` (tous les rôles) |
+ * | `/admin/*` | `management` | `FCT-105` (Admin/Manager) |
+ * | `/analytics` | `reports` | `FCT-105` (Admin/Manager) |
+ * | `/inventory` | `stock` | `FCT-105` (Admin/Manager) |
+ * | `/suppliers` | `purchases` | `FCT-105` (Admin/Manager) |
+ * | `/pos/shift` | `cashClose` | `FCT-201`…`FCT-203`, `RG-020`, `RG-021` (CDC v2.8) |
+ * | `/reports/shifts` | `reports` | `FCT-204`, `FCT-205`, `§13.3` (CDC v2.8) |
+ * | `/pos/refunds` | `checkout` | `FCT-408` (CDC v2.19) |
+ * | `/customers` | `debts` | `FCT-701`, `FCT-703` (CDC v2.20) |
+ * | `/admin/settings` | `settings` | `FCT-702` (CDC v2.20) |
  *
- * La troisième colonne n'est **pas** une contrainte : c'est la **matrice de
- * référence** du CDC (§14.4), qui reproduit exactement le comportement
- * historique de `FCT-105` (« tous les rôles » pour `/pos` et `/debts`,
- * « Admin/Manager » pour les écrans d'administration). Dès que l'`ADMIN`
- * modifie la matrice, c'est elle qui fait foi.
+ * Ce tableau est le **miroir exact** du §16.11 du CDC (v2.20) : route →
+ * permission → exigence d'origine. Il est reproduit ici, dans l'ordre du
+ * CDC, pour que la carte exécutable (`ROUTE_PERMISSIONS`, ci-dessous) puisse
+ * être confrontée à sa source sans quitter ce fichier.
+ *
+ * La troisième colonne n'est **pas** une contrainte : elle documente la
+ * provenance du rattachement. Les rôles qui portent chaque permission par
+ * défaut sont ceux de la **matrice de référence** du CDC (§14.4) — `ADMIN`,
+ * `MANAGER` et `CASHIER` pour `checkout` et `debts` ; `ADMIN` et `MANAGER`
+ * pour `stock`, `purchases`, `cashClose`, `reports` et `management` ; `ADMIN`
+ * seul pour `users` et `settings`. Dès que l'`ADMIN` modifie la matrice, c'est
+ * elle qui fait foi.
  *
  * `/admin/roles` est la seule route `/admin/*` dont la permission requise
  * n'est pas `management` : `FCT-119` réserve cet écran à l'`ADMIN` porteur de
- * la permission `users`. La règle plus spécifique est donc évaluée **en
- * premier** (elle précède `/admin` dans la liste ci-dessous).
+ * la permission `users`. Elle est donc rafraîchie par une règle plus
+ * spécifique dans `ROUTE_PERMISSIONS`, évaluée **en premier** (elle précède
+ * `/admin` dans la liste ci-dessous).
  */
 
 /** Rôles applicatifs — `FCT-104`. */
@@ -91,7 +101,17 @@ export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   { prefix: "/pos/shift", capability: "cashClose" },
   { prefix: "/pos", capability: "checkout" },
   { prefix: "/debts", capability: "debts" },
+  // Le carnet clients exige `debts` : il porte les dettes et la fidélité du
+  // client, et l'ADMIN peut retirer `debts` au rôle pour le fermer
+  // (§16.11, CDC v2.20, `FCT-701`, `FCT-703`).
+  { prefix: "/customers", capability: "debts" },
   { prefix: "/admin/roles", capability: "users" },
+  // La règle `/admin/settings` (permission `settings`) précède la règle
+  // `/admin` (permission `management`) : la première règle satisfaite
+  // l'emporte, et les paramètres de boutique (nom, quartier, téléphone,
+  // valeur du point de fidélité) exigent `settings` — jamais `management`
+  // (§16.11, CDC v2.20, `FCT-702`).
+  { prefix: "/admin/settings", capability: "settings" },
   { prefix: "/admin", capability: "management" },
   { prefix: "/analytics", capability: "reports" },
   { prefix: "/reports/shifts", capability: "reports" },

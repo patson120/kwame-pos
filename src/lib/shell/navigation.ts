@@ -22,6 +22,8 @@ import type { Capability } from "@/server/auth/capabilities";
  * | Caisse | `/pos` | `checkout` | `P3.1` (phase 3) |
  * | Stock | `/inventory` | `stock` | `P2` (phase 2) |
  * | Dettes | `/debts` | `debts` | `P4` (phase 4) |
+ * | Clients | `/customers` | `debts` | `P4.1` ✅ |
+ * | Paramètres de boutique | `/admin/settings` | `settings` | `P4.1` ✅ |
  * | Fournisseurs | `/suppliers` | `purchases` | `P2.4` ✅ |
  * | Session de caisse | `/pos/shift` | `cashClose` | `P3.5` ✅ |
  * | Rapports de caisse | `/reports/shifts` | `reports` | `P3.5` ✅ |
@@ -79,12 +81,14 @@ export type ShellNavIcon =
   | "checkout"
   | "stock"
   | "debts"
+  | "customers"
   | "suppliers"
   | "cashSession"
   | "cashReports"
   | "refunds"
   | "adminUsers"
-  | "adminRoles";
+  | "adminRoles"
+  | "settings";
 
 /** Groupe de navigation ( barre principale / administration ). */
 export type ShellNavGroup = "primary" | "admin";
@@ -100,12 +104,14 @@ export type ShellNavLabelKey =
   | "pos"
   | "stock"
   | "debts"
+  | "clients"
   | "suppliers"
   | "cashSession"
   | "cashReports"
   | "refunds"
   | "adminUsers"
-  | "adminRoles";
+  | "adminRoles"
+  | "settings";
 
 /** Entrée de navigation du shell. */
 export interface ShellNavEntry {
@@ -161,6 +167,21 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     group: "primary",
   },
   {
+    /*
+     * L'écran **clients** (`FCT-701`, `FCT-703`, sous-lot `P4.1`) : il est
+     * protégé par la permission `debts` — le même rattachement que la route
+     * `/debts` (§16.11, CDC v2.20). Il rejoint le groupe `admin` : la barre
+     * de navigation basse (mobile) reste limitée à « Caisse / Stock / Dettes
+     * / Plus » (`UI-07`, `UI-08`).
+     */
+    id: "customers",
+    href: "/customers",
+    labelKey: "clients",
+    icon: "customers",
+    capability: "debts",
+    group: "admin",
+  },
+  {
     id: "suppliers",
     href: "/suppliers",
     labelKey: "suppliers",
@@ -213,6 +234,22 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     labelKey: "adminRoles",
     icon: "adminRoles",
     capability: "users",
+    group: "admin",
+  },
+  {
+    /*
+     * L'écran de **paramètres de la boutique** (`FCT-702`, sous-lot `P4.1`) :
+     * nom de la boutique, quartier, téléphone et valeur du point de fidélité.
+     * Il est protégé par la permission `settings` — le même rattachement que
+     * la route `/admin/settings` (§16.11, CDC v2.20). Il rejoint le groupe
+     * `admin` : la barre de navigation basse (mobile) reste limitée à
+     * « Caisse / Stock / Dettes / Plus » (`UI-07`, `UI-08`).
+     */
+    id: "settings",
+    href: "/admin/settings",
+    labelKey: "settings",
+    icon: "settings",
+    capability: "settings",
     group: "admin",
   },
 ];

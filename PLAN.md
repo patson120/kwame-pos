@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.19 (`CAHIER_DES_CHARGES.md` §16). **33 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.20 (`CAHIER_DES_CHARGES.md` §16). **34 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -21,10 +21,10 @@
 
 | Agent | Rôle | Sous-lots | Exigences |
 | :--- | :--- | :---: | :---: |
-| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 33 | 133 (transverse) |
+| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 34 | 133 (transverse) |
 | `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | 7 | 32 |
 | `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | 4 | 19 |
-| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 11 | 50 |
+| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 12 | 50 |
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 4 | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | 3 | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | 4 | 120 (revue) |
@@ -126,7 +126,8 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `P4.1` | CRUD client, fidélité paramétrable, vue dettes triable 🟢🟡🔴 + jauge de plafond, > 30 j en tête | 4.1, 4.2, 4.3 | `FCT-701` `FCT-702` `FCT-703` `RG-029` `RG-018` | `P3.8` | ☐ |
+| `P4.1` | CRUD client, fidélité paramétrable, vue dettes triable 🟢🟡🔴 + jauge de plafond, > 30 j en tête | 4.1, 4.2, 4.3 | `FCT-701` `FCT-702` `FCT-703` `RG-029` `RG-018` | `P3.8` | ✅ |
+| `P4.1 bis` | **Conversion des points en remise à la caisse** : bouton dans la modale d'encaissement + branchement de `redeemLoyaltyPointsInTransaction` dans la **transaction unique** de la vente + action d'audit dédiée — complète `FCT-702` (« conversion en remise **à la caisse** », non livrée en `P4.1` qui ne fournit que la règle et le service) | 4.2 | `FCT-702` `RG-001` `SEC-01` | `P4.1` `P3.8a` | ☐ |
 | `P4.2` | Remboursements partiels + reçu, **relance WhatsApp** bilingue 1 clic, historique client | 4.4, 4.5, 4.6 | `RG-017` `FCT-704` `FCT-705` `FCT-706` `I18N-03` `CTX-04` | `P4.1` | ☐ |
 | `P4.3` | Dépenses, dashboard Admin (CA, **marge nette réelle**, pertes par cause, seuil de rentabilité, dettes) | 4.7, 4.8 | `FCT-801` `FCT-802` `RG-026` `RG-027` `RG-028` `RG-030` | `P4.1` | ☐ |
 | `P4.4` | Graphiques Recharts, exports CSV/PDF, consultation du journal d'audit (lecture seule) | 4.9, 4.10, 4.11 | `FCT-803` `FCT-804` `FCT-805` `SEC-04` | `P4.3` | ☐ |

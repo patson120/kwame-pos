@@ -102,7 +102,9 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
     ).toEqual([
       "/admin",
       "/admin/roles",
+      "/admin/settings",
       "/analytics",
+      "/customers",
       "/debts",
       "/inventory",
       "/pos",
@@ -110,6 +112,54 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
       "/reports/shifts",
       "/suppliers",
     ]);
+  });
+
+  it("rattache les écrans clients et paramètres (CDC v2.20, §16.11)", () => {
+    // Le carnet clients exige `debts`, les paramètres de boutique exigent
+    // `settings` (`FCT-701`, `FCT-702`, `FCT-703`).
+    expect(findRoutePermission("/customers")?.capability).toBe("debts");
+    expect(findRoutePermission("/admin/settings")?.capability).toBe("settings");
+
+    // La règle la plus spécifique l'emporte : `/admin/settings` n'est pas
+    // résolu en `management` (la règle générique `/admin`).
+    expect(findRoutePermission("/admin/settings")?.capability).not.toBe(
+      "management",
+    );
+
+    // Les sous-routes suivent le préfixe de leur écran.
+    expect(findRoutePermission("/customers/12")?.capability).toBe("debts");
+    expect(findRoutePermission("/admin/settings/loyalty")?.capability).toBe(
+      "settings",
+    );
+  });
+
+  it("applique `debts` et `settings` aux écrans clients et paramètres", () => {
+    const cashier = defaultCapabilitiesFor("CASHIER");
+    const manager = defaultCapabilitiesFor("MANAGER");
+    const admin = defaultCapabilitiesFor("ADMIN");
+
+    // Le caissier porte `debts` par défaut (§14.4) : le carnet clients lui
+    // est ouvert, les paramètres lui sont fermés (il ne porte pas
+    // `settings`).
+    expect(resolveAccess("/customers", cashier)).toBe("allowed");
+    expect(resolveAccess("/admin/settings", cashier)).toBe("forbidden");
+
+    // Le manager porte `debts` mais pas `settings` par défaut (§14.4).
+    expect(resolveAccess("/customers", manager)).toBe("allowed");
+    expect(resolveAccess("/admin/settings", manager)).toBe("forbidden");
+
+    // L'ADMIN porte les deux permissions.
+    expect(resolveAccess("/customers", admin)).toBe("allowed");
+    expect(resolveAccess("/admin/settings", admin)).toBe("allowed");
+
+    // Retirer la permission ferme l'écran, sans redéploiement (`FCT-115`,
+    // `FCT-116`).
+    const managerWithoutDebts = manager.filter(
+      (capability) => capability !== "debts",
+    );
+
+    expect(resolveAccess("/customers", managerWithoutDebts)).toBe("forbidden");
+    expect(resolveAccess("/pos", managerWithoutDebts)).toBe("allowed");
   });
 
   it("rattache les écrans de caisse et de rapports (CDC v2.8, §16.11)", () => {

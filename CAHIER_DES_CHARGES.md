@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.19 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.20 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.19** — Consolidée, Complète & Valide |
+| **Version** | **2.20** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -38,6 +38,7 @@
 | **2.15** | 23/11/2026 | **Formulation du contrôle de plafond de crédit** | `RG-015` (« encours client + **montant vente** > `creditLimit` ») ne distingue pas le **paiement fractionné** (`FCT-405`) : une vente de 10 000 FCFA payée 2 000 espèces + 8 000 crédit serait bloquée à tort, alors que l'**exposition réelle** du client n'est que de 8 000 (la part espèces n'ouvre aucune dette). `RG-015` est reformulé en « **montant crédité** », avec définition explicite de l'**encours client** (dettes non soldées `PENDING`/`PARTIAL`/`OVERDUE`) — **documentation seule**, **schéma Prisma inchangé** (v2.9), **aucun compteur** modifié |
 | **2.18** | 24/11/2026 | **Solde de fidélité figé sur la vente** | Le reçu de `§13.1` imprime le **solde de fidélité du client** (« Points fidélité : +11 (Total : 47) »), mais le modèle `Sale` (§12) ne portait que le **delta** gagné par la vente : le solde ne pouvait être lu qu'**en direct** chez le client. Un reçu **réimprimé** après une autre vente du même client affichait un solde **différent** de celui du jour de la vente. Même raisonnement que **v2.10** (`SaleItem.isWholesale`) et **v2.13** (`SaleItem.detailPriceAuthorized`) : un fait constaté à la vente est **figé**, jamais **reconstitué** | `FCT-407` `FCT-702` `§13.1` `I18N-03` | Ajout du champ **`Sale.loyaltyPointsBalanceAfter Int?`** — **schéma Prisma v2.11** (migration `20261124061500_add_sale_loyalty_points_balance_after`) — **figé à la validation**, dans la **même transaction** que la vente (`RG-001`) ; le reçu lit ce solde **figé**, le solde courant ne servant qu'au carnet (`P4.1`) et au dashboard (`P4.3`) | Un reçu réimprimé est **rigoureusement identique** à celui du jour de la vente ; le total de points acquis par le client à cette date reste **vérifiable en base** |
 | **2.19** | 24/11/2026 | **Remboursement : tiroir, agrégats et lot de restitution** | `FCT-408` exige le remboursement **total** d'une vente (`status = REFUNDED`), mais trois grandeurs n'étaient pas fixées : ① le **tiroir** — l'argent rendu sort du **shift courant** (la vente peut dater d'un shift **clôturé**) : un mouvement de caisse de type **`REFUND`** est ajouté à `ShiftCashMovement.type` (`"PAY_IN" | "PAY_OUT" | "REFUND"`) ; ② les **agrégats** — la vente remboursée **sort du chiffre d'affaires** (fait commercial) mais **reste dans l'agrégat de caisse** de son shift d'origine (l'argent y est entré) : `RG-022` est reformulé en `expectedCash = startingCash + ventes Cash + Pay-In − Pay-Out − remboursements Cash` ; ③ le **stock** — la réintégration doit préserver l'invariant « Σ lots = stock » : la marchandise rendue est versée dans un **lot de restitution** à **péremption fournie par l'opérateur** (précedent : le lot d'ouverture du surplus d'inventaire, `FCT-507`). Le **rattachement** de la route `/pos/refunds` est ajouté au `§16.11` (permission `checkout`). Aucun compteur modifié (133 exigences · 33 sous-lots · 16 `AC`) ; **schéma Prisma inchangé** (v2.11) — seul le **commentaire** du champ `ShiftCashMovement.type` est complété | `FCT-408` `RG-022` `RG-025` `RG-001` `SEC-01` | Un remboursement laisse la **caisse**, le **chiffre d'affaires**, le **stock**, la **fidélité** et la **dette** dans un état **vérifiable** : l'argent sorti du tiroir est tracé, le CA ne compte pas une vente remboursée, et le stock rendu est **localisé** dans un lot identifié |
+| **2.20** | 24/11/2026 | **Rattachement des écrans clients et paramètres de boutique** | Le tableau de rattachement route → permission `§16.11` ne couvrait pas les écrans de la **phase 4** : le carnet clients et la **fidélité paramétrable** (`FCT-701`, `FCT-702`, `FCT-703`) n'étaient rattachés à aucune permission — ils ne pouvaient donc être ni protégés par le middleware (`FCT-105`, `FCT-116`) ni rendus retirables par l'`ADMIN` (`FCT-115`), alors que le catalogue `FCT-114` possède déjà les permissions `debts` et `settings` | `FCT-701` `FCT-702` `FCT-703` | Ajout de **2 lignes** au `§16.11` : `/customers` → **`debts`** (le carnet de dettes et la fiche client) · `/admin/settings` → **`settings`** (nom de la boutique, quartier, téléphone, valeur du point de fidélité). Le rattachement reste **structurel** : l'`ADMIN` continue d'agir sur la matrice **rôle → permission**, jamais sur le rattachement lui-même — **documentation seule**, **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) | Les écrans clients et paramètres sont protégés par le **middleware** et par une **vérification serveur** (défense en profondeur) ; un `MANAGER` peut se voir retirer `debts` ou `settings` **sans redéploiement** |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -1129,6 +1130,12 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | :--- | :--- | :--- | :--- |
 | 1 | `FCT-408` exigeait le remboursement d'une vente mais ne fixait ni le **tiroir** (le shift courant ou celui de la vente ?), ni le **traitement dans les agrégats** (une vente remboursée compte-t-elle encore dans le CA ? dans la caisse ?), ni la **destination du stock rendu** (l'invariant « Σ lots = stock » interdisait de réintégrer sans lot) | `FCT-408` `RG-022` `RG-025` `RG-001` `SEC-01` | Trois précisions : ① l'argent rendu sort du **shift courant** via un mouvement `ShiftCashMovement` de type **`REFUND`** ; ② la vente remboursée **sort du chiffre d'affaires** mais **reste dans l'agrégat de caisse** de son shift d'origine ; ③ le stock rendu est versé dans un **lot de restitution** à **péremption fournie par l'opérateur**. Route `/pos/refunds` rattachée à la permission `checkout` (`§16.11`). **Documentation seule** — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) | Un remboursement est **vérifiable de bout en bout** : la caisse balance, le chiffre d'affaires ne Ment pas, et le stock rendu est **localisé** dans un lot identifié |
 
+### 🔧 Corrections appliquées en v2.20
+
+| # | Défaut constaté en v2.19 | Correctif v2.20 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Les écrans de la **phase 4** (carnet clients, paramètres de fidélité) n'étaient rattachés à **aucune** permission dans `§16.11` | `FCT-701` `FCT-702` `FCT-703` | Ajout de **2 lignes** : `/customers` → **`debts`** · `/admin/settings` → **`settings`** — **documentation seule**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) |
+
 ---
 
 ## 1️⃣4️⃣ DONNÉES D'AMORÇAGE (SEED)
@@ -1568,6 +1575,8 @@ npx prisma db seed        # ou : npm run db:seed
 | `/pos/shift` | `cashClose` | `FCT-201`…`FCT-203`, `RG-020`, `RG-021` (CDC v2.8) |
 | `/reports/shifts` | `reports` | `FCT-204`, `FCT-205`, `§13.3` (CDC v2.8) |
 | `/pos/refunds` | `checkout` | `FCT-408` (CDC v2.19) |
+| `/customers` | `debts` | `FCT-701`, `FCT-703` (CDC v2.20) |
+| `/admin/settings` | `settings` | `FCT-702` (CDC v2.20) |
 
 ### 16.9. Matrice de couverture des 133 exigences par phase
 

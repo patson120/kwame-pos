@@ -118,6 +118,7 @@
     "stock": "Stock",
     "customers": "Customers",
     "debts": "Debts",
+    "clients": "Customers",
     "dashboard": "Dashboard",
     "settings": "Settings",
     "more": "More",
@@ -1248,6 +1249,136 @@
       "openingBelowPaid": "The new unpaid balance is lower than the amount already settled on the opening debt: the variation is not possible.",
       "hasDebtHistory": "This supplier carries a debt history: deleting it would break settlement traceability.",
       "referenceUnavailable": "The purchase order number could not be allocated: too many orders are being created at the same time. Please try again."
+    }
+  },
+  "customers": {
+    "title": "Customer ledger",
+    "subtitle": "Customer record, loyalty and debt ledger: consumed credit limit, due dates and overdue debts.",
+    "search": {
+      "label": "Search a customer",
+      "hint": "Search by name or phone number. Filtering is applied by the server.",
+      "resultCount": "{count, plural, one {# customer found} other {# customers found}}"
+    },
+    "empty": {
+      "title": "No customer",
+      "description": "No customer matches this search. Create the shop's first customer to start the debt ledger."
+    },
+    "list": {
+      "create": "New customer",
+      "edit": "Edit",
+      "delete": "Delete",
+      "points": "{count, plural, one {# loyalty point} other {# loyalty points}}",
+      "language": "Preferred language: {language}",
+      "outstanding": "Outstanding: {amount} FCFA"
+    },
+    "pagination": {
+      "info": "Page {page} of {count}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "form": {
+      "createTitle": "New customer",
+      "editTitle": "Edit the customer",
+      "createDescription": "Name, phone number, district, preferred language and credit limit. The phone number is unique and stored in the Cameroonian format.",
+      "editDescription": "Name, phone number, district, preferred language and credit limit can be changed. Loyalty points are earned by sales and are never typed in.",
+      "name": "Name",
+      "phone": "Phone number",
+      "phoneHint": "Cameroonian number expected: 9 digits starting with 6 (mobile) or 2 (landline). The +237 and 00237 forms are accepted and normalised.",
+      "address": "District",
+      "preferredLang": "Preferred language",
+      "preferredLangHint": "Customer language: it is used for the WhatsApp reminders, never for the interface language.",
+      "languages": {
+        "FR": "French",
+        "EN": "English"
+      },
+      "creditLimit": "Credit limit",
+      "creditLimitHint": "Amount in FCFA. The outstanding balance is computed by the server from the unsettled debts.",
+      "cancel": "Cancel",
+      "create": "Create",
+      "save": "Save"
+    },
+    "delete": {
+      "title": "Delete the customer",
+      "description": "The customer “{name}” will be deleted. The deletion is refused if the customer has sales or debts.",
+      "historyWarning": "This customer has a history (sales or debts): the deletion will be refused and the refusal will be traced.",
+      "cancel": "Cancel",
+      "confirm": "Delete"
+    },
+    "debts": {
+      "title": "Debt ledger",
+      "summary": "{count, plural, one {# unsettled debt — {amount} FCFA} other {# unsettled debts — {amount} FCFA}}",
+      "sortLabel": "Sort the debts",
+      "emptyTitle": "No debt",
+      "emptyDescription": "No customer has an unsettled debt: the ledger is empty.",
+      "urgent": "Urgent",
+      "dueOn": "Due date: {date}",
+      "daysLate": "{count, plural, one {# day late} other {# days late}}",
+      "sort": {
+        "default": "Urgent first (over 30 days)",
+        "status": "By status",
+        "amount": "By amount",
+        "dueDate": "By due date",
+        "name": "By customer"
+      },
+      "level": {
+        "onTrack": "On track",
+        "dueSoon": "Due soon",
+        "overdue": "Overdue"
+      }
+    },
+    "gauge": {
+      "level": {
+        "low": "Credit limit barely used",
+        "medium": "Credit limit almost reached",
+        "high": "Credit limit reached or exceeded"
+      },
+      "percent": "{percent} %",
+      "noLimit": "No credit limit",
+      "ariaLabel": "Share of the credit limit consumed",
+      "ariaValue": "{level} — {percent} %",
+      "detail": "Consumed {consumed} of {limit}"
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "Action reserved for profiles authorised on customer management.",
+      "accessDenied": "Access denied: sign in again or ask an administrator for authorisation.",
+      "notFound": "This customer does not exist.",
+      "invalidName": "The customer name is required (2 characters minimum).",
+      "invalidAddress": "The entered neighbourhood is too long (120 characters maximum).",
+      "invalidPhone": "Cameroonian number expected: 9 digits starting with 6 or 2.",
+      "duplicatePhone": "This phone number is already used by another customer.",
+      "invalidLanguage": "Invalid preferred language: choose French or English.",
+      "invalidCreditLimit": "The entered credit limit is invalid (a positive amount is expected).",
+      "hasHistory": "This customer has a history (sales or debts): deleting it would break the commercial traceability.",
+      "invalidPoints": "The number of points is invalid.",
+      "insufficientPoints": "The customer does not have enough loyalty points.",
+      "invalidPointValue": "The loyalty point value is invalid.",
+      "unknown": "The operation failed. Please try again."
+    }
+  },
+  "settings": {
+    "title": "Shop settings",
+    "subtitle": "Shop name, district, shop phone number and loyalty point value.",
+    "form": {
+      "title": "Shop identity and loyalty",
+      "shopName": "Shop name",
+      "shopArea": "District",
+      "shopPhone": "Shop phone number",
+      "shopPhoneHint": "Cameroonian number expected: 9 digits starting with 6 (mobile) or 2 (landline). This number is used for the WhatsApp link of the receipt; leave the field empty if the shop has none. The masked value 6XX XXX XXX is accepted: it means \"not configured\" and produces no WhatsApp link.",
+      "loyaltyPointValue": "Value of a loyalty point",
+      "loyaltyPointValueHint": "Amount in FCFA per point (1 000 FCFA = 1 point by default). The value applies to upcoming sales: points already earned stay frozen.",
+      "save": "Save",
+      "saved": "Settings saved."
+    },
+    "errors": {
+      "unauthenticated": "Session expired: please sign in again.",
+      "forbidden": "Action reserved for profiles authorised on settings.",
+      "accessDenied": "Access denied: sign in again or ask an administrator for authorisation.",
+      "invalidShopName": "The shop name is required (2 characters minimum).",
+      "invalidShopArea": "The entered district is too long.",
+      "invalidShopPhone": "Cameroonian number expected: 9 digits starting with 6 or 2.",
+      "invalidPointValue": "The point value must be an integer greater than or equal to 1.",
+      "unknown": "The operation failed. Please try again."
     }
   },
   "pos": {

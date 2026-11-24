@@ -24,6 +24,8 @@ import { findRoutePermission } from "@/server/auth/permissions";
  * | Caisse (`/pos`) | `checkout` |
  * | Stock (`/inventory`) | `stock` |
  * | Dettes (`/debts`) | `debts` |
+ * | Clients (`/customers`) | `debts` |
+ * | Paramètres de boutique (`/admin/settings`) | `settings` |
  * | Fournisseurs (`/suppliers`) | `purchases` |
  * | Session de caisse (`/pos/shift`) | `cashClose` |
  * | Rapports de caisse (`/reports/shifts`) | `reports` |
@@ -55,16 +57,18 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/debts",
     ]);
     expect(navigation.admin.map((entry) => entry.href)).toEqual([
+      "/customers",
       "/suppliers",
       "/pos/shift",
       "/reports/shifts",
       "/pos/refunds",
       "/admin/users",
       "/admin/roles",
+      "/admin/settings",
     ]);
   });
 
-  it("n'expose au caissier que la caisse et l'écran de remboursement", () => {
+  it("n'expose au caissier que la caisse, le carnet clients et l'écran de remboursement", () => {
     const navigation = resolveShellNavigation(["checkout", "debts"]);
 
     expect(navigation.primary.map((entry) => entry.id)).toEqual([
@@ -76,7 +80,15 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     // permission `checkout` : le caissier qui encaisse peut donc y accéder
     // — le geste lui-même exige en outre la validation d'un responsable
     // (`SEC-02`).
-    expect(navigation.admin.map((entry) => entry.id)).toEqual(["refunds"]);
+    //
+    // L'écran **clients** (`FCT-701`, `FCT-703`, sous-lot `P4.1`) est protégé
+    // par la permission `debts` (§16.11, CDC v2.20) : le caissier qui tient
+    // le carnet de dettes y accède donc — l'**écriture** du fichier client,
+    // elle, exige la permission `management` (`D9`).
+    expect(navigation.admin.map((entry) => entry.id)).toEqual([
+      "customers",
+      "refunds",
+    ]);
   });
 
   it("n'expose pas les autres entrées d'administration à un caissier", () => {
@@ -88,6 +100,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/reports/shifts",
       "/admin/users",
       "/admin/roles",
+      "/admin/settings",
     ]) {
       expect(
         navigation.admin.some((entry) => entry.href === href),
@@ -167,6 +180,42 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     ).toBe(false);
   });
 
+  it("expose « Paramètres » aux porteurs de la permission « settings »", () => {
+    // L'écran des paramètres de la boutique (`FCT-702`, sous-lot `P4.1`) est
+    // protégé par la permission `settings` (§16.11, CDC v2.20).
+    const navigation = resolveShellNavigation(["settings"]);
+
+    expect(navigation.admin.map((entry) => entry.id)).toEqual(["settings"]);
+    expect(navigation.admin.map((entry) => entry.href)).toEqual([
+      "/admin/settings",
+    ]);
+    expect(navigation.primary).toEqual([]);
+  });
+
+  it("masque « Paramètres » aux sessions sans la permission « settings »", () => {
+    const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
+
+    expect(
+      navigation.admin.some((entry) => entry.href === "/admin/settings"),
+    ).toBe(false);
+  });
+
+  it("garde « Paramètres » hors de la barre de navigation basse", () => {
+    // `UI-07`, `UI-08` : la barre basse (mobile) reste « Caisse / Stock /
+    // Dettes / Plus » ; l'entrée « Paramètres » appartient au groupe
+    // `admin` (barre latérale « Administration » et feuille « Plus »).
+    const navigation = resolveShellNavigation(ALL_CAPABILITIES);
+
+    expect(navigation.primary.map((entry) => entry.id)).toEqual([
+      "pos",
+      "stock",
+      "debts",
+    ]);
+    expect(
+      navigation.admin.find((entry) => entry.id === "settings")?.group,
+    ).toBe("admin");
+  });
+
   it("garde les deux écrans de caisse hors de la barre de navigation basse", () => {
     // `UI-07`, `UI-08` : la barre basse (mobile) reste « Caisse / Stock /
     // Dettes / Plus ». Les écrans de caisse rejoignent le groupe `admin`.
@@ -199,12 +248,14 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/pos", "checkout"],
       ["/inventory", "stock"],
       ["/debts", "debts"],
+      ["/customers", "debts"],
       ["/suppliers", "purchases"],
       ["/pos/shift", "cashClose"],
       ["/reports/shifts", "reports"],
       ["/pos/refunds", "checkout"],
       ["/admin/users", "management"],
       ["/admin/roles", "users"],
+      ["/admin/settings", "settings"],
     ]);
   });
 
@@ -241,9 +292,11 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     for (const [pathname, id] of [
       ["/inventory", "stock"],
       ["/debts", "debts"],
+      ["/customers", "customers"],
       ["/suppliers", "suppliers"],
       ["/admin/users", "adminUsers"],
       ["/admin/roles", "adminRoles"],
+      ["/admin/settings", "settings"],
     ] as const) {
       const active = SHELL_NAV_ENTRIES.filter((entry) =>
         isShellEntryActive(pathname, entry.href),
