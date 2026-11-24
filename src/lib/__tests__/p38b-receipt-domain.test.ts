@@ -6,11 +6,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildReceiptBlocks,
   buildReceiptWhatsAppLink,
+  composeReceiptDateCashierLine,
   formatReceiptAmount,
   formatReceiptDateTime,
   normalizeReceiptPhone,
   renderReceiptEscPos,
   renderReceiptText,
+  RECEIPT_MIN_CASHIER_NAME_LENGTH,
   type ReceiptInput,
   type ReceiptLabels,
   type ReceiptWidth,
@@ -938,8 +940,18 @@ describe("Reçu de vente — domaine pur (P3.8b)", () => {
 
             const room = width - tail.length;
 
-            // La queue n'est **jamais** amputée.
-            expect(line).toContain(tail);
+            /*
+             * La queue n'est **jamais** amputée **tant qu'elle tient sur le
+             * papier** : les montants sont intangibles (`RG-029`).
+             *
+             * Au-delà — montants hors du schéma `Decimal(12, 2)` de `§12`,
+             * donc **inatteignables** en production — c'est la **géométrie**
+             * qui passe avant tout : la ligne est tronquée sur son bord
+             * droit (règle 2 de `§13.1`).
+             */
+            if (tail.length <= width) {
+              expect(line).toContain(tail);
+            }
 
             if (room >= 4) {
               /*
@@ -965,7 +977,18 @@ describe("Reçu de vente — domaine pur (P3.8b)", () => {
                * Cas dégénéré : la place est insuffisante — la ligne porte la
                * valeur seule (la géométrie passe avant le libellé).
                */
-              expect(line).toBe(tail);
+              if (tail.length <= width) {
+                expect(line).toBe(tail);
+              } else {
+                /*
+                 * La valeur seule **déborde** du papier : la **géométrie**
+                 * passe alors avant le contenu — la ligne est tronquée sur
+                 * son **bord droit** et ne peut plus mesurer plus que la
+                 * largeur active.
+                 */
+                expect(line.length).toBe(width);
+                expect(line.endsWith("…")).toBe(true);
+              }
             }
           }
         }
@@ -1158,7 +1181,7 @@ describe("Reçu de vente — domaine pur (P3.8b)", () => {
     expect(english[17]).toBe("   Merci de votre visite ! / Thank you!");
   });
 
-  it("(m) omet la ligne de boutique quand la boutique n'a ni quartier ni téléphone (B8)", () => {
+  it("(m) omit la ligne de boutique quand la boutique n'a ni quartier ni téléphone (B8)", () => {
     const labels: ReceiptLabels = { ...FRENCH_LABELS, shopLine: null };
     const lines = renderReceiptText(modelInput({ labels })).split("\n");
 
@@ -1166,5 +1189,222 @@ describe("Reçu de vente — domaine pur (P3.8b)", () => {
     expect(lines[1]).toBe("           KWAMÉ POS SUPER-APP");
     expect(lines[2]).toBe("=".repeat(42));
     expect(lines[3]).toBe("Ticket : REC-20250601-0042");
+  });
+});
+
+/**
+ * Largeur de la ligne « Date … | Caissier … » — `§13.1` (règle 2 : **bord
+ * droit unique**), `B3` (troncature avec `…`), `RG-029`.
+ *
+ * ## Le défaut corrigé
+ *
+ * La ligne était composée en **texte libre**, sans aucune contrainte de
+ * largeur : un nom de caissier plus long que celui du modèle (« Jean Bikoi »
+ * contre « Marie ») faisait **sortir** la ligne du bord droit du papier.
+ *
+ * ## La règle appliquée
+ *
+ * Le **nom du caissier** — partie droite, la moins structurante — cède en
+ * premier, par la **droite**, avec l'ellipse (`…`, `U+2026`) : la date et les
+ * libellés (traduits) ne sont **jamais** tronqués.
+ */
+describe("Ligne « Date … | Caissier … » — largeur de ligne (P3.8b)", () => {
+  /** Date de vente du modèle, au format `JJ/MM/AAAA HH:MM`. */
+  const MODEL_DATE_TIME = "01/06/2025 18:34";
+
+  /**
+   * Rend la ligne « Date … | Caissier … » du reçu rendu.
+   *
+   * @param cashierName Nom du caissier.
+   * @param labels Libellés du reçu.
+   * @param width Largeur active du reçu.
+   * @returns La ligne rendue.
+   */
+  function dateCashierLine(
+    cashierName: string,
+    labels: ReceiptLabels = FRENCH_LABELS,
+    width: ReceiptWidth = 42,
+  ): string {
+    return (
+      renderReceiptText(
+        modelInput({ labels, width, cashierName }),
+      ).split("\n")[5] ?? ""
+    );
+  }
+
+  /**
+   * Rend le **préfixe** de la ligne — celui qui n'est **jamais** tronqué.
+   *
+   * @param labels Libellés du reçu.
+   * @returns Le préfixe.
+   */
+  function dateCashierPrefix(labels: ReceiptLabels = FRENCH_LABELS): string {
+    return `${labels.date} : ${MODEL_DATE_TIME} | ${labels.cashier} : `;
+  }
+
+  it("(a) laisse la ligne du modèle INCHANGÉE (42 caractères, identique au modèle)", () => {
+    const templateLine = readFileSync(TEMPLATE_PATH, "utf8").split("\n")[5] ?? "";
+    const line = dateCashierLine("Marie");
+
+    // La ligne du modèle est **inchangée**, caractère par caractère.
+    expect(line).toBe(templateLine);
+    expect(line).toBe("Date : 01/06/2025 18:34 | Caissier : Marie");
+    expect(line.length).toBe(42);
+
+    // **Octet pour octet** : la comparaison est binaire, pas textuelle.
+    expect(Buffer.from(line, "utf8").equals(Buffer.from(templateLine, "utf8"))).toBe(
+      true,
+    );
+
+    // La fonction pure produit exactement la même ligne.
+    expect(
+      composeReceiptDateCashierLine(
+        "Date",
+        MODEL_DATE_TIME,
+        "Caissier",
+        "Marie",
+        42,
+      ),
+    ).toBe(templateLine);
+  });
+
+  it("(b) tronque le nom du caissier : 42 caractères EXACTS, date et libellés intacts", () => {
+    const line = dateCashierLine("Jean Bikoi");
+
+    expect(line.length).toBe(42);
+    expect(line).toBe("Date : 01/06/2025 18:34 | Caissier : Jean…");
+
+    // La date et les libellés sont **entiers** : seule la partie droite cède.
+    expect(line.startsWith(dateCashierPrefix())).toBe(true);
+    expect(line).toContain("01/06/2025 18:34");
+    expect(line).toContain("Caissier");
+
+    // Le nom est tronqué avec l'ellipse (`U+2026`).
+    expect(line).toContain("…");
+    expect(line.endsWith("…")).toBe(true);
+
+    // Aucun retour à la ligne, aucun espace de fin.
+    expect(line).not.toContain("\n");
+    expect(line.endsWith(" ")).toBe(false);
+  });
+
+  it("(c) conserve au moins 3 caractères utiles du nom (B3)", () => {
+    const line = dateCashierLine("Jean Bikoi");
+    const renderedName = line.slice(dateCashierPrefix().length);
+
+    expect(renderedName).toBe("Jean…");
+    expect(renderedName.replace("…", "").length).toBeGreaterThanOrEqual(
+      RECEIPT_MIN_CASHIER_NAME_LENGTH,
+    );
+  });
+
+  it("(d) ne déborde jamais, même avec un nom très long (> 30 caractères)", () => {
+    const line = dateCashierLine("Jean-Baptiste Bikoi Fotso Njoya Awa");
+
+    expect(line.length).toBe(42);
+    expect(line.startsWith(dateCashierPrefix())).toBe(true);
+    expect(line).not.toContain("\n");
+    expect(line.endsWith(" ")).toBe(false);
+  });
+
+  it("(e) recalcule la troncature en 48 colonnes (80 mm)", () => {
+    // Le nom du seed tient : la ligne n'est **pas** tronquée.
+    const fitting = dateCashierLine("Jean Bikoi", FRENCH_LABELS, 48);
+
+    expect(fitting).toBe("Date : 01/06/2025 18:34 | Caissier : Jean Bikoi");
+    expect(fitting.length).toBe(47);
+    expect(fitting.length).toBeLessThanOrEqual(48);
+
+    // Un nom plus long est tronqué sur la **nouvelle** largeur.
+    const truncated = dateCashierLine("Jean Bikoi Fotso", FRENCH_LABELS, 48);
+
+    expect(truncated).toBe("Date : 01/06/2025 18:34 | Caissier : Jean Bikoi…");
+    expect(truncated.length).toBe(48);
+  });
+
+  it("(f) tient toujours en largeur avec les libellés anglais (traduction plus longue)", () => {
+    const line = dateCashierLine("Jean Bikoi", ENGLISH_LABELS, 42);
+
+    expect(line.length).toBe(42);
+    expect(line).toBe("Date : 01/06/2025 18:34 | Cashier : Jean …");
+    expect(line.startsWith(dateCashierPrefix(ENGLISH_LABELS))).toBe(true);
+    expect(line).not.toContain("\n");
+  });
+
+  it("(g) INVARIANT : longueur ≤ largeur, et = largeur dès que le nom est tronqué", () => {
+    const names = [
+      "Marie",
+      "A",
+      "Ab",
+      "Abc",
+      "Jean",
+      "Jean Bikoi",
+      "Jean Bikoi Fotso",
+      "X".repeat(35),
+    ];
+
+    for (const width of [42, 48] as const) {
+      for (const labels of [FRENCH_LABELS, ENGLISH_LABELS]) {
+        for (const name of names) {
+          const line = dateCashierLine(name, labels, width);
+          const composed = `${dateCashierPrefix(labels)}${name.trim()}`;
+          const truncated = line !== composed;
+
+          // **L'invariant** : la ligne ne dépasse jamais le papier.
+          expect(line.length).toBeLessThanOrEqual(width);
+          expect(line).not.toContain("\n");
+          expect(line.endsWith(" ")).toBe(false);
+
+          /*
+           * Dès que le nom est tronqué, la ligne occupe **exactement** la
+           * largeur : elle ne « flotte » donc pas sur le papier.
+           */
+          if (truncated) {
+            expect(line.length).toBe(width);
+          }
+        }
+      }
+    }
+  });
+
+  it("(h) cas dégénéré : libellés très longs → troncature stricte sur le bord droit", () => {
+    /*
+     * Les libellés sont **traduits** et peuvent être très longs : la place
+     * restante ne permet alors plus de garder 3 caractères utiles du nom.
+     * La ligne est tronquée au **strict nécessaire** sur son bord droit :
+     * jamais au-delà de la largeur, jamais de retour à la ligne.
+     */
+    const labels: ReceiptLabels = {
+      ...FRENCH_LABELS,
+      cashier: "Caissier de la caisse principale de la boutique",
+    };
+    const line = dateCashierLine("Jean Bikoi", labels, 42);
+
+    expect(line.length).toBeLessThanOrEqual(42);
+    expect(line).not.toContain("\n");
+    expect(line.endsWith(" ")).toBe(false);
+
+    // La date reste **entière** : elle n'est jamais tronquée.
+    expect(line).toContain("Date : 01/06/2025 18:34");
+  });
+
+  it("(i) est une fonction PURE : mêmes entrées, mêmes sorties", () => {
+    const first = composeReceiptDateCashierLine(
+      "Date",
+      MODEL_DATE_TIME,
+      "Caissier",
+      "Jean Bikoi",
+      42,
+    );
+    const second = composeReceiptDateCashierLine(
+      "Date",
+      MODEL_DATE_TIME,
+      "Caissier",
+      "Jean Bikoi",
+      42,
+    );
+
+    expect(first).toBe(second);
+    expect(first).toBe(dateCashierLine("Jean Bikoi"));
   });
 });

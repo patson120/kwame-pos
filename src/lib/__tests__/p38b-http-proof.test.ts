@@ -7,6 +7,7 @@ import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { composeReceiptDateCashierLine } from "@/lib/pos-receipt";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot `P3.8b` — `FCT-407`, `I18N-03`,
@@ -61,6 +62,12 @@ const MODEL_RECEIPT_LINES = 19;
 
 /** Nom du caissier porté par le **modèle** de référence. */
 const MODEL_CASHIER_NAME = "Marie";
+
+/** Ligne « Date … | Caissier … » du **modèle** de référence. */
+const MODEL_DATE_CASHIER_LINE = "Date : 01/06/2025 18:34 | Caissier : Marie";
+
+/** Largeur active du reçu de la preuve (58 mm). */
+const RECEIPT_WIDTH = 42;
 
 /** Nom de la boutique pendant la preuve — celui du modèle. */
 const SHOP_NAME = "KWAMÉ POS SUPER-APP";
@@ -645,24 +652,50 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
     )?.name;
 
     const template = readFileSync(TEMPLATE_PATH, "utf8").replace(/\n$/, "");
+    /*
+     * La ligne « Date … | Caissier … » est composée par la **même** règle
+     * que le reçu produit (`§13.1`, `B3`) : le nom du caissier du seed
+     * (« Jean Bikoi ») est plus long que celui du modèle (« Marie »), il est
+     * donc **tronqué** — et le reçu reste dans les 42 colonnes.
+     */
+    const expectedDateCashierLine = composeReceiptDateCashierLine(
+      "Date",
+      formatShopDateTime(result.data.soldAt),
+      "Caissier",
+      cashierName ?? "",
+      RECEIPT_WIDTH,
+    );
     const expected = template
       .replace("REC-20250601-0042", result.data.invoiceNo)
-      .replace("01/06/2025 18:34", formatShopDateTime(result.data.soldAt))
-      .replace("Caissier : Marie", `Caissier : ${cashierName ?? ""}`);
+      .replace(MODEL_DATE_CASHIER_LINE, expectedDateCashierLine);
 
     expect(receipt.receipt.text).toBe(expected);
 
     /*
      * La taille et la structure sont **figées** : la seule différence avec le
-     * modèle est le nom du caissier (le modèle porte « Marie », la preuve
-     * tourne avec le caissier du seed) — toute autre dérive est visible.
+     * modèle est la ligne « Date … | Caissier … » (le modèle porte « Marie »,
+     * la preuve tourne avec le caissier du seed) — toute autre dérive est
+     * visible.
      */
     expect(Buffer.byteLength(receipt.receipt.text, "utf8")).toBe(
-      MODEL_RECEIPT_BYTES +
-        (cashierName ?? "").length -
-        MODEL_CASHIER_NAME.length,
+      MODEL_RECEIPT_BYTES -
+        Buffer.byteLength(MODEL_DATE_CASHIER_LINE, "utf8") +
+        Buffer.byteLength(expectedDateCashierLine, "utf8"),
     );
     expect(receipt.receipt.text.split("\n")).toHaveLength(MODEL_RECEIPT_LINES);
+
+    /*
+     * La ligne « Date … | Caissier … » ne **déborde jamais** du papier
+     * (`§13.1` règle 2) : le nom du caissier cède par la droite.
+     */
+    const servedLine = receipt.receipt.text.split("\n")[5] ?? "";
+
+    expect(servedLine.length).toBeLessThanOrEqual(RECEIPT_WIDTH);
+    expect(servedLine).toContain(formatShopDateTime(result.data.soldAt));
+
+    if ((cashierName ?? "").length > MODEL_CASHIER_NAME.length) {
+      expect(servedLine).toContain("…");
+    }
 
     /*
      * Le solde de fidélité est **figé** sur la vente (`CDC v2.18`) : il vaut

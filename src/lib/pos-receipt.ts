@@ -11,6 +11,9 @@ import { BUSINESS_UTC_OFFSET_MINUTES } from "@/lib/purchase-reference";
  *
  * - la **géométrie** du reçu : 42 colonnes (58 mm) ou 48 colonnes (80 mm),
  *   points de conduite, centrage, séparateurs (`§13.1`, `B1`, `B2`, `B3`) ;
+ * - la **primitive unique de bornage** des lignes (`fitReceiptLine`) : aucune
+ *   ligne imprimée ne peut dépasser la largeur active — règle 2 de `§13.1`
+ *   (« bord droit unique ») ;
  * - le **texte** du reçu, produit à partir d'une entrée **pure** ;
  * - le **flux ESC/POS**, dérivé du **même** texte (`B11`) ;
  * - la **normalisation du téléphone** et la **construction du lien `wa.me`**
@@ -422,25 +425,366 @@ export function formatReceiptDateTime(date: Date): string {
 }
 
 /**
- * Tronque un libellé à une largeur donnée, avec l'ellipse `…` (`U+2026`).
+ * Ellipse de troncature du reçu — `U+2026`.
  *
- * Le libellé rendu fait **au plus** `room` caractères ; lorsqu'il est tronqué,
- * il occupe exactement `room` caractères (l'ellipse comprise).
- *
- * @param text Libellé à tronquer.
- * @param room Largeur maximale disponible.
- * @returns Le libellé tronqué.
+ * C'est le **seul** marqueur de troncature du reçu : il signale au lecteur
+ * que le texte a été **amputé** (`B3`), sans jamais introduire de retour à la
+ * ligne ni de caractère de contrôle.
  */
-function truncateReceiptLabel(text: string, room: number): string {
-  if (room <= 0) {
+export const RECEIPT_ELLIPSIS = "…";
+
+/**
+ * Nombre **minimal** de caractères **utiles** conservés par un segment
+ * tronqué — `B3`.
+ *
+ * Un segment tronqué conserve **au moins 3 caractères utiles** avant son
+ * ellipse : le lecteur voit ainsi toujours **de quoi** le segment parlait.
+ * C'est la même règle que celle appliquée au nom du caissier (`B3`) et au nom
+ * du produit (`B3`).
+ */
+export const RECEIPT_MIN_USEFUL_CHARS = 3;
+
+/**
+ * Caractères de **contrôle** — interdits sur un reçu imprimé.
+ *
+ * Un retour à la ligne (`U+000A`) ou un retour chariot (`U+000D`) inséré
+ * dans un nom de produit, un nom de caissier ou un libellé **romprait** la
+ * ligne imprimée : l'imprimante thermique drew alors un **bord droit
+ * irrégulier** — contraire à la règle 2 de `§13.1` (bord droit unique).
+ *
+ * Les séparateurs de ligne (`U+2028`) et de paragraphe (`U+2029`) sont
+ * proscrits pour la même raison.
+ */
+/*
+ * La règle `no-control-regex` d'ESLint est **désactivée ici à dessein** :
+ * c'est précisément l'objet de cette expression — **repérer** les caractères
+ * de contrôle pour les **supprimer** du reçu imprimé.
+ */
+// eslint-disable-next-line no-control-regex
+const RECEIPT_CONTROL_CHARACTERS = /[\u0000-\u001F\u007F\u2028\u2029]/g;
+
+/**
+ * Supprime les caractères de **contrôle** d'un texte destined au reçu.
+ *
+ * La suppression est **silencieuse** : le texte reste lisible, et la ligne
+ * imprimée ne peut plus être rompue par un retour à la ligne.
+ *
+ * @param text Texte à assainir.
+ * @returns Le texte, sans caractère de contrôle.
+ */
+function sanitizeReceiptText(text: string): string {
+  return text.replace(RECEIPT_CONTROL_CHARACTERS, "");
+}
+
+/**
+ * Tronque un texte à une longueur donnée, avec l'ellipse `…` (`U+2026`).
+ *
+ * Le texte rendu occupe **exactement** `length` caractères lorsqu'il est
+ * tronqué : l'ellipse remplace le caractère perdu.
+ *
+ * @param text Texte à tronquer.
+ * @param length Longueur maximale du résultat.
+ * @returns Le texte tronqué.
+ */
+function ellipsize(text: string, length: number): string {
+  if (length <= 0) {
     return "";
   }
 
-  if (text.length <= room) {
+  if (text.length <= length) {
     return text;
   }
 
-  return `${text.slice(0, room - 1)}…`;
+  return `${text.slice(0, length - 1)}${RECEIPT_ELLIPSIS}`;
+}
+
+/**
+ * Priorité de **sacrifice** d'un segment de ligne de reçu — `§13.1` règle 2.
+ *
+ * ## L'ordre de sacrifice
+ *
+ * | Priorité | Nature | Exemples |
+ * | :--- | :--- | :--- |
+ * | `variable` | **variable** — change de vente en vente | nom du caissier, libellé d'un mode de paiement |
+ * | `product` | **variable** — nom commercial | nom du produit |
+ * | `label` | **traduit** — dépend de la langue | « Caissier », « Paiement », « Rendu » |
+ * | `value` | **structurant** — intouchable | date, montants, numéro de reçu |
+ *
+ * Les segments sont sacrifiés **du plus variable au plus structurant** : le
+ * nom du caissier cède avant le libellé traduit, qui cède avant le montant.
+ * Le montant, lui, ne cède **qu'au repli final** (bord droit) — les montants
+ * sont intangibles (`RG-029`, `RG-014`).
+ *
+ * ## L'ordre **à l'intérieur** d'une priorité
+ *
+ * À priorité égale, le segment **le plus à droite** cède **le premier** : la
+ * partie droite d'une ligne est toujours la moins structurante (c'est
+ * exactement la règle appliquée à la ligne « Date … | Caissier … », où le nom
+ * — partie droite — cède avant le libellé de gauche).
+ */
+export type ReceiptSegmentPriority = "variable" | "product" | "label" | "value";
+
+/**
+ * Segment d'une ligne de reçu — `§13.1` règle 2.
+ */
+export interface ReceiptLineSegment {
+  /** Texte du segment. */
+  readonly text: string;
+  /** Priorité de sacrifice du segment. */
+  readonly priority: ReceiptSegmentPriority;
+}
+
+/**
+ * Options du bornage d'une ligne de reçu.
+ */
+export interface FitReceiptLineOptions {
+  /**
+   * Nombre **minimal** de caractères **utiles** conservés par un segment
+   * tronqué — `B3`.
+   *
+   * La valeur par défaut est `RECEIPT_MIN_USEFUL_CHARS` (3).
+   */
+  readonly minUsefulChars?: number;
+}
+
+/**
+ * L'ordre de sacrifice appliqué par `fitReceiptLine` — `§13.1` règle 2.
+ *
+ * La priorité `value` n'y figure **pas** : les montants, les dates et les
+ * références ne sont **jamais** sacrifiés par la boucle de sacrifice. Ils ne
+ * peuvent céder qu'au **repli final** — la troncature sur le bord droit,
+ * appliquée à la ligne entière.
+ */
+export const RECEIPT_SACRIFICE_ORDER: readonly ReceiptSegmentPriority[] = [
+  "variable",
+  "product",
+  "label",
+];
+
+/**
+ * **Primitive unique** de bornage d'une ligne de reçu — `§13.1` règle 2
+ * (« bord droit unique »), `B3`, `FCT-407`.
+ *
+ * ## Ce que garantit la primitive
+ *
+ * - **aucune** ligne rendue ne peut **dépasser** la largeur active
+ *   (42 ou 48 colonnes) : c'est l'**invariant** du papier ;
+ * - **jamais** de retour à la ligne : les caractères de contrôle sont
+ *   supprimés ;
+ * - **jamais** de largeur **nulle** ou **négative** : le résultat est alors la
+ *   chaîne vide ;
+ * - **jamais** d'espace en fin de ligne.
+ *
+ * ## L'ordre de sacrifice
+ *
+ * Le contenu est fourni sous forme de **segments**, chacun porteur d'une
+ * **priorité** (`ReceiptSegmentPriority`). Lorsque la ligne est trop longue,
+ * les segments sont sacrifiés **dans l'ordre documenté** :
+ *
+ * 1. les segments **variables** (nom du caissier, libellé d'un mode de
+ *    paiement) ;
+ * 2. le **nom du produit** ;
+ * 3. les **libellés traduits** (« Caissier », « Paiement », « Rendu »…) ;
+ * 4. en **dernier recours**, le **bord droit** de la ligne — c'est-à-dire les
+ *    montants, les dates et les références, qui ne sont **jamais** sacrifiés
+ *    par les trois étapes précédentes.
+ *
+ * À priorité égale, le segment **le plus à droite** cède **le premier**.
+ *
+ * ## La troncature
+ *
+ * Un segment tronqué est **amputé par la droite** et suffixé de l'ellipse
+ * (`…`, `U+2026`) : il conserve **au moins** `minUsefulChars` caractères
+ * **utiles** (`RECEIPT_MIN_USEFUL_CHARS` par défaut). Un segment déjà plus
+ * court que ce minimum n'est **jamais** sacrifié : il est protégé.
+ *
+ * ## La fonction est **pure**
+ *
+ * Elle ne dépend ni de Prisma, ni de `next-intl`, ni d'aucun état externe :
+ * mêmes entrées, mêmes sorties.
+ *
+ * @param content Contenu de la ligne — texte simple, ou segments priorisés.
+ * @param width Largeur active du reçu (42 ou 48 colonnes).
+ * @param options Options du bornage.
+ * @returns La ligne bornée.
+ */
+export function fitReceiptLine(
+  content: string | readonly ReceiptLineSegment[],
+  width: number,
+  options: FitReceiptLineOptions = {},
+): string {
+  const limit = Number.isFinite(width) ? Math.floor(width) : 0;
+
+  /* Une largeur nulle ou négative ne peut pas porter de ligne. */
+  if (limit <= 0) {
+    return "";
+  }
+
+  const requested = options.minUsefulChars ?? RECEIPT_MIN_USEFUL_CHARS;
+  const minUsefulChars = Number.isFinite(requested)
+    ? Math.max(0, Math.floor(requested))
+    : RECEIPT_MIN_USEFUL_CHARS;
+
+  /*
+   * **Chemin rapide** : un texte simple est de priorité `value` — il ne peut
+   * donc être sacrifié par la boucle de sacrifice, et son seul bornage est
+   * le **repli final** (troncture sur le bord droit). Ce chemin évite
+   * l'allocation d'une liste de segments.
+   */
+  if (typeof content === "string") {
+    const clean = sanitizeReceiptText(content);
+
+    return clean.length <= limit ? clean.trimEnd() : ellipsize(clean, limit);
+  }
+
+  const source: readonly ReceiptLineSegment[] = content;
+
+  const segments: { text: string; priority: ReceiptSegmentPriority }[] =
+    source.map((segment) => ({
+      text: sanitizeReceiptText(segment.text),
+      priority: segment.priority,
+    }));
+
+  const total = segments.reduce(
+    (sum, segment) => sum + segment.text.length,
+    0,
+  );
+
+  /* La ligne tient : elle est rendue telle quelle. */
+  if (total <= limit) {
+    return segments.map((segment) => segment.text).join("").trimEnd();
+  }
+
+  let overflow = total - limit;
+
+  for (const priority of RECEIPT_SACRIFICE_ORDER) {
+    if (overflow <= 0) {
+      break;
+    }
+
+    /* À priorité égale, le segment le plus à droite cède le premier. */
+    const candidates = segments
+      .filter((segment) => segment.priority === priority)
+      .reverse();
+
+    for (const candidate of candidates) {
+      if (overflow <= 0) {
+        break;
+      }
+
+      /*
+       * Un segment ne peut jamais descendre sous `minUsefulChars` caractères
+       * utiles (+ son ellipse) : un segment déjà plus court est **protégé**.
+       */
+      const minLength = Math.min(candidate.text.length, minUsefulChars + 1);
+      const removable = Math.min(
+        candidate.text.length - minLength,
+        overflow,
+      );
+
+      if (removable <= 0) {
+        continue;
+      }
+
+      candidate.text = ellipsize(
+        candidate.text,
+        candidate.text.length - removable,
+      );
+      overflow -= removable;
+    }
+  }
+
+  const joined = segments.map((segment) => segment.text).join("");
+
+  if (joined.length <= limit) {
+    return joined.trimEnd();
+  }
+
+  /*
+   * **Repli final** : la ligne est tronquée sur son **bord droit** (règle 2
+   * de `§13.1`). Ce cas n'est atteignable que par des montants hors du
+   * schéma (`Decimal(12, 2)`) : la géométrie du papier l'emporte alors sur
+   * le contenu.
+   */
+  return ellipsize(joined, limit);
+}
+
+/**
+ * Nombre **minimal** de caractères **utiles** du nom du caissier conservés
+ * lorsqu'il est tronqué — `§13.1`, `B3`.
+ *
+ * Le nom du caissier est la partie **droite** de la ligne « Date … | Caissier
+ * … » : c'est donc la moins structurante, et c'est elle qui cède en premier.
+ * La troncature conserve **au moins 3 caractères utiles** du nom — la même
+ * règle que celle appliquée au nom du produit (`B3`).
+ */
+export const RECEIPT_MIN_CASHIER_NAME_LENGTH = RECEIPT_MIN_USEFUL_CHARS;
+
+/**
+ * Compose la ligne « Date : … | Caissier : … » — `§13.1`, `B3`, `RG-029`.
+ *
+ * ## La ligne ne **déborde jamais** du papier
+ *
+ * La règle 2 de `§13.1` impose un **bord droit unique** : aucune ligne
+ * imprimée ne peut dépasser la largeur active (42 ou 48 colonnes), sous peine
+ * de voir l'imprimante thermique rompre le bord du reçu.
+ *
+ * ## L'ordre de sacrifice est **strict**
+ *
+ * 1. le **nom** du caissier — segment **variable**, partie droite, la moins
+ *    structurante — cède **en premier**, par la **droite**, avec l'ellipse
+ *    (`…`, `U+2026`) : la même règle que le nom du produit (`B3`) ;
+ * 2. les **libellés traduits** cèdent ensuite — le libellé de gauche
+ *    (« Date ») est le dernier sacrifié, celui de droite (« Caissier ») le
+ *    premier ;
+ * 3. en **dernier ressort** — libellés traduits très longs, place insuffisante
+ *    pour 3 caractères utiles **et** l'ellipse — la ligne est tronquée au
+ *    **strict nécessaire** sur son **bord droit** : jamais au-delà de la
+ *    largeur, jamais de retour à la ligne.
+ *
+ * La **date** et les **montants** ne sont **jamais** sacrifiés par les étapes
+ * 1 et 2 : ils ne cèdent qu'au repli final de la primitive.
+ *
+ * ## Le résultat est **aligné à gauche**
+ *
+ * Aucun remplissage n'est ajouté à droite, et aucun **espace de fin** ne
+ * subsiste : la ligne a la même allure que les autres lignes de texte libre
+ * du modèle `TEMPLATE_RECU.md`.
+ *
+ * @param dateLabel Libellé de la date (traduit).
+ * @param dateTime Date de vente, au format `JJ/MM/AAAA HH:MM`.
+ * @param cashierLabel Libellé du caissier (traduit).
+ * @param cashierName Nom du caissier (`User.name`).
+ * @param width Largeur active du reçu (42 ou 48 colonnes).
+ * @returns La ligne rendue.
+ */
+export function composeReceiptDateCashierLine(
+  dateLabel: string,
+  dateTime: string,
+  cashierLabel: string,
+  cashierName: string,
+  width: ReceiptWidth,
+): string {
+  /*
+   * La ligne est composée par la **primitive unique** de bornage
+   * (`fitReceiptLine`) : elle ne réimplémente aucune troncature. Les
+   * segments y sont déclarés avec leur **priorité de sacrifice** :
+   *
+   * - le libellé de date et le libellé de caissier : `label` (traduits) ;
+   * - la date et le séparateur : `value` (structurants) ;
+   * - le nom du caissier : `variable` — il cède donc en premier.
+   */
+  return fitReceiptLine(
+    [
+      { text: `${dateLabel} : `, priority: "label" },
+      { text: dateTime, priority: "value" },
+      { text: " | ", priority: "value" },
+      { text: `${cashierLabel} : `, priority: "label" },
+      { text: cashierName.trim(), priority: "variable" },
+    ],
+    width,
+    { minUsefulChars: RECEIPT_MIN_CASHIER_NAME_LENGTH },
+  );
 }
 
 /**
@@ -545,6 +889,36 @@ function fitReceiptLabel(label: string, room: number): string {
 }
 
 /**
+ * Tronque le **nom du produit** à la place disponible — `B3`.
+ *
+ * ## Le nom est un segment **variable**
+ *
+ * Le nom du produit est le deuxième niveau de l'ordre de sacrifice
+ * (`ReceiptSegmentPriority` : `variable` → `product` → `label` → bord
+ * droit) : il cède après les segments **variables** (nom du caissier, libellé
+ * d'un mode de paiement), mais **avant** les libellés traduits.
+ *
+ * ## La place est **toujours** respectée
+ *
+ * Le nombre minimal de caractères utiles est **plafonné** par la place
+ * disponible : le nom rendu ne peut donc **jamais** déborder de la place
+ * qui lui est réservée — la géométrie du papier passe avant tout.
+ *
+ * @param name Nom du produit.
+ * @param room Place disponible pour le nom.
+ * @returns Le nom, tronqué si nécessaire.
+ */
+function fitProductName(name: string, room: number): string {
+  if (room <= 0) {
+    return "";
+  }
+
+  return fitReceiptLine([{ text: name, priority: "product" }], room, {
+    minUsefulChars: Math.min(RECEIPT_MIN_USEFUL_CHARS, room - 1),
+  });
+}
+
+/**
  * Compose une ligne « libellé … points … valeur », les points de conduite
  * remplissant l'espace jusqu'à la colonne finale — `§13.1` règle 2, `B2`,
  * `B3`.
@@ -633,7 +1007,7 @@ function composeDottedLine(
      * Aucun marqueur : le libellé est composé dans la place qui préserve les
      * **trois points de conduite** (la norme).
      */
-    const label = truncateReceiptLabel(
+    const label = fitProductName(
       name,
       Math.max(room - 2 - RECEIPT_MIN_LEADER_DOTS, 0),
     );
@@ -659,7 +1033,7 @@ function composeDottedLine(
 
   if (nameRoom >= 1) {
     /* Le nom est tronqué pour faire tenir le marqueur **entier**. */
-    const label = `${truncateReceiptLabel(name, nameRoom)}${markerPart}`;
+    const label = `${fitProductName(name, nameRoom)}${markerPart}`;
 
     return `${label}${fitReceiptLabel(label, room)}${value}`;
   }
@@ -706,16 +1080,25 @@ function composeDottedLine(
  * Le remplissage est calculé à gauche (`⌊(largeur − longueur) / 2⌋`) et
  * **aucun** espace n'est ajouté à droite.
  *
+ * ## La ligne ne **déborde jamais** du papier
+ *
+ * Le texte est d'abord **borné** par la primitive unique (`fitReceiptLine`) :
+ * un nom de boutique ou un pied de page trop long est tronqué avec l'ellipse
+ * (`…`), et les caractères de contrôle sont supprimés. Le centrage ne porte
+ * donc **jamais** au-delà du bord droit — règle 2 de `§13.1`.
+ *
  * @param text Texte à centrer.
  * @param width Largeur du reçu.
  * @returns La ligne centrée.
  */
 function centered(text: string, width: number): string {
-  if (text.length >= width) {
-    return `${text.slice(0, width - 1)}…`;
+  const fitted = fitReceiptLine(text, width);
+
+  if (fitted.length >= width) {
+    return fitted;
   }
 
-  return " ".repeat(Math.floor((width - text.length) / 2)) + text;
+  return " ".repeat(Math.floor((width - fitted.length) / 2)) + fitted;
 }
 
 /**
@@ -847,37 +1230,126 @@ function modeLabel(
 }
 
 /**
- * Rend la ligne de paiement — `B7`.
+ * Calcule la longueur d'une suite de segments **sans** les tronquer.
+ *
+ * @param segments Segments de la ligne.
+ * @returns La longueur de la ligne complète.
+ */
+function joinedLength(segments: readonly ReceiptLineSegment[]): number {
+  return segments.reduce((sum, segment) => sum + segment.text.length, 0);
+}
+
+/**
+ * Rend les lignes de paiement — `B7`.
  *
  * Les modes sont énumérés dans l'**ordre du plan**, séparés par ` | `, avec
  * leur montant : **espèces reçues** pour la caisse (la monnaie est affichée
  * à part), montant **net** pour les paiements mobiles et le crédit. La monnaie
  * n'apparaît que si elle est **non nulle**.
  *
+ * ## La ligne de paiement peut **tenir sur plusieurs lignes**
+ *
+ * Un plan à **deux modes** avec la monnaie produit déjà « Paiement : Cash
+ * 15 000 | Crédit 7 000 | Rendu : 3 500 » — **53 caractères** pour 42
+ * colonnes ; un plan à **trois modes** atteint **70 caractères**. Tronquer ces
+ * lignes amputerait un **montant** — un reçu qui affiche un montant faux est
+ * un reçu **inutilisable** (règle 1 de `§13.1`, `RG-029`).
+ *
+ * La ligne de paiement est donc **découpée en tronçons** — un par mode de
+ * paiement, un pour la monnaie — puis les tronçons sont **répartis** sur des
+ * lignes successives :
+ *
+ * ```
+ * Paiement : Cash 15 000 | Crédit 7 000
+ * Rendu : 3 500
+ * ```
+ *
+ * Chaque ligne est **bornée** par la primitive unique (`fitReceiptLine`), et
+ * **aucun montant n'est amputé** : la ligne de paiement ne peut donc
+ * **jamais** déborder du papier (règle 2 de `§13.1`).
+ *
+ * ## Le modèle de référence est **inchangé**
+ *
+ * `TEMPLATE_RECU.md` porte **un seul mode** avec la monnaie : la ligne tient
+ * sur 42 colonnes, elle est donc rendue **sur une seule ligne**, et le reçu
+ * de référence reste **identique octet pour octet** au modèle.
+ *
  * @param input Entrée du reçu.
  * @param labels Libellés du reçu.
- * @returns La ligne de paiement.
+ * @returns Les lignes de paiement.
  */
-function buildPaymentLine(
+function buildPaymentLines(
   input: ReceiptInput,
   labels: ReceiptLabels,
-): string {
-  const parts = input.payments.map(
-    (payment): string =>
-      `${modeLabel(payment.method, labels)} ${formatReceiptAmount(payment.amountCents, { withCurrency: false })}`,
-  );
-
-  if (parts.length === 0) {
-    return labels.payment;
+): string[] {
+  if (input.payments.length === 0) {
+    return [fitReceiptLine(labels.payment, input.width)];
   }
 
-  let line = `${labels.payment} : ${parts.join(" | ")}`;
+  /*
+   * Les **tronçons** : le premier porte le libellé « Paiement », les suivants
+   * sont les modes suivants, le dernier porte la monnaie. Chaque tronçon est
+   * une suite de **segments priorisés** : le libellé de mode cède en premier
+   * (`variable`), le montant ne cède qu'au repli final (`value`).
+   */
+  const chunks: (readonly ReceiptLineSegment[])[] = [];
+
+  input.payments.forEach((payment, index) => {
+    const segments: ReceiptLineSegment[] = [];
+
+    if (index === 0) {
+      segments.push({ text: `${labels.payment} : `, priority: "label" });
+    }
+
+    segments.push({
+      text: modeLabel(payment.method, labels),
+      priority: "variable",
+    });
+    segments.push({
+      text: ` ${formatReceiptAmount(payment.amountCents, { withCurrency: false })}`,
+      priority: "value",
+    });
+
+    chunks.push(segments);
+  });
 
   if (input.changeCents > 0n) {
-    line += ` | ${labels.change} : ${formatReceiptAmount(input.changeCents, { withCurrency: false })}`;
+    chunks.push([
+      { text: `${labels.change} : `, priority: "label" },
+      {
+        text: formatReceiptAmount(input.changeCents, { withCurrency: false }),
+        priority: "value",
+      },
+    ]);
   }
 
-  return line;
+  /*
+   * **Répartition** : les tronçons sont posés sur des lignes successives,
+   * chacun suivi du séparateur ` | ` tant que la place le permet.
+   */
+  const lines: string[] = [];
+  let current: ReceiptLineSegment[] = [];
+
+  for (const chunk of chunks) {
+    const candidate: ReceiptLineSegment[] =
+      current.length === 0
+        ? [...chunk]
+        : [...current, { text: " | ", priority: "value" }, ...chunk];
+
+    if (joinedLength(candidate) <= input.width) {
+      current = candidate;
+
+      continue;
+    }
+
+    /* Le tronçon ne tient pas avec la ligne courante : on change de ligne. */
+    lines.push(fitReceiptLine(current, input.width));
+    current = [...chunk];
+  }
+
+  lines.push(fitReceiptLine(current, input.width));
+
+  return lines;
 }
 
 /**
@@ -894,6 +1366,12 @@ function buildPaymentLine(
  * Aucun solde n'est relu « en direct » chez le client : le reçu réimprimé
  * reste **rigoureusement identique** à celui du jour de la vente.
  *
+ * ## La ligne ne **déborde jamais** du papier
+ *
+ * La ligne est composée par **segments priorisés** (`fitReceiptLine`) : le
+ * libellé traduit et la parenthèse du solde cèdent avant les points gagnés,
+ * qui restent entiers.
+ *
  * @param input Entrée du reçu.
  * @param labels Libellés du reçu.
  * @returns La ligne de fidélité, ou `null` si aucun point n'a été gagné.
@@ -906,14 +1384,16 @@ function buildLoyaltyLine(
     return null;
   }
 
-  const earned = String(input.loyaltyPointsEarned);
-  const line = `${labels.loyalty} : +${earned}`;
+  const segments: ReceiptLineSegment[] = [
+    { text: `${labels.loyalty} : `, priority: "label" },
+    { text: `+${String(input.loyaltyPointsEarned)}`, priority: "value" },
+  ];
 
-  if (input.customerLoyaltyPoints === null || labels.loyaltyTotal === null) {
-    return line;
+  if (input.customerLoyaltyPoints !== null && labels.loyaltyTotal !== null) {
+    segments.push({ text: ` (${labels.loyaltyTotal})`, priority: "label" });
   }
 
-  return `${line} (${labels.loyaltyTotal})`;
+  return fitReceiptLine(segments, input.width);
 }
 
 /**
@@ -942,13 +1422,35 @@ export function buildReceiptBlocks(input: ReceiptInput): ReceiptBlock[] {
   }
 
   blocks.push({ kind: "text", content: rule("=") });
+  /*
+   * La ligne du numéro de reçu ne **déborde jamais** du papier : le libellé
+   * traduit cède avant la référence, qui est **structurante** (`§13.1`,
+   * règle 2).
+   */
   blocks.push({
     kind: "text",
-    content: `${labels.ticket} : ${input.invoiceNo}`,
+    content: fitReceiptLine(
+      [
+        { text: `${labels.ticket} : `, priority: "label" },
+        { text: input.invoiceNo, priority: "value" },
+      ],
+      width,
+    ),
   });
+  /*
+   * La ligne « Date … | Caissier … » ne **déborde jamais** du papier : le
+   * nom du caissier — partie droite, la moins structurante — est tronqué
+   * (`…`) pour que la ligne tienne dans la largeur active (`§13.1`, `B3`).
+   */
   blocks.push({
     kind: "text",
-    content: `${labels.date} : ${formatReceiptDateTime(input.soldAt)} | ${labels.cashier} : ${input.cashierName}`,
+    content: composeReceiptDateCashierLine(
+      labels.date,
+      formatReceiptDateTime(input.soldAt),
+      labels.cashier,
+      input.cashierName,
+      width,
+    ),
   });
   blocks.push({ kind: "text", content: rule("-") });
 
@@ -971,41 +1473,71 @@ export function buildReceiptBlocks(input: ReceiptInput): ReceiptBlock[] {
 
     blocks.push({
       kind: "text",
-      content: composeDottedLine(line.name, markerPart, tail, width),
+      /*
+       * La ligne est **bornée** par la primitive unique : la queue
+       * (`q x PU = total`) n'est **jamais** amputée tant qu'elle tient sur le
+       * papier — et, dans le cas dégénéré où elle n'y tient pas, la
+       * **géométrie** passe avant le contenu (règle 2 de `§13.1`).
+       */
+      content: fitReceiptLine(
+        composeDottedLine(line.name, markerPart, tail, width),
+        width,
+      ),
     });
   });
 
   blocks.push({ kind: "text", content: rule("-") });
+  /*
+   * Les lignes de **totaux** sont alignées à droite par points de conduite :
+   * elles occupent **toute** la largeur (bord droit commun) et ne peuvent
+   * donc pas en déborder.
+   */
   blocks.push({
     kind: "text",
-    content: composeDottedLine(
-      labels.subtotal,
-      "",
-      formatReceiptAmount(input.subTotalCents),
+    content: fitReceiptLine(
+      composeDottedLine(
+        labels.subtotal,
+        "",
+        formatReceiptAmount(input.subTotalCents),
+        width,
+      ),
       width,
     ),
   });
   blocks.push({
     kind: "text",
-    content: composeDottedLine(
-      labels.discount,
-      "",
-      input.discountCents > 0n
-        ? `-${formatReceiptAmount(input.discountCents)}`
-        : formatReceiptAmount(input.discountCents),
+    content: fitReceiptLine(
+      composeDottedLine(
+        labels.discount,
+        "",
+        input.discountCents > 0n
+          ? `-${formatReceiptAmount(input.discountCents)}`
+          : formatReceiptAmount(input.discountCents),
+        width,
+      ),
       width,
     ),
   });
   blocks.push({
     kind: "total",
-    content: composeDottedLine(
-      labels.total,
-      "",
-      formatReceiptAmount(input.totalCents),
+    content: fitReceiptLine(
+      composeDottedLine(
+        labels.total,
+        "",
+        formatReceiptAmount(input.totalCents),
+        width,
+      ),
       width,
     ),
   });
-  blocks.push({ kind: "text", content: buildPaymentLine(input, labels) });
+  /*
+   * La ligne de paiement est **bornée** : elle tient sur une seule ligne
+   * tant que la place le permet, et se répartit sur des lignes successives
+   * sinon — **sans jamais amputer un montant** (`§13.1` règle 2).
+   */
+  for (const paymentLine of buildPaymentLines(input, labels)) {
+    blocks.push({ kind: "text", content: paymentLine });
+  }
 
   const loyalty = buildLoyaltyLine(input, labels);
 
