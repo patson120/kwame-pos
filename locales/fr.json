@@ -2249,6 +2249,24 @@
       "empty": "Aucune dépense enregistrée.",
       "unknownCategory": "catégorie hors liste"
     },
+    "counterpass": {
+      "action": "Contre-passer",
+      "badge": "contre-passée",
+      "dialogTitle": "Contre-passer la dépense",
+      "dialogDescription": "La dépense « {title} » ne sera ni modifiée ni supprimée : elle sera annulée par une écriture qui reste visible dans le registre.",
+      "cancelledAmount": "Montant annulé",
+      "reason": "Motif de l'annulation",
+      "reasonHint": "Au moins 3 caractères : le motif explique pourquoi la dépense est annulée.",
+      "submit": "Contre-passer la dépense",
+      "submitting": "Contre-passation…",
+      "cancel": "Annuler",
+      "entryLabel": "Écriture d'annulation",
+      "entryAmount": "Montant annulé",
+      "entryReason": "Motif",
+      "entryAuthor": "Auteur",
+      "entryDate": "Date de l'annulation",
+      "excluded": "Dépense exclue des charges, du seuil de rentabilité et du bénéfice net."
+    },
     "totals": {
       "title": "Charges du mois",
       "fixed": "Charges fixes",
@@ -2274,6 +2292,9 @@
       "invalidCategory": "Choisissez une catégorie de dépense.",
       "invalidDescription": "La description est trop longue : 300 caractères au plus.",
       "invalidDate": "La date est invalide : format attendu AAAA-MM-JJ.",
+      "invalidReason": "Le motif est obligatoire : au moins 3 caractères.",
+      "alreadyCounterpassed": "Cette dépense est déjà contre-passée : une dépense ne peut être contre-passée qu'une seule fois.",
+      "unknownExpense": "Cette dépense n'existe pas.",
       "unknown": "La dépense n'a pas pu être enregistrée. Réessayez."
     }
   },

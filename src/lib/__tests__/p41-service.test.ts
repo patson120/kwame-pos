@@ -112,6 +112,32 @@ let shiftId = "";
 /** Identifiant de la vente remboursée de la fixture. */
 let refundedSaleId = "";
 
+/**
+ * Identifiants des entrées d'audit **préexistantes** au début des tests de ce
+ * fichier.
+ *
+ * ## Pourquoi ce relevé existe (`p41-service` (r))
+ *
+ * Le contrôle (r) vérifie que le module clients n'écrit que des actions
+ * d'audit de sa **liste blanche**. Il portait une **défaut de périmètre** :
+ * il interrogeait **tout** le journal d'audit de la base et exigeait que
+ * **chaque** action présente — quelle que soit sa provenance — appartienne à
+ * la liste blanche du module clients.
+ *
+ * Or le journal est **partagé** par tous les domaines (`AuditLog` est le
+ * journal de **sécurité** du projet, `SEC-01`) : les entrées des autres
+ * domaines — `EXPENSE_RECORDED`, `SALE_REFUNDED`, `USER_CREATE`… — n'ont rien
+ * à vérifier ici. Le contrôle ne restait vert que par un accident de
+ * calendrier : chaque fichier de test nettoyait **ses** entrées en fin de
+ * fichier, et l'ordre d'exécution masquait le problème. Un nouveau domaine
+ * écrivant dans le journal — ou un fichier de test dont le tri alphabétique
+ * change — suffisait à faire échouer un test **qui n'a rien à voir** avec lui.
+ *
+ * Le relevé ci-dessous **borne** le contrôle à ce que ce fichier a
+ * **réellement** écrit : la cause est traitée à la racine, pas le symptôme.
+ */
+let auditIdsBeforeTests = new Set<string>();
+
 /** Paramètres de la boutique avant le contrôle (restitués à la fin). */
 let previousSettings: {
   readonly shopName: string;
@@ -380,6 +406,16 @@ describe("service clients — carnet, dettes et fidélité (P4.1)", () => {
         status: "PAID",
       },
     });
+
+    /*
+     * Relevé des entrées d'audit **préexistantes** : le contrôle (r) ne
+     * vérifiera que les écritures **réalisées par les tests de ce fichier**.
+     */
+    auditIdsBeforeTests = new Set(
+      (await prisma.auditLog.findMany({ select: { id: true } })).map(
+        (entry) => entry.id,
+      ),
+    );
   });
 
   afterAll(async () => {
@@ -908,12 +944,18 @@ describe("service clients — carnet, dettes et fidélité (P4.1)", () => {
   });
 
   it("(r) n'écrit que des actions d'audit de la liste blanche", async () => {
-    const actions = await prisma.auditLog.findMany({
-      select: { action: true },
-      distinct: ["action"],
+    const entries = await prisma.auditLog.findMany({
+      select: { id: true, action: true },
     });
 
-    for (const entry of actions) {
+    /*
+     * Seules les écritures **réalisées par ce fichier** sont vérifiées : le
+     * journal est partagé par tous les domaines (`SEC-01`) et les actions des
+     * autres domaines ne relèvent pas de la liste blanche du module clients.
+     */
+    const written = entries.filter((entry) => !auditIdsBeforeTests.has(entry.id));
+
+    for (const entry of written) {
       expect(CUSTOMER_AUDIT_ACTION_LIST).toContain(entry.action);
     }
   });

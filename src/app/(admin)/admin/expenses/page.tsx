@@ -15,7 +15,8 @@ import {
 /**
  * Écran des **dépenses** — `FCT-801`, `RG-027`, `RG-029`, `I18N-03`,
  * `I18N-04`, `SEC-01`, `NFR-03`, `NFR-06`, décisions `D2` à `D6` de
- * l'architecte (sous-lot `P4.3`).
+ * l'architecte (sous-lot `P4.3`) et `D9`, `D11` du sous-lot `P4.3 bis`
+ * (**contre-passation**, CDC v2.25).
  *
  * ## Ce que porte l'écran
  *
@@ -38,12 +39,17 @@ import {
  * La page ne fait **que lire**. L'enregistrement d'une dépense passe par la
  * Server Action des dépenses, dont l'auteur est résolu **depuis la session**
  * et dont l'entrée de journal (`EXPENSE_RECORDED`) est écrite dans la
- * **même transaction** que la dépense (`D5`, `SEC-01`).
+ * **même transaction** que la dépense (`D5`, `SEC-01`). La
+ * **contre-passation** suit la même règle : son écriture d'annulation et son
+ * entrée de journal (`EXPENSE_COUNTERPASSED`) partagent **une seule**
+ * transaction (`D8`).
  *
  * ## La dépense se **crée**, elle ne se modifie ni ne se supprime (`D6`)
  *
- * `FCT-801` exige la **saisie**, rien de plus : le registre est donc en
- * **lecture seule**.
+ * `FCT-801` exige la **saisie**, rien de plus : le registre n'offre donc
+ * **ni** édition, **ni** suppression — seulement la **contre-passation**,
+ * écriture d'annulation append-only qui laisse l'écriture d'origine visible
+ * (`D11`).
  *
  * ## Le rendu est **dynamique**
  *
@@ -97,6 +103,7 @@ export default async function AdminExpensesPage() {
         expenses={expenses}
         totals={totals}
         byCategory={byCategory}
+        canCounterpass={user.capabilities.includes("management")}
       />
     </section>
   );

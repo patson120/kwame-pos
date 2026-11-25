@@ -2249,6 +2249,24 @@
       "empty": "No expense recorded.",
       "unknownCategory": "category outside the list"
     },
+    "counterpass": {
+      "action": "Counter-pass",
+      "badge": "counter-passed",
+      "dialogTitle": "Counter-pass the expense",
+      "dialogDescription": "The expense « {title} » will neither be modified nor deleted: it is cancelled by an entry that stays visible in the register.",
+      "cancelledAmount": "Cancelled amount",
+      "reason": "Reason for the cancellation",
+      "reasonHint": "At least 3 characters: the reason explains why the expense is cancelled.",
+      "submit": "Counter-pass the expense",
+      "submitting": "Counter-passing…",
+      "cancel": "Cancel",
+      "entryLabel": "Cancellation entry",
+      "entryAmount": "Cancelled amount",
+      "entryReason": "Reason",
+      "entryAuthor": "Author",
+      "entryDate": "Cancellation date",
+      "excluded": "Expense excluded from the costs, from the break-even threshold and from net profit."
+    },
     "totals": {
       "title": "Costs of the month",
       "fixed": "Fixed costs",
@@ -2274,6 +2292,9 @@
       "invalidCategory": "Choose an expense category.",
       "invalidDescription": "The description is too long: 300 characters at most.",
       "invalidDate": "The date is invalid: expected format YYYY-MM-DD.",
+      "invalidReason": "The reason is required: at least 3 characters.",
+      "alreadyCounterpassed": "This expense is already counter-passed: an expense can only be counter-passed once.",
+      "unknownExpense": "This expense does not exist.",
       "unknown": "The expense could not be recorded. Please try again."
     }
   },

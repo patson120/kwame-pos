@@ -1,6 +1,7 @@
 /**
  * Types et constantes du module **dépenses** — `FCT-801`, `D3`, `D5`, `D6`,
- * `D18`, `D19` de l'architecte (sous-lot `P4.3`).
+ * `D18`, `D19` de l'architecte (sous-lot `P4.3`) et `D1` à `D16` du
+ * sous-lot `P4.3 bis` (**contre-passation**, CDC v2.25).
  *
  * Module **pur et partagé** (serveur + client) : il ne contient que des
  * types et des listes de constantes, aucune dépendance à Prisma ni à
@@ -95,6 +96,33 @@ export const EXPENSE_CATEGORY_LABEL_KEYS = {
 } as const satisfies Record<ExpenseCategory, string>;
 
 /**
+ * Longueur **minimale** du motif d'une contre-passation — `D6`.
+ *
+ * Le motif explique l'annulation : un motif de moins de trois caractères
+ * n'explique rien. La borne est partagée par le domaine (serveur) et par
+ * l'interface (client) : elle vit ici, module **pur**, pour ne pas tirer
+ * `Prisma` dans le paquet client.
+ */
+export const EXPENSE_COUNTERPASS_REASON_MIN_LENGTH = 3;
+
+/**
+ * Contre-passation affichée dans le registre — `FCT-801` (CDC v2.25),
+ * `D11` de l'architecte (sous-lot `P4.3 bis`).
+ *
+ * L'écriture d'annulation est **append-only** : elle porte un **motif**, une
+ * **date** et un **auteur figé**. L'auteur est lu par la **relation** `user` —
+ * jamais par le journal d'audit (`D7`).
+ */
+export interface ExpenseCounterpassView {
+  /** Motif de l'annulation. */
+  readonly reason: string;
+  /** Date de l'annulation (date civile `AAAA-MM-JJ`). */
+  readonly date: string;
+  /** Nom affiché de l'auteur de l'annulation. */
+  readonly authorName: string;
+}
+
+/**
  * Dépense affichée dans le registre — `FCT-801`.
  */
 export interface ExpenseView {
@@ -118,6 +146,14 @@ export interface ExpenseView {
   readonly description: string | null;
   /** Date de la dépense (date civile `AAAA-MM-JJ`). */
   readonly date: string;
+  /**
+   * Contre-passation de la dépense (`null` si elle n'en porte pas).
+   *
+   * Une dépense contre-passée **reste visible** au registre, avec son
+   * statut « contre-passée » (`D11`) : rien n'est masqué, rien n'est
+   * supprimé, rien n'est seulement grisé.
+   */
+  readonly counterpass: ExpenseCounterpassView | null;
 }
 
 /**
@@ -133,6 +169,14 @@ export interface ExpenseView {
  * | `invalid-description` | description trop longue |
  * | `invalid-date` | date illisible |
  * | `unknown` | échec technique |
+ *
+ * ## Les codes de la **contre-passation** (`P4.3 bis`, `D3`, `D6`)
+ *
+ * | Code | Signification |
+ * | :--- | :--- |
+ * | `invalid-reason` | motif absent, trop court ou trop long |
+ * | `already-counterpassed` | la dépense porte déjà une contre-passation |
+ * | `unknown-expense` | la dépense visée n'existe pas |
  */
 export type ExpenseErrorCode =
   | "unauthenticated"
@@ -142,6 +186,9 @@ export type ExpenseErrorCode =
   | "invalid-category"
   | "invalid-description"
   | "invalid-date"
+  | "invalid-reason"
+  | "already-counterpassed"
+  | "unknown-expense"
   | "unknown";
 
 /**
@@ -156,6 +203,9 @@ export const EXPENSE_ERROR_MESSAGE_KEYS = {
   "invalid-category": "errors.invalidCategory",
   "invalid-description": "errors.invalidDescription",
   "invalid-date": "errors.invalidDate",
+  "invalid-reason": "errors.invalidReason",
+  "already-counterpassed": "errors.alreadyCounterpassed",
+  "unknown-expense": "errors.unknownExpense",
   unknown: "errors.unknown",
 } as const satisfies Record<ExpenseErrorCode, string>;
 
@@ -172,6 +222,18 @@ export interface ExpenseActionResult {
 }
 
 /**
+ * Résultat d'une **contre-passation** de dépense — `P4.3 bis` (`D3`, `D6`).
+ */
+export interface ExpenseCounterpassActionResult {
+  /** `true` si la contre-passation a été écrite. */
+  readonly ok: boolean;
+  /** Code d'erreur (`null` en cas de succès). */
+  readonly code: ExpenseErrorCode | null;
+  /** Identifiant de l'écriture d'annulation (`null` en cas d'échec). */
+  readonly counterpassId: string | null;
+}
+
+/**
  * Action d'audit propre aux **dépenses** — `D5`.
  *
  * Le vocabulaire est **figé** : `<DOMAINE>_<ACTION>` (CDC v2.12).
@@ -179,6 +241,8 @@ export interface ExpenseActionResult {
 export const EXPENSE_AUDIT_ACTIONS = {
   /** Enregistrement d'une dépense. */
   record: "EXPENSE_RECORDED",
+  /** Contre-passation d'une dépense (`P4.3 bis`, `D8`, `D14`). */
+  counterpass: "EXPENSE_COUNTERPASSED",
 } as const;
 
 /** Action d'audit du module **dépenses**. */

@@ -3,30 +3,31 @@ import type { Prisma } from "@prisma/client";
 import { type ExpenseAuditAction } from "@/lib/expenses-types";
 /**
  * Journal d'audit du module **dépenses** — `SEC-01`, `NFR-06`, décision `D5`
- * de l'architecte (sous-lot `P4.3`).
+ * de l'architecte (sous-lot `P4.3`) et `D8`, `D14` du sous-lot `P4.3 bis`
+ * (contre-passation, CDC v2.25).
  *
- * ## L'action tracée — **liste blanche**
+ * ## Les actions tracées — **liste blanche**
  *
  * | Action | Opération |
  * | :--- | :--- |
  * | `EXPENSE_RECORDED` | Enregistrement d'une dépense |
+ * | `EXPENSE_COUNTERPASSED` | Contre-passation d'une dépense |
  *
  * Le vocabulaire est **figé** dans `EXPENSE_AUDIT_ACTIONS` : aucune autre
  * action n'est écrite par ce module.
  *
  * ## Le détail est une **liste blanche** (`D5`, `NFR-06`)
  *
- * | Champ | Contenu |
+ * | Action | Champs |
  * | :--- | :--- |
- * | `title` | Titre de la dépense |
- * | `category` | Catégorie (clé canonique) |
- * | `amount` | Montant (chaîne décimale exacte) |
- * | `date` | Date de la dépense (date civile) |
+ * | `EXPENSE_RECORDED` | `title`, `category`, `amount`, `date` |
+ * | `EXPENSE_COUNTERPASSED` | `expenseId`, `expenseTitle`, `amount`, `reason`, `date` |
  *
  * Rien d'autre n'y figure : ni téléphone, ni référence de paiement, ni
- * identifiant technique. La trace dit **ce qui a été enregistré**, pas
- * **à qui** ni **avec quel moyen de paiement** — le journal d'audit est un
- * journal de **sécurité** (`SEC-01`).
+ * identifiant technique hors l'identifiant de la dépense annulée. La trace
+ * dit **ce qui a été enregistré** ou **ce qui a été annulé**, pas **à qui**
+ * ni **avec quel moyen de paiement** — le journal d'audit est un journal de
+ * **sécurité** (`SEC-01`).
  *
  * ## Append-only — `SEC-01`
  *
@@ -37,10 +38,10 @@ import { type ExpenseAuditAction } from "@/lib/expenses-types";
  */
 
 /**
- * Détail d'une entrée du journal — **liste blanche** de champs non
+ * Détail de l'**enregistrement** d'une dépense — liste blanche de champs non
  * sensibles.
  */
-export interface ExpenseAuditDetails {
+export interface ExpenseRecordedAuditDetails {
   /** Titre de la dépense enregistrée. */
   readonly title: string;
   /** Catégorie de la dépense (clé canonique). */
@@ -52,6 +53,31 @@ export interface ExpenseAuditDetails {
 }
 
 /**
+ * Détail de la **contre-passation** d'une dépense — liste blanche de champs
+ * non sensibles (`D8`).
+ */
+export interface ExpenseCounterpassedAuditDetails {
+  /** Identifiant de la dépense annulée. */
+  readonly expenseId: string;
+  /** Titre de la dépense annulée. */
+  readonly expenseTitle: string;
+  /** Montant annulé (chaîne décimale exacte). */
+  readonly amount: string;
+  /** Motif de l'annulation. */
+  readonly reason: string;
+  /** Date de l'annulation (date civile `AAAA-MM-JJ`). */
+  readonly date: string;
+}
+
+/**
+ * Détail d'une entrée du journal — **liste blanche** de champs non
+ * sensibles.
+ */
+export type ExpenseAuditDetails =
+  | ExpenseRecordedAuditDetails
+  | ExpenseCounterpassedAuditDetails;
+
+/**
  * Construit le contenu textuel (`AuditLog.details`) d'une entrée.
  *
  * La construction part d'un objet **vide** et n'y ajoute que les champs
@@ -61,6 +87,18 @@ export interface ExpenseAuditDetails {
  * @returns Le contenu JSON de l'entrée de journal.
  */
 export function buildExpenseAuditDetails(details: ExpenseAuditDetails): string {
+  if ("expenseId" in details) {
+    const payload: Record<string, unknown> = {
+      expenseId: details.expenseId,
+      expenseTitle: details.expenseTitle,
+      amount: details.amount,
+      reason: details.reason,
+      date: details.date,
+    };
+
+    return JSON.stringify(payload);
+  }
+
   const payload: Record<string, unknown> = {
     title: details.title,
     category: details.category,

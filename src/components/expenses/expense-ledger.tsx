@@ -11,15 +11,18 @@ import {
   type ExpenseView,
 } from "@/lib/expenses-types";
 
+import { ExpenseCounterpass } from "./expense-counterpass";
+
 /**
  * Registre des **dépenses** — `FCT-801`, `D3` et `D6` de l'architecte
- * (sous-lot `P4.3`).
+ * (sous-lot `P4.3`) et `D11`, `D16` du sous-lot `P4.3 bis`
+ * (**contre-passation**, CDC v2.25).
  *
  * ## La dépense se **crée**, elle ne se modifie ni ne se supprime (`D6`)
  *
- * Le registre est donc **en lecture seule** : aucune action d'édition ou de
- * suppression n'y est proposée. Une dépense est une **pièce comptable** :
- * elle s'ajoute au registre, elle ne se réécrit pas.
+ * Le registre n'offre donc **ni** édition, **ni** suppression. La seule
+ * action proposée est la **contre-passation** : une écriture d'annulation
+ * append-only, qui laisse l'écriture d'origine **visible** et lisible.
  *
  * ## Une catégorie inconnue reste **affichable** (`D3`)
  *
@@ -28,10 +31,18 @@ import {
  * avec sa **valeur brute** et signalée par un badge. Le registre ne perd
  * jamais une pièce comptable, et l'écran ne se casse jamais.
  *
- * ## L'information ne dépend **pas** de la couleur (`D19`)
+ * ## La contre-passation **reste visible** (`D11`)
  *
- * Le badge « hors liste » porte un **texte** ; les montants portent leur
- * **signe** et leur colonne ; rien n'est porté par la seule couleur.
+ * Une dépense contre-passée n'est **ni masquée, ni supprimée, ni seulement
+ * grisée** : elle porte un **badge** « contre-passée » et son **écriture
+ * d'annulation** (montant annulé, motif, auteur, date) est affichée sous
+ * elle. Le sens est porté par le **libellé** et le **signe**, jamais par la
+ * seule couleur (`D19`).
+ *
+ * ## L'action n'est proposée que sur les dépenses **contre-passables** (`D16`)
+ *
+ * Une dépense déjà contre-passée ne porte plus de bouton : la contre-passation
+ * est **unique** par dépense (`D3`).
  */
 
 /** Propriétés du registre des dépenses. */
@@ -45,6 +56,11 @@ export interface ExpenseLedgerProps {
     readonly category: ExpenseCategory;
     readonly amount: string;
   }[];
+  /**
+   * `true` si la session porte la permission `management` — donc si la
+   * contre-passation est proposée (`D9`).
+   */
+  readonly canCounterpass: boolean;
 }
 
 /**
@@ -57,6 +73,7 @@ export async function ExpenseLedger({
   expenses,
   totals,
   byCategory,
+  canCounterpass,
 }: ExpenseLedgerProps) {
   const t = await getTranslations("expenses");
 
@@ -134,30 +151,74 @@ export async function ExpenseLedger({
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {expenses.map((expense) => (
-                <li
-                  key={expense.id}
-                  className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                >
-                  <div className="flex flex-col gap-1">
-                    <span className="text-sm font-medium">{expense.title}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {expense.date}
-                      {" · "}
-                      {isExpenseCategory(expense.category)
-                        ? t(EXPENSE_CATEGORY_LABEL_KEYS[expense.category])
-                        : expense.category}
-                      {expense.description === null
-                        ? ""
-                        : ` · ${expense.description}`}
-                    </span>
+                <li key={expense.id} className="flex flex-col gap-2 py-3">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-sm font-medium">{expense.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {expense.date}
+                        {" · "}
+                        {isExpenseCategory(expense.category)
+                          ? t(EXPENSE_CATEGORY_LABEL_KEYS[expense.category])
+                          : expense.category}
+                        {expense.description === null
+                          ? ""
+                          : ` · ${expense.description}`}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      {isExpenseCategory(expense.category) ? null : (
+                        <Badge variant="outline">
+                          {t("ledger.unknownCategory")}
+                        </Badge>
+                      )}
+                      {expense.counterpass === null ? null : (
+                        <Badge variant="warning">
+                          {t("counterpass.badge")}
+                        </Badge>
+                      )}
+                      <Amount value={expense.amount} />
+                      {canCounterpass && expense.counterpass === null ? (
+                        <ExpenseCounterpass
+                          expenseId={expense.id}
+                          expenseTitle={expense.title}
+                          amount={expense.amount}
+                        />
+                      ) : null}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    {isExpenseCategory(expense.category) ? null : (
-                      <Badge variant="outline">{t("ledger.unknownCategory")}</Badge>
-                    )}
-                    <Amount value={expense.amount} />
-                  </div>
+                  {expense.counterpass === null ? null : (
+                    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-secondary px-4 py-3 text-xs">
+                      <p className="font-semibold">
+                        {t("counterpass.entryLabel")}
+                      </p>
+                      <p>
+                        {t("counterpass.entryAmount")}
+                        {" : "}
+                        <Amount value={expense.amount} />
+                      </p>
+                      <p>
+                        {t("counterpass.entryReason")}
+                        {" : "}
+                        {expense.counterpass.reason}
+                      </p>
+                      <p>
+                        {t("counterpass.entryAuthor")}
+                        {" : "}
+                        {expense.counterpass.authorName}
+                      </p>
+                      <p>
+                        {t("counterpass.entryDate")}
+                        {" : "}
+                        {expense.counterpass.date}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {t("counterpass.excluded")}
+                      </p>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
