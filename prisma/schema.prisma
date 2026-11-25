@@ -60,23 +60,24 @@ enum SupplierDebtStatus {
 }
 
 model User {
-  id                 String              @id @default(cuid())
-  name               String
-  email              String?             @unique
-  phone              String?
-  pinCode            String // Hash bcrypt
-  passwordHash       String? // Hash bcrypt (ADMIN/MANAGER) — FCT-102, NFR-04
-  role               Role                @default(CASHIER)
-  language           Language            @default(FR)
-  active             Boolean             @default(true)
-  shifts             Shift[]
-  sales              Sale[]
-  auditLogs          AuditLog[]
-  stockMovements     StockMovement[]
-  shiftCashMovements ShiftCashMovement[]
-  debtPayments       DebtPayment[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  id                   String               @id @default(cuid())
+  name                 String
+  email                String?              @unique
+  phone                String?
+  pinCode              String // Hash bcrypt
+  passwordHash         String? // Hash bcrypt (ADMIN/MANAGER) — FCT-102, NFR-04
+  role                 Role                 @default(CASHIER)
+  language             Language             @default(FR)
+  active               Boolean              @default(true)
+  shifts               Shift[]
+  sales                Sale[]
+  auditLogs            AuditLog[]
+  stockMovements       StockMovement[]
+  shiftCashMovements   ShiftCashMovement[]
+  debtPayments         DebtPayment[]
+  expenseCounterpasses ExpenseCounterpass[]
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
 }
 
 model RolePermission {
@@ -358,12 +359,27 @@ model SupplierDebtPayment {
 }
 
 model Expense {
-  id          String   @id @default(cuid())
+  id          String              @id @default(cuid())
   title       String
-  category    String // Loyer | ENEO | Camwater | Transport | Salaires | Divers
-  amount      Decimal  @db.Decimal(12, 2)
+  category    String // Loyer | ENEO | Camwater | Transport | Ration | Salaires | Divers (FCT-801)
+  amount      Decimal             @db.Decimal(12, 2)
   description String?
-  date        DateTime @default(now())
+  date        DateTime            @default(now())
+  counterpass ExpenseCounterpass?
+}
+
+// Contre-passation d'une dépense (FCT-801, CDC v2.25) : une dépense n'est
+// JAMAIS modifiée ni supprimée. Une erreur de saisie est annulée par une
+// écriture d'annulation APPEND-ONLY, qui conserve l'historique. La
+// contre-passation est TOTALE ; au plus une par dépense.
+model ExpenseCounterpass {
+  id        String   @id @default(cuid())
+  expenseId String   @unique
+  expense   Expense  @relation(fields: [expenseId], references: [id])
+  reason    String // Motif de l'annulation (≥ 3 caractères)
+  date      DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
 }
 
 // Journal d'audit INALTÉRABLE (SEC-01) : append-only.

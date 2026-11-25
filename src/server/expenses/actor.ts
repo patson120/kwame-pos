@@ -1,0 +1,53 @@
+import { auth } from "@/server/auth/config";
+import type { Capability } from "@/server/auth/capabilities";
+
+/**
+ * Résolution de l'auteur d'une action du module **dépenses** — `D4` de
+ * l'architecte (sous-lot `P4.3`).
+ *
+ * L'auteur est lu **exclusivement** de la session authentifiée : il ne peut
+ * pas être choisi par l'appelant. Les **permissions** employées par les
+ * garde-fous proviennent elles aussi de la session (`FCT-116`) : elles
+ * constituent le snapshot de la matrice au moment de la connexion et ne
+ * peuvent jamais être fournies par l'appelant.
+ *
+ * ## La défense en profondeur (`D4`)
+ *
+ * Le **middleware** protège déjà la route `/admin/*` (permission
+ * `management`, §16.11) : la page revérifie la permission, et la **Server
+ * Action** la revérifie **encore**, côté serveur. Un appel direct à l'action
+ * — sans passer par la page — est donc refusé si la session ne porte pas la
+ * permission requise.
+ */
+
+/**
+ * Auteur d'une action du module **dépenses**.
+ */
+export interface ExpenseActor {
+  /** Identifiant interne de l'utilisateur authentifié. */
+  readonly id: string;
+  /** Nom affiché de l'utilisateur authentifié. */
+  readonly name: string;
+  /** Permissions portées par la session (`FCT-116`). */
+  readonly capabilities: readonly Capability[];
+}
+
+/**
+ * Lit l'auteur de l'action courante.
+ *
+ * @returns L'acteur, ou `null` si aucune session authentifiée n'est active.
+ */
+export async function resolveExpenseActor(): Promise<ExpenseActor | null> {
+  const session = await auth();
+  const user = session?.user;
+
+  if (!user || typeof user.id !== "string" || user.id.length === 0) {
+    return null;
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    capabilities: user.capabilities,
+  };
+}

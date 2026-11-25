@@ -3,7 +3,9 @@ import {
   Boxes,
   ClipboardList,
   Contact,
+  LayoutDashboard,
   Receipt,
+  ScrollText,
   Settings,
   ShieldCheck,
   Truck,
@@ -34,5 +36,7 @@ export const SHELL_NAV_ICONS: Readonly<Record<ShellNavIcon, LucideIcon>> = {
   refunds: Undo2,
   adminUsers: Users,
   adminRoles: ShieldCheck,
+  dashboard: LayoutDashboard,
+  expenses: ScrollText,
   settings: Settings,
 };

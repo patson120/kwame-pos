@@ -136,7 +136,8 @@
     "adminUsers": "Utilisateurs / employés",
     "adminRoles": "Permissions des rôles",
     "admin": "Administration",
-    "refunds": "Remboursements"
+    "refunds": "Remboursements",
+    "expenses": "Dépenses"
   },
   "auth": {
     "title": "Connexion caissier",
@@ -2222,6 +2223,162 @@
       "insufficient-orange-float": "Le flottant Orange Money est insuffisant : ce montant n'a pas été encaissé.",
       "refund-conflict": "Le remboursement n'a pas pu être enregistré : réessayez.",
       "unknown": "Le remboursement a échoué : réessayez."
+    }
+  },
+  "expenses": {
+    "title": "Dépenses",
+    "subtitle": "Charges de la boutique : loyer, ENEO, Camwater, transport, ration, salaires, divers.",
+    "form": {
+      "legend": "Enregistrer une dépense",
+      "title": "Titre",
+      "titleHint": "Objet de la dépense : facture, loyer, ration…",
+      "category": "Catégorie",
+      "categoryHint": "Les charges fixes (loyer, ENEO, Camwater) alimentent le seuil de rentabilité mensuel.",
+      "amount": "Montant",
+      "amountHint": "Montant en FCFA.",
+      "date": "Date",
+      "dateHint": "Jour de la dépense. La date est celle du jour d'affaires camerounais.",
+      "description": "Description",
+      "descriptionHint": "Facultatif.",
+      "submit": "Enregistrer la dépense",
+      "saving": "Enregistrement…",
+      "saved": "Dépense enregistrée."
+    },
+    "ledger": {
+      "title": "Dernières dépenses",
+      "empty": "Aucune dépense enregistrée.",
+      "unknownCategory": "catégorie hors liste"
+    },
+    "totals": {
+      "title": "Charges du mois",
+      "fixed": "Charges fixes",
+      "variable": "Charges variables",
+      "other": "Autres catégories",
+      "total": "Total des charges",
+      "fixedHint": "Loyer, ENEO et Camwater sont les seules charges fixes : elles seules alimentent le seuil de rentabilité mensuel."
+    },
+    "categories": {
+      "Loyer": "Loyer",
+      "ENEO": "Électricité (ENEO)",
+      "Camwater": "Eau (Camwater)",
+      "Transport": "Transport",
+      "Ration": "Ration",
+      "Salaires": "Salaires",
+      "Divers": "Divers"
+    },
+    "errors": {
+      "unauthenticated": "Session expirée : reconnectez-vous pour enregistrer une dépense.",
+      "forbidden": "Vous n'avez pas l'autorisation d'enregistrer une dépense.",
+      "invalidTitle": "Le titre est obligatoire : de 2 à 120 caractères.",
+      "invalidAmount": "Le montant est obligatoire et doit être strictement positif.",
+      "invalidCategory": "Choisissez une catégorie de dépense.",
+      "invalidDescription": "La description est trop longue : 300 caractères au plus.",
+      "invalidDate": "La date est invalide : format attendu AAAA-MM-JJ.",
+      "unknown": "La dépense n'a pas pu être enregistrée. Réessayez."
+    }
+  },
+  "analytics": {
+    "title": "Tableau de bord",
+    "subtitle": "Chiffre d'affaires, marge nette réelle, pertes, seuil de rentabilité, dettes et écarts de caisse.",
+    "revenue": {
+      "title": "Chiffre d'affaires",
+      "day": "Aujourd'hui",
+      "week": "Cette semaine",
+      "month": "Ce mois",
+      "sales": "{count, plural, one {# vente validée} other {# ventes validées}}",
+      "grossMargin": "Marge brute",
+      "netMargin": "Marge nette",
+      "discount": "Remises de ticket",
+      "costOfGoods": "Coût de revient",
+      "marginHint": "Marge nette = chiffre d'affaires − coût de revient.",
+      "creditNote": "Le chiffre d'affaires inclut les ventes à crédit ; l'encaissement est suivi par la caisse et le Rapport Z."
+    },
+    "losses": {
+      "title": "Pertes par cause",
+      "cause": "Cause",
+      "amount": "Montant",
+      "occurrences": "{count, plural, one {# occurrence} other {# occurrences}}",
+      "total": "Total des pertes",
+      "expired": "Péremption",
+      "damaged": "Casse",
+      "stolen": "Vol",
+      "eneo": "dont ENEO",
+      "eneoHint": "Pertes dont le motif libre mentionne « ENEO ».",
+      "empty": "Aucune perte sur le mois."
+    },
+    "breakEven": {
+      "title": "Seuil de rentabilité mensuel",
+      "revenue": "Chiffre d'affaires",
+      "grossMargin": "Marge brute",
+      "marginRate": "Taux de marge brute",
+      "fixedCosts": "Charges fixes",
+      "totalCharges": "Total des charges du mois",
+      "threshold": "Seuil de rentabilité",
+      "undefined": "Indéfini : le chiffre d'affaires du mois est nul.",
+      "hint": "Seuil = charges fixes ÷ taux de marge brute.",
+      "scopeHint": "Ce seuil couvre les charges fixes ; les charges variables sont déduites du bénéfice net.",
+      "marginRateValue": "{rate} %",
+      "undefinedRate": "Indéfini : le taux de marge brute du mois n'est pas positif."
+    },
+    "netProfit": {
+      "title": "Bénéfice net du mois",
+      "netMargin": "Marge nette",
+      "losses": "Pertes",
+      "expenses": "Dépenses",
+      "netProfit": "Bénéfice net",
+      "hint": "Bénéfice net = marge nette − pertes − dépenses."
+    },
+    "expenses": {
+      "title": "Dépenses du mois",
+      "fixed": "Charges fixes",
+      "variable": "Charges variables",
+      "other": "Autres catégories",
+      "total": "Total"
+    },
+    "topProducts": {
+      "title": "Top 5 produits par marge",
+      "product": "Produit",
+      "quantity": "Quantité",
+      "margin": "Marge",
+      "empty": "Aucune vente sur le mois.",
+      "hint": "Classement par marge, remise de ticket répartie au prorata des lignes."
+    },
+    "paymentMethods": {
+      "title": "Ventes par mode de paiement",
+      "method": "Mode de paiement",
+      "amount": "Montant",
+      "count": "{count, plural, one {# paiement} other {# paiements}}",
+      "empty": "Aucune vente sur le mois.",
+      "countLabel": "Paiements"
+    },
+    "paymentMethodLabels": {
+      "CASH": "Espèces",
+      "MOMO": "MTN MoMo",
+      "ORANGE_MONEY": "Orange Money",
+      "CREDIT": "Crédit",
+      "SPLIT": "Paiement fractionné"
+    },
+    "debts": {
+      "title": "Dettes",
+      "customers": "Dettes clients",
+      "suppliers": "Dettes fournisseurs",
+      "customerCount": "{count, plural, one {# dette non soldée} other {# dettes non soldées}}",
+      "supplierCount": "{count, plural, one {# dette non soldée} other {# dettes non soldées}}",
+      "hint": "Les dettes clients ne sont pas de la trésorerie disponible.",
+      "separate": "Dettes clients et dettes fournisseurs sont comptées séparément."
+    },
+    "cash": {
+      "title": "Écarts de caisse récents",
+      "date": "Date",
+      "register": "Caisse",
+      "cashier": "Caissier",
+      "expected": "Attendu",
+      "actual": "Compté",
+      "difference": "Écart",
+      "notes": "Note",
+      "empty": "Aucun écart de caisse enregistré.",
+      "noNote": "—",
+      "notesValue": "Note : {note}"
     }
   }
 }

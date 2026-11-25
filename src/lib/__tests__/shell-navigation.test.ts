@@ -31,6 +31,8 @@ import { findRoutePermission } from "@/server/auth/permissions";
  * | Rapports de caisse (`/reports/shifts`) | `reports` |
  * | Utilisateurs (`/admin/users`) | `management` |
  * | Permissions des rôles (`/admin/roles`) | `users` |
+ * | Tableau de bord (`/analytics`) | `reports` |
+ * | Dépenses (`/admin/expenses`) | `management` |
  */
 
 /** Toutes les permissions du catalogue. */
@@ -64,6 +66,8 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/pos/refunds",
       "/admin/users",
       "/admin/roles",
+      "/analytics",
+      "/admin/expenses",
       "/admin/settings",
     ]);
   });
@@ -101,6 +105,8 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/admin/users",
       "/admin/roles",
       "/admin/settings",
+      "/analytics",
+      "/admin/expenses",
     ]) {
       expect(
         navigation.admin.some((entry) => entry.href === href),
@@ -111,7 +117,10 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
   it("n'expose « Permissions des rôles » qu'aux porteurs de la permission « users »", () => {
     const navigation = resolveShellNavigation(["management"]);
 
-    expect(navigation.admin.map((entry) => entry.id)).toEqual(["adminUsers"]);
+    expect(navigation.admin.map((entry) => entry.id)).toEqual([
+      "adminUsers",
+      "expenses",
+    ]);
   });
 
   it("expose « Fournisseurs » aux porteurs de la permission « purchases »", () => {
@@ -165,9 +174,13 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
   it("expose « Rapports de caisse » aux porteurs de la permission « reports »", () => {
     const navigation = resolveShellNavigation(["reports"]);
 
-    expect(navigation.admin.map((entry) => entry.id)).toEqual(["cashReports"]);
+    expect(navigation.admin.map((entry) => entry.id)).toEqual([
+      "cashReports",
+      "dashboard",
+    ]);
     expect(navigation.admin.map((entry) => entry.href)).toEqual([
       "/reports/shifts",
+      "/analytics",
     ]);
     expect(navigation.primary).toEqual([]);
   });
@@ -211,9 +224,73 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "stock",
       "debts",
     ]);
+
     expect(
       navigation.admin.find((entry) => entry.id === "settings")?.group,
     ).toBe("admin");
+  });
+
+  it("expose « Tableau de bord » aux porteurs de la permission « reports »", () => {
+    // Le tableau de bord Admin (`FCT-802`, sous-lot `P4.3`) est protégé par
+    // la permission `reports` — le même rattachement que la route
+    // `/analytics` (§16.11).
+    const navigation = resolveShellNavigation(["reports"]);
+
+    expect(
+      navigation.admin.find((entry) => entry.id === "dashboard")?.href,
+    ).toBe("/analytics");
+    expect(
+      navigation.admin.find((entry) => entry.id === "dashboard")?.group,
+    ).toBe("admin");
+  });
+
+  it("masque « Tableau de bord » aux sessions sans la permission « reports »", () => {
+    const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
+
+    expect(
+      navigation.admin.some((entry) => entry.href === "/analytics"),
+    ).toBe(false);
+  });
+
+  it("expose « Dépenses » aux porteurs de la permission « management »", () => {
+    // La saisie des charges (`FCT-801`, sous-lot `P4.3`) est une fonction de
+    // gestion : la route `/admin/expenses` est sous `/admin/*`, que le
+    // middleware rattache à `management` (§16.11).
+    const navigation = resolveShellNavigation(["management"]);
+
+    expect(
+      navigation.admin.find((entry) => entry.id === "expenses")?.href,
+    ).toBe("/admin/expenses");
+    expect(
+      navigation.admin.find((entry) => entry.id === "expenses")?.group,
+    ).toBe("admin");
+  });
+
+  it("masque « Dépenses » aux sessions sans la permission « management »", () => {
+    const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
+
+    expect(
+      navigation.admin.some((entry) => entry.href === "/admin/expenses"),
+    ).toBe(false);
+  });
+
+  it("garde les deux écrans de `P4.3` hors de la barre de navigation basse", () => {
+    // `UI-07`, `UI-08` : la barre basse (mobile) reste « Caisse / Stock /
+    // Dettes / Plus ». Le tableau de bord et les dépenses rejoignent le
+    // groupe `admin`.
+    const navigation = resolveShellNavigation(ALL_CAPABILITIES);
+
+    expect(navigation.primary.map((entry) => entry.id)).toEqual([
+      "pos",
+      "stock",
+      "debts",
+    ]);
+
+    for (const id of ["dashboard", "expenses"]) {
+      expect(
+        navigation.admin.find((entry) => entry.id === id)?.group,
+      ).toBe("admin");
+    }
   });
 
   it("garde les deux écrans de caisse hors de la barre de navigation basse", () => {
@@ -255,6 +332,8 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/pos/refunds", "checkout"],
       ["/admin/users", "management"],
       ["/admin/roles", "users"],
+      ["/analytics", "reports"],
+      ["/admin/expenses", "management"],
       ["/admin/settings", "settings"],
     ]);
   });
@@ -296,6 +375,8 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/suppliers", "suppliers"],
       ["/admin/users", "adminUsers"],
       ["/admin/roles", "adminRoles"],
+      ["/analytics", "dashboard"],
+      ["/admin/expenses", "expenses"],
       ["/admin/settings", "settings"],
     ] as const) {
       const active = SHELL_NAV_ENTRIES.filter((entry) =>

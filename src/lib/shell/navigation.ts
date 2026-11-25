@@ -29,6 +29,8 @@ import type { Capability } from "@/server/auth/capabilities";
  * | Rapports de caisse | `/reports/shifts` | `reports` | `P3.5` ✅ |
  * | Utilisateurs / employés | `/admin/users` | `management` | `P1.6` ✅ |
  * | Permissions des rôles | `/admin/roles` | `users` | `P1.7` ✅ |
+ * | Tableau de bord | `/analytics` | `reports` | `P4.3` ✅ |
+ * | Dépenses | `/admin/expenses` | `management` | `P4.3` ✅ |
  *
  * Les routes `/pos`, `/inventory` et `/debts` appartiennent aux phases
  * suivantes : leurs entrées de navigation sont livrées par le shell (contrat du
@@ -88,6 +90,8 @@ export type ShellNavIcon =
   | "refunds"
   | "adminUsers"
   | "adminRoles"
+  | "dashboard"
+  | "expenses"
   | "settings";
 
 /** Groupe de navigation ( barre principale / administration ). */
@@ -111,6 +115,8 @@ export type ShellNavLabelKey =
   | "refunds"
   | "adminUsers"
   | "adminRoles"
+  | "dashboard"
+  | "expenses"
   | "settings";
 
 /** Entrée de navigation du shell. */
@@ -234,6 +240,39 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     labelKey: "adminRoles",
     icon: "adminRoles",
     capability: "users",
+    group: "admin",
+  },
+  {
+    /*
+     * Le **tableau de bord Admin** (`FCT-802`, sous-lot `P4.3`) : chiffre
+     * d'affaires jour/semaine/mois, marge nette réelle, pertes par cause,
+     * seuil de rentabilité, dettes, écarts de caisse. Il est protégé par la
+     * permission `reports` — le même rattachement que la route `/analytics`
+     * (§16.11). Il rejoint le groupe `admin` : la barre de navigation basse
+     * (mobile) reste limitée à « Caisse / Stock / Dettes / Plus » (`UI-07`,
+     * `UI-08`).
+     */
+    id: "dashboard",
+    href: "/analytics",
+    labelKey: "dashboard",
+    icon: "dashboard",
+    capability: "reports",
+    group: "admin",
+  },
+  {
+    /*
+     * L'écran des **dépenses** (`FCT-801`, sous-lot `P4.3`) : saisie des
+     * charges de la boutique (loyer, ENEO, Camwater, transport, ration,
+     * salaires, divers). Il est protégé par la permission `management` — le
+     * même rattachement que la route `/admin/*` (§16.11). Il rejoint le
+     * groupe `admin` : la barre de navigation basse (mobile) reste limitée à
+     * « Caisse / Stock / Dettes / Plus » (`UI-07`, `UI-08`).
+     */
+    id: "expenses",
+    href: "/admin/expenses",
+    labelKey: "expenses",
+    icon: "expenses",
+    capability: "management",
     group: "admin",
   },
   {

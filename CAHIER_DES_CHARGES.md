@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.23 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.25 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.23** — Consolidée, Complète & Valide |
+| **Version** | **2.25** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -42,6 +42,9 @@
 | **2.21** | 24/11/2026 | **Conversion de fidélité : points consommés figés à la vente** | `FCT-702` exige « une règle paramétrable (défaut : 1 000 FCFA = 1 point) ; **conversion en remise à la caisse** », mais le modèle `Sale` (§12) ne portait que les points **gagnés** (`loyaltyPointsEarned`) et le solde **figé** (`loyaltyPointsBalanceAfter`, CDC v2.18) : les points **consommés** par une conversion ne pourraient être qu'**reconstitués** (écart entre deux soldes) — exactement le défaut que la correction **v2.18** a supprimé pour le solde, et qu'une **réimpression** du reçu rendrait visible. De plus, `FCT-408` ne précise que la restitution des points **gagnés** : les points **consommés** par une vente remboursée seraient **perdus** | `FCT-702` `FCT-408` `FCT-407` `RG-001` `RG-009` `§13.1` `SEC-01` | Ajout du champ **`Sale.loyaltyPointsRedeemed Int @default(0)`** — **schéma Prisma v2.12** (migration `20261124162353_add_sale_loyalty_points_redeemed`, **appliquée**) — **figé à la validation**, dans la **même transaction** que la vente (`RG-001`) ; le **solde figé** `loyaltyPointsBalanceAfter` devient le solde **après** gain **et** débit (et n'est plus nul dès qu'une conversion a eu lieu) ; `Sale.discountAmount` **inclut** le montant de la conversion (une conversion **est** une remise) ; le reçu `§13.1` gagne une **ligne conditionnelle** « Dont fidélité : -2 points (-2 000 FCFA) », imprimée **seulement** si une conversion a eu lieu — `TEMPLATE_RECU.md` **inchangé** (son scénario ne comporte aucune conversion) et la preuve **783 octets = 783 octets** tient ; `FCT-408` restitue désormais **aussi** les points **consommés** | La conversion de fidélité est **traçable de bout en bout** : le reçu dit exactement **combien** de points ont été consommés, une réimpression est **rigoureusement identique**, et un remboursement **restitue** les points consommés comme les points gagnés |
 | **2.22** | 25/11/2026 | **Remboursement de dette client : règles d'exécution, solde figé et reçu** | `FCT-704` exige des « remboursements échelonnés avec mode de paiement + reçu de remboursement » et `RG-017` autorise les remboursements **partiels**, mais ne fixe ni les **conditions** de l'opération (caisse ouverte ? quels modes ? quelle borne ? quel effet sur le **flottant** mobile et sur le **tiroir** ?), ni le **format** du reçu, ni le **sort du solde restant dû** imprimé — trois grandeurs laissées à l'implémentation, alors que l'une touche directement la **caisse** (l'argent du client entre dans un tiroir et doit être **compté** à la clôture), que la deuxième est une **pièce comptable** remise au client, et que la troisième serait **reconstituée** à l'affichage — exactement le défaut que la correction **v2.18** a supprimé pour le solde de fidélité, et qu'une **réimpression** rendrait visible | `FCT-704` `RG-017` `RG-022` `RG-025` `RG-029` `I18N-03` `CTX-04` §13.4 | **Schéma Prisma v2.14** — ajout de **deux champs** sur `DebtPayment` : **`remainingAfter Decimal @default(0) @db.Decimal(12, 2)`** (migration `20261125044151_add_debt_payment_remaining_after`, **appliquée**) : le **solde restant dû** est **figé** à l'écriture du remboursement, donc **relu en base** par le reçu — une réimpression est **rigoureusement identique** · **`userId String` + relation `user`** (migration `20261125061500_add_debt_payment_user`, **appliquée**) : le **caissier** qui a encaissé le remboursement est **figé** sur la pièce comptable, exactement comme `Sale.cashierId` pour le reçu de vente — le reçu ne lit donc **jamais** le journal d'audit (`AuditLog`), qui est le journal de **sécurité** (`SEC-01`) et non la source d'une pièce comptable · **Précisions d'exécution** dans `FCT-704` : caisse **ouverte** obligatoire (shift courant du caissier, à défaut shift ouvert de la boutique) · modes **CASH / MoMo / Orange Money** (le crédit ne rembourse pas une dette) · **référence obligatoire** pour les modes mobiles · montant **borné** par le **solde restant dû** (surpaiement refusé) · statut **`PARTIAL`** / **`PAID`** (`OVERDUE` reste **calculé**, jamais écrit) · **flottant** MoMo/OM incrémenté (`RG-025`) · espèces entrant par un mouvement `PAY_IN` au **motif** nommant client et dette — donc **compté** dans `expectedCash` (`RG-022`) **sans modification de la formule** · action d'audit **`DEBT_PAYMENT_RECORDED`** · **nouveau format de document** : §13.4 « Reçu de remboursement » (42 colonnes, en-tête/pied bilingues, montant + mode + référence + solde restant dû **figé**) — `TEMPLATE_RECU.md` (reçu de **vente**) **inchangé** · **aucun compteur modifié** (133 exigences · 36 sous-lots · 16 `AC`) | Le remboursement d'une dette est **atomique** (dette, paiement, caisse, flottant, audit) et **vérifiable** ; l'argent du client est **compté** à la clôture sans faux écart ; le client repart avec une **pièce comptable** lisible et **immuable**, dans la langue de la boutique |
 | **2.23** | 25/11/2026 | **Relance WhatsApp : modèles normatifs et règles de substitution** | `FCT-705` exige une relance WhatsApp « 1 clic » avec un message pré-rempli, et `§13.2` fournit **quatre modèles** (Rappel / Urgent, FR / EN). Mais les modèles n'étaient pas **normatifs** : rien n'imposait que le message produit leur soit identique — un reformulation, un paragraphe ajouté ou une ligne omise seraient passés inaperçus, alors que le message est ce que le client **lit** ; et les **valeurs** à substituer n'étaient pas définies (`{prenom}` alors que le modèle `Customer` ne porte **que** `name` ; `{montant}` — avec ou sans la devise, alors que `FCFA` figure **déjà** dans le modèle ; `{dateEcheance}` — dans quel format, et ambigu en anglais ; `{telephone}` — que faire quand le téléphone de la boutique est le **repère masqué** du jeu de démonstration `§14.4`) | `FCT-705` `I18N-03` `RG-018` `RG-029` `I18N-04` §13.2 | **Documentation seule** : les quatre modèles de `§13.2` deviennent **normatifs** (le message composé doit leur être **identique octet pour octet**, aux seules valeurs substituées près) + une table de **substitutions** (`{prenom}` = premier mot de `Customer.name` ; `{montant}` = solde restant dû **sans** la devise, séparateur de milliers **insécable** ; `{dateEcheance}` = `JJ/MM/AAAA` en FR, `AAAA-MM-JJ` en EN — forme **non ambiguë** ; `{boutique}` = `ShopSettings.shopName` ; `{telephone}` = `ShopSettings.shopPhone` **tel que stocké**, la phrase étant **omise** si le téléphone est absent ou masqué) · **aucun compteur modifié** (133 exigences · 36 sous-lots · 16 `AC`) · **schéma Prisma inchangé** (v2.14) | Le message envoyé au client est **vérifiable** : le test le compare **octet pour octet** au modèle du CDC, extrait **à l'exécution** — une dérive de formulation ou d'omission devient un **échec de test**, et non une surprise en bout de chaîne |
+| **2.24** | 25/11/2026 | **Dépenses : catégorie « Ration » manquante au §12** | `FCT-801` exige la saisie des dépenses « **loyer, ENEO, Camwater, transport, ration, salaires, divers** » — **sept** catégories — alors que le commentaire du modèle `Expense` (§12) n'en énumérait que **six** : « Loyer \| ENEO \| Camwater \| Transport \| Salaires \| Divers ». La catégorie **« Ration »** — la ration alimentaire du personnel, dépense courante d'une boutique alimentaire — manquait donc à la seule énumération du modèle : un implémenteur lisant le §12 pouvait la refuser, alors que `FCT-801` l'exige | `FCT-801` `RG-027` §12 | **Documentation seule** : l'énumération du commentaire de `Expense.category` est complétée par « Ration » et rattachée à `FCT-801` — **aucun changement de schéma** (`category` reste un `String` : la base ne porte pas une énumération fermée, ce qui préserve la compatibilité avec les dépenses déjà enregistrées) · **aucun compteur modifié** (133 exigences · 36 sous-lots · 16 `AC`) | La liste des catégories de dépense est **unique** et **exhaustive** dans le CDC : la saisie suit `FCT-801` à la lettre, et le §12 ne peut plus être lu comme une liste plus restrictive que l'exigence |
+
+| **2.25** | 25/11/2026 | **Dépenses : contre-passation d'une écriture erronée (append-only)** | `FCT-801` exige la **saisie** des dépenses, mais ne fixe ni le sort d'une **erreur de saisie** (un montant mal tapé — 25 000 FCFA au lieu de 2 500 FCFA), ni la **traçabilité** de sa correction. Le modèle `Expense` (§12) ne prévoyait **aucun** mécanisme de correction, et le CDC ne fixait **aucune** règle d'**immuabilité** de la dépense — la même famille d'omission que celles corrigées en **v2.18** (solde de fidélité figé) et **v2.22** (solde de dette figé) : un fait constaté à la saisie est une **pièce comptable**, et une pièce comptable se **corrige par une écriture d'annulation**, jamais par une réécriture. L'alternative — **modifier** ou **supprimer** la dépense — aurait été un registre non auditable, en contradiction directe avec l'esprit de `SEC-01` (`AuditLog` append-only) appliqué à `Expense` | `FCT-801` `SEC-01` `RG-027` `RG-028` §12 | **Schéma Prisma v2.15** — ajout du modèle **`ExpenseCounterpass`** (migration `20261125201906_add_expense_counterpass`, **appliquée**) : `expenseId` (**unique** — au plus une contre-passation par dépense), `reason` (motif de l'annulation), `date`, `userId` (**auteur figé**, comme `DebtPayment.userId`) + relation `user` ; contre-relation `expenseCounterpasses` sur `User` ; contre-relation `counterpass` sur `Expense`. **Règle normative** : ① une dépense n'est **jamais** modifiée ni supprimée ; ② sa correction se fait par une **écriture d'annulation append-only** portant le **motif** ; ③ la contre-passation est **totale** (aucune contre-passation partielle) ; ④ une dépense contre-passée est **exclue** des charges (fixes, variables, autres, total), du **seuil de rentabilité** et du **bénéfice net** ; ⑤ l'écriture originale **reste visible** dans le registre, avec son statut « contre-passée », et la contre-passation y est **également affichée** ; ⑥ l'**auteur** est résolu depuis la session et l'action est **tracée** dans `AuditLog` (`EXPENSE_COUNTERPASSED`, détail en **liste blanche**). **Aucune exigence nouvelle** (`FCT-801` est *complété*, pas étendu) · **aucun compteur** modifié (133 exigences · 16 `AC`) | L'**erreur de saisie** devient **corrigeable sans détruire l'historique** : le registre des charges reste **auditable** (chaque ligne et son annulation sont visibles, horodatées, attribuées), et les agrégats du tableau de bord ne sont **jamais** faussés par une écriture annulée |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -391,6 +394,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ### 🧩 MODULE 8 — Dépenses & Analytics
 - **FCT-801** : Saisie des dépenses : loyer, ENEO, Camwater, transport, ration, salaires, divers.
+  - **Règle d'immuabilité et de contre-passation (CDC v2.25)** : une dépense enregistrée est une **pièce comptable** — elle n'est **jamais** modifiée ni supprimée. Une erreur de saisie est corrigée par une **écriture d'annulation append-only** (`ExpenseCounterpass`), qui porte un **motif** et un **auteur figé** ; la contre-passation est **totale** ; une dépense contre-passée est **exclue** des charges, du **seuil de rentabilité** et du **bénéfice net**, mais **reste visible** dans le registre avec son statut « contre-passée » ; l'action est **tracée** dans `AuditLog` (`SEC-01`).
 - **FCT-802** : Dashboard Admin : CA (jour/semaine/mois), **marge nette réelle** (`RG-026`), pertes par cause (dont ENEO), ventes par mode de paiement, top 5 produits rentables, **seuil de rentabilité** (`RG-027`), total dettes clients, total dettes fournisseurs, écarts de caisse récents.
 - **FCT-803** : Graphiques (Recharts) : évolution CA, répartition paiements, marges par catégorie.
 - **FCT-804** : Export **CSV/PDF** des rapports.
@@ -515,23 +519,24 @@ enum SupplierDebtStatus {
 }
 
 model User {
-  id                 String              @id @default(cuid())
-  name               String
-  email              String?             @unique
-  phone              String?
-  pinCode            String // Hash bcrypt
-  passwordHash       String? // Hash bcrypt (ADMIN/MANAGER) — FCT-102, NFR-04
-  role               Role                @default(CASHIER)
-  language           Language            @default(FR)
-  active             Boolean             @default(true)
-  shifts             Shift[]
-  sales              Sale[]
-  auditLogs          AuditLog[]
-  stockMovements     StockMovement[]
-  shiftCashMovements ShiftCashMovement[]
-  debtPayments       DebtPayment[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  id                   String               @id @default(cuid())
+  name                 String
+  email                String?              @unique
+  phone                String?
+  pinCode              String // Hash bcrypt
+  passwordHash         String? // Hash bcrypt (ADMIN/MANAGER) — FCT-102, NFR-04
+  role                 Role                 @default(CASHIER)
+  language             Language             @default(FR)
+  active               Boolean              @default(true)
+  shifts               Shift[]
+  sales                Sale[]
+  auditLogs            AuditLog[]
+  stockMovements       StockMovement[]
+  shiftCashMovements   ShiftCashMovement[]
+  debtPayments         DebtPayment[]
+  expenseCounterpasses ExpenseCounterpass[]
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
 }
 
 model RolePermission {
@@ -813,12 +818,27 @@ model SupplierDebtPayment {
 }
 
 model Expense {
-  id          String   @id @default(cuid())
+  id          String              @id @default(cuid())
   title       String
-  category    String // Loyer | ENEO | Camwater | Transport | Salaires | Divers
-  amount      Decimal  @db.Decimal(12, 2)
+  category    String // Loyer | ENEO | Camwater | Transport | Ration | Salaires | Divers (FCT-801)
+  amount      Decimal             @db.Decimal(12, 2)
   description String?
-  date        DateTime @default(now())
+  date        DateTime            @default(now())
+  counterpass ExpenseCounterpass?
+}
+
+// Contre-passation d'une dépense (FCT-801, CDC v2.25) : une dépense n'est
+// JAMAIS modifiée ni supprimée. Une erreur de saisie est annulée par une
+// écriture d'annulation APPEND-ONLY, qui conserve l'historique. La
+// contre-passation est TOTALE ; au plus une par dépense.
+model ExpenseCounterpass {
+  id        String   @id @default(cuid())
+  expenseId String   @unique
+  expense   Expense  @relation(fields: [expenseId], references: [id])
+  reason    String // Motif de l'annulation (≥ 3 caractères)
+  date      DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
 }
 
 // Journal d'audit INALTÉRABLE (SEC-01) : append-only.
@@ -1202,6 +1222,18 @@ Solde restant dû .............. 5 500 FCFA
 | 1 | `FCT-408` exigeait le remboursement d'une vente mais ne fixait ni le **tiroir** (le shift courant ou celui de la vente ?), ni le **traitement dans les agrégats** (une vente remboursée compte-t-elle encore dans le CA ? dans la caisse ?), ni la **destination du stock rendu** (l'invariant « Σ lots = stock » interdisait de réintégrer sans lot) | `FCT-408` `RG-022` `RG-025` `RG-001` `SEC-01` | Trois précisions : ① l'argent rendu sort du **shift courant** via un mouvement `ShiftCashMovement` de type **`REFUND`** ; ② la vente remboursée **sort du chiffre d'affaires** mais **reste dans l'agrégat de caisse** de son shift d'origine ; ③ le stock rendu est versé dans un **lot de restitution** à **péremption fournie par l'opérateur**. Route `/pos/refunds` rattachée à la permission `checkout` (`§16.11`). **Documentation seule** — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) | Un remboursement est **vérifiable de bout en bout** : la caisse balance, le chiffre d'affaires ne Ment pas, et le stock rendu est **localisé** dans un lot identifié |
 
 ### 🔧 Corrections appliquées en v2.20
+
+### 🔧 Corrections appliquées en v2.25
+
+| # | Défaut constaté en v2.24 | Correctif v2.25 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | Le modèle `Expense` (§12) ne prévoyait **aucun** mécanisme de correction d'une **erreur de saisie**, et le CDC ne fixait **aucune** règle d'**immuabilité** de la dépense : une dépenseрегиée à tort (montant erroné) ne pouvait être ni corrigée, ni annulée — le registre devenait faux **définitivement** | **Schéma Prisma v2.15** — ajout du modèle **`ExpenseCounterpass`** (migration `20261125201906_add_expense_counterpass`, **appliquée**) + **règle normative** en 6 points : la dépense n'est **jamais** modifiée ni supprimée ; sa correction est une **écriture d'annulation append-only** portant un **motif** ; la contre-passation est **totale** ; une dépense contre-passée est **exclue** des charges, du seuil et du bénéfice net ; l'écriture originale **reste visible** (statut « contre-passée ») ; l'auteur est **figé** et l'action **tracée** dans `AuditLog` | Une erreur de saisie est **corrigeable** sans **détruire** l'historique : le registre reste **auditable** et les agrégats du tableau de bord ne sont **jamais** faussés par une écriture annulée |
+
+### 🔧 Corrections appliquées en v2.24
+
+| # | Défaut constaté en v2.23 | Correctif v2.24 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | L'énumération des catégories de dépense du §12 (`Expense.category`) ne comptait que **six** valeurs et **ometait « Ration »**, alors que `FCT-801` en exige **sept** — la seule liste du modèle était donc **plus restrictive** que l'exigence | **Documentation seule** : « Ration » ajoutée à l'énumération du commentaire de `Expense.category`, avec rattachement à `FCT-801` — **aucun changement de schéma** | La saisie des dépenses suit `FCT-801` à la lettre ; le §12 ne peut plus être lu comme une restriction non voulue |
 
 ### 🔧 Corrections appliquées en v2.23
 

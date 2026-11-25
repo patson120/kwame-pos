@@ -136,7 +136,8 @@
     "adminUsers": "Users / employees",
     "adminRoles": "Role permissions",
     "admin": "Administration",
-    "refunds": "Refunds"
+    "refunds": "Refunds",
+    "expenses": "Expenses"
   },
   "auth": {
     "title": "Cashier sign-in",
@@ -2222,6 +2223,162 @@
       "insufficient-orange-float": "The Orange Money float is insufficient: this amount was never collected.",
       "refund-conflict": "The refund could not be recorded: please try again.",
       "unknown": "The refund failed: please try again."
+    }
+  },
+  "expenses": {
+    "title": "Expenses",
+    "subtitle": "Shop running costs: rent, ENEO, Camwater, transport, meals, salaries, other.",
+    "form": {
+      "legend": "Record an expense",
+      "title": "Title",
+      "titleHint": "What the expense is for: invoice, rent, meals…",
+      "category": "Category",
+      "categoryHint": "Fixed costs (rent, ENEO, Camwater) feed the monthly break-even threshold.",
+      "amount": "Amount",
+      "amountHint": "Amount in FCFA.",
+      "date": "Date",
+      "dateHint": "Day of the expense. Dates follow the Cameroonian business day.",
+      "description": "Description",
+      "descriptionHint": "Optional.",
+      "submit": "Record the expense",
+      "saving": "Recording…",
+      "saved": "Expense recorded."
+    },
+    "ledger": {
+      "title": "Latest expenses",
+      "empty": "No expense recorded.",
+      "unknownCategory": "category outside the list"
+    },
+    "totals": {
+      "title": "Costs of the month",
+      "fixed": "Fixed costs",
+      "variable": "Variable costs",
+      "other": "Other categories",
+      "total": "Total costs",
+      "fixedHint": "Rent, ENEO and Camwater are the only fixed costs: they alone feed the monthly break-even threshold."
+    },
+    "categories": {
+      "Loyer": "Rent",
+      "ENEO": "Electricity (ENEO)",
+      "Camwater": "Water (Camwater)",
+      "Transport": "Transport",
+      "Ration": "Meals",
+      "Salaires": "Salaries",
+      "Divers": "Other"
+    },
+    "errors": {
+      "unauthenticated": "Session expired: sign in again to record an expense.",
+      "forbidden": "You are not allowed to record an expense.",
+      "invalidTitle": "The title is required: 2 to 120 characters.",
+      "invalidAmount": "The amount is required and must be strictly positive.",
+      "invalidCategory": "Choose an expense category.",
+      "invalidDescription": "The description is too long: 300 characters at most.",
+      "invalidDate": "The date is invalid: expected format YYYY-MM-DD.",
+      "unknown": "The expense could not be recorded. Please try again."
+    }
+  },
+  "analytics": {
+    "title": "Dashboard",
+    "subtitle": "Revenue, real net margin, losses, break-even threshold, debts and cash differences.",
+    "revenue": {
+      "title": "Revenue",
+      "day": "Today",
+      "week": "This week",
+      "month": "This month",
+      "sales": "{count, plural, one {# completed sale} other {# completed sales}}",
+      "grossMargin": "Gross margin",
+      "netMargin": "Net margin",
+      "discount": "Ticket discounts",
+      "costOfGoods": "Cost of goods",
+      "marginHint": "Net margin = revenue − cost of goods.",
+      "creditNote": "Revenue includes sales on credit; cash collection is tracked by the register and the Z report."
+    },
+    "losses": {
+      "title": "Losses by cause",
+      "cause": "Cause",
+      "amount": "Amount",
+      "occurrences": "{count, plural, one {# occurrence} other {# occurrences}}",
+      "total": "Total losses",
+      "expired": "Expiry",
+      "damaged": "Breakage",
+      "stolen": "Theft",
+      "eneo": "of which ENEO",
+      "eneoHint": "Losses whose free-text reason mentions \"ENEO\".",
+      "empty": "No loss this month."
+    },
+    "breakEven": {
+      "title": "Monthly break-even threshold",
+      "revenue": "Revenue",
+      "grossMargin": "Gross margin",
+      "marginRate": "Gross margin rate",
+      "fixedCosts": "Fixed costs",
+      "totalCharges": "Total charges of the month",
+      "threshold": "Break-even threshold",
+      "undefined": "Undefined: the revenue of the month is zero.",
+      "hint": "Threshold = fixed costs ÷ gross margin rate.",
+      "scopeHint": "This threshold covers fixed costs; variable costs are deducted from net profit.",
+      "marginRateValue": "{rate} %",
+      "undefinedRate": "Undefined: this month's gross margin rate is not positive."
+    },
+    "netProfit": {
+      "title": "Net profit of the month",
+      "netMargin": "Net margin",
+      "losses": "Losses",
+      "expenses": "Expenses",
+      "netProfit": "Net profit",
+      "hint": "Net profit = net margin − losses − expenses."
+    },
+    "expenses": {
+      "title": "Expenses of the month",
+      "fixed": "Fixed costs",
+      "variable": "Variable costs",
+      "other": "Other categories",
+      "total": "Total"
+    },
+    "topProducts": {
+      "title": "Top 5 products by margin",
+      "product": "Product",
+      "quantity": "Quantity",
+      "margin": "Margin",
+      "empty": "No sale this month.",
+      "hint": "Ranked by margin, ticket discount prorated over the lines."
+    },
+    "paymentMethods": {
+      "title": "Sales by payment method",
+      "method": "Payment method",
+      "amount": "Amount",
+      "count": "{count, plural, one {# payment} other {# payments}}",
+      "empty": "No sale this month.",
+      "countLabel": "Payments"
+    },
+    "paymentMethodLabels": {
+      "CASH": "Cash",
+      "MOMO": "MTN MoMo",
+      "ORANGE_MONEY": "Orange Money",
+      "CREDIT": "Credit",
+      "SPLIT": "Split payment"
+    },
+    "debts": {
+      "title": "Debts",
+      "customers": "Customer debts",
+      "suppliers": "Supplier debts",
+      "customerCount": "{count, plural, one {# unsettled debt} other {# unsettled debts}}",
+      "supplierCount": "{count, plural, one {# unsettled debt} other {# unsettled debts}}",
+      "hint": "Customer debts are not available cash.",
+      "separate": "Customer debts and supplier debts are counted separately."
+    },
+    "cash": {
+      "title": "Recent cash differences",
+      "date": "Date",
+      "register": "Register",
+      "cashier": "Cashier",
+      "expected": "Expected",
+      "actual": "Counted",
+      "difference": "Difference",
+      "notes": "Note",
+      "empty": "No cash difference recorded.",
+      "noNote": "—",
+      "notesValue": "Note: {note}"
     }
   }
 }

@@ -202,6 +202,8 @@ describe("i18n — couverture des domaines du CDC (I18N-03)", () => {
     "designSystem",
     "meta",
     "languageSwitcher",
+    "expenses",
+    "analytics",
   ] as const;
 
   it("déclare tous les namespaces exigés par le CDC", () => {
