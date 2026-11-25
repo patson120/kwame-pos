@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.20 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.21 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.20** — Consolidée, Complète & Valide |
+| **Version** | **2.21** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -39,6 +39,7 @@
 | **2.18** | 24/11/2026 | **Solde de fidélité figé sur la vente** | Le reçu de `§13.1` imprime le **solde de fidélité du client** (« Points fidélité : +11 (Total : 47) »), mais le modèle `Sale` (§12) ne portait que le **delta** gagné par la vente : le solde ne pouvait être lu qu'**en direct** chez le client. Un reçu **réimprimé** après une autre vente du même client affichait un solde **différent** de celui du jour de la vente. Même raisonnement que **v2.10** (`SaleItem.isWholesale`) et **v2.13** (`SaleItem.detailPriceAuthorized`) : un fait constaté à la vente est **figé**, jamais **reconstitué** | `FCT-407` `FCT-702` `§13.1` `I18N-03` | Ajout du champ **`Sale.loyaltyPointsBalanceAfter Int?`** — **schéma Prisma v2.11** (migration `20261124061500_add_sale_loyalty_points_balance_after`) — **figé à la validation**, dans la **même transaction** que la vente (`RG-001`) ; le reçu lit ce solde **figé**, le solde courant ne servant qu'au carnet (`P4.1`) et au dashboard (`P4.3`) | Un reçu réimprimé est **rigoureusement identique** à celui du jour de la vente ; le total de points acquis par le client à cette date reste **vérifiable en base** |
 | **2.19** | 24/11/2026 | **Remboursement : tiroir, agrégats et lot de restitution** | `FCT-408` exige le remboursement **total** d'une vente (`status = REFUNDED`), mais trois grandeurs n'étaient pas fixées : ① le **tiroir** — l'argent rendu sort du **shift courant** (la vente peut dater d'un shift **clôturé**) : un mouvement de caisse de type **`REFUND`** est ajouté à `ShiftCashMovement.type` (`"PAY_IN" | "PAY_OUT" | "REFUND"`) ; ② les **agrégats** — la vente remboursée **sort du chiffre d'affaires** (fait commercial) mais **reste dans l'agrégat de caisse** de son shift d'origine (l'argent y est entré) : `RG-022` est reformulé en `expectedCash = startingCash + ventes Cash + Pay-In − Pay-Out − remboursements Cash` ; ③ le **stock** — la réintégration doit préserver l'invariant « Σ lots = stock » : la marchandise rendue est versée dans un **lot de restitution** à **péremption fournie par l'opérateur** (précedent : le lot d'ouverture du surplus d'inventaire, `FCT-507`). Le **rattachement** de la route `/pos/refunds` est ajouté au `§16.11` (permission `checkout`). Aucun compteur modifié (133 exigences · 33 sous-lots · 16 `AC`) ; **schéma Prisma inchangé** (v2.11) — seul le **commentaire** du champ `ShiftCashMovement.type` est complété | `FCT-408` `RG-022` `RG-025` `RG-001` `SEC-01` | Un remboursement laisse la **caisse**, le **chiffre d'affaires**, le **stock**, la **fidélité** et la **dette** dans un état **vérifiable** : l'argent sorti du tiroir est tracé, le CA ne compte pas une vente remboursée, et le stock rendu est **localisé** dans un lot identifié |
 | **2.20** | 24/11/2026 | **Rattachement des écrans clients et paramètres de boutique** | Le tableau de rattachement route → permission `§16.11` ne couvrait pas les écrans de la **phase 4** : le carnet clients et la **fidélité paramétrable** (`FCT-701`, `FCT-702`, `FCT-703`) n'étaient rattachés à aucune permission — ils ne pouvaient donc être ni protégés par le middleware (`FCT-105`, `FCT-116`) ni rendus retirables par l'`ADMIN` (`FCT-115`), alors que le catalogue `FCT-114` possède déjà les permissions `debts` et `settings` | `FCT-701` `FCT-702` `FCT-703` | Ajout de **2 lignes** au `§16.11` : `/customers` → **`debts`** (le carnet de dettes et la fiche client) · `/admin/settings` → **`settings`** (nom de la boutique, quartier, téléphone, valeur du point de fidélité). Le rattachement reste **structurel** : l'`ADMIN` continue d'agir sur la matrice **rôle → permission**, jamais sur le rattachement lui-même — **documentation seule**, **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) | Les écrans clients et paramètres sont protégés par le **middleware** et par une **vérification serveur** (défense en profondeur) ; un `MANAGER` peut se voir retirer `debts` ou `settings` **sans redéploiement** |
+| **2.21** | 24/11/2026 | **Conversion de fidélité : points consommés figés à la vente** | `FCT-702` exige « une règle paramétrable (défaut : 1 000 FCFA = 1 point) ; **conversion en remise à la caisse** », mais le modèle `Sale` (§12) ne portait que les points **gagnés** (`loyaltyPointsEarned`) et le solde **figé** (`loyaltyPointsBalanceAfter`, CDC v2.18) : les points **consommés** par une conversion ne pourraient être qu'**reconstitués** (écart entre deux soldes) — exactement le défaut que la correction **v2.18** a supprimé pour le solde, et qu'une **réimpression** du reçu rendrait visible. De plus, `FCT-408` ne précise que la restitution des points **gagnés** : les points **consommés** par une vente remboursée seraient **perdus** | `FCT-702` `FCT-408` `FCT-407` `RG-001` `RG-009` `§13.1` `SEC-01` | Ajout du champ **`Sale.loyaltyPointsRedeemed Int @default(0)`** — **schéma Prisma v2.12** (migration `20261124162353_add_sale_loyalty_points_redeemed`, **appliquée**) — **figé à la validation**, dans la **même transaction** que la vente (`RG-001`) ; le **solde figé** `loyaltyPointsBalanceAfter` devient le solde **après** gain **et** débit (et n'est plus nul dès qu'une conversion a eu lieu) ; `Sale.discountAmount` **inclut** le montant de la conversion (une conversion **est** une remise) ; le reçu `§13.1` gagne une **ligne conditionnelle** « Dont fidélité : -2 points (-2 000 FCFA) », imprimée **seulement** si une conversion a eu lieu — `TEMPLATE_RECU.md` **inchangé** (son scénario ne comporte aucune conversion) et la preuve **783 octets = 783 octets** tient ; `FCT-408` restitue désormais **aussi** les points **consommés** | La conversion de fidélité est **traçable de bout en bout** : le reçu dit exactement **combien** de points ont été consommés, une réimpression est **rigoureusement identique**, et un remboursement **restitue** les points consommés comme les points gagnés |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -360,7 +361,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 - **FCT-405** : **Split Payment** : addition de plusieurs modes avec contrôle que la somme = total exact.
 - **FCT-406** : Validation → son « Cha-Ching » + animation 3D de succès (pièce/confettis) + génération du reçu.
 - **FCT-407** : Reçu : impression **ESC/POS** (thermique 58/80 mm Bluetooth/USB) **et** partage **WhatsApp** en 1 clic.
-- **FCT-408** : Remboursement **total** d'une vente (`status = REFUNDED`) avec PIN Manager (portée `REFUND`) + **réintégration du stock** (mouvement `SALE_CANCEL`) + `AuditLog`. Le remboursement restitue les **points de fidélité** gagnés par la vente, **solde la dette de crédit** ouverte par la vente, et réintègre **chaque mode de paiement** dans son solde (espèces du tiroir, `Shift.momoFloat`, `Shift.orangeFloat`). Le **remboursement partiel** d'une dette client relève de `RG-017` et du carnet de dettes (`FCT-704`).
+- **FCT-408** : Remboursement **total** d'une vente (`status = REFUNDED`) avec PIN Manager (portée `REFUND`) + **réintégration du stock** (mouvement `SALE_CANCEL`) + `AuditLog`. Le remboursement restitue les **points de fidélité** gagnés par la vente **ainsi que les points consommés** par une conversion de fidélité (`Sale.loyaltyPointsRedeemed`, CDC v2.21), **solde la dette de crédit** ouverte par la vente, et réintègre **chaque mode de paiement** dans son solde (espèces du tiroir, `Shift.momoFloat`, `Shift.orangeFloat`). Le **remboursement partiel** d'une dette client relève de `RG-017` et du carnet de dettes (`FCT-704`).
   - **Précisions d'exécution (CDC v2.19)** : le remboursement exige un **shift ouvert** (l'argent sort d'un tiroir identifié) et s'écrit dans **un seul mouvement de caisse** de type `REFUND` sur le shift **courant** ; la vente remboursée **sort du chiffre d'affaires** (agrégat commercial) mais **reste dans l'agrégat de caisse** de son shift d'origine (l'argent y est entré, il en ressort au remboursement) ; la réintégration en stock crée un **lot de restitution** à péremption fournie par l'opérateur, afin que l'invariant « Σ lots = stock » reste vérifiable. Le remboursement restitue les **points de fidélité** gagnés par la vente, **solde la dette de crédit** ouverte par la vente, et réintègre **chaque mode de paiement** dans son solde (espèces du tiroir, `Shift.momoFloat`, `Shift.orangeFloat`). Le **remboursement partiel** d'une dette client relève de `RG-017` et du carnet de dettes (`FCT-704`).
 
 ### 🧩 MODULE 5 — Inventaire & Stock
@@ -379,7 +380,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ### 🧩 MODULE 7 — Clients, Fidélité & Carnet de Dettes
 - **FCT-701** : CRUD clients : nom, téléphone (unique), quartier, langue préférée, plafond de crédit.
-- **FCT-702** : **Fidélité** : règle paramétrable (défaut : 1 000 FCFA = 1 point) ; conversion en remise à la caisse.
+- **FCT-702** : **Fidélité** : règle paramétrable (défaut : 1 000 FCFA = 1 point) ; **conversion en remise à la caisse**. La conversion s'applique au **ticket en cours** (client identifié) : elle **réduit le total à payer** et constitue une **remise** (`Sale.discountAmount`) ; elle est **bornée** par le total du ticket **et** par le solde de points du client ; elle est **tracée** (`AuditLog`, action `LOYALTY_CONVERSION_APPLIED`) mais **exemptée** de la validation PIN Manager (`RG-009`) — les points sont un avantage **déjà acquis** par le client, non une remise commerciale discrétionnaire ; la **fidélité se gagne sur la valeur réglée** (espèces + modes mobiles + points convertis, **crédit exclu** — `RG-019`) ; les points consommés sont **figés** à la vente (`Sale.loyaltyPointsRedeemed`, CDC v2.21).
 - **FCT-703** : Vue dettes : liste triable par statut 🟢 En cours / 🟡 Échéance proche / 🔴 En retard ; jauge visuelle du plafond consommé.
 - **FCT-704** : Remboursements échelonnés (`RG-017`) avec mode de paiement + reçu de remboursement.
 - **FCT-705** : **Relance WhatsApp 1 clic** : lien `wa.me/<tel>?text=...` avec message pré-rempli dans la langue du client.
@@ -446,7 +447,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ---
 
-## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.11)
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.12)
 
 ```prisma
 datasource db {
@@ -715,6 +716,7 @@ model Sale {
   amountTendered      Decimal         @default(0) @db.Decimal(12, 2)
   changeGiven         Decimal         @default(0) @db.Decimal(12, 2)
   loyaltyPointsEarned Int             @default(0) // Points gagnes sur cette vente (FCT-702)
+  loyaltyPointsRedeemed Int           @default(0) // Points consommes par conversion en remise sur cette vente, figes (CDC v2.21)
   loyaltyPointsBalanceAfter Int?     // Solde de fidelite du client apres cette vente, fige (CDC v2.18)
   items               SaleItem[]
   payments            PaymentDetail[]
@@ -937,6 +939,8 @@ Points fidélité : +11 (Total : 47)
 ==========================================
 ```
 
+> **Ligne conditionnelle « Dont fidélité »** (CDC v2.21) : lorsqu'une vente comporte une **conversion de fidélité** (`Sale.loyaltyPointsRedeemed > 0`), le reçu imprime **une ligne supplémentaire** — `Dont fidelite : -2 points (-2 000 FCFA)` — **entre la ligne `Remise` et la ligne `TOTAL`**. Cette ligne **détaille** la ligne `Remise` (elle n'est pas soustraite une seconde fois) : le total à payer reste `subTotal − discountAmount`. Elle est **absente** des ventes sans conversion : `TEMPLATE_RECU.md` — dont le scénario ne comporte aucune conversion — reste **inchangé octet pour octet**, et la preuve **783 octets = 783 octets** tient.
+
 **Variables du reçu**
 
 | Variable | Source | Format |
@@ -953,7 +957,8 @@ Points fidélité : +11 (Total : 47)
 | `{total}` | `Sale.totalAmount` | `11 500 FCFA` |
 | `{payments}` | `PaymentDetail[]` | `Cash 15 000`, `MTN MoMo 3 000` |
 | `{change}` | `Sale.changeGiven` | `3 500` |
-| `{loyalty}` | `Sale.loyaltyPointsEarned` + `Customer.loyaltyPoints` | `+11 (Total : 47)` |
+| `{loyalty}` | `Sale.loyaltyPointsEarned` + `Sale.loyaltyPointsBalanceAfter` (solde **figé**, CDC v2.18) | `+11 (Total : 47)` |
+| `{loyaltyRedeemed}` | `Sale.loyaltyPointsRedeemed` (points **consommés**, **figés**, CDC v2.21) | `-2 points (-2 000 FCFA)` — ligne **conditionnelle**, absente si aucune conversion |
 
 **Règles de rendu impératives**
 
@@ -968,6 +973,7 @@ Points fidélité : +11 (Total : 47)
 | 7 | Les **libellés de lignes** (Ticket, Date, Caissier, Sous-total, Remise, TOTAL, Paiement, Rendu, Points fidélité) suivent la **langue de la session** (`User.language`) | `I18N-01` |
 | 8 | Le **nom du produit** est rendu **tel que stocké** (`Product.name`) ; seuls les **libellés** suivent la langue active. Les **catégories** portent `nameFr`/`nameEn` (`Category.nameFr` / `Category.nameEn`) | `I18N-04` |
 | 9 | L'impression est **non bloquante** : l'échec d'impression n'annule pas la vente | `FCT-406` |
+| 10 | La ligne « Dont fidélité » n'est imprimée **que** si `Sale.loyaltyPointsRedeemed > 0` ; elle **détaille** la ligne `Remise` et n'est **pas** soustraite une seconde fois | `FCT-702`, CDC v2.21 |
 
 ### 13.2. Message de relance WhatsApp
 
@@ -1131,6 +1137,13 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | 1 | `FCT-408` exigeait le remboursement d'une vente mais ne fixait ni le **tiroir** (le shift courant ou celui de la vente ?), ni le **traitement dans les agrégats** (une vente remboursée compte-t-elle encore dans le CA ? dans la caisse ?), ni la **destination du stock rendu** (l'invariant « Σ lots = stock » interdisait de réintégrer sans lot) | `FCT-408` `RG-022` `RG-025` `RG-001` `SEC-01` | Trois précisions : ① l'argent rendu sort du **shift courant** via un mouvement `ShiftCashMovement` de type **`REFUND`** ; ② la vente remboursée **sort du chiffre d'affaires** mais **reste dans l'agrégat de caisse** de son shift d'origine ; ③ le stock rendu est versé dans un **lot de restitution** à **péremption fournie par l'opérateur**. Route `/pos/refunds` rattachée à la permission `checkout` (`§16.11`). **Documentation seule** — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) | Un remboursement est **vérifiable de bout en bout** : la caisse balance, le chiffre d'affaires ne Ment pas, et le stock rendu est **localisé** dans un lot identifié |
 
 ### 🔧 Corrections appliquées en v2.20
+
+### 🔧 Corrections appliquées en v2.21
+
+| # | Défaut constaté en v2.20 | Correctif v2.21 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `FCT-702` exige la **conversion en remise à la caisse**, mais `Sale` (§12) ne portait ni les points **consommés** (reconstituables, donc instables en réimpression — le défaut de la correction **v2.18**) ni l'effet d'un remboursement sur ces points | Ajout de **`Sale.loyaltyPointsRedeemed Int @default(0)`** (**schéma Prisma v2.12**, migration appliquée) — **figé à la validation**, dans la **même transaction** que la vente ; le solde figé `loyaltyPointsBalanceAfter` devient le solde **après** gain **et** débit ; `Sale.discountAmount` inclut la conversion ; `FCT-408` restitue les points consommés ; reçu `§13.1` : **ligne conditionnelle** « Dont fidélité » (`TEMPLATE_RECU.md` inchangé) | La conversion de fidélité est **vérifiable en base** et le reçu **réimprimé est identique** ; un remboursement ne fait **pas perdre** les points consommés |
+
 
 | # | Défaut constaté en v2.19 | Correctif v2.20 | Impact |
 | :--- | :--- | :--- | :--- |

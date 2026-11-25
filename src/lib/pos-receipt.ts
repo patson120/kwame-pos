@@ -192,6 +192,25 @@ export interface ReceiptLabels {
   /** Libellé des points de fidélité. */
   readonly loyalty: string;
   /**
+   * Libellé de la ligne **conditionnelle** de conversion de fidélité —
+   * « Dont fidélité » (`CDC v2.21`, `FCT-702`).
+   *
+   * La ligne est imprimée **seulement** si la vente comporte une conversion
+   * (`Sale.loyaltyPointsRedeemed > 0`).
+   *
+   * Le libellé est **optionnel** : lorsqu'il est absent, la ligne de
+   * conversion n'est **pas** imprimée — une vente sans conversion ne porte
+   * jamais cette ligne.
+   */
+  readonly loyaltyRedeemed?: string;
+  /**
+   * Libellé de l'unité des points — « points » (`CDC v2.21`).
+   *
+   * Il est **traduit** : le reçu suit la langue de la session
+   * (`I18N-03`).
+   */
+  readonly loyaltyPointsUnit?: string;
+  /**
    * Solde de fidélité **après** la vente (« Total : 47 ») (`B6`).
    *
    * Le libellé est **nul** lorsque la vente ne porte **aucun** solde figé
@@ -293,6 +312,21 @@ export interface ReceiptInput {
   readonly changeCents: bigint;
   /** Points de fidélité gagnés par la vente (`B6`). */
   readonly loyaltyPointsEarned: number;
+  /**
+   * Points de fidélité **consommés** par la conversion en remise, **figés**
+   * sur la vente (`CDC v2.21`, `FCT-702`).
+   *
+   * Ils valent **zéro** si la vente ne comporte aucune conversion : la ligne
+   * conditionnelle « Dont fidélité » est alors **absente** du reçu.
+   */
+  readonly loyaltyPointsRedeemed?: number;
+  /**
+   * Remise obtenue par la **conversion de fidélité**, en centimes entiers.
+   *
+   * Elle **détaille** la ligne `Remise` : elle n'est **pas** soustraite une
+   * seconde fois du total (`CDC v2.21`).
+   */
+  readonly loyaltyRedeemedAmountCents?: bigint;
   /**
    * Solde de fidélité du client **après** la vente, **figé** sur la vente
    * (`CDC v2.18`), ou `null` si la vente n'en porte pas.
@@ -1397,6 +1431,59 @@ function buildLoyaltyLine(
 }
 
 /**
+ * Rend la ligne **conditionnelle** de conversion de fidélité — `CDC v2.21`,
+ * `FCT-702`.
+ *
+ * ## La ligne **détaille** la remise
+ *
+ * Elle est imprimée **entre** la ligne `Remise` et la ligne `TOTAL`, et
+ * **seulement** si la vente comporte une conversion
+ * (`Sale.loyaltyPointsRedeemed > 0`). Elle **n'est pas** soustraite une
+ * seconde fois : le total à payer reste `sous-total − remise` (`CDC v2.21`).
+ *
+ * ## Le rendu
+ *
+ * La ligne est rendue **exactement** comme le modèle du CDC (`§13.1`) :
+ * `Dont fidélité : -2 points (-2 000 FCFA)` — le libellé, deux-points, puis
+ * la valeur. La valeur porte les **points consommés** et le **montant** de
+ * la remise ; les points sont un **entier** : ils ne peuvent donc pas être
+ * tronqués.
+ *
+ * La ligne ne peut jamais **dépasser** la largeur du papier : elle est
+ * bornée comme les autres (`§13.1`, règle 2).
+ *
+ * @param input Entrée du reçu.
+ * @param labels Libellés du reçu.
+ * @returns La ligne rendue, ou `null` si la vente ne comporte aucune
+ *          conversion.
+ */
+function buildLoyaltyRedeemedLine(
+  input: ReceiptInput,
+  labels: ReceiptLabels,
+): string | null {
+  const points = input.loyaltyPointsRedeemed ?? 0;
+
+  if (points <= 0) {
+    return null;
+  }
+
+  const label = labels.loyaltyRedeemed;
+  const unit = labels.loyaltyPointsUnit;
+
+  if (label === undefined || unit === undefined) {
+    return null;
+  }
+
+  const amount = formatReceiptAmount(input.loyaltyRedeemedAmountCents ?? 0n, {
+    withCurrency: true,
+  });
+
+  const value = `-${String(points)} ${unit} (-${amount})`;
+
+  return fitReceiptLine(`${label} : ${value}`, input.width);
+}
+
+/**
  * Construit les **blocs** du reçu — l'unique source du texte et du flux
  * ESC/POS (`B11`).
  *
@@ -1518,6 +1605,17 @@ export function buildReceiptBlocks(input: ReceiptInput): ReceiptBlock[] {
       width,
     ),
   });
+  /*
+   * La ligne **conditionnelle** de conversion de fidélité (`CDC v2.21`) :
+   * elle est imprimée **entre** la ligne `Remise` et la ligne `TOTAL`, et
+   * **seulement** si la vente comporte une conversion. Elle **détaille** la
+   * ligne `Remise` : elle n'est pas soustraite une seconde fois.
+   */
+  const loyaltyRedeemed = buildLoyaltyRedeemedLine(input, labels);
+
+  if (loyaltyRedeemed !== null) {
+    blocks.push({ kind: "text", content: loyaltyRedeemed });
+  }
   blocks.push({
     kind: "total",
     content: fitReceiptLine(

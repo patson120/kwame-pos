@@ -5,20 +5,22 @@ import { isManagerAuthorizationThresholdExceeded } from "@/lib/manager-authoriza
 import { CART_MAX_QUANTITY_MILLI, parseCents } from "@/lib/pos-cart";
 import { formatIsoDate } from "@/lib/pos-credit";
 import {
+  computeLoyaltyConversion,
+  POS_LOYALTY_DEFAULT_POINT_VALUE,
+  type PosLoyaltyErrorCode,
+} from "@/lib/pos-loyalty";
+import {
   validatePaymentPlan,
   type CreditPlanContext,
-  type PaymentEntry,
   type PaymentEntryInput,
 } from "@/lib/pos-payment";
 import {
   computeLoyaltyPointsEarned,
   computeSalePaymentLines,
-  LOYALTY_POINT_VALUE_FALLBACK_CENTS,
   resolveSalePaymentMethod,
   sumSalePaymentLines,
   type SaleErrorCode,
   type SaleLineInput,
-  type SalePaymentLine,
   type SalePaymentMethod,
   type ValidatedSaleData,
 } from "@/lib/pos-sale";
@@ -35,6 +37,9 @@ import {
   type TicketManagerAuthorization,
 } from "@/lib/pos-ticket";
 import { toWholesaleMinQtyMilli } from "@/lib/pos-wholesale";
+import type { Capability } from "@/server/auth/capabilities";
+import { redeemLoyaltyPointsInTransaction } from "@/server/customers/loyalty";
+import { canConvertLoyaltyPoints } from "@/server/customers/guards";
 import { BatchOperationError } from "@/server/stock/batch-error";
 import { ensureAvailableStock } from "@/server/stock/availability";
 import { allocateFefoBatches } from "@/server/stock/fefo";
@@ -113,8 +118,13 @@ const SALE_RETRY_DELAY_MS = 20;
 class SaleOperationError extends Error {
   /**
    * @param code Code applicatif renvoyé à l'interface.
+   * @param loyaltyConversionRefusal Cause du refus, lorsque le refus porte
+   *        sur une **conversion de fidélité** (`C3`).
    */
-  constructor(readonly code: SaleErrorCode) {
+  constructor(
+    readonly code: SaleErrorCode,
+    readonly loyaltyConversionRefusal: PosLoyaltyErrorCode | null = null,
+  ) {
     super(code);
     this.name = "SaleOperationError";
   }
@@ -126,6 +136,14 @@ export interface SaleActor {
   readonly id: string;
   /** Nom affiché de l'utilisateur authentifié. */
   readonly name: string;
+  /**
+   * Permissions portées par la session (`D12`).
+   *
+   * Elles sont **relues côté serveur** : la conversion de fidélité exige
+   * `checkout` **et** `discounts`. Le champ est **optionnel** : un appelant
+   * qui n'en dispose pas ne peut déclencher **aucune** conversion.
+   */
+  readonly capabilities?: readonly Capability[];
 }
 
 /**
@@ -167,16 +185,43 @@ export interface ValidateSaleInput {
    * usage unique).
    */
   readonly managerAuthorizations?: readonly TicketManagerAuthorization[];
+  /**
+   * Nombre de points de fidélité que le caissier souhaite **convertir** en
+   * remise — `FCT-702`, `D2`.
+   *
+   * Ce n'est **pas** un montant : le serveur **recalcule** la remise à partir
+   * du catalogue, du solde du client et de la valeur du point en vigueur
+   * (`D2`). `null` ou `0` signifie « aucune conversion demandée ».
+   */
+  readonly loyaltyPointsToRedeem?: number | null;
 }
 
 /**
  * Résultat de la validation d'une vente.
  *
+ * ## Le refus de conversion porte sa **cause** (`C3`)
+ *
+ * Quand le refus porte sur la **conversion de points de fidélité**, sa cause
+ * (`insufficient-points`, `no-customer`…) l'accompagne : le caissier reçoit
+ * la **vraie** raison du refus, et non un « règlement incomplet » trompeur.
+ *
  * @typeParam T Type de la charge utile renvoyée en cas de succès.
  */
 export type SaleValidationResult<T> =
   | { readonly ok: true; readonly code: null; readonly data: T }
-  | { readonly ok: false; readonly code: SaleErrorCode; readonly data: null };
+  | {
+      readonly ok: false;
+      readonly code: SaleErrorCode;
+      readonly data: null;
+      /**
+       * Cause du refus, lorsque le refus porte sur une **conversion de
+       * fidélité** (`C3`).
+       *
+       * Elle est **absente** pour tous les autres refus : le champ est donc
+       * renseigné **uniquement** quand le refus est un refus de conversion.
+       */
+      readonly loyaltyConversionRefusal?: PosLoyaltyErrorCode | null;
+    };
 
 /**
  * Produit lu pour la tarification d'une ligne de vente.
@@ -281,44 +326,35 @@ interface PreparedSale {
   readonly lines: readonly PreparedSaleLine[];
   /** Sous-total brut du ticket. */
   readonly subTotal: Prisma.Decimal;
-  /** Remise totale du ticket (remises de ligne + remise globale). */
+  /**
+   * Remise totale du ticket **hors** conversion de fidélité (remises de ligne
+   * + remise globale).
+   *
+   * La remise de fidélité s'y **ajoute** dans la transaction (`FCT-702`) : une
+   * conversion **est** une remise.
+   */
   readonly discountAmount: Prisma.Decimal;
-  /** Total de la vente. */
+  /** Remise de ligne cumulée, en centimes entiers. */
+  readonly lineDiscountCents: number;
+  /** Remise **globale** du ticket, en centimes entiers. */
+  readonly ticketDiscountCents: number;
+  /**
+   * Total de la vente **avant** conversion de fidélité, en centimes entiers.
+   *
+   * C'est la base de la conversion : la remise de fidélité est bornée par ce
+   * total (`D3`).
+   */
+  readonly totalCents: number;
+  /** Total de la vente avant conversion, en montant `Decimal(12, 2)`. */
   readonly totalAmount: Prisma.Decimal;
   /** Remise **globale** du ticket. */
   readonly ticketDiscount: Prisma.Decimal;
-  /** Montant crédité par le plan, en centimes. */
-  readonly creditCents: number;
+  /** Contexte de **crédit** du plan (`null` si le plan n'est pas crédité). */
+  readonly creditContext: CreditPlanContext | null;
   /** Client crédité (`null` si la vente n'est pas créditée). */
   readonly creditCustomerId: string | null;
   /** Date d'échéance du crédit (`AAAA-MM-JJ`). */
   readonly creditDueDate: string | null;
-  /** Lignes de paiement validées. */
-  readonly entries: readonly PaymentEntry[];
-  /**
-   * Lignes de paiement **nettes** — celles écrites en `PaymentDetail[]`.
-   *
-   * La monnaie rendue y est **déduite** des espèces : leur somme cash + MoMo
-   * + Orange Money est donc exactement le montant **encaissé** (`A7`).
-   */
-  readonly paymentLines: readonly SalePaymentLine[];
-  /** Monnaie à rendre, en centimes. */
-  readonly changeCents: number;
-  /** Espèces reçues, en centimes. */
-  readonly cashCents: number;
-  /** Flottant MTN MoMo incrémenté, en centimes. */
-  readonly momoCents: number;
-  /** Flottant Orange Money incrémenté, en centimes. */
-  readonly orangeCents: number;
-  /**
-   * Points de fidélité **crédités** par la vente — `A7`.
-   *
-   * La valeur est **zéro** si la vente n'a pas de client : elle est donc
-   * exactement le nombre de points crédités à `Customer.loyaltyPoints`. Elle
-   * est calculée sur le seul **montant encaissé** : la part créditée, qui
-   * n'est pas un paiement mais une dette (`RG-019`), n'en produit aucun.
-   */
-  readonly loyaltyPointsEarned: number;
   /** Client associé à la vente (`null` si aucun) — `FCT-310`. */
   readonly customerId: string | null;
   /** Lignes dont la remise dépasse le seuil de `RG-009`. */
@@ -327,6 +363,29 @@ interface PreparedSale {
   readonly ticketDiscountRequiresAuthorization: boolean;
   /** Autorisation du PIN Manager retenue, si le seuil est dépassé. */
   readonly authorization: ManagerAuthorizationGrant | null;
+}
+
+/**
+ * Conversion de fidélité **résolue** dans la transaction de la vente — `D5`.
+ */
+interface ResolvedLoyaltyConversion {
+  /** Points **effectivement** consommés (`D3`). */
+  readonly pointsRedeemed: number;
+  /** Remise obtenue, en centimes entiers. */
+  readonly discountCents: number;
+  /** Solde du client **après** le débit (avant le gain de la vente). */
+  readonly balanceAfterDebit: number | null;
+  /**
+   * `true` si l'acteur ne porte pas les permissions requises : la vente est
+   * alors **refusée en entier** (`D12`).
+   */
+  readonly forbidden: boolean;
+  /**
+   * Cause du refus de la conversion (`null` si elle a été appliquée).
+   *
+   * Le refus est **fatal** (`C3`) : la vente est refusée en entier.
+   */
+  readonly refusal: PosLoyaltyErrorCode | null;
 }
 
 /**
@@ -887,60 +946,17 @@ async function prepareSale(
     };
   }
 
-  const validation = validatePaymentPlan({
-    entries: input.entries,
-    totalCents,
-    lineCount: input.lines.length,
-    credit: creditContext,
-  });
-
-  if (!validation.ok) {
-    return { ok: false, code: validation.code, data: null };
-  }
-
-  const plan = validation.data;
-
   /*
-   * Les **lignes de paiement nettes** — celles qui seront écrites en
-   * `PaymentDetail[]` : la monnaie rendue y est **déduite** des espèces.
-   */
-  const paymentLines = computeSalePaymentLines(plan.entries, plan.changeCents);
-
-  /*
-   * Les **points de fidélité** sont crédités sur le seul **montant
-   * encaissé** : la somme des lignes de paiement **cash + MoMo + Orange
-   * Money**. La part **créditée** en est exclue — le crédit n'est pas un
-   * paiement, c'est une dette (`RG-019`), il ne produit donc aucun point.
+   * Le **plan de paiement** n'est **pas** validé ici : la conversion de
+   * fidélité (`FCT-702`) réduit le total à payer, et le plan doit donc
+   * couvrir le **total réduit** (`D6`). La validation du plan est donc
+   * effectuée **dans** la transaction, après la conversion (`D5`).
    *
-   * Une vente **sans client** ne crédite **aucun** point : le nombre porté
-   * par la vente vaut alors **zéro**, et il est **exactement** le nombre de
-   * points crédités à `Customer.loyaltyPoints` (`A7`).
+   * Les **points de fidélité** gagnés par la vente ne sont pas non plus
+   * calculés ici : ils dépendent de la valeur du point **en vigueur** et du
+   * montant des points convertis — deux valeurs connues **dans** la
+   * transaction (`D2`, `D5`, `D7`).
    */
-  const settings = await prisma.shopSettings.findFirst({
-    select: { loyaltyPointValue: true },
-  });
-
-  const pointValueCents =
-    settings === null
-      ? LOYALTY_POINT_VALUE_FALLBACK_CENTS
-      : settings.loyaltyPointValue * 100;
-
-  const collectedCents = sumSalePaymentLines(
-    paymentLines.filter((line) => line.method !== "CREDIT"),
-  );
-
-  const loyaltyPointsEarned = computeLoyaltyPointsEarned({
-    collectedCents,
-    pointValueCents,
-    customerId,
-  });
-
-  const floatIncrements = {
-    cashCents: plan.cashCents,
-    momoCents: plan.momoCents,
-    orangeCents: plan.orangeCents,
-  };
-
   return {
     ok: true,
     code: null,
@@ -948,18 +964,14 @@ async function prepareSale(
       lines: prepared,
       subTotal: fromCents(subTotalCents),
       discountAmount: fromCents(lineDiscountCents + ticketDiscountCents),
+      lineDiscountCents,
+      ticketDiscountCents,
+      totalCents,
       totalAmount: fromCents(totalCents),
       ticketDiscount: fromCents(ticketDiscountCents),
-      creditCents: plan.creditCents,
+      creditContext,
       creditCustomerId,
       creditDueDate,
-      entries: plan.entries,
-      paymentLines,
-      changeCents: plan.changeCents,
-      cashCents: floatIncrements.cashCents,
-      momoCents: floatIncrements.momoCents,
-      orangeCents: floatIncrements.orangeCents,
-      loyaltyPointsEarned,
       customerId,
       linesRequiringAuthorization,
       ticketDiscountRequiresAuthorization,
@@ -1135,6 +1147,189 @@ async function consumeLineStock(
 }
 
 /**
+ * Résout la **conversion des points de fidélité** — `FCT-702`, `D2`, `D3`,
+ * `D5`, `D10`.
+ *
+ * ## Ce que fait la fonction
+ *
+ * 1. elle vérifie les **permissions** de l'acteur : la conversion exige
+ *    `checkout` **et** `discounts** (`D12`) — un refus est **fatal**, la vente
+ *    est alors refusée **en entier** ;
+ * 2. elle **relu** le solde de points du client **dans** la transaction ;
+ * 3. elle **relu** la valeur du point en vigueur — fournie par l'appelant,
+ *    lue **avec le `tx` de la vente** (`D2`) ;
+ * 4. elle **plafonne** la conversion au total du ticket (`D3`) ;
+ * 5. elle **consomme** les points par le service `P4.1`
+ *    (`redeemLoyaltyPointsInTransaction`), **avec le `tx` de la vente** :
+ *    c'est le **seul** point d'entrée autorisé (`D5`).
+ *
+ * ## Les refus sont **fatals** (`D3`, `C3`)
+ *
+ * Une conversion **demandée** et **refusée** (solde nul, solde insuffisant,
+ * valeur du point nulle, pas de client) **interrompt la vente** : elle est
+ * refusée **en entier**, **avant toute écriture** — ni vente, ni paiement,
+ * ni mouvement, ni trace d'audit, et le **solde du client reste inchangé**.
+ *
+ * ## Pourquoi le refus est **fatal** (`C3`)
+ *
+ * Le plan de paiement a été composé pour le **total réduit** : le caissier a
+ * annoncé ce prix-là au client. Si la conversion était annulée en silence,
+ * le serveur recalculerait le **total plein** — et le plan couvrirait peut-être
+ * ce total plein : la vente serait alors encaissée au **prix plein**, sans
+ * que personne ne soit informé. Le refus est donc **explicite** et **fatal** :
+ * il porte un **code dédié** (`loyalty-conversion-refused`) et sa **cause**.
+ *
+ * Une vente **sans conversion demandée** n'est pas concernée : elle se
+ * déroule **exactement** comme avant.
+ *
+ * @param tx Client de transaction Prisma — la transaction de la vente.
+ * @param input Conversion demandée.
+ * @returns La conversion résolue, ou son refus.
+ */
+async function resolveLoyaltyConversion(
+  tx: Prisma.TransactionClient,
+  input: {
+    /** Client de la vente (`null` si la vente n'a pas de client). */
+    readonly customerId: string | null;
+    /** Points demandés par le caissier. */
+    readonly requestedPoints: number;
+    /** Total du ticket **avant** conversion, en centimes. */
+    readonly ticketTotalCents: number;
+    /** Valeur d'un point en vigueur, en FCFA. */
+    readonly pointValue: number;
+    /** Permissions de l'acteur. */
+    readonly capabilities: readonly Capability[];
+  },
+): Promise<ResolvedLoyaltyConversion> {
+  const requested = Number.isSafeInteger(input.requestedPoints)
+    ? input.requestedPoints
+    : 0;
+
+  /* Aucune conversion demandée : rien à faire. */
+  if (requested <= 0) {
+    return {
+      pointsRedeemed: 0,
+      discountCents: 0,
+      balanceAfterDebit: null,
+      forbidden: false,
+      refusal: null,
+    };
+  }
+
+  /*
+   * La conversion produit une **remise** : elle est donc réservée à un profil
+   * portant `checkout` **et** `discounts** (`D12`). Le refus est **fatal** :
+   * la vente est refusée en entier, sans aucune écriture.
+   */
+  if (!canConvertLoyaltyPoints(input.capabilities)) {
+    return {
+      pointsRedeemed: 0,
+      discountCents: 0,
+      balanceAfterDebit: null,
+      forbidden: true,
+      refusal: null,
+    };
+  }
+
+  const customerId = (input.customerId ?? "").trim();
+
+  if (customerId === "") {
+    return {
+      pointsRedeemed: 0,
+      discountCents: 0,
+      balanceAfterDebit: null,
+      forbidden: false,
+      refusal: "no-customer",
+    };
+  }
+
+  /* Le solde est **relu en base** (`D2`). */
+  const customer = await tx.customer.findUnique({
+    where: { id: customerId },
+    select: { id: true, loyaltyPoints: true },
+  });
+
+  if (customer === null) {
+    return {
+      pointsRedeemed: 0,
+      discountCents: 0,
+      balanceAfterDebit: null,
+      forbidden: false,
+      refusal: "no-customer",
+    };
+  }
+
+  const resolution = computeLoyaltyConversion({
+    customerId,
+    requestedPoints: requested,
+    customerPoints: customer.loyaltyPoints,
+    pointValue: input.pointValue,
+    ticketTotalCents: input.ticketTotalCents,
+  });
+
+  if (!resolution.ok) {
+    return {
+      pointsRedeemed: 0,
+      discountCents: 0,
+      balanceAfterDebit: null,
+      forbidden: false,
+      refusal: resolution.code,
+    };
+  }
+
+  /* Le ticket ne peut absorber aucun point : aucune remise n'est accordée. */
+  if (resolution.data.points === 0) {
+    return {
+      pointsRedeemed: 0,
+      discountCents: 0,
+      balanceAfterDebit: null,
+      forbidden: false,
+      refusal: null,
+    };
+  }
+
+  /*
+   * La **consommation** des points passe par le service de `P4.1`, **avec le
+   * `tx` de la vente** (`D5`) : il n'existe **aucun** autre chemin de débit
+   * (`C1`). Le service revérifie le solde **conditionnellement** : deux
+   * conversions concurrentes ne peuvent donc pas partir du même solde.
+   */
+  const redemption = await redeemLoyaltyPointsInTransaction(tx, {
+    customerId,
+    points: resolution.data.points,
+    pointValue: resolution.data.pointValue,
+    capabilities: input.capabilities,
+  });
+
+  if (!redemption.ok) {
+    return {
+      pointsRedeemed: 0,
+      discountCents: 0,
+      balanceAfterDebit: null,
+      forbidden: false,
+      refusal:
+        redemption.code === "not-found"
+          ? "no-customer"
+          : redemption.code === "insufficient-points"
+            ? "insufficient-points"
+            : redemption.code === "invalid-point-value"
+              ? "invalid-point-value"
+              : redemption.code === "invalid-points"
+                ? "invalid-points"
+                : null,
+    };
+  }
+
+  return {
+    pointsRedeemed: resolution.data.points,
+    discountCents: redemption.discountCents,
+    balanceAfterDebit: redemption.remainingPoints,
+    forbidden: false,
+    refusal: null,
+  };
+}
+
+/**
  * Valide une vente — `FCT-406` (volet validation), `FCT-310`, `RG-001`,
  * `RG-020`, `RG-025`, `RG-026`, `SEC-01`.
  *
@@ -1144,9 +1339,11 @@ async function consumeLineStock(
  * 2. les lignes sont **re-tarifiées** par le serveur (`A2`) ;
  * 3. les remises sont **bornées** par les autorisations du PIN Manager
  *    (`RG-009`) ;
- * 4. le plan de paiement est **validé** contre le total recalculé (`RG-011`,
+ * 4. la **conversion de fidélité** demandée est résolue dans la transaction :
+ *    un refus est **fatal** et porte sa **cause** (`C3`) ;
+ * 5. le plan de paiement est **validé** contre le total recalculé (`RG-011`,
  *    `FCT-405`) ;
- * 5. la vente, le stock, les paiements, la dette, la fidélité, les flottants
+ * 6. la vente, le stock, les paiements, la dette, la fidélité, les flottants
  *    et la trace d'audit sont écrits dans **une seule** transaction
  *    (`RG-001`, `A1`).
  *
@@ -1174,27 +1371,10 @@ export async function validatePosSale(
   }
 
   const prepared = preparation.data;
-  const paymentMethod = resolveSalePaymentMethod(prepared.entries);
-
-  if (paymentMethod === null) {
-    return { ok: false, code: "no-payment", data: null };
-  }
-
-  /*
-   * Les lignes de paiement **nettes** ont été calculées lors de la
-   * préparation : elles sont réutilisées telles quelles, pour que les
-   * montants écrits en `PaymentDetail[]` soient **exactement** ceux qui ont
-   * servi de base aux points de fidélité (`A7`).
-   */
-  const paymentLines = prepared.paymentLines;
 
   const creditCustomerId = prepared.creditCustomerId;
   const dueDate =
     prepared.creditDueDate === null ? null : toDueDate(prepared.creditDueDate);
-
-  if (prepared.creditCents > 0 && (creditCustomerId === null || dueDate === null)) {
-    return { ok: false, code: "credit-customer-required", data: null };
-  }
 
   for (let attempt = 1; attempt <= SALE_MAX_ATTEMPTS; attempt += 1) {
     try {
@@ -1250,30 +1430,143 @@ export async function validatePosSale(
           const soldAt = new Date();
 
           /*
+           * La **valeur du point en vigueur** est lue **dans** la
+           * transaction (`D2`) : elle est donc celle du **moment de la
+           * vente**, et non celle qu'un client antérieur aurait pu lire.
+           */
+          const settings = await tx.shopSettings.findFirst({
+            select: { loyaltyPointValue: true },
+          });
+
+          const pointValue =
+            settings === null
+              ? POS_LOYALTY_DEFAULT_POINT_VALUE
+              : settings.loyaltyPointValue;
+
+          /*
+           * La **conversion de fidélité** est résolue **dans** la
+           * transaction (`D5`) : le débit des points, la remise et le total
+           * réduit sont donc écrits — ou annulés — **ensemble** (`RG-001`).
+           */
+          const conversion = await resolveLoyaltyConversion(tx, {
+            customerId: prepared.customerId,
+            requestedPoints: input.loyaltyPointsToRedeem ?? 0,
+            ticketTotalCents: prepared.totalCents,
+            pointValue,
+            capabilities: actor.capabilities ?? [],
+          });
+
+          if (conversion.forbidden) {
+            /*
+             * L'acteur ne porte pas `checkout` **et** `discounts` : la vente
+             * est **refusée en entier** (`D12`). Aucune écriture ne subsiste.
+             */
+            throw new SaleOperationError("loyalty-conversion-forbidden");
+          }
+
+          if (conversion.refusal !== null) {
+            /*
+             * La conversion **demandée** a été **refusée** : la vente est
+             * **refusée en entier** (`C3`). La cause accompagne le refus —
+             * le caissier sait ainsi pourquoi la vente n'est pas encaissée,
+             * et le ticket n'est **jamais** encaissé au total **plein** après
+             * l'annulation de la conversion qu'il avait annoncée.
+             *
+             * L'exception est levée **dans** la transaction : son fait annule
+             * **toute** écriture (`RG-001`) — ni vente, ni paiement, ni
+             * mouvement, ni trace d'audit ; le solde du client est inchangé.
+             */
+            throw new SaleOperationError(
+              "loyalty-conversion-refused",
+              conversion.refusal,
+            );
+          }
+
+          const totalCents = prepared.totalCents - conversion.discountCents;
+
+          /*
+           * Le **plan de paiement** est validé **après** la conversion : il
+           * doit couvrir le **total réduit** (`D6`). Aucun montant transmis
+           * par le client n'est accepté : le serveur compare le plan au
+           * total qu'il a lui-même calculé (`A2`).
+           */
+          const validation = validatePaymentPlan({
+            entries: input.entries,
+            totalCents,
+            lineCount: input.lines.length,
+            credit: prepared.creditContext,
+          });
+
+          if (!validation.ok) {
+            throw new SaleOperationError(validation.code);
+          }
+
+          const plan = validation.data;
+          const paymentMethod = resolveSalePaymentMethod(plan.entries);
+
+          if (paymentMethod === null) {
+            throw new SaleOperationError("no-payment");
+          }
+
+          /*
+           * Les **lignes de paiement nettes** — celles qui seront écrites en
+           * `PaymentDetail[]` : la monnaie rendue y est **déduite** des
+           * espèces, de sorte que leur somme vaut **exactement** le total de
+           * la vente (`FCT-405`, `A7`).
+           */
+          const paymentLines = computeSalePaymentLines(
+            plan.entries,
+            plan.changeCents,
+          );
+
+          /*
+           * Les **points de fidélité** sont crédités sur la **valeur réglée**
+           * : l'argent encaissé (espèces + MoMo + Orange Money, montants
+           * nets) **plus** les points convertis ; le crédit en est **exclu**
+           * (`D7`, `RG-019`).
+           */
+          const collectedCents = sumSalePaymentLines(
+            paymentLines.filter((line) => line.method !== "CREDIT"),
+          );
+
+          const loyaltyPointsEarned = computeLoyaltyPointsEarned({
+            collectedCents,
+            redeemedPointsCents: conversion.discountCents,
+            pointValueCents: pointValue * 100,
+            customerId: prepared.customerId,
+          });
+
+          if (plan.creditCents > 0 && (creditCustomerId === null || dueDate === null)) {
+            throw new SaleOperationError("credit-customer-required");
+          }
+
+          /*
            * Les **points de fidélité** sont crédités au client de la vente
            * (`FCT-702`, `A7`), et le **solde obtenu** est **figé sur la
-           * vente** (`CDC v2.18`).
+           * vente** (`CDC v2.18`, `CDC v2.21`).
            *
            * ## Le solde figé vient de la **même** écriture
            *
            * Le solde figé est celui **retourné par l'unique incrément** du
            * client : il vaut donc, par construction, le solde du client
-           * **avant** l'incrément **plus** les points gagnés par la vente. Il
-           * ne peut pas diverger du solde réellement obtenu — même si une
-           * autre vente du même client est encaissée entre la préparation et
-           * l'écriture.
+           * **après** le débit de la conversion **plus** les points gagnés
+           * par la vente. Il ne peut pas diverger du solde réellement obtenu
+           * — même si une autre vente du même client est encaissée entre la
+           * préparation et l'écriture.
            *
-           * Le champ reste **nul** tant que la vente n'a produit **aucun**
-           * point (pas de client, ou fidélité nulle) : la ligne de fidélité
-           * n'est de toute façon imprimée que si des points ont été gagnés.
+           * Le champ reste **nul** tant que la vente ne produit **aucun**
+           * point et ne consomme **aucun** point (pas de client) : la ligne
+           * de fidélité n'est de toute façon imprimée que si des points ont
+           * été gagnés.
            */
-          let loyaltyPointsBalanceAfter: number | null = null;
+          let loyaltyPointsBalanceAfter: number | null =
+            conversion.balanceAfterDebit;
 
-          if (prepared.customerId !== null && prepared.loyaltyPointsEarned > 0) {
+          if (prepared.customerId !== null && loyaltyPointsEarned > 0) {
             const credited = await tx.customer.update({
               where: { id: prepared.customerId },
               data: {
-                loyaltyPoints: { increment: prepared.loyaltyPointsEarned },
+                loyaltyPoints: { increment: loyaltyPointsEarned },
               },
               select: { id: true, loyaltyPoints: true },
             });
@@ -1290,12 +1583,26 @@ export async function validatePosSale(
             status: TicketStatus.PAID,
             soldAt,
             subTotal: prepared.subTotal,
-            discountAmount: prepared.discountAmount,
-            totalAmount: prepared.totalAmount,
+            /*
+             * La remise totale **inclut** la conversion de fidélité : une
+             * conversion **est** une remise (`CDC v2.21`).
+             */
+            discountAmount: fromCents(
+              prepared.lineDiscountCents +
+                prepared.ticketDiscountCents +
+                conversion.discountCents,
+            ),
+            totalAmount: fromCents(totalCents),
             paymentMethod,
-            amountTendered: fromCents(prepared.cashCents),
-            changeGiven: fromCents(prepared.changeCents),
-            loyaltyPointsEarned: prepared.loyaltyPointsEarned,
+            amountTendered: fromCents(plan.cashCents),
+            changeGiven: fromCents(plan.changeCents),
+            loyaltyPointsEarned,
+            /*
+             * Les points **consommés** par la conversion sont **figés** sur la
+             * vente (`CDC v2.21`) : un reçu réimprimé affiche donc exactement
+             * le nombre de points consommés le jour de la vente.
+             */
+            loyaltyPointsRedeemed: conversion.pointsRedeemed,
             /*
              * Le solde de fidélité est **figé** sur la vente (`CDC v2.18`) :
              * le reçu réimprimé plus tard affichera donc **exactement** le
@@ -1384,12 +1691,12 @@ export async function validatePosSale(
            * (`A6`) : elle ne rapporte **rien** au tiroir ni aux flottants
            * (`RG-019`).
            */
-          if (prepared.creditCents > 0 && creditCustomerId !== null) {
+          if (plan.creditCents > 0 && creditCustomerId !== null) {
             await tx.debt.create({
               data: {
                 customerId: creditCustomerId,
                 saleId: saleId,
-                totalAmount: fromCents(prepared.creditCents),
+                totalAmount: fromCents(plan.creditCents),
                 paidAmount: fromCents(0),
                 dueDate: dueDate ?? soldAt,
                 status: "PENDING",
@@ -1402,15 +1709,15 @@ export async function validatePosSale(
            * Les **flottants mobiles** sont incrémentés **séparément** des
            * espèces (`RG-025`, `A4`) : le crédit n'y touche rien (`RG-019`).
            */
-          if (prepared.momoCents > 0 || prepared.orangeCents > 0) {
+          if (plan.momoCents > 0 || plan.orangeCents > 0) {
             await tx.shift.update({
               where: { id: currentShift.id },
               data: {
-                ...(prepared.momoCents > 0
-                  ? { momoFloat: { increment: fromCents(prepared.momoCents) } }
+                ...(plan.momoCents > 0
+                  ? { momoFloat: { increment: fromCents(plan.momoCents) } }
                   : {}),
-                ...(prepared.orangeCents > 0
-                  ? { orangeFloat: { increment: fromCents(prepared.orangeCents) } }
+                ...(plan.orangeCents > 0
+                  ? { orangeFloat: { increment: fromCents(plan.orangeCents) } }
                   : {}),
               },
               select: { id: true },
@@ -1433,18 +1740,48 @@ export async function validatePosSale(
               registerId: currentShift.registerId,
               registerName: currentShift.register.name,
               cashierName: actor.name,
-              total: prepared.totalAmount.toFixed(2),
+              total: fromCents(totalCents).toFixed(2),
               paymentMethods: paymentLines.map((line) => line.method),
               credit:
-                prepared.creditCents > 0
-                  ? fromCents(prepared.creditCents).toFixed(2)
+                plan.creditCents > 0
+                  ? fromCents(plan.creditCents).toFixed(2)
                   : null,
               customerId: prepared.customerId,
-              loyaltyPointsEarned: prepared.loyaltyPointsEarned,
+              loyaltyPointsEarned,
               lineCount: prepared.lines.length,
               occurredAt: soldAt.toISOString(),
             },
           );
+
+          /*
+           * La **conversion de fidélité** est tracée (`FCT-702`, `D4`) :
+           * l'action `LOYALTY_CONVERSION_APPLIED` est écrite dans la **même**
+           * transaction que la vente. Elle est **exemptée** de la validation
+           * du PIN Manager (`RG-009`) — les points sont un avantage **déjà
+           * acquis** par le client — mais elle n'est **jamais** silencieuse.
+           */
+          if (conversion.pointsRedeemed > 0) {
+            await appendSaleAuditEntry(
+              tx,
+              actor.id,
+              SALE_AUDIT_ACTIONS.LOYALTY_CONVERSION_APPLIED,
+              {
+                saleId: saleId,
+                invoiceNo,
+                shiftId: currentShift.id,
+                cashierName: actor.name,
+                customerId: prepared.customerId,
+                loyaltyPointsRedeemed: conversion.pointsRedeemed,
+                loyaltyConversionAmount: fromCents(
+                  conversion.discountCents,
+                ).toFixed(2),
+                ...(loyaltyPointsBalanceAfter === null
+                  ? {}
+                  : { loyaltyPointsBalanceAfter }),
+                occurredAt: soldAt.toISOString(),
+              },
+            );
+          }
 
           /*
            * Les **remises autorisées** et les **dérogations** sont tracées
@@ -1521,6 +1858,11 @@ export async function validatePosSale(
             saleId: saleId,
             invoiceNo,
             soldAt: soldAt.toISOString(),
+            paymentMethod,
+            loyaltyPointsRedeemed: conversion.pointsRedeemed,
+            loyaltyConversionAmount: fromCents(
+              conversion.discountCents,
+            ).toFixed(2),
           };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -1539,6 +1881,7 @@ export async function validatePosSale(
           changeGiven: true,
           paymentMethod: true,
           loyaltyPointsEarned: true,
+          loyaltyPointsRedeemed: true,
           loyaltyPointsBalanceAfter: true,
           customerId: true,
           items: {
@@ -1580,8 +1923,11 @@ export async function validatePosSale(
           totalAmount: sale.totalAmount.toFixed(2),
           amountTendered: sale.amountTendered.toFixed(2),
           changeGiven: sale.changeGiven.toFixed(2),
-          paymentMethod: (sale.paymentMethod ?? paymentMethod) as SalePaymentMethod,
+          paymentMethod: (sale.paymentMethod ??
+            written.paymentMethod) as SalePaymentMethod,
           loyaltyPointsEarned: sale.loyaltyPointsEarned,
+          loyaltyPointsRedeemed: sale.loyaltyPointsRedeemed,
+          loyaltyConversionAmount: written.loyaltyConversionAmount,
           loyaltyPointsBalanceAfter: sale.loyaltyPointsBalanceAfter,
           customerId: sale.customerId,
           lines: sale.items.map((item) => ({
@@ -1624,7 +1970,20 @@ export async function validatePosSale(
         continue;
       }
 
-      return { ok: false, code: mapSaleError(error), data: null };
+      return {
+        ok: false,
+        code: mapSaleError(error),
+        data: null,
+        /*
+         * La **cause** du refus de conversion accompagne le refus (`C3`) :
+         * elle atteint le caissier, qui n'a donc pas à deviner la cause d'un
+         * refus qui n'est pas un refus de paiement.
+         */
+        ...(error instanceof SaleOperationError &&
+        error.loyaltyConversionRefusal !== null
+          ? { loyaltyConversionRefusal: error.loyaltyConversionRefusal }
+          : {}),
+      };
     }
   }
 

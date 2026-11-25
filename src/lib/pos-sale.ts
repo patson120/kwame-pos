@@ -4,6 +4,11 @@ import { REFUND_AUDIT_ACTIONS } from "@/lib/pos-refund";
 
 import type { PaymentEntry } from "@/lib/pos-payment";
 
+import {
+  computeSettledValueCents,
+  POS_LOYALTY_DEFAULT_POINT_VALUE,
+} from "@/lib/pos-loyalty";
+
 /**
  * Domaine **pur** de la **validation d'une vente** — `FCT-406` (volet
  * validation), `FCT-310`, `RG-001`, `RG-020`, `RG-025`, `RG-026`, `SEC-01`,
@@ -169,6 +174,29 @@ export type SaleErrorCode =
   | "unknown-product"
   /** Le ticket repris n'existe plus (ou n'est plus repris). */
   | "ticket-not-found"
+  /**
+   * La **conversion des points de fidélité** a été demandée, mais l'acteur ne
+   * porte pas les permissions requises (`checkout` **et** `discounts`) —
+   * `FCT-702`, `D12`.
+   *
+   * La vente est **refusée en entier** : le caissier ne peut pas encaisser un
+   * ticket dont il a appliqué une remise de fidélité que le serveur refuse
+   * d'accorder — le client ne paierait pas le montant annoncé.
+   */
+  | "loyalty-conversion-forbidden"
+  /**
+   * La **conversion des points de fidélité** demandée a été **refusée** par
+   * le serveur — `FCT-702`, `D3`, `C3`.
+   *
+   * Le refus porte sa **cause** (solde de points insuffisant, valeur du point
+   * invalide, client absent…) : elle est transmise à part, dans
+   * `SaleValidationResult.loyaltyConversionRefusal`.
+   *
+   * La vente est **refusée en entier** : elle n'est **jamais** encaissée au
+   * total **plein** après l'annulation silencieuse d'une conversion que le
+   * caissier avait annoncée au client.
+   */
+  | "loyalty-conversion-refused"
   /** Échec inattendu. */
   | "unknown";
 
@@ -206,6 +234,8 @@ export const SALE_ERROR_CODES: readonly SaleErrorCode[] = [
   "detail-price-requires-pin",
   "unknown-product",
   "ticket-not-found",
+  "loyalty-conversion-forbidden",
+  "loyalty-conversion-refused",
   "unknown",
 ];
 
@@ -245,6 +275,16 @@ export const SALE_AUDIT_ACTIONS = {
    * les autres (`SEC-01`).
    */
   SALE_REFUNDED: REFUND_AUDIT_ACTIONS.REFUNDED,
+  /**
+   * **Conversion de fidélité appliquée** — `FCT-702`, `D4`.
+   *
+   * La conversion des points en remise est **exemptée** de la validation du
+   * PIN Manager (`RG-009`) : les points sont un avantage **déjà acquis** par
+   * le client, non une remise commerciale discrétionnaire. Elle est en
+   * revanche **tracée** : cette action est écrite dans la **même** transaction
+   * que la vente (`RG-001`).
+   */
+  LOYALTY_CONVERSION_APPLIED: "LOYALTY_CONVERSION_APPLIED",
 } as const;
 
 /** Action de journalisation de la vente. */
@@ -258,7 +298,8 @@ export type SaleAuditAction =
  * `ShopSettings.loyaltyPointValue` : cette constante n'est qu'un **filet de
  * sécurité**, jamais la source de vérité.
  */
-export const LOYALTY_POINT_VALUE_FALLBACK_CENTS = 100_000;
+export const LOYALTY_POINT_VALUE_FALLBACK_CENTS =
+  POS_LOYALTY_DEFAULT_POINT_VALUE * 100;
 
 /**
  * Ligne de paiement **écrite** en base — `A1`, `FCT-405`.
@@ -289,11 +330,12 @@ export interface SalePaymentLine {
  * entiers** : aucun flottant n'est traversé, et l'arrondi est **plancher**
  * (un encaissement de 999 FCFA n'attribue aucun point).
  *
- * ## La fidélité ne se gagne que sur l'argent **encaissé**
+ * ## La fidélité se gagne sur la **valeur réglée**
  *
- * La base du calcul est le montant **encaissé** : la somme des lignes de
+ * La base du calcul est la **valeur réglée** : la somme des lignes de
  * paiement **cash + MoMo + Orange Money**, montants **nets** (la monnaie
- * rendue est déjà déduite des espèces).
+ * rendue est déjà déduite des espèces), **plus** les **points convertis** en
+ * remise (`D7`).
  *
  * La part **créditée** en est **exclue** : le crédit n'est pas un paiement,
  * c'est une **dette** (`Debt`), et il ne rapporte rien à la caisse
@@ -306,7 +348,9 @@ export interface SalePaymentLine {
  * - une vente **100 % créditée** ne rapporte **aucun** point ;
  * - une vente **100 % espèces** rapporte les points habituels ;
  * - une vente **fractionnée** cash + crédit ne rapporte que les points du
- *   cash ; cash + MoMo, que ceux de l'ensemble encaissé.
+ *   cash ; cash + MoMo, que ceux de l'ensemble encaissé ;
+ * - une vente qui **convertit** des points ne perd pas de points : la remise
+ *   obtenue est **comptée** dans la valeur réglée (`D7`).
  *
  * ## Une vente **sans client** ne crédite **aucun** point
  *
@@ -325,7 +369,8 @@ export interface SalePaymentLine {
  * bord de `P4.3` ne peuvent annoncer des points « gagnés » par une vente qui
  * n'en a crédité aucun.
  *
- * @param input Montant encaissé, valeur d'un point et client associé.
+ * @param input Montant encaissé, points convertis, valeur d'un point et client
+ *              associé.
  * @returns Le nombre de points crédités par la vente.
  */
 export function computeLoyaltyPointsEarned(input: {
@@ -336,6 +381,13 @@ export function computeLoyaltyPointsEarned(input: {
    * montants nets : la part **créditée** en est exclue.
    */
   readonly collectedCents: number;
+  /**
+   * Remise obtenue par **conversion de points**, en centimes (`D7`).
+   *
+   * Elle est **comptée** dans la valeur réglée : convertir ses points ne
+   * coûte donc pas de points au client sur la même vente.
+   */
+  readonly redeemedPointsCents?: number;
   /** Valeur d'un point, en centimes. */
   readonly pointValueCents: number;
   /** Client associé à la vente (`null` si la vente n'a pas de client). */
@@ -345,18 +397,25 @@ export function computeLoyaltyPointsEarned(input: {
     return 0;
   }
 
-  const { collectedCents, pointValueCents } = input;
+  const { pointValueCents } = input;
 
   if (
-    !Number.isSafeInteger(collectedCents) ||
-    collectedCents <= 0 ||
     !Number.isSafeInteger(pointValueCents) ||
     pointValueCents <= 0
   ) {
     return 0;
   }
 
-  return Math.floor(collectedCents / pointValueCents);
+  const settledCents = computeSettledValueCents({
+    collectedCents: input.collectedCents,
+    redeemedPointsCents: input.redeemedPointsCents ?? 0,
+  });
+
+  if (settledCents <= 0) {
+    return 0;
+  }
+
+  return Math.floor(settledCents / pointValueCents);
 }
 
 /**
@@ -561,6 +620,22 @@ export interface ValidatedSaleData {
   readonly paymentMethod: SalePaymentMethod;
   /** Points de fidélité gagnés par la vente (`FCT-702`). */
   readonly loyaltyPointsEarned: number;
+  /**
+   * Points de fidélité **consommés** par la conversion en remise, **figés**
+   * sur la vente (`FCT-702`, `CDC v2.21`).
+   *
+   * La valeur est **zéro** si aucune conversion n'a été appliquée : le champ
+   * est donc toujours renseigné.
+   */
+  readonly loyaltyPointsRedeemed: number;
+  /**
+   * Remise obtenue par la **conversion de fidélité**, en chaîne décimale
+   * exacte (`CDC v2.21`).
+   *
+   * Elle est **incluse** dans {@link ValidatedSaleData.discountAmount} : une
+   * conversion **est** une remise.
+   */
+  readonly loyaltyConversionAmount: string;
   /**
    * Solde de fidélité du client **après** cette vente, **figé** sur la vente
    * (`CDC v2.18`).

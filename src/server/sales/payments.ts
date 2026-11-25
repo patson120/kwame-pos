@@ -2,6 +2,10 @@ import { prisma } from "@/lib/db";
 import { CART_MAX_QUANTITY_MILLI, parseCents } from "@/lib/pos-cart";
 import { formatIsoDate } from "@/lib/pos-credit";
 import {
+  computeLoyaltyConversion,
+  POS_LOYALTY_DEFAULT_POINT_VALUE,
+} from "@/lib/pos-loyalty";
+import {
   computePaymentFloatIncrements,
   validatePaymentPlan,
   type CreditPlanContext,
@@ -98,6 +102,21 @@ export interface PaymentPlanRequest {
     /** Date d'échéance (`AAAA-MM-JJ`). */
     readonly dueDate: string | null;
   } | null;
+  /**
+   * Client associé à la vente (`null` si aucun) — `FCT-310`, `FCT-702`.
+   *
+   * Il est nécessaire à la **conversion de fidélité** : le serveur relit son
+   * solde de points pour vérifier la faisabilité de la conversion.
+   */
+  readonly customerId?: string | null;
+  /**
+   * Nombre de points de fidélité que le caissier souhaite **convertir** en
+   * remise — `FCT-702`, `D6`.
+   *
+   * Ce n'est **pas** un montant : le serveur **recalcule** la remise à partir
+   * du catalogue, du solde du client et de la valeur du point en vigueur.
+   */
+  readonly loyaltyPointsToRedeem?: number | null;
 }
 
 /**
@@ -330,7 +349,17 @@ export async function validatePosPaymentPlan(
     requestedTicketDiscount,
     pricing.netTotalCents,
   );
-  const totalCents = pricing.netTotalCents - ticketDiscountCents;
+  const grossTotalCents = pricing.netTotalCents - ticketDiscountCents;
+
+  /*
+   * La **conversion de fidélité** réduit le total à payer (`FCT-702`, `D6`) :
+   * elle est donc appliquée **avant** la validation du plan, et le plan doit
+   * couvrir le **total réduit**. Le service est **en lecture seule** : il ne
+   * consomme **aucun** point — il vérifie seulement la faisabilité.
+   */
+  const conversion = await resolveLoyaltyConversionPreview(request, grossTotalCents);
+
+  const totalCents = grossTotalCents - conversion.discountCents;
 
   /*
    * Le **crédit** est résolu **côté serveur** (`A3`, `A8`) : le client ne
@@ -363,7 +392,10 @@ export async function validatePosPaymentPlan(
       totalCents: plan.totalCents,
       subTotalCents: pricing.subTotalCents,
       discountCents:
-        pricing.subTotalCents - pricing.netTotalCents + ticketDiscountCents,
+        pricing.subTotalCents -
+        pricing.netTotalCents +
+        ticketDiscountCents +
+        conversion.discountCents,
       cashCents: plan.cashCents,
       momoCents: plan.momoCents,
       orangeCents: plan.orangeCents,
@@ -377,6 +409,66 @@ export async function validatePosPaymentPlan(
       credit: plan.credit,
     },
   };
+}
+
+/**
+ * Résout la **conversion de fidélité** en **lecture seule** — `FCT-702`,
+ * `D2`, `D6`.
+ *
+ * Le service **ne consomme aucun point** : il vérifie seulement ce que le
+ * serveur accordera, afin que le total annoncé au caissier — et donc le plan
+ * de paiement qu'il compose — corresponde au total **réduit**.
+ *
+ * @param request Plan soumis à la validation.
+ * @param grossTotalCents Total du ticket **avant** conversion, en centimes.
+ * @returns La remise de fidélité annoncée, en centimes.
+ */
+async function resolveLoyaltyConversionPreview(
+  request: PaymentPlanRequest,
+  grossTotalCents: number,
+): Promise<{ readonly discountCents: number }> {
+  const requested = Number.isSafeInteger(request.loyaltyPointsToRedeem)
+    ? (request.loyaltyPointsToRedeem ?? 0)
+    : 0;
+
+  if (requested <= 0) {
+    return { discountCents: 0 };
+  }
+
+  const customerId = (request.customerId ?? "").trim();
+
+  if (customerId === "") {
+    return { discountCents: 0 };
+  }
+
+  const [settings, customer] = await Promise.all([
+    prisma.shopSettings.findFirst({ select: { loyaltyPointValue: true } }),
+    prisma.customer.findUnique({
+      where: { id: customerId },
+      select: { loyaltyPoints: true },
+    }),
+  ]);
+
+  if (customer === null) {
+    return { discountCents: 0 };
+  }
+
+  const resolution = computeLoyaltyConversion({
+    customerId,
+    requestedPoints: requested,
+    customerPoints: customer.loyaltyPoints,
+    pointValue:
+      settings === null
+        ? POS_LOYALTY_DEFAULT_POINT_VALUE
+        : settings.loyaltyPointValue,
+    ticketTotalCents: grossTotalCents,
+  });
+
+  if (!resolution.ok) {
+    return { discountCents: 0 };
+  }
+
+  return { discountCents: resolution.data.discountCents };
 }
 
 /**

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { formatCartFCFA } from "@/lib/pos-cart";
 import { cn } from "@/lib/utils";
 
-import { usePosCart } from "./pos-cart-provider";
 import { PaymentPanel } from "./payment-panel";
 import { usePosPayment } from "./pos-payment-provider";
 import { SaleSuccessOverlay } from "./sale-success-overlay";
@@ -85,7 +84,6 @@ export interface PaymentModalProps {
  */
 export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
   const t = useTranslations("pos.payment");
-  const { totals } = usePosCart();
   const payment = usePosPayment();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -196,7 +194,13 @@ export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
           aria-controls={PAYMENT_MODAL_ID}
           onClick={open}
         >
-          {t("pay.label", { amount: formatCartFCFA(totals.totalCents) })}
+          {/*
+            Le bouton porte le **total à payer** : il tient donc compte de la
+            conversion de fidélité, qui l'a déjà réduit (`FCT-702`, `D6`).
+          */}
+          {t("pay.label", {
+            amount: formatCartFCFA(payment.totals.totalCents),
+          })}
         </Button>
       </div>
 

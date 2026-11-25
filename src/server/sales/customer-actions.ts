@@ -5,6 +5,7 @@ import { resolveActor } from "@/server/users/actor";
 
 import {
   POS_CUSTOMER_SEARCH_MIN_LENGTH,
+  readPosCustomer,
   searchPosCustomers,
 } from "./customers";
 
@@ -63,4 +64,50 @@ export async function searchPosCustomersAction(
   }
 
   return { ok: true, customers };
+}
+
+/**
+ * Résultat de la **lecture d'un client** — `A8`.
+ */
+export type PosCustomerReadResult =
+  | { readonly ok: true; readonly customer: PosCreditCustomer | null }
+  | { readonly ok: false; readonly code: "unauthenticated" | "forbidden" };
+
+/**
+ * Lit un client par son **identifiant** — `RG-013`, `A8`.
+ *
+ * ## Pourquoi cette action existe
+ *
+ * À la **reprise** d'un ticket suspendu, le client est **conservé**
+ * (`RG-013`) : le caissier doit le retrouver — avec ses points de fidélité —
+ * sans le resélectionner, et pouvoir ainsi **réappliquer** la conversion de
+ * points si son solde le permet (`D10`).
+ *
+ * ## Les règles
+ *
+ * - l'action est **en lecture seule** (`A9`) : elle ne crée, ne modifie et
+ *   ne supprime **rien** ;
+ * - la permission **`checkout`** est exigée, comme pour la recherche ;
+ * - le serveur **recalcule** l'encours et le plafond du client (`A3`, `A8`) :
+ *   la fiche rendue est donc celle du **moment de la lecture** ;
+ * - un client **inexistant** n'est pas une erreur : la fiche est simplement
+ *   `null` — l'appelant n'a alors aucun client à re-sélectionner.
+ *
+ * @param customerId Identifiant du client.
+ * @returns La fiche client, ou `null` si le client n'existe pas.
+ */
+export async function readPosCustomerAction(
+  customerId: string,
+): Promise<PosCustomerReadResult> {
+  const actor = await resolveActor();
+
+  if (actor === null) {
+    return { ok: false, code: "unauthenticated" };
+  }
+
+  if (!actor.capabilities.includes("checkout")) {
+    return { ok: false, code: "forbidden" };
+  }
+
+  return { ok: true, customer: await readPosCustomer(customerId) };
 }

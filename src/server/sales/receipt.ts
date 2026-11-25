@@ -4,7 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { resolveActiveLocale } from "@/i18n/active-locale";
 import type { Locale } from "@/i18n/config";
 import { prisma } from "@/lib/db";
-import { formatQuantityMilli } from "@/lib/pos-cart";
+import { formatQuantityMilli, parseCents } from "@/lib/pos-cart";
+import { POS_LOYALTY_DEFAULT_POINT_VALUE } from "@/lib/pos-loyalty";
+import { SALE_AUDIT_ACTIONS } from "@/lib/pos-sale";
 import {
   buildReceiptWhatsAppLink,
   RECEIPT_WIDTH_58MM,
@@ -87,6 +89,13 @@ interface ReceiptShopRow {
   readonly shopName: string | null;
   readonly shopArea: string | null;
   readonly shopPhone: string | null;
+  /**
+   * Valeur d'un point de fidélité, en FCFA (`FCT-702`).
+   *
+   * Elle sert à afficher le **montant** de la conversion : la remise est
+   * toujours un **multiple exact** de la valeur du point (`CDC v2.21`).
+   */
+  readonly loyaltyPointValue: number;
 }
 
 /**
@@ -254,6 +263,13 @@ async function readReceiptLabels(
     change: t("change"),
     loyalty: t("loyalty"),
     /*
+     * La ligne **conditionnelle** de conversion de fidélité (`CDC v2.21`) :
+     * son libellé et l'unité des points sont **traduits** comme le reste du
+     * reçu (`I18N-03`).
+     */
+    loyaltyRedeemed: t("loyaltyRedeemed"),
+    loyaltyPointsUnit: t("loyaltyPointsUnit"),
+    /*
      * Le solde affiché est celui **figé sur la vente** (`CDC v2.18`) : il
      * n'est jamais relu « en direct » chez le client. Sans solde figé, le
      * libellé est **nul** — la ligne de fidélité s'affichera alors sans la
@@ -289,6 +305,11 @@ interface ReceiptSaleRow {
   readonly changeGiven: Prisma.Decimal;
   readonly loyaltyPointsEarned: number;
   /**
+   * Points de fidélité **consommés** par la conversion en remise, **figés**
+   * sur la vente (`CDC v2.21`).
+   */
+  readonly loyaltyPointsRedeemed: number;
+  /**
    * Solde de fidélité **figé** sur la vente (`CDC v2.18`), ou `null` si la
    * vente n'a produit aucun point.
    */
@@ -322,6 +343,8 @@ interface ReceiptSaleRow {
  * @param labels Libellés du reçu, dans la langue demandée.
  * @param shopName Nom de la boutique (`B8`).
  * @param width Largeur du reçu (`B9`).
+ * @param loyaltyRedeemedAmountCents Montant de la conversion de fidélité,
+ *                                    en centimes (`CDC v2.21`).
  * @returns L'entrée du reçu.
  */
 function buildReceiptInput(
@@ -331,6 +354,7 @@ function buildReceiptInput(
   labels: ReceiptLabels,
   shopName: string | null,
   width: ReceiptWidth,
+  loyaltyRedeemedAmountCents: bigint,
 ): ReceiptInput {
   const lines: ReceiptLineInput[] = sale.items.map((item) => {
     const quantityMilli = toQuantityMilli(item.quantity);
@@ -371,12 +395,101 @@ function buildReceiptInput(
     changeCents: toReceiptCents(sale.changeGiven),
     loyaltyPointsEarned: sale.loyaltyPointsEarned,
     /*
+     * Les points **consommés** par la conversion et la remise correspondante
+     * (`CDC v2.21`). La remise est un **multiple exact** de la valeur du
+     * point : elle ne porte donc **jamais** de centime.
+     */
+    loyaltyPointsRedeemed: sale.loyaltyPointsRedeemed,
+    loyaltyRedeemedAmountCents,
+    /*
      * Le solde de fidélité est celui **figé sur la vente** (`CDC v2.18`) :
      * le solde **courant** du client n'est jamais relu ici — il ne sert
      * qu'au carnet (`P4.1`) et au dashboard (`P4.3`).
      */
     customerLoyaltyPoints: sale.loyaltyPointsBalanceAfter,
   };
+}
+
+/**
+ * Relit le **montant** de la conversion de fidélité appliquée à une vente —
+ * `CDC v2.21`, `D9`.
+ *
+ * ## Pourquoi la trace d'audit fait foi
+ *
+ * Le montant de la conversion n'est pas **figé** dans une colonne de la
+ * vente : il est porté par la **trace d'audit** de la conversion
+ * (`LOYALTY_CONVERSION_APPLIED`), écrite dans la **transaction unique** de la
+ * vente (`RG-001`) avec le **montant exact** de la remise accordée.
+ *
+ * Le recalculer à partir de la valeur du point **en vigueur** serait faux :
+ * si la boutique change la valeur du point après la vente, le reçu
+ * **réimprimé** afficherait un montant différent de celui qui a été
+ * appliqué — ce que la correction `v2.18` a précisément interdit pour le
+ * solde de fidélité.
+ *
+ * @param saleId Vente concernée.
+ * @param points Points consommés par la vente.
+ * @param pointValue Valeur du point **en vigueur**, en FCFA — filet de
+ *                    sécurité si la trace est absente.
+ * @returns Le montant de la conversion, en centimes.
+ */
+async function readLoyaltyConversionAmountCents(
+  saleId: string,
+  points: number,
+  pointValue: number,
+): Promise<bigint> {
+  if (points <= 0) {
+    return 0n;
+  }
+
+  const entry = await prisma.auditLog.findFirst({
+    where: {
+      action: SALE_AUDIT_ACTIONS.LOYALTY_CONVERSION_APPLIED,
+      details: { contains: saleId },
+    },
+    orderBy: { createdAt: "asc" },
+    select: { details: true },
+  });
+
+  if (entry !== null) {
+    const amount = parseLoyaltyConversionAmount(entry.details);
+
+    if (amount !== null) {
+      return amount;
+    }
+  }
+
+  return BigInt(points) * BigInt(pointValue) * 100n;
+}
+
+/**
+ * Extrait le **montant** de la conversion d'une entrée de journal d'audit.
+ *
+ * @param details Contenu textuel de l'entrée (`AuditLog.details`).
+ * @returns Le montant, en centimes, ou `null` si l'entrée est illisible.
+ */
+function parseLoyaltyConversionAmount(details: string): bigint | null {
+  let payload: unknown;
+
+  try {
+    payload = JSON.parse(details);
+  } catch {
+    return null;
+  }
+
+  if (typeof payload !== "object" || payload === null) {
+    return null;
+  }
+
+  const amount = (payload as Record<string, unknown>)["loyaltyConversionAmount"];
+
+  if (typeof amount !== "string") {
+    return null;
+  }
+
+  const cents = parseCents(amount);
+
+  return cents === null ? null : BigInt(cents);
 }
 
 /**
@@ -406,6 +519,7 @@ export async function readPosReceipt(
       amountTendered: true,
       changeGiven: true,
       loyaltyPointsEarned: true,
+      loyaltyPointsRedeemed: true,
       loyaltyPointsBalanceAfter: true,
       cashier: { select: { name: true } },
       customer: {
@@ -434,7 +548,12 @@ export async function readPosReceipt(
   }
 
   const settings: ReceiptShopRow | null = await prisma.shopSettings.findFirst({
-    select: { shopName: true, shopArea: true, shopPhone: true },
+    select: {
+      shopName: true,
+      shopArea: true,
+      shopPhone: true,
+      loyaltyPointValue: true,
+    },
   });
 
   const area = (settings?.shopArea ?? "").trim();
@@ -457,6 +576,21 @@ export async function readPosReceipt(
     loyaltyBalance,
   });
 
+  const pointValue =
+    settings === null
+      ? POS_LOYALTY_DEFAULT_POINT_VALUE
+      : settings.loyaltyPointValue;
+
+  /*
+   * Le montant de la conversion est **relu de la trace d'audit** : c'est le
+   * montant **exactement** appliqué le jour de la vente (`CDC v2.21`, `D9`).
+   */
+  const loyaltyRedeemedAmountCents = await readLoyaltyConversionAmountCents(
+    sale.id,
+    sale.loyaltyPointsRedeemed,
+    pointValue,
+  );
+
   const input = buildReceiptInput(
     sale,
     sale.soldAt,
@@ -464,6 +598,7 @@ export async function readPosReceipt(
     labels,
     shopName,
     receiptWidth,
+    loyaltyRedeemedAmountCents,
   );
 
   /*
@@ -503,6 +638,7 @@ export async function readPosReceipt(
         customerLabels,
         shopName,
         receiptWidth,
+        loyaltyRedeemedAmountCents,
       ),
     );
   }

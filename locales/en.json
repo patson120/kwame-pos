@@ -396,7 +396,9 @@
       "momo": "MTN MoMo",
       "orange": "Orange Money",
       "credit": "Credit"
-    }
+    },
+    "loyaltyRedeemed": "Of which loyalty",
+    "loyaltyPointsUnit": "points"
   },
   "whatsapp": {
     "reminder": {
@@ -1708,6 +1710,28 @@
       "payments": "Payment methods",
       "change": "Change given",
       "loyalty": "Loyalty points earned: {count}",
+      "loyaltyConversion": {
+        "title": "Loyalty conversion",
+        "description": "Converted points become a discount on this ticket: the amount to collect decreases.",
+        "pointValue": "1 point is worth {amount}",
+        "balance": "Available points: {points}",
+        "maxPoints": "Maximum convertible on this ticket: {points} points",
+        "pointsLabel": "Points to convert",
+        "pointsHint": "Enter the number of points to convert into a discount: the entry is capped at {points} points.",
+        "maxButton": "Convert the maximum",
+        "applyButton": "Apply the conversion",
+        "removeButton": "Remove the conversion",
+        "applied": "Loyalty discount: −{amount} ({points} points)",
+        "appliedOnTicket": "Loyalty discount applied: −{amount}",
+        "errors": {
+          "noCustomer": "no customer is attached to the ticket.",
+          "noPoints": "this customer has no loyalty point.",
+          "insufficientPoints": "the customer's point balance is insufficient.",
+          "invalidPointValue": "the loyalty point value is invalid.",
+          "invalidPoints": "the requested number of points is invalid.",
+          "unknown": "the cause of the refusal could not be specified."
+        }
+      },
       "debt": "Customer debt opened: {amount}, due on {date}",
       "close": "New sale",
       "customer": {
@@ -1754,7 +1778,9 @@
         "detailPriceRequiresPin": "Return to the detail price refused: the manager PIN validation is required.",
         "unknownProduct": "An item of the cart no longer exists in the catalogue.",
         "ticketNotFound": "This ticket no longer exists: the sale could not be recorded.",
-        "unknown": "The operation failed. Please try again."
+        "unknown": "The operation failed. Please try again.",
+        "loyaltyConversionForbidden": "Loyalty conversion refused: your profile cannot apply a loyalty discount.",
+        "loyaltyConversionRefused": "Loyalty conversion refused: {reason} The sale was not cashed in: no amount was collected and the customer's points are unchanged."
       }
     },
     "receipt": {

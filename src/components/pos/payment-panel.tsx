@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { centsToDecimalString, formatCartFCFA } from "@/lib/pos-cart";
 import { formatIsoDate, remainingCreditCents } from "@/lib/pos-credit";
+import type { PosLoyaltyErrorCode } from "@/lib/pos-loyalty";
 import type { PaymentErrorCode, PosPlanMethod } from "@/lib/pos-payment";
 import type { SaleErrorCode } from "@/lib/pos-sale";
 import { validatePosPaymentPlanAction } from "@/server/sales/payment-actions";
@@ -148,8 +149,27 @@ const SALE_ERROR_KEYS = {
   "detail-price-requires-pin": "errors.detailPriceRequiresPin",
   "unknown-product": "errors.unknownProduct",
   "ticket-not-found": "errors.ticketNotFound",
+  "loyalty-conversion-forbidden": "errors.loyaltyConversionForbidden",
+  "loyalty-conversion-refused": "errors.loyaltyConversionRefused",
   unknown: "errors.unknown",
 } as const satisfies Record<SaleErrorCode, string>;
+
+/**
+ * Clés de traduction des **causes** de refus de la conversion de fidélité —
+ * `FCT-702`, `C3`.
+ *
+ * Le refus de conversion est **explicite** : le message affiché **nomme** la
+ * cause du refus (solde de points insuffisant, valeur du point invalide…),
+ * et non un refus générique. Aucun de ces motifs ne divulgue de donnée
+ * sensible.
+ */
+const LOYALTY_REFUSAL_KEYS = {
+  "no-customer": "errors.noCustomer",
+  "no-points": "errors.noPoints",
+  "insufficient-points": "errors.insufficientPoints",
+  "invalid-point-value": "errors.invalidPointValue",
+  "invalid-points": "errors.invalidPoints",
+} as const satisfies Record<PosLoyaltyErrorCode, string>;
 
 /**
  * Résultat de la **vérification serveur** du plan — `A1`.
@@ -167,6 +187,7 @@ export function PaymentPanel() {
   const t = useTranslations("pos.payment");
   const tSale = useTranslations("pos.sale");
   const tCustomer = useTranslations("pos.sale.customer");
+  const tLoyalty = useTranslations("pos.sale.loyaltyConversion");
   const payment = usePosPayment();
   const [isPending, startTransition] = useTransition();
   const [verification, setVerification] = useState<Verification | null>(null);
@@ -207,6 +228,32 @@ export function PaymentPanel() {
    * du plan (caisse fermée, panier vide, surpaiement mobile).
    */
   const refusal = payment.error ?? payment.planError;
+
+  /*
+   * Le **refus de la vente** est rendu par un message **explicite** (`A11`).
+   *
+   * Le refus de **conversion de fidélité** porte sa **cause** (`C3`) : le
+   * message **nomme** la vraie raison du refus — le caissier ne cherche donc
+   * pas un problème d'argent quand le problème est la fidélité, et le ticket
+   * n'est jamais encaissé au prix plein après l'annulation d'une conversion
+   * refusée.
+   */
+  const saleErrorMessage = ((): string | null => {
+    if (payment.saleError === null) {
+      return null;
+    }
+
+    if (payment.saleError === "loyalty-conversion-refused") {
+      const reason =
+        payment.saleLoyaltyRefusal === null
+          ? tLoyalty("errors.unknown")
+          : tLoyalty(LOYALTY_REFUSAL_KEYS[payment.saleLoyaltyRefusal]);
+
+      return tSale(SALE_ERROR_KEYS["loyalty-conversion-refused"], { reason });
+    }
+
+    return tSale(SALE_ERROR_KEYS[payment.saleError]);
+  })();
 
   /*
    * La monnaie à rendre n'est affichée que si le plan est **complet** : un
@@ -255,10 +302,28 @@ export function PaymentPanel() {
         Le **total du ticket** est affiché en permanence : le caissier compose
         son paiement en regard de ce qu'il doit encaisser (`RG-011`).
       */}
-      <div className="flex items-center justify-between text-base font-semibold">
+      <div
+        aria-live="polite"
+        className="flex items-center justify-between text-base font-semibold"
+      >
         <span>{t("total")}</span>
         <Amount value={centsToDecimalString(payment.totals.totalCents)} />
       </div>
+
+      {/*
+        La **remise de fidélité** appliquée : elle est **déduite** du total à
+        payer (`FCT-702`, `D6`). Elle n'est affichée que lorsqu'une conversion
+        a été demandée.
+      */}
+      {payment.loyaltyPointsToRedeem > 0 ? (
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">
+            {tLoyalty("appliedOnTicket", {
+              amount: formatCartFCFA(payment.loyaltyDiscountCents),
+            })}
+          </span>
+        </div>
+      ) : null}
 
       {/*
         Le **client** est **optionnel** (`FCT-310`) : le sélecteur affiche
@@ -706,12 +771,12 @@ export function PaymentPanel() {
 
         <p className="text-xs text-muted-foreground">{tSale("validateHint")}</p>
 
-        {payment.saleError === null ? null : (
+        {saleErrorMessage === null ? null : (
           <p
             role="alert"
             className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
           >
-            {tSale(SALE_ERROR_KEYS[payment.saleError])}
+            {saleErrorMessage}
           </p>
         )}
       </div>

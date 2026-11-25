@@ -80,6 +80,22 @@ export interface SaleAuditDetails {
   readonly customerId?: string | null;
   /** Points de fidélité gagnés par la vente (`FCT-702`). */
   readonly loyaltyPointsEarned?: number;
+  /**
+   * Points de fidélité **consommés** par la conversion en remise
+   * (`FCT-702`, `CDC v2.21`, `D4`).
+   *
+   * Le champ est **absent** de la trace d'une vente sans conversion.
+   */
+  readonly loyaltyPointsRedeemed?: number;
+  /**
+   * Remise obtenue par la **conversion de fidélité** — chaîne décimale
+   * exacte (`CDC v2.21`, `D4`).
+   */
+  readonly loyaltyConversionAmount?: string;
+  /**
+   * Solde de fidélité du client **après** la vente — **figé** (`CDC v2.18`).
+   */
+  readonly loyaltyPointsBalanceAfter?: number;
   /** Nombre de lignes de la vente. */
   readonly lineCount?: number;
   /** Produit concerné par l'action (remise de ligne, dérogation). */
@@ -129,6 +145,13 @@ export interface SaleAuditDetails {
    * Points de fidélité **restitués** par le remboursement (`FCT-408`).
    */
   readonly loyaltyPointsRestored?: number;
+  /**
+   * Points de fidélité **consommés** et **restitués** par le remboursement
+   * (`FCT-408`, `CDC v2.21`).
+   *
+   * Le champ est **absent** de la trace d'un remboursement sans conversion.
+   */
+  readonly loyaltyPointsRedeemedRestored?: number;
   /**
    * Quantité de stock **réintégrée** par le remboursement — chaîne
    * décimale exacte (`FCT-408`).
@@ -204,6 +227,18 @@ export function buildSaleAuditDetails(details: SaleAuditDetails): string {
     payload["loyaltyPointsEarned"] = details.loyaltyPointsEarned;
   }
 
+  if (details.loyaltyPointsRedeemed !== undefined) {
+    payload["loyaltyPointsRedeemed"] = details.loyaltyPointsRedeemed;
+  }
+
+  if (details.loyaltyConversionAmount !== undefined) {
+    payload["loyaltyConversionAmount"] = details.loyaltyConversionAmount;
+  }
+
+  if (details.loyaltyPointsBalanceAfter !== undefined) {
+    payload["loyaltyPointsBalanceAfter"] = details.loyaltyPointsBalanceAfter;
+  }
+
   if (details.lineCount !== undefined) {
     payload["lineCount"] = details.lineCount;
   }
@@ -266,6 +301,11 @@ export function buildSaleAuditDetails(details: SaleAuditDetails): string {
 
   if (details.loyaltyPointsRestored !== undefined) {
     payload["loyaltyPointsRestored"] = details.loyaltyPointsRestored;
+  }
+
+  if (details.loyaltyPointsRedeemedRestored !== undefined) {
+    payload["loyaltyPointsRedeemedRestored"] =
+      details.loyaltyPointsRedeemedRestored;
   }
 
   if (details.stockRestored !== undefined) {

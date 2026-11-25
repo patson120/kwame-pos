@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
+import { formatFCFA } from "@/lib/format";
 import { formatQuantityMilli } from "@/lib/pos-cart";
 import type { SalePaymentMethod, ValidatedSaleData } from "@/lib/pos-sale";
 import { formatShiftDateTime } from "@/lib/pos-shift";
@@ -128,6 +129,7 @@ export interface SaleSuccessOverlayProps {
 export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
   const t = useTranslations("pos.sale");
   const tPayment = useTranslations("pos.payment");
+  const tLoyalty = useTranslations("pos.sale.loyaltyConversion");
   const locale = useLocale();
   const language = locale === "en" ? "en" : "fr";
 
@@ -254,6 +256,19 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
       {sale.customerId !== null && sale.loyaltyPointsEarned > 0 ? (
         <p className="w-full rounded-2xl bg-secondary/60 px-4 py-3 text-sm font-medium">
           {t("loyalty", { count: sale.loyaltyPointsEarned })}
+        </p>
+      ) : null}
+
+      {/*
+        La **conversion de fidélité** appliquée : les points consommés et la
+        remise obtenue sont rappelés au caissier (`FCT-702`, `CDC v2.21`).
+      */}
+      {sale.loyaltyPointsRedeemed > 0 ? (
+        <p className="w-full rounded-2xl bg-secondary/60 px-4 py-3 text-sm font-medium">
+          {tLoyalty("applied", {
+            amount: formatFCFA(sale.loyaltyConversionAmount),
+            points: sale.loyaltyPointsRedeemed,
+          })}
         </p>
       ) : null}
 

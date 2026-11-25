@@ -66,6 +66,15 @@ export async function validatePosSaleAction(input: {
    * seuil de `RG-009` — `A1`.
    */
   readonly managerAuthorizations?: readonly TicketManagerAuthorization[];
+  /**
+   * Nombre de points de fidélité que le caissier souhaite **convertir** en
+   * remise — `FCT-702`, `D2`.
+   *
+   * Ce n'est **pas** un montant : le serveur **recalcule** la remise dans la
+   * transaction, à partir du catalogue, du solde du client et de la valeur du
+   * point en vigueur.
+   */
+  readonly loyaltyPointsToRedeem?: number | null;
 }): Promise<SaleValidationResult<ValidatedSaleData>> {
   const actor = await resolveActor();
 
@@ -78,7 +87,16 @@ export async function validatePosSaleAction(input: {
   }
 
   return validatePosSale(
-    { id: actor.id, name: actor.name },
+    {
+      id: actor.id,
+      name: actor.name,
+      /*
+       * Les **permissions** sont transmises au service : la conversion de
+       * fidélité exige `checkout` **et** `discounts` (`D12`). Elles sont
+       * relues **côté serveur** — le client ne peut pas les élargir.
+       */
+      capabilities: actor.capabilities,
+    },
     {
       shiftId: input.shiftId,
       sourceTicketId: input.sourceTicketId,
@@ -88,6 +106,7 @@ export async function validatePosSaleAction(input: {
       entries: input.entries,
       credit: input.credit ?? null,
       managerAuthorizations: input.managerAuthorizations ?? [],
+      loyaltyPointsToRedeem: input.loyaltyPointsToRedeem ?? 0,
     },
   );
 }

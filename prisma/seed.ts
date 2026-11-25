@@ -465,13 +465,22 @@ async function main(): Promise<void> {
       throw new Error(`Produit introuvable pour le lot ${batch.batchNumber}`);
     }
     const expirationDate = inDays(batch.expirationOffsetDays);
+    /*
+     * `createdAt` vaut le **minuit du jour du seed** : il est ainsi
+     * l'**ancre** du lot, et non l'instant de l'écriture. L'écart entre
+     * l'ancre et la péremption est donc **exactement** l'offset prévu par le
+     * CDC (§14.5), et il **ne dépend pas** de l'âge de la base : le contrôle
+     * `db:verify` (`RG-006`, `RG-007`) reste exact même après plusieurs
+     * jours. Le ré-amorçage réactualise l'ancre **et** la péremption.
+     */
+    const anchor = atMidnight;
     const existing = await prisma.productBatch.findFirst({
       where: { productId, batchNumber: batch.batchNumber },
     });
     if (existing) {
       await prisma.productBatch.update({
         where: { id: existing.id },
-        data: { quantity: batch.quantity, expirationDate },
+        data: { quantity: batch.quantity, expirationDate, createdAt: anchor },
       });
       continue;
     }
@@ -481,6 +490,7 @@ async function main(): Promise<void> {
         batchNumber: batch.batchNumber,
         quantity: batch.quantity,
         expirationDate,
+        createdAt: anchor,
       },
     });
   }

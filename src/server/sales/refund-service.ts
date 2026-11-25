@@ -298,6 +298,7 @@ export async function refundSale(
       soldAt: true,
       customerId: true,
       loyaltyPointsEarned: true,
+      loyaltyPointsRedeemed: true,
       payments: { select: { method: true, amount: true } },
     },
   });
@@ -358,6 +359,7 @@ export async function refundSale(
               soldAt: true,
               customerId: true,
               loyaltyPointsEarned: true,
+              loyaltyPointsRedeemed: true,
               totalAmount: true,
               items: {
                 /*
@@ -525,6 +527,29 @@ export async function refundSale(
           }
 
           /*
+           * Les points **consommés** par une conversion de fidélité sont
+           * **restitués** (`FCT-408`, `CDC v2.21`, `D11`) : sans cela, le
+           * client perdrait ses points lors d'un remboursement. La restitution
+           * est **exacte** — les points consommés rendus, pas davantage.
+           */
+          let loyaltyPointsRedeemedRestored = 0;
+
+          if (
+            currentSale.customerId !== null &&
+            currentSale.loyaltyPointsRedeemed > 0
+          ) {
+            await tx.customer.update({
+              where: { id: currentSale.customerId },
+              data: {
+                loyaltyPoints: { increment: currentSale.loyaltyPointsRedeemed },
+              },
+              select: { id: true },
+            });
+
+            loyaltyPointsRedeemedRestored = currentSale.loyaltyPointsRedeemed;
+          }
+
+          /*
            * La **dette de crédit** ouverte par la vente est **soldée** (`D7`)
            * : elle n'est **jamais supprimée** — l'historique reste lisible —
            * et elle disparaît donc de l'encours du client (`RG-015`).
@@ -613,6 +638,9 @@ export async function refundSale(
               creditAmount: breakdown.credit.toFixed(2),
               reason: grant.reason,
               loyaltyPointsRestored,
+              ...(loyaltyPointsRedeemedRestored > 0
+                ? { loyaltyPointsRedeemedRestored }
+                : {}),
               stockRestored: formatQuantity(restoredQuantity),
               authorId: actor.id,
               occurredAt: new Date().toISOString(),
@@ -627,6 +655,7 @@ export async function refundSale(
             orangeAmount: breakdown.orange.toFixed(2),
             creditAmount: breakdown.credit.toFixed(2),
             loyaltyPointsRestored,
+            loyaltyPointsRedeemedRestored,
             debtSettled: currentSale.debt !== null,
             restockedLines: currentSale.items
               .filter((item) => item.product.trackStock)

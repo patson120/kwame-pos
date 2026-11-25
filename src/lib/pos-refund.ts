@@ -356,6 +356,13 @@ export interface RefundSummary {
   readonly creditAmount: string;
   /** Points de fidélité restitués. */
   readonly loyaltyPointsRestored: number;
+  /**
+   * Points de fidélité **consommés** par la conversion et **restitués** par
+   * le remboursement (`FCT-408`, `CDC v2.21`).
+   *
+   * La valeur est **zéro** si la vente ne comportait aucune conversion.
+   */
+  readonly loyaltyPointsRedeemedRestored: number;
   /** `true` si la vente a ouvert une dette, qui sera soldée. */
   readonly debtSettled: boolean;
   /** Lignes de stock réintégrées. */

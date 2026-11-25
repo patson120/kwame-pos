@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { formatCartFCFA } from "@/lib/pos-cart";
 
 import { usePosPayment } from "./pos-payment-provider";
+import { LoyaltyConversionEntry } from "./loyalty-conversion";
 
 /**
  * Sélection **optionnelle** du client de la vente — `FCT-310`, `A8`.
@@ -130,6 +131,14 @@ export function PosCustomerPicker() {
             {formatCartFCFA(customer.outstandingCents)} · {t("limit")} :{" "}
             {formatCartFCFA(customer.creditLimitCents)}
           </p>
+
+          {/*
+            La **conversion des points de fidélité** en remise (`FCT-702`) :
+            elle n'est rendue que si elle est **applicable** — client
+            sélectionné, solde de points positif, valeur du point positive
+            (`D1`).
+          */}
+          <LoyaltyConversionEntry />
         </div>
       )}
     </div>

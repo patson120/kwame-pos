@@ -24,6 +24,7 @@ import type {
   TicketSuspendOutcome,
   TicketSuspendPreviewOutcome,
 } from "@/lib/pos-ticket";
+import { readPosCustomerAction } from "@/server/sales/customer-actions";
 import {
   cancelPosTicketItemAction,
   deletePosTicketAction,
@@ -37,6 +38,7 @@ import {
 
 import { usePinManager } from "./pin-manager-provider";
 import { usePosCart } from "./pos-cart-provider";
+import { usePosPayment } from "./pos-payment-provider";
 
 /**
  * Fournisseur des **tickets suspendus** — `FCT-307`, `RG-013`, `AD-18`.
@@ -178,6 +180,12 @@ export function PosTicketsProvider({
 }: PosTicketsProviderProps) {
   const { state, clearCart, restoreTicket, managerAuthorizations } =
     usePosCart();
+  /*
+   * Le **client de la vente** est celui de la modale d'encaissement : le
+   * ticket suspendu le **conserve** (`RG-013`), et le caissier le retrouve à
+   * la reprise — il n'a donc pas à le resélectionner.
+   */
+  const payment = usePosPayment();
   const { requestAuthorization } = usePinManager();
   const [tickets, setTickets] = useState<readonly SuspendedTicketSummary[]>([]);
   const [error, setError] = useState<TicketErrorCode | null>(null);
@@ -274,7 +282,7 @@ export function PosTicketsProvider({
     TicketSuspendPreviewOutcome | null
   > => {
     const result = await previewPosTicketSuspendAction({
-      customerId: state.customerId ?? null,
+      customerId: payment.customer?.id ?? state.customerId ?? null,
       lines: buildTicketLines(),
       ticketDiscountCents: buildTicketDiscount(),
       managerAuthorizations,
@@ -303,6 +311,7 @@ export function PosTicketsProvider({
     buildTicketDiscount,
     buildTicketLines,
     managerAuthorizations,
+    payment.customer?.id,
     shiftId,
     state.customerId,
     state.lines,
@@ -343,7 +352,7 @@ export function PosTicketsProvider({
       const result = await suspendPosTicketAction({
         shiftId,
         ticketName,
-        customerId: state.customerId ?? null,
+        customerId: payment.customer?.id ?? state.customerId ?? null,
         sourceSaleId: state.sourceTicketId ?? null,
         lines: buildTicketLines(),
         ticketDiscountCents: buildTicketDiscount(),
@@ -385,6 +394,7 @@ export function PosTicketsProvider({
       buildTicketLines,
       clearCart,
       managerAuthorizations,
+      payment.customer?.id,
       refresh,
       shiftId,
       state.customerId,
@@ -417,6 +427,20 @@ export function PosTicketsProvider({
       setError(null);
 
       /*
+       * Le **client** du ticket suspendu est **conservé** (`RG-013`) : il est
+       * relu **côté serveur** (`A8`) et rendu dans la modale d'encaissement.
+       * Le caissier retrouve donc ses points de fidélité et peut **réappliquer**
+       * la conversion de points si son solde le permet (`D10`).
+       */
+      if (result.data.customerId !== null) {
+        const customer = await readPosCustomerAction(result.data.customerId);
+
+        if (customer.ok && customer.customer !== null) {
+          payment.selectCustomer(customer.customer);
+        }
+      }
+
+      /*
        * **Contrôle de cohérence** (CDC v2.10) : l'indicateur « prix de gros »
        * figé est conservé tel quel, mais un écart avec le tarif courant du
        * catalogue est **signalé** (il s'agit d'un changement de tarif entre la
@@ -430,7 +454,7 @@ export function PosTicketsProvider({
 
       return true;
     },
-    [restoreTicket],
+    [payment.selectCustomer, restoreTicket],
   );
 
   /**

@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -35,6 +36,11 @@ import {
   type PaymentPlanTotals,
   type PosPlanMethod,
 } from "@/lib/pos-payment";
+import {
+  loyaltyPointValueCents,
+  maxRedeemablePoints,
+  type PosLoyaltyErrorCode,
+} from "@/lib/pos-loyalty";
 import { playPosFeedback } from "@/lib/pos-feedback";
 import { readPosPreferences } from "@/lib/pos-preferences";
 import type {
@@ -141,6 +147,20 @@ export interface PaymentPlanRequestView {
     readonly customerId: string;
     readonly dueDate: string;
   } | null;
+  /**
+   * Client associé au ticket (`null` si aucun) — `FCT-310`.
+   *
+   * Le serveur en a besoin pour **relire le solde de points** du client et
+   * vérifier la faisabilité de la conversion (`D2`) : le total annoncé au
+   * caissier est donc celui du ticket **réduit** (`D6`).
+   */
+  readonly customerId: string | null;
+  /**
+   * Points de fidélité à **convertir** en remise — `FCT-702`, `D2`.
+   *
+   * Ce n'est **pas** un montant : le serveur **recalcule** la remise.
+   */
+  readonly loyaltyPointsToRedeem: number;
 }
 
 /**
@@ -183,6 +203,14 @@ export interface SaleRequestView {
     readonly token: string;
     readonly reason: string;
   }[];
+  /**
+   * Points de fidélité à **convertir** en remise — `FCT-702`, `D2`.
+   *
+   * Ce n'est **pas** un montant : le serveur **recalcule** la remise dans la
+   * transaction, à partir du catalogue, du solde du client et de la valeur du
+   * point en vigueur.
+   */
+  readonly loyaltyPointsToRedeem: number;
 }
 
 /** Valeur exposée par le contexte du plan de paiement. */
@@ -231,6 +259,60 @@ export interface PosPaymentContextValue {
   readonly creditDueDate: string;
   /** Crédit **figé** dans le plan (`null` si le plan n'est pas crédité) — `A2`. */
   readonly planCredit: PosPlanCredit | null;
+  /**
+   * Valeur du point de fidélité en vigueur, en FCFA (`FCT-702`, `D1`).
+   *
+   * Elle est **lue par le serveur** : l'interface ne la devine jamais.
+   */
+  readonly loyaltyPointValue: number | null;
+  /**
+   * `true` si le profil **peut** convertir des points en remise (`D12`).
+   *
+   * La conversion exige les permissions **`checkout`** **et** **`discounts`** :
+   * l'entrée n'est donc **pas** proposée à un profil qui ne pourrait pas
+   * l'appliquer.
+   */
+  readonly loyaltyConversionAllowed: boolean;
+  /**
+   * Points de fidélité demandés pour la **conversion** en remise (`FCT-702`).
+   *
+   * La valeur **zéro** signifie « aucune conversion demandée ».
+   */
+  readonly loyaltyPointsToRedeem: number;
+  /**
+   * Remise obtenue par la conversion demandée, en **centimes entiers**.
+   *
+   * Elle est bornée par le total du ticket **et** par le solde du client
+   * (`D3`) : c'est donc une **estimation** — le serveur fait foi (`D2`).
+   */
+  readonly loyaltyDiscountCents: number;
+  /**
+   * Nombre **maximal** de points convertibles sur ce ticket (`D3`).
+   *
+   * Il est borné par le **solde** du client et par le **total du ticket**.
+   */
+  readonly maxLoyaltyPoints: number;
+  /**
+   * Total **à payer**, en centimes : le total du ticket **diminué** de la
+   * remise de fidélité (`D6`).
+   */
+  readonly payableTotalCents: number;
+  /**
+   * Renseigne les **paramètres de fidélité** lus par le serveur (`D1`).
+   *
+   * @param settings Valeur du point et droit de convertir.
+   */
+  readonly setLoyaltySettings: (settings: {
+    readonly pointValue: number;
+    readonly canConvert: boolean;
+  }) => void;
+  /**
+   * Demande la **conversion** de `points` points en remise (`FCT-702`).
+   *
+   * `0` retire la conversion. Le plan de paiement est **remis à zéro** : il
+   * a été composé pour un autre total.
+   */
+  readonly setLoyaltyPointsToRedeem: (points: number) => void;
   /** Change le mode de paiement en cours de composition. */
   readonly setDraftMethod: (method: PosPlanMethod) => void;
   /** Remplace le montant en cours de saisie. */
@@ -271,6 +353,15 @@ export interface PosPaymentContextValue {
   readonly isValidating: boolean;
   /** Dernier refus de la validation de vente (`null` si aucun) — `A11`. */
   readonly saleError: SaleErrorCode | null;
+  /**
+   * Cause du **refus de conversion de fidélité** (`null` si le refus n'en est
+   * pas un) — `C3`.
+   *
+   * Elle est **transportée par le serveur** : le caissier reçoit la **vraie**
+   * cause du refus (solde de points insuffisant, valeur du point invalide…)
+   * au lieu d'un refus de paiement trompeur.
+   */
+  readonly saleLoyaltyRefusal: PosLoyaltyErrorCode | null;
   /** Vente validée (`null` si aucune vente n'a été validée) — `FCT-406`. */
   readonly sale: ValidatedSaleData | null;
   /** Valide la vente — transaction unique (`RG-001`). */
@@ -335,7 +426,29 @@ export function PosPaymentProvider({
   const [planCredit, setPlanCredit] = useState<PosPlanCredit | null>(null);
   const [isValidating, setIsValidating] = useState(false);
   const [saleError, setSaleError] = useState<SaleErrorCode | null>(null);
+  /*
+   * La **cause** du refus de conversion de fidélité (`C3`) : elle est
+   * transportée par le serveur et affichée **explicitement** au caissier.
+   */
+  const [saleLoyaltyRefusal, setSaleLoyaltyRefusal] =
+    useState<PosLoyaltyErrorCode | null>(null);
   const [sale, setSale] = useState<ValidatedSaleData | null>(null);
+  /*
+   * La **conversion de fidélité** (`FCT-702`, `D1`, `D2`) : le caissier
+   * demande un **nombre de points**, jamais un montant. Le serveur
+   * recalcule la remise.
+   */
+  const [loyaltySettings, setLoyaltySettingsState] = useState<{
+    readonly pointValue: number | null;
+    readonly canConvert: boolean;
+  }>({ pointValue: null, canConvert: false });
+  const [loyaltyPointsToRedeem, setLoyaltyPointsToRedeemState] = useState(0);
+  /*
+   * La valeur du point et le droit de convertir sont **lus par le serveur** :
+   * l'interface ne les devine jamais (`D1`, `D12`).
+   */
+  const loyaltyPointValue = loyaltySettings.pointValue;
+  const loyaltyConversionAllowed = loyaltySettings.canConvert;
   const sequenceRef = useRef(0);
 
   /**
@@ -357,18 +470,61 @@ export function PosPaymentProvider({
     return validated.ok ? validated.data : null;
   }, [draftAmountDigits, draftMethod, draftReference]);
 
+  /*
+   * La **conversion de fidélité** réduit le total à payer (`FCT-702`, `D6`) :
+   * c'est le total **réduit** que le plan de paiement doit couvrir. La
+   * remise est ici une **estimation** : le serveur fait foi (`D2`).
+   */
+  const loyaltyDiscountCents = useMemo((): number => {
+    if (loyaltyPointValue === null || loyaltyPointsToRedeem <= 0) {
+      return 0;
+    }
+
+    const valueCents = loyaltyPointValueCents(loyaltyPointValue);
+
+    if (valueCents === null) {
+      return 0;
+    }
+
+    return Math.min(
+      loyaltyPointsToRedeem * valueCents,
+      Math.max(0, cartTotals.totalCents),
+    );
+  }, [cartTotals.totalCents, loyaltyPointValue, loyaltyPointsToRedeem]);
+
+  const payableTotalCents = Math.max(
+    0,
+    cartTotals.totalCents - loyaltyDiscountCents,
+  );
+
+  /**
+   * Le **maximum** de points convertibles : il est borné par le **solde** du
+   * client et par le **total du ticket** (`D3`).
+   */
+  const maxLoyaltyPoints = useMemo((): number => {
+    if (loyaltyPointValue === null || customer === null) {
+      return 0;
+    }
+
+    return maxRedeemablePoints({
+      ticketTotalCents: cartTotals.totalCents,
+      pointValue: loyaltyPointValue,
+      customerPoints: customer.loyaltyPoints,
+    });
+  }, [cartTotals.totalCents, customer, loyaltyPointValue]);
+
   const committedTotals = useMemo(
     (): PaymentPlanTotals =>
-      computePaymentPlanTotals(entries, cartTotals.totalCents),
-    [cartTotals.totalCents, entries],
+      computePaymentPlanTotals(entries, payableTotalCents),
+    [entries, payableTotalCents],
   );
 
   const totals = useMemo((): PaymentPlanTotals => {
     const effective =
       draftEntry === null ? entries : [...entries, draftEntry];
 
-    return computePaymentPlanTotals(effective, cartTotals.totalCents);
-  }, [cartTotals.totalCents, draftEntry, entries]);
+    return computePaymentPlanTotals(effective, payableTotalCents);
+  }, [draftEntry, entries, payableTotalCents]);
 
   const floatIncrements = useMemo(
     (): PaymentFloatIncrements =>
@@ -406,7 +562,7 @@ export function PosPaymentProvider({
         amountCents: entry.amountCents,
         reference: entry.reference,
       })),
-      totalCents: cartTotals.totalCents,
+      totalCents: payableTotalCents,
       lineCount: cartState.lines.length,
       credit:
         planCredit === null
@@ -436,8 +592,8 @@ export function PosPaymentProvider({
     return validation.code;
   }, [
     cartState.lines.length,
-    cartTotals.totalCents,
     entries,
+    payableTotalCents,
     planCredit,
     shiftOpen,
   ]);
@@ -469,7 +625,7 @@ export function PosPaymentProvider({
 
       const remainingCents = Math.max(
         0,
-        cartTotals.totalCents - committedTotals.coveredCents,
+        payableTotalCents - committedTotals.coveredCents,
       );
 
       if (remainingCents === 0) {
@@ -483,7 +639,7 @@ export function PosPaymentProvider({
        */
       setDraftAmountDigits(String(Math.floor(remainingCents / 100)));
     },
-    [cartTotals.totalCents, committedTotals.coveredCents, draftAmountDigits],
+    [committedTotals.coveredCents, draftAmountDigits, payableTotalCents],
   );
 
   /**
@@ -587,7 +743,7 @@ export function PosPaymentProvider({
     if (cartState.lines.length > 0) {
       const overpayment = findModeOverpayment(
         [...entries, validated.data],
-        cartTotals.totalCents,
+        payableTotalCents,
       );
 
       if (overpayment === "CREDIT") {
@@ -625,7 +781,7 @@ export function PosPaymentProvider({
     setError(null);
   }, [
     cartState.lines.length,
-    cartTotals.totalCents,
+    payableTotalCents,
     committedTotals.creditCents,
     customer,
     creditDueDate,
@@ -670,16 +826,90 @@ export function PosPaymentProvider({
   );
 
   /**
-   * Vide le plan de paiement.
+   * Vide le **plan de paiement** sans perdre le client.
+   *
+   * Le plan est composé pour **un** total : dès que la conversion de
+   * fidélité change, les lignes saisies ne correspondent plus au total à
+   * payer (`D6`). Elles sont donc remises à zéro — le caissier compose un
+   * plan **adapté** au nouveau total.
    */
-  const clearEntries = useCallback((): void => {
+  const resetPlan = useCallback((): void => {
     setEntries([]);
     setDraftAmountDigits("");
     setDraftReference("");
     setPlanCredit(null);
-    setCustomer(null);
     setError(null);
   }, []);
+
+  /**
+   * Vide le plan de paiement **et** retire le client.
+   *
+   * La conversion de fidélité est **retirée** avec lui : les points
+   * convertis appartiennent au client du ticket.
+   */
+  const clearEntries = useCallback((): void => {
+    resetPlan();
+    setCustomer(null);
+    setLoyaltyPointsToRedeemState(0);
+  }, [resetPlan]);
+
+  /**
+   * Renseigne les **paramètres de fidélité** lus par le serveur (`D1`, `D12`).
+   *
+   * @param settings Valeur du point et droit de convertir.
+   */
+  const setLoyaltySettings = useCallback(
+    (settings: {
+      readonly pointValue: number;
+      readonly canConvert: boolean;
+    }): void => {
+      setLoyaltySettingsState(settings);
+    },
+    [],
+  );
+
+  /*
+   * Un **panier vide** ne peut pas être encaissé : le plan de paiement et la
+   * conversion de fidélité sont donc remis à zéro. C'est notamment le cas
+   * après la **suspension** d'un ticket : la conversion est **appliquée à la
+   * validation**, jamais à la suspension (`D10`) — le caissier la réapplique
+   * à la reprise.
+   */
+  useEffect(() => {
+    if (cartState.lines.length > 0) {
+      return;
+    }
+
+    resetPlan();
+    setLoyaltyPointsToRedeemState(0);
+  }, [cartState.lines.length, resetPlan]);
+
+  /**
+   * Demande la **conversion** de `points` points en remise (`FCT-702`).
+   *
+   * ## Ce que fait la fonction
+   *
+   * - elle **borne** la demande au maximum convertible — solde du client et
+   *   total du ticket (`D3`) ;
+   * - elle **remet le plan de paiement à zéro** : il était composé pour un
+   *   autre total (`D6`).
+   *
+   * @param points Nombre de points à convertir (`0` retire la conversion).
+   */
+  const setLoyaltyPointsToRedeem = useCallback(
+    (points: number): void => {
+      if (!Number.isSafeInteger(points) || points <= 0) {
+        setLoyaltyPointsToRedeemState(0);
+        resetPlan();
+
+        return;
+      }
+
+      setLoyaltyPointsToRedeemState(Math.min(points, maxLoyaltyPoints));
+      resetPlan();
+    },
+    [maxLoyaltyPoints, resetPlan],
+  );
 
   /**
    * Recherche un client par **nom** ou par **téléphone** — `A8`.
@@ -733,6 +963,13 @@ export function PosPaymentProvider({
         setPlanCredit(null);
       }
 
+      /*
+       * La **conversion de fidélité** suit le client : les points convertis
+       * sont ceux de ce client. Un changement de client annule donc la
+       * conversion demandée (`FCT-702`).
+       */
+      setLoyaltyPointsToRedeemState(0);
+
       setError(null);
     },
     [],
@@ -774,8 +1011,15 @@ export function PosPaymentProvider({
               customerId: planCredit.customer.id,
               dueDate: planCredit.dueDate,
             },
+      /*
+       * Le client du ticket : le serveur relit son solde de points pour
+       * vérifier la conversion (`D2`), et annonce donc le total **réduit**
+       * (`D6`).
+       */
+      customerId: customer?.id ?? null,
+      loyaltyPointsToRedeem,
     };
-  }, [cartState, entries, planCredit]);
+  }, [cartState, customer, entries, loyaltyPointsToRedeem, planCredit]);
 
   /**
    * Construit la requête de **vente** transmise au serveur — `A1`, `A2`.
@@ -832,8 +1076,21 @@ export function PosPaymentProvider({
         token: authorization.token,
         reason: authorization.reason,
       })),
+      /*
+       * Le nombre de points à convertir : le serveur **recalcule** la remise
+       * (`D2`). Aucun montant n'est transmis.
+       */
+      loyaltyPointsToRedeem,
     };
-  }, [cartState, customer, entries, managerAuthorizations, planCredit, shiftId]);
+  }, [
+    cartState,
+    customer,
+    entries,
+    loyaltyPointsToRedeem,
+    managerAuthorizations,
+    planCredit,
+    shiftId,
+  ]);
 
   /**
    * Valide la vente — **transaction unique** (`RG-001`).
@@ -857,6 +1114,7 @@ export function PosPaymentProvider({
 
     setIsValidating(true);
     setSaleError(null);
+    setSaleLoyaltyRefusal(null);
 
     void validatePosSaleAction(buildSaleRequest())
       .then((result) => {
@@ -864,6 +1122,13 @@ export function PosPaymentProvider({
 
         if (!result.ok) {
           setSaleError(result.code);
+          /*
+           * La **cause** du refus de conversion accompagne le refus (`C3`) :
+           * elle est affichée **explicitement**, et la vente n'est donc jamais
+           * encaissée au prix plein après l'annulation d'une conversion
+           * refusée.
+           */
+          setSaleLoyaltyRefusal(result.loyaltyConversionRefusal ?? null);
           playPosFeedback("error", readPosPreferences());
 
           return;
@@ -888,6 +1153,7 @@ export function PosPaymentProvider({
   const dismissSale = useCallback((): void => {
     setSale(null);
     setSaleError(null);
+    setSaleLoyaltyRefusal(null);
   }, []);
 
   const value = useMemo(
@@ -910,6 +1176,14 @@ export function PosPaymentProvider({
       customer,
       creditDueDate,
       planCredit,
+      loyaltyPointValue,
+      loyaltyConversionAllowed,
+      loyaltyPointsToRedeem,
+      loyaltyDiscountCents,
+      maxLoyaltyPoints,
+      payableTotalCents,
+      setLoyaltySettings,
+      setLoyaltyPointsToRedeem,
       setDraftMethod,
       setDraftAmountDigits: (value: string) => {
         setDraftAmountDigits(value);
@@ -937,6 +1211,7 @@ export function PosPaymentProvider({
       buildSaleRequest,
       isValidating,
       saleError,
+      saleLoyaltyRefusal,
       sale,
       validateSale,
       dismissSale,
@@ -961,15 +1236,24 @@ export function PosPaymentProvider({
       error,
       floatIncrements,
       isValidating,
+      loyaltyConversionAllowed,
+      loyaltyDiscountCents,
+      loyaltyPointValue,
+      loyaltyPointsToRedeem,
+      maxLoyaltyPoints,
+      payableTotalCents,
       planCredit,
       planError,
       removeEntry,
       sale,
       saleError,
+      saleLoyaltyRefusal,
       searchCustomers,
       selectCustomer,
       setCreditDueDate,
       setDraftMethod,
+      setLoyaltyPointsToRedeem,
+      setLoyaltySettings,
       shiftOpen,
       totals,
       validateSale,

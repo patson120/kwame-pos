@@ -59,6 +59,15 @@ export async function validatePosPaymentPlanAction(input: {
     readonly customerId: string | null;
     readonly dueDate: string | null;
   } | null;
+  /** Client associé à la vente (`null` si aucun) — `FCT-310`. */
+  readonly customerId?: string | null;
+  /**
+   * Points de fidélité à **convertir** en remise (`FCT-702`, `D6`).
+   *
+   * Le serveur **recalcule** la remise : aucun montant n'est accepté de
+   * l'interface.
+   */
+  readonly loyaltyPointsToRedeem?: number | null;
 }): Promise<PaymentValidationResult<PaymentPlanOutcome>> {
   const actor = await resolveActor();
 

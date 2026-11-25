@@ -396,7 +396,9 @@
       "momo": "MTN MoMo",
       "orange": "Orange Money",
       "credit": "Crédit"
-    }
+    },
+    "loyaltyRedeemed": "Dont fidélité",
+    "loyaltyPointsUnit": "points"
   },
   "whatsapp": {
     "reminder": {
@@ -1708,6 +1710,28 @@
       "payments": "Modes de paiement",
       "change": "Monnaie rendue",
       "loyalty": "Points de fidélité gagnés : {count}",
+      "loyaltyConversion": {
+        "title": "Conversion de fidélité",
+        "description": "Les points convertis deviennent une remise sur ce ticket : le total à payer baisse.",
+        "pointValue": "1 point vaut {amount}",
+        "balance": "Points disponibles : {points}",
+        "maxPoints": "Maximum convertible sur ce ticket : {points} points",
+        "pointsLabel": "Points à convertir",
+        "pointsHint": "Saisissez le nombre de points à convertir en remise : la saisie est bornée à {points} points.",
+        "maxButton": "Convertir le maximum",
+        "applyButton": "Appliquer la conversion",
+        "removeButton": "Retirer la conversion",
+        "applied": "Remise de fidélité : −{amount} ({points} points)",
+        "appliedOnTicket": "Remise de fidélité appliquée : −{amount}",
+        "errors": {
+          "noCustomer": "aucun client n'est associé au ticket.",
+          "noPoints": "ce client n'a aucun point de fidélité.",
+          "insufficientPoints": "le solde de points du client est insuffisant.",
+          "invalidPointValue": "la valeur du point de fidélité est invalide.",
+          "invalidPoints": "le nombre de points demandé est invalide.",
+          "unknown": "la cause du refus n'a pas pu être précisée."
+        }
+      },
       "debt": "Dette client ouverte : {amount}, échue le {date}",
       "close": "Nouvelle vente",
       "customer": {
@@ -1754,7 +1778,9 @@
         "detailPriceRequiresPin": "Retour au prix de détail refusé : la validation du PIN Manager est requise.",
         "unknownProduct": "Un article du panier n'existe plus au catalogue.",
         "ticketNotFound": "Ce ticket n'existe plus : la vente n'a pas pu être enregistrée.",
-        "unknown": "L'opération a échoué. Réessayez."
+        "unknown": "L'opération a échoué. Réessayez.",
+        "loyaltyConversionForbidden": "Conversion de fidélité refusée : votre profil ne permet pas d'appliquer une remise de fidélité.",
+        "loyaltyConversionRefused": "Conversion de fidélité refusée : {reason} La vente n'a pas été encaissée : aucun montant n'a été pris et les points du client sont inchangés."
       }
     },
     "receipt": {

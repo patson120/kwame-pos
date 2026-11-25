@@ -238,6 +238,8 @@ describe("domaine de la vente — vocabulaire des refus (A11)", () => {
       "credit-customer-required",
       "stock-unavailable",
       "sale-conflict",
+      "loyalty-conversion-forbidden",
+      "loyalty-conversion-refused",
     ]) {
       expect(SALE_ERROR_CODES).toContain(code);
     }

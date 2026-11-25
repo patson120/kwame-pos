@@ -27,6 +27,39 @@ function daysUntil(date: Date): number {
   return Math.round((target - start) / DAY_IN_MS);
 }
 
+/**
+ * Début de la journée **locale** d'une date.
+ *
+ * @param date Date à borner.
+ * @returns Le minuit local de cette date.
+ */
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/**
+ * Nombre de **jours pleins** entre deux dates, à la journée locale près.
+ *
+ * ## Pourquoi ce calcul existe
+ *
+ * Le CDC ancre les péremptions des lots du jeu de démonstration sur le **jour
+ * du seed** (`§14.5` : un lot à J-30, un lot à J+7). Comparer ces offsets à
+ * la date du jour rendait le contrôle `db:verify` **faux** dès que la base
+ * vieillissait d'un jour : l'écart mesuré ne valait plus l'offset prévu.
+ *
+ * L'ancre du lot est son `createdAt` — que le seed fixe au **minuit du jour du
+ * seed** : l'écart entre l'ancre et la péremption est donc **exact**, quel que
+ * soit l'âge de la base. Le contrôle reste ainsi **exact** au lieu de
+ * dépendre du jour de l'exécution.
+ *
+ * @param from Ancre (date de référence).
+ * @param to Date mesurée.
+ * @returns L'écart en jours pleins (positif si `to` est postérieure).
+ */
+function daysBetween(from: Date, to: Date): number {
+  return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_IN_MS);
+}
+
 async function main(): Promise<void> {
   const [products, categories, suppliers, customers, users, batches, expenses, debts, registers, shifts, settings, logs] =
     await Promise.all([
@@ -84,10 +117,25 @@ async function main(): Promise<void> {
   const lotNido = await prisma.productBatch.findFirstOrThrow({ where: { batchNumber: "LOT-NIDO-001" } });
   checkEqual("§14.5 · LOT-NIDO-001 sur Carton Nido", lotNido.productId, carton.id);
   checkEqual("§14.5 · LOT-NIDO-001 quantité 12", lotNido.quantity, 12);
-  checkEqual("RG-007 · LOT-NIDO-001 à J-30", daysUntil(lotNido.expirationDate), 30);
+  /*
+   * `RG-007` : le lot témoin est **à J-30** de son ancre de seed, et il reste
+   * **dans la fenêtre d'alerte** (`≤ 30 j`) à la date du jour — condition
+   * nécessaire pour que l'alerte J-30 soit **visible** dans l'application.
+   */
+  const nidoOffset = daysBetween(lotNido.createdAt, lotNido.expirationDate);
+  const nidoRemaining = daysUntil(lotNido.expirationDate);
+  check(
+    "RG-007 · LOT-NIDO-001 à J-30",
+    nidoOffset === 30 && nidoRemaining <= 30,
+    `offset ${String(nidoOffset)} j (attendu 30), reste ${String(nidoRemaining)} j — réamorcer si la base est datée`,
+  );
 
   const lotTomate = await prisma.productBatch.findFirstOrThrow({ where: { batchNumber: "LOT-TOMATE-001" } });
-  checkEqual("RG-006 · lot FEFO le plus proche à J+7", daysUntil(lotTomate.expirationDate), 7);
+  checkEqual(
+    "RG-006 · lot FEFO le plus proche à J+7",
+    daysBetween(lotTomate.createdAt, lotTomate.expirationDate),
+    7,
+  );
 
   const expectedCustomers = [
     { phone: "677112233", lang: Language.FR, limit: 50000, points: 36, debt: 12000 },
@@ -484,6 +532,42 @@ async function main(): Promise<void> {
       (sale) =>
         sale.loyaltyPointsBalanceAfter !== null &&
         sale.loyaltyPointsBalanceAfter < sale.loyaltyPointsEarned,
+    ).length,
+    0,
+  );
+
+  // CDC v2.21 · la conversion de fidelite est **figee** sur la vente : les
+  // points consommes sont un fait constate, jamais reconstruit (FCT-702,
+  // FCT-407, FCT-408).
+  const salesWithRedeemedPoints = await prisma.sale.findMany({
+    where: { loyaltyPointsRedeemed: { gt: 0 } },
+    select: {
+      customerId: true,
+      loyaltyPointsRedeemed: true,
+      loyaltyPointsBalanceAfter: true,
+      discountAmount: true,
+      subTotal: true,
+      totalAmount: true,
+    },
+  });
+  checkEqual(
+    "CDC v2.21 · toute vente ayant converti des points porte un client",
+    salesWithRedeemedPoints.filter((sale) => sale.customerId === null).length,
+    0,
+  );
+  checkEqual(
+    "CDC v2.21 · toute vente ayant converti des points porte un solde de fidelite fige",
+    salesWithRedeemedPoints.filter(
+      (sale) => sale.loyaltyPointsBalanceAfter === null,
+    ).length,
+    0,
+  );
+  checkEqual(
+    "CDC v2.21 · toute vente ayant converti des points porte une remise et un total coherent",
+    salesWithRedeemedPoints.filter(
+      (sale) =>
+        sale.discountAmount.lessThanOrEqualTo(0) ||
+        !sale.subTotal.minus(sale.discountAmount).equals(sale.totalAmount),
     ).length,
     0,
   );
