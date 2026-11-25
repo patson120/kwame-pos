@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.23 (`CAHIER_DES_CHARGES.md` §16). **36 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.25 (`CAHIER_DES_CHARGES.md` §16). **37 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -21,11 +21,11 @@
 
 | Agent | Rôle | Sous-lots | Exigences |
 | :--- | :--- | :---: | :---: |
-| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 36 | 133 (transverse) |
+| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 37 | 133 (transverse) |
 | `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | 7 | 32 |
 | `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | 4 | 19 |
 | `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 12 | 50 |
-| `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 6 | 22 |
+| `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 7 | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | 3 | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | 4 | 120 (revue) |
 
@@ -131,10 +131,11 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 | `P4.2a` | **Remboursements partiels de dette** : paiement échelonné, mode de paiement, till + flottants, **reçu de remboursement** (`§13.4`), audit — **complète `FCT-704`** | 4.4 | `RG-017` `FCT-704` `CTX-04` `SEC-01` `RG-025` | `P4.1` | ✅ |
 | `P4.2b` | **Relance WhatsApp** 1 clic : lien `wa.me` pré-rempli, message **dans la langue du client** (`§13.2`), déclencheur Rappel / Urgent | 4.5 | `FCT-705` `I18N-03` `CTX-04` `RG-018` | `P4.1` | ✅ |
 | `P4.2c` | **Historique complet par client** : achats, dettes, remboursements, points | 4.6 | `FCT-706` | `P4.2a` | ✅ |
-| `P4.3` | Dépenses, dashboard Admin (CA, **marge nette réelle**, pertes par cause, seuil de rentabilité, dettes) | 4.7, 4.8 | `FCT-801` `FCT-802` `RG-026` `RG-027` `RG-028` `RG-030` | `P4.1` | ☐ |
+| `P4.3` | Dépenses, dashboard Admin (CA, **marge nette réelle**, pertes par cause, seuil de rentabilité, dettes) | 4.7, 4.8 | `FCT-801` `FCT-802` `RG-026` `RG-027` `RG-028` `RG-030` | `P4.1` | ✅ |
+| `P4.3 bis` | **Contre-passation d'une dépense** : annulation **append-only** d'une erreur de saisie (motif + auteur figé), dépense contre-passée **exclue** des charges / seuil / bénéfice net, écriture originale **consistante** au registre — complète `FCT-801` (« les dépenses sont des **pièces comptables** ») — **amendement CDC v2.25** (schéma Prisma v2.15) | 4.7 | `FCT-801` `SEC-01` `RG-027` `RG-028` | `P4.3` | ☐ |
 | `P4.4` | Graphiques Recharts, exports CSV/PDF, consultation du journal d'audit (lecture seule) | 4.9, 4.10, 4.11 | `FCT-803` `FCT-804` `FCT-805` `SEC-04` | `P4.3` | ☐ |
 
-**Gate P4** — [x] Crédit `encours + montant > creditLimit` **bloqué** avec message explicite
+**Gate P4** — ✅ **5/6** — [x] Crédit `encours + montant > creditLimit` **bloqué** avec message explicite
 *(établi en `P3.7` — preuve `P37` **(c)** « refuse un crédit au-delà du plafond », **10/10**)* ·
 [x] Remboursement partiel ⇒ statut `PARTIAL`, dette **absente** de la trésorerie disponible
 *(établi en `P4.2a` — preuve `P42A` **(b)** : `Debt.status = PARTIAL`, solde restant dû **figé** ;
@@ -142,9 +143,14 @@ dette jamais comptée en caisse, `RG-019` — preuve `P37` **(h)**)* ·
 [x] Relance WhatsApp pré-remplie, **en français** pour un client FR et **en anglais** pour un
 client EN *(établi en `P4.2b` — preuve `P42B` **6/6** : lien `wa.me` **identique** à l'action
 (**1 clic**), message en français pour le client FR et en anglais pour le client EN dans une
-interface française, lien absent pour un client sans téléphone exploitable)* · [ ] Marge nette du dashboard **identique** au calcul manuel (vente témoin :
-**1 250 FCFA**) · [ ] Seuil de rentabilité affiché et recalculé sur charges réelles ·
-[ ] Journal d'audit consultable et **non modifiable / non supprimable**
+interface française, lien absent pour un client sans téléphone exploitable)* · [x] Marge nette du dashboard **identique** au calcul manuel (vente témoin :
+**1 250 FCFA**) *(établi en `P4.3` — preuve `P43` **7/7** : marge brute **1 650**, remise de ticket
+répartie au prorata (reliquat à la ligne la plus longue), marge nette **1 250** ; contrôle croisé
+**11 500 − 10 250 = 1 250**, `AC-12`)* · [x] Seuil de rentabilité affiché et recalculé sur charges réelles
+*(établi en `P4.3` — charges fixes ÷ taux de marge brute, **282 273 FCFA** sur le mois du seed ; CA nul →
+seuil **indéfini** avec raison explicite ; **total des charges du mois affiché à côté** du seuil pour que le
+gérant ne surestime pas son point mort)* · [ ] Journal d'audit consultable et **non modifiable / non
+supprimable** *(sous-lot `P4.4`, `FCT-805`)*
 
 ### Phase 5 — Offline, PWA & synchronisation (10 exigences) · agent `p5-offline`
 
@@ -184,7 +190,7 @@ avertissement, build réussi · [ ] Performances **mesurées** conformes à `NFR
 | P1 | `tsc` 0 · lint 0 · build OK · `prisma validate` 0 · seed ×3 sans doublon · PIN 4 utilisateurs FR/EN · bascule i18n sans rechargement · installable Android · 48 px + AA · **gestion des utilisateurs (CRUD + PIN + mot de passe + `AuditLog`)** · **permissions de rôle configurables** | `P1.7` | ✅ |
 | P2 | décomposition carton→détail · transaction unique + rollback · FEFO · J-30 · pertes motivées et valorisées au prix d'achat | `P2.4` | ✅ — **5/5** (5ᵉ critère établi par l'exécution en `P3.8c`) |
 | P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8c` | ✅ — **8/9** pleinement prouvés ; le critère « vente < 30 s » est établi sur le **budget machine** (180–225 ms), la part **humaine** restant à **chronométrer en recette terrain** (`P6.1`/`P6.2`) |
-| P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ — **3/6** prouvés (plafond `P3.7` · `PARTIAL` `P4.2a` · WhatsApp `P4.2b`) |
+| P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ☐ — **5/6** prouvés (plafond `P3.7` · `PARTIAL` `P4.2a` · WhatsApp `P4.2b` · marge nette `P4.3` · seuil `P4.3`) |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ☐ |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ☐ |
 

@@ -7,7 +7,7 @@
 
 ## 1. Source de vérité
 
-- `CAHIER_DES_CHARGES.md` (**CDC v2.23**) fait **FOI**. Chaque exigence porte un identifiant
+- `CAHIER_DES_CHARGES.md` (**CDC v2.25**) fait **FOI**. Chaque exigence porte un identifiant
   unique : `RG-`, `FCT-`, `NFR-`, `UI-`, `I18N-`, `SEC-`, `CTX-`.
 - En cas de doute : **appliquer la règle citée**, jamais une interprétation personnelle.
 - Toute divergence avec le CDC est **remontée avant implémentation** (CDC §16.1 règle 5).
