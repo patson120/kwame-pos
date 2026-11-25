@@ -1262,6 +1262,7 @@
       "create": "New customer",
       "edit": "Edit",
       "delete": "Delete",
+      "history": "History",
       "points": "{count, plural, one {# loyalty point} other {# loyalty points}}",
       "language": "Preferred language: {language}",
       "outstanding": "Outstanding: {amount} FCFA"
@@ -1384,6 +1385,105 @@
       "clientLanguage": "Message written in {language} — the customer's language.",
       "body": "Dear {firstName},\nA friendly reminder that your balance of {amount} FCFA is due on {dueDate}.\nPlease drop by {shop} when convenient. Thank you.",
       "urgentBody": "Dear {firstName},\nUnless we are mistaken, your balance of {amount} FCFA has been outstanding since {dueDate}.\nWe are reaching out to agree on a repayment plan.\nPlease contact us on {phone}. Thank you."
+    },
+    "history": {
+      "title": "Customer history",
+      "subtitle": "Purchases, debts, repayments and loyalty points of the customer.",
+      "back": "Back to the customer book",
+      "notFound": {
+        "title": "Customer not found",
+        "description": "This customer does not exist. They may have been removed from the customer book."
+      },
+      "identity": {
+        "phone": "Phone: {phone}",
+        "address": "Neighbourhood: {address}",
+        "language": "Preferred language: {language}",
+        "creditLimit": "Credit limit: {amount} FCFA"
+      },
+      "summary": {
+        "title": "Summary",
+        "purchases": "Total purchases",
+        "purchasesCount": "{count, plural, one {# paid sale} other {# paid sales}}",
+        "refunded": "Total refunded to the customer",
+        "refundedCount": "{count, plural, one {# refunded sale} other {# refunded sales}}",
+        "outstanding": "Outstanding balance",
+        "debtPayments": "Repaid by the customer",
+        "pointsEarned": "Points earned",
+        "pointsRedeemed": "Points redeemed",
+        "pointsBalance": "Points balance",
+        "excludedOpen": "{count, plural, one {# suspended ticket is not counted in the history} other {# suspended tickets are not counted in the history}}",
+        "excludedCancelled": "{count, plural, one {# cancelled sale is not counted in the history} other {# cancelled sales are not counted in the history}}"
+      },
+      "sales": {
+        "title": "Purchases",
+        "subtitle": "Most recent sales first.",
+        "empty": "No purchase for this customer.",
+        "invoice": "Receipt {invoice}",
+        "soldAt": "Sold on {date}",
+        "cashier": "Cashier: {name}",
+        "paymentMethod": "Payment: {method}",
+        "items": "Items — amounts in FCFA",
+        "columns": {
+          "product": "Item",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "discount": "Discount",
+          "total": "Total"
+        },
+        "ticketDiscount": "Ticket discount",
+        "total": "Sale total",
+        "pointsEarned": "Points earned: {count}",
+        "pointsRedeemed": "Points redeemed: {count}",
+        "pointsBalanceAfter": "Loyalty balance after the sale: {count}",
+        "status": {
+          "PAID": "Paid",
+          "REFUNDED": "Refunded"
+        },
+        "badgeWholesale": "Wholesale price",
+        "badgeDetailPrice": "Retail price by authorisation"
+      },
+      "debts": {
+        "title": "Debts and repayments",
+        "subtitle": "Debts sorted by due date, earliest first.",
+        "empty": "No debt for this customer.",
+        "total": "Total amount",
+        "paid": "Amount paid",
+        "remaining": "Remaining balance",
+        "dueDate": "Due date: {date}",
+        "fromSale": "Opened by receipt {invoice}",
+        "urgent": "Urgent",
+        "daysLate": "{count, plural, one {# day late} other {# days late}}",
+        "persistedStatus": "Recorded status: {status}",
+        "status": {
+          "PENDING": "Pending",
+          "PARTIAL": "Partially repaid",
+          "PAID": "Settled",
+          "OVERDUE": "Overdue"
+        },
+        "payments": {
+          "title": "Repayments",
+          "empty": "No repayment recorded for this debt.",
+          "amount": "Amount",
+          "method": "Payment method: {method}",
+          "reference": "Reference: {reference}",
+          "date": "Date",
+          "cashier": "Cashier",
+          "remainingAfter": "Remaining balance after this repayment: {amount}"
+        }
+      },
+      "methods": {
+        "CASH": "Cash",
+        "MOMO": "MTN MoMo",
+        "ORANGE_MONEY": "Orange Money",
+        "CREDIT": "Credit",
+        "SPLIT": "Split payment"
+      },
+      "pagination": {
+        "sales": "Purchases — page {page} of {count}",
+        "debts": "Debts — page {page} of {count}",
+        "previous": "Previous",
+        "next": "Next"
+      }
     },
     "errors": {
       "unauthenticated": "Session expired: please sign in again.",

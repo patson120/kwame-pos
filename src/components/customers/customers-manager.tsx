@@ -2,7 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Pencil, Trash2, UserPlus } from "lucide-react";
+import Link from "next/link";
+import {
+  ChevronLeft,
+  ChevronRight,
+  History,
+  Pencil,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
 
 import { CreditGaugeView } from "@/components/customers/credit-gauge";
@@ -292,6 +300,22 @@ export function CustomersManager({
                     })}
                     limitLabel={formatAmount(customer.creditLimit)}
                   />
+
+                  {/*
+                   * L'historique complet du client vit sur une **route
+                   * dédiée** (`D1`, `FCT-706`) : le lien y mène, et la page
+                   * est partageable. Le lien est proposé à **tous** les
+                   * profils qui consultent le carnet : l'historique exige la
+                   * permission `debts`, comme la liste.
+                   */}
+                  <div>
+                    <Button variant="outline" asChild>
+                      <Link href={`/customers/${customer.id}`}>
+                        <History aria-hidden="true" />
+                        {t("list.history")}
+                      </Link>
+                    </Button>
+                  </div>
 
                   {canManage ? (
                     <div className="flex flex-wrap gap-2">

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import * as nextIntl from "next-intl";
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import enCatalog from "../../../locales/en.json";
 import frCatalog from "../../../locales/fr.json";
 import {
@@ -106,6 +109,27 @@ describe("i18n — catalogues de messages (I18N-01)", () => {
 
   it("déclare des clés strictement identiques en français et en anglais", () => {
     expect(collectMessageKeys(enCatalog)).toEqual(collectMessageKeys(frCatalog));
+  });
+
+  it("est écrit au formatage canonique du dépôt (2 espaces, LF, saut de ligne final)", () => {
+    /*
+     * Les catalogues sont **maintenus à la main** : une insertion peut
+     * désaligner l'indentation sans changer le contenu — le JSON reste alors
+     * valide, les tests passent, mais le fichier n'est plus aligné sur son
+     * format de référence et les diffs ultérieurs deviennent illisibles.
+     * Ce défaut a été constaté sur `locales/fr.json` en `P4.2c` : le garde-fou
+     * ci-dessous le rend **impossible à réintroduire**.
+     */
+    for (const file of ["fr", "en"] as const) {
+      const raw = readFileSync(
+        resolve(process.cwd(), `locales/${file}.json`),
+        "utf8",
+      );
+
+      expect(raw).toBe(`${JSON.stringify(JSON.parse(raw), null, 2)}\n`);
+      expect(raw).not.toContain("\r");
+      expect(raw).not.toContain("\t");
+    }
   });
 
   it("ne contient aucune valeur vide", () => {

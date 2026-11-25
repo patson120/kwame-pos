@@ -130,7 +130,7 @@ réception de bon `P2.4` — rollback intégral vérifié)* ·
 | `P4.1 bis` | **Conversion des points en remise à la caisse** : bouton dans la modale d'encaissement + branchement de `redeemLoyaltyPointsInTransaction` dans la **transaction unique** de la vente + action d'audit dédiée — complète `FCT-702` (« conversion en remise **à la caisse** », non livrée en `P4.1` qui ne fournit que la règle et le service) | 4.2 | `FCT-702` `RG-001` `SEC-01` | `P4.1` `P3.8a` | ✅ |
 | `P4.2a` | **Remboursements partiels de dette** : paiement échelonné, mode de paiement, till + flottants, **reçu de remboursement** (`§13.4`), audit — **complète `FCT-704`** | 4.4 | `RG-017` `FCT-704` `CTX-04` `SEC-01` `RG-025` | `P4.1` | ✅ |
 | `P4.2b` | **Relance WhatsApp** 1 clic : lien `wa.me` pré-rempli, message **dans la langue du client** (`§13.2`), déclencheur Rappel / Urgent | 4.5 | `FCT-705` `I18N-03` `CTX-04` `RG-018` | `P4.1` | ✅ |
-| `P4.2c` | **Historique complet par client** : achats, dettes, remboursements, points | 4.6 | `FCT-706` | `P4.2a` | ☐ |
+| `P4.2c` | **Historique complet par client** : achats, dettes, remboursements, points | 4.6 | `FCT-706` | `P4.2a` | ✅ |
 | `P4.3` | Dépenses, dashboard Admin (CA, **marge nette réelle**, pertes par cause, seuil de rentabilité, dettes) | 4.7, 4.8 | `FCT-801` `FCT-802` `RG-026` `RG-027` `RG-028` `RG-030` | `P4.1` | ☐ |
 | `P4.4` | Graphiques Recharts, exports CSV/PDF, consultation du journal d'audit (lecture seule) | 4.9, 4.10, 4.11 | `FCT-803` `FCT-804` `FCT-805` `SEC-04` | `P4.3` | ☐ |
 

@@ -1262,6 +1262,7 @@
       "create": "Nouveau client",
       "edit": "Modifier",
       "delete": "Supprimer",
+      "history": "Historique",
       "points": "{count, plural, one {# point fidélité} other {# points fidélité}}",
       "language": "Langue préférée : {language}",
       "outstanding": "Encours : {amount} FCFA"
@@ -1384,6 +1385,105 @@
       "clientLanguage": "Message rédigé en {language} — la langue du client.",
       "body": "Bonjour {prenom},\nNous vous rappelons que votre solde de {montant} FCFA est à régler avant le {dateEcheance}.\nPassez à la boutique {boutique} quand vous le pouvez. Merci beaucoup.",
       "urgentBody": "Bonjour {prenom},\nSauf erreur de notre part, votre dette de {montant} FCFA reste impayée depuis le {dateEcheance}.\nNous vous recontactons pour convenir ensemble d'un remboursement.\nMerci de nous joindre au {telephone}. Bonne journée."
+    },
+    "history": {
+      "title": "Historique client",
+      "subtitle": "Achats, dettes, remboursements et points de fidélité du client.",
+      "back": "Retour au carnet clients",
+      "notFound": {
+        "title": "Client introuvable",
+        "description": "Ce client n'existe pas. Il a peut-être été supprimé du carnet."
+      },
+      "identity": {
+        "phone": "Téléphone : {phone}",
+        "address": "Quartier : {address}",
+        "language": "Langue préférée : {language}",
+        "creditLimit": "Plafond de crédit : {amount} FCFA"
+      },
+      "summary": {
+        "title": "Synthèse",
+        "purchases": "Total des achats",
+        "purchasesCount": "{count, plural, one {# vente payée} other {# ventes payées}}",
+        "refunded": "Total remboursé au client",
+        "refundedCount": "{count, plural, one {# vente remboursée} other {# ventes remboursées}}",
+        "outstanding": "Encours",
+        "debtPayments": "Remboursé par le client",
+        "pointsEarned": "Points gagnés",
+        "pointsRedeemed": "Points convertis",
+        "pointsBalance": "Solde de points",
+        "excludedOpen": "{count, plural, one {# ticket suspendu n'est pas compté dans l'historique} other {# tickets suspendus ne sont pas comptés dans l'historique}}",
+        "excludedCancelled": "{count, plural, one {# vente annulée n'est pas comptée dans l'historique} other {# ventes annulées ne sont pas comptées dans l'historique}}"
+      },
+      "sales": {
+        "title": "Achats",
+        "subtitle": "Les ventes les plus récentes d'abord.",
+        "empty": "Aucun achat pour ce client.",
+        "invoice": "Reçu {invoice}",
+        "soldAt": "Vendu le {date}",
+        "cashier": "Caissier : {name}",
+        "paymentMethod": "Paiement : {method}",
+        "items": "Articles — montants en FCFA",
+        "columns": {
+          "product": "Article",
+          "quantity": "Quantité",
+          "unitPrice": "Prix unitaire",
+          "discount": "Remise",
+          "total": "Total"
+        },
+        "ticketDiscount": "Remise du ticket",
+        "total": "Total de la vente",
+        "pointsEarned": "Points gagnés : {count}",
+        "pointsRedeemed": "Points convertis : {count}",
+        "pointsBalanceAfter": "Solde de fidélité après la vente : {count}",
+        "status": {
+          "PAID": "Payée",
+          "REFUNDED": "Remboursée"
+        },
+        "badgeWholesale": "Prix gros",
+        "badgeDetailPrice": "Prix détail sur dérogation"
+      },
+      "debts": {
+        "title": "Dettes et remboursements",
+        "subtitle": "Dettes classées par échéance croissante.",
+        "empty": "Aucune dette pour ce client.",
+        "total": "Montant total",
+        "paid": "Montant payé",
+        "remaining": "Solde restant dû",
+        "dueDate": "Échéance : {date}",
+        "fromSale": "Ouverte par le reçu {invoice}",
+        "urgent": "Urgente",
+        "daysLate": "{count, plural, one {# jour de retard} other {# jours de retard}}",
+        "persistedStatus": "Statut enregistré : {status}",
+        "status": {
+          "PENDING": "En attente",
+          "PARTIAL": "Partiellement remboursée",
+          "PAID": "Soldée",
+          "OVERDUE": "En retard"
+        },
+        "payments": {
+          "title": "Remboursements",
+          "empty": "Aucun remboursement enregistré pour cette dette.",
+          "amount": "Montant",
+          "method": "Mode de paiement : {method}",
+          "reference": "Référence : {reference}",
+          "date": "Date",
+          "cashier": "Caissier",
+          "remainingAfter": "Solde restant dû après ce remboursement : {amount}"
+        }
+      },
+      "methods": {
+        "CASH": "Espèces",
+        "MOMO": "MTN MoMo",
+        "ORANGE_MONEY": "Orange Money",
+        "CREDIT": "Crédit",
+        "SPLIT": "Paiement fractionné"
+      },
+      "pagination": {
+        "sales": "Achats — page {page} sur {count}",
+        "debts": "Dettes — page {page} sur {count}",
+        "previous": "Précédent",
+        "next": "Suivant"
+      }
     },
     "errors": {
       "unauthenticated": "Session expirée : reconnectez-vous.",
