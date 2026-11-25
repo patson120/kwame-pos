@@ -64,7 +64,7 @@
 | `P4.2a` | **Remboursements partiels de dette** (mode de paiement, till + flottants, reçu `§13.4`) | ✅ | 25/11/2026 | `d5b4e4a` | utilisateur |
 | `P4.2b` | **Relance WhatsApp** 1 clic (message dans la langue du client, Rappel/Urgent) | ✅ | 25/11/2026 | `83a603a` | utilisateur |
 | `P4.2` | Remboursements partiels + WhatsApp + historique client | ☐ | — | — | — |
-| `P4.2c` | **Historique complet par client** (achats, dettes, remboursements, points) | ✅ | 25/11/2026 | `TBD` | utilisateur |
+| `P4.2c` | **Historique complet par client** (achats, dettes, remboursements, points) | ✅ | 25/11/2026 | `278a76c` | utilisateur |
 | `P4.3` | Dépenses + dashboard Admin (marge nette, seuil) | ☐ | — | — | — |
 | `P4.4` | Graphiques + exports CSV/PDF + journal d'audit | ☐ | — | — | — |
 
