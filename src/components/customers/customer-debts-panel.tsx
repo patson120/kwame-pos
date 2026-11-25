@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 
 import { DebtRefundDialog } from "@/components/customers/debt-refund-dialog";
+import { DebtWhatsAppReminder } from "@/components/customers/debt-whatsapp-reminder";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
   isCustomerDebtSortKey,
   type CustomerDebtView,
 } from "@/lib/customers-types";
+import type { WhatsAppReminderMap } from "@/lib/customers-whatsapp";
 import { recordDebtPaymentAction } from "@/server/customers/actions";
 
 /**
@@ -52,6 +54,13 @@ import { recordDebtPaymentAction } from "@/server/customers/actions";
  * Une dette remboursée (`P3.8c`) n'est plus due : elle ne fait plus partie
  * de l'encours (`D6`) ni de ce carnet. Son historique complet est livré par
  * `P4.2`.
+ *
+ * ## La relance WhatsApp est **composée au rendu** (`FCT-705`, `C1`)
+ *
+ * Le message et le lien `wa.me` sont produits **par le serveur** et reçus
+ * dans `reminders` : le composant n'en calcule **rien**. Une dette **absente**
+ * de `reminders` est une dette **non relançable** — son client n'a pas de
+ * téléphone exploitable — et l'interface ne rend **rien** pour elle (`D9`).
  */
 
 /** Propriétés du carnet de dettes. */
@@ -69,6 +78,14 @@ export interface CustomerDebtsPanelProps {
    * (permission `debts`, `D3`).
    */
   readonly canRefund: boolean;
+  /**
+   * Relances WhatsApp **composées par le serveur**, indexées par
+   * identifiant de dette (`FCT-705`, `C1`).
+   *
+   * Une dette **absente** de cette table n'est **pas relançable** : son
+   * client n'a pas de téléphone exploitable (`D9`).
+   */
+  readonly reminders: WhatsAppReminderMap;
 }
 
 /**
@@ -83,6 +100,7 @@ export function CustomerDebtsPanel({
   totalOutstanding,
   state,
   canRefund,
+  reminders,
 }: CustomerDebtsPanelProps) {
   const t = useTranslations("customers");
   const format = useFormatter();
@@ -163,81 +181,103 @@ export function CustomerDebtsPanel({
         </Card>
       ) : (
         <ul className="flex flex-col gap-3">
-          {debts.map((debt) => (
-            <li key={debt.id}>
-              <Card>
-                <CardContent className="flex flex-col gap-3 pt-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex flex-col gap-1">
-                      <p className="font-semibold">{debt.customerName}</p>
+          {debts.map((debt) => {
+            /*
+             * La relance est **composée par le serveur** (`C1`) : elle est
+             * absente de `reminders` lorsque le client n'a pas de téléphone
+             * exploitable (`D9`).
+             */
+            const reminder = reminders[debt.id];
+
+            return (
+              <li key={debt.id}>
+                <Card>
+                  <CardContent className="flex flex-col gap-3 pt-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex flex-col gap-1">
+                        <p className="font-semibold">{debt.customerName}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {debt.customerPhone}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge
+                          variant={
+                            debt.level === "overdue"
+                              ? "destructive"
+                              : debt.level === "dueSoon"
+                                ? "warning"
+                                : "success"
+                          }
+                        >
+                          {t(CUSTOMER_DEBT_LEVEL_LABEL_KEYS[debt.level])}
+                        </Badge>
+                        {debt.isUrgent ? (
+                          <Badge variant="destructive">
+                            {t("debts.urgent")}
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-baseline justify-between gap-3">
+                      <Amount
+                        value={debt.remainingAmount}
+                        className="text-base font-semibold"
+                      />
                       <p className="text-sm text-muted-foreground">
-                        {debt.customerPhone}
+                        {t("debts.dueOn", {
+                          date: format.dateTime(
+                            new Date(`${debt.dueDate}T12:00:00`),
+                            { dateStyle: "short" },
+                          ),
+                        })}
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        variant={
-                          debt.level === "overdue"
-                            ? "destructive"
-                            : debt.level === "dueSoon"
-                              ? "warning"
-                              : "success"
-                        }
-                      >
-                        {t(CUSTOMER_DEBT_LEVEL_LABEL_KEYS[debt.level])}
-                      </Badge>
-                      {debt.isUrgent ? (
-                        <Badge variant="destructive">
-                          {t("debts.urgent")}
-                        </Badge>
-                      ) : null}
-                    </div>
-                  </div>
+                    {debt.daysLate > 0 ? (
+                      <p className="text-xs text-destructive">
+                        {t("debts.daysLate", { count: debt.daysLate })}
+                      </p>
+                    ) : null}
 
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <Amount
-                      value={debt.remainingAmount}
-                      className="text-base font-semibold"
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      {t("debts.dueOn", {
-                        date: format.dateTime(
-                          new Date(`${debt.dueDate}T12:00:00`),
-                          { dateStyle: "short" },
-                        ),
-                      })}
-                    </p>
-                  </div>
+                    {/*
+                     * L'action de remboursement est portée par **chaque dette
+                     * non soldée** (`D1`) : elle est un composant de
+                     * `/customers`, et non une nouvelle route.
+                     */}
+                    {canRefund ? (
+                      <div>
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setRefunded(debt);
+                            setIsRefundOpen(true);
+                          }}
+                        >
+                          {t("refund.action")}
+                        </Button>
+                      </div>
+                    ) : null}
 
-                  {debt.daysLate > 0 ? (
-                    <p className="text-xs text-destructive">
-                      {t("debts.daysLate", { count: debt.daysLate })}
-                    </p>
-                  ) : null}
-
-                  {/*
-                   * L'action de remboursement est portée par **chaque dette
-                   * non soldée** (`D1`) : elle est un composant de
-                   * `/customers`, et non une nouvelle route.
-                   */}
-                  {canRefund ? (
-                    <div>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setRefunded(debt);
-                          setIsRefundOpen(true);
-                        }}
-                      >
-                        {t("refund.action")}
-                      </Button>
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </li>
-          ))}
+                    {/*
+                     * La relance WhatsApp est proposée sur **chaque dette non
+                     * soldée** (`FCT-705`, `D1`) — mais **seulement** si le
+                     * serveur a pu la composer : une dette **absente** de
+                     * `reminders` est celle d'un client dont le téléphone est
+                     * inexploitable. Ce qui n'est pas applicable n'est **pas
+                     * rendu** (`D9`) : la dette reste visible et relançable par
+                     * un autre canal.
+                     */}
+                    {reminder === undefined ? null : (
+                      <DebtWhatsAppReminder reminder={reminder} />
+                    )}
+                  </CardContent>
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       )}
 

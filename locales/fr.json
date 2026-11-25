@@ -408,21 +408,6 @@
       "remaining": "Solde restant dû"
     }
   },
-  "whatsapp": {
-    "reminder": {
-      "label": "Rappel",
-      "body": "Bonjour {firstName},\nNous vous rappelons que votre solde de {amount} FCFA est à régler avant le {dueDate}.\nPassez à la boutique {shop} quand vous le pouvez. Merci beaucoup."
-    },
-    "urgent": {
-      "label": "Urgent",
-      "body": "Bonjour {firstName},\nSauf erreur de notre part, votre dette de {amount} FCFA reste impayée depuis le {dueDate}.\nNous vous recontactons pour convenir ensemble d'un remboursement.\nMerci de nous joindre au {phone}. Bonne journée."
-    },
-    "paymentLink": "Lien de paiement : {link}",
-    "openWhatsapp": "Ouvrir WhatsApp",
-    "share": "Partager sur WhatsApp",
-    "copyMessage": "Copier le message",
-    "emptyState": "Aucune dette à relancer."
-  },
   "designSystem": {
     "badge": "Phase 1 — Socle technique",
     "title": "Fondations du design system KWAMÉ POS",
@@ -1388,6 +1373,17 @@
         "debtPaymentConflict": "Le remboursement n'a pas pu être enregistré : réessayez.",
         "unknown": "L'opération a échoué. Réessayez."
       }
+    },
+    "reminder": {
+      "action": "Relancer par WhatsApp",
+      "title": "Message de relance",
+      "hint": "Ce lien ouvre WhatsApp avec le message déjà rempli : rien n'est envoyé automatiquement.",
+      "readOnly": "Message en lecture seule : c'est exactement ce que le client lira.",
+      "kindReminder": "Rappel",
+      "kindUrgent": "Relance urgente",
+      "clientLanguage": "Message rédigé en {language} — la langue du client.",
+      "body": "Bonjour {prenom},\nNous vous rappelons que votre solde de {montant} FCFA est à régler avant le {dateEcheance}.\nPassez à la boutique {boutique} quand vous le pouvez. Merci beaucoup.",
+      "urgentBody": "Bonjour {prenom},\nSauf erreur de notre part, votre dette de {montant} FCFA reste impayée depuis le {dateEcheance}.\nNous vous recontactons pour convenir ensemble d'un remboursement.\nMerci de nous joindre au {telephone}. Bonne journée."
     },
     "errors": {
       "unauthenticated": "Session expirée : reconnectez-vous.",

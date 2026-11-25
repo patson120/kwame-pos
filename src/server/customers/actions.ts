@@ -25,6 +25,13 @@ import { createCustomer, deleteCustomer, updateCustomer } from "./service";
  *   ces règles, elle ne les applique pas ;
  * - aucune réponse ne contient de donnée sensible : uniquement un **code
  *   d'erreur** applicatif, traduit par l'interface (`I18N-03`).
+ *
+ * ## Aucune action pour la **relance WhatsApp** (`C1`)
+ *
+ * La relance est une **lecture** : elle est composée **au rendu** de
+ * l'écran `/customers`, côté serveur (`src/server/customers/whatsapp-reminder.ts`).
+ * Une Server Action serait un **aller-retour inutile** et du **code mort**
+ * (`NFR-05`) : il n'y en a donc pas.
  */
 
 /**

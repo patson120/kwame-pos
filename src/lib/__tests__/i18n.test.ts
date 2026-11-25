@@ -175,7 +175,6 @@ describe("i18n — couverture des domaines du CDC (I18N-03)", () => {
     "tables",
     "dashboards",
     "receipt",
-    "whatsapp",
     "designSystem",
     "meta",
     "languageSwitcher",
@@ -257,63 +256,6 @@ describe("i18n — couverture des domaines du CDC (I18N-03)", () => {
     expect(frCatalog.receipt.footer).toBe("Merci de votre visite ! / Thank you!");
   });
 
-  it("reproduit à l'identique les modèles de relance WhatsApp du §13.2", () => {
-    expect(frCatalog.whatsapp.reminder.body).toBe(
-      "Bonjour {firstName},\nNous vous rappelons que votre solde de {amount} FCFA est à régler avant le {dueDate}.\nPassez à la boutique {shop} quand vous le pouvez. Merci beaucoup.",
-    );
-    expect(frCatalog.whatsapp.urgent.body).toBe(
-      "Bonjour {firstName},\nSauf erreur de notre part, votre dette de {amount} FCFA reste impayée depuis le {dueDate}.\nNous vous recontactons pour convenir ensemble d'un remboursement.\nMerci de nous joindre au {phone}. Bonne journée.",
-    );
-    expect(enCatalog.whatsapp.reminder.body).toBe(
-      "Dear {firstName},\nA friendly reminder that your balance of {amount} FCFA is due on {dueDate}.\nPlease drop by {shop} when convenient. Thank you.",
-    );
-    expect(enCatalog.whatsapp.urgent.body).toBe(
-      "Dear {firstName},\nUnless we are mistaken, your balance of {amount} FCFA has been outstanding since {dueDate}.\nWe are reaching out to agree on a repayment plan.\nPlease contact us on {phone}. Thank you.",
-    );
-
-    // Les substitutions du §13.2 (client, montant, échéance, boutique, téléphone)
-    // sont présentes dans chaque modèle.
-    for (const body of [
-      frCatalog.whatsapp.reminder.body,
-      frCatalog.whatsapp.urgent.body,
-      enCatalog.whatsapp.reminder.body,
-      enCatalog.whatsapp.urgent.body,
-    ]) {
-      expect(body).toContain("{firstName}");
-      expect(body).toContain("{amount}");
-      expect(body).toContain("{dueDate}");
-    }
-
-    expect(frCatalog.whatsapp.reminder.body).toContain("{shop}");
-    expect(enCatalog.whatsapp.reminder.body).toContain("{shop}");
-    expect(frCatalog.whatsapp.urgent.body).toContain("{phone}");
-    expect(enCatalog.whatsapp.urgent.body).toContain("{phone}");
-
-    // Le lien de paiement est une substitution à part entière (§13.2).
-    expect(frCatalog.whatsapp.paymentLink).toContain("{link}");
-    expect(enCatalog.whatsapp.paymentLink).toContain("{link}");
-
-    // Les modèles rendus avec leurs substitutions restent cohérents.
-    const whatsappFr = translatorFor("fr", "whatsapp");
-    const whatsappEn = translatorFor("en", "whatsapp");
-
-    const values = {
-      firstName: "Marie",
-      amount: "5 000",
-      dueDate: "01/06/2025",
-      shop: "Boutique du quartier",
-      phone: "6 99 88 77 66",
-    };
-
-    expect(whatsappFr("reminder.body", values)).toContain(
-      "Bonjour Marie,\nNous vous rappelons que votre solde de 5 000 FCFA",
-    );
-    expect(whatsappEn("reminder.body", values)).toContain(
-      "Dear Marie,\nA friendly reminder that your balance of 5 000 FCFA",
-    );
-    expect(whatsappEn("urgent.body", values)).toContain("repayment plan");
-    expect(whatsappFr("urgent.body", values)).toContain("remboursement");
-  });
 });
 
 describe("i18n — résolution de la locale (I18N-01, I18N-02)", () => {

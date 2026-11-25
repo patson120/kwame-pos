@@ -11,6 +11,7 @@ import {
   canViewCustomers,
 } from "@/server/customers/guards";
 import { listCustomerDebts, listCustomers } from "@/server/customers/service";
+import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
 
 /**
  * Écran du **carnet clients** — `FCT-701`, `FCT-702`, `FCT-703`, `RG-018`,
@@ -101,6 +102,15 @@ export default async function CustomersPage({
     listCustomerDebts({ sort: state.sort }),
   ]);
 
+  /*
+   * La relance WhatsApp est composée **au rendu**, côté serveur (`FCT-705`,
+   * `C1`) : le lien `wa.me` pré-rempli est **l'action** elle-même — un clic
+   * suffit. Les jours de retard retenus sont ceux **affichés** : l'état
+   * connu au moment de l'affichage, qu'un rafraîchissement de la page
+   * corrigerait.
+   */
+  const reminders = await listDebtReminders(debts.debts);
+
   const t = await getTranslations("customers");
 
   return (
@@ -127,6 +137,7 @@ export default async function CustomersPage({
         totalOutstanding={debts.totalOutstanding}
         state={state}
         canRefund={canRefund}
+        reminders={reminders}
       />
     </section>
   );

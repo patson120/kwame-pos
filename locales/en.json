@@ -408,21 +408,6 @@
       "remaining": "Remaining balance"
     }
   },
-  "whatsapp": {
-    "reminder": {
-      "label": "Reminder",
-      "body": "Dear {firstName},\nA friendly reminder that your balance of {amount} FCFA is due on {dueDate}.\nPlease drop by {shop} when convenient. Thank you."
-    },
-    "urgent": {
-      "label": "Urgent",
-      "body": "Dear {firstName},\nUnless we are mistaken, your balance of {amount} FCFA has been outstanding since {dueDate}.\nWe are reaching out to agree on a repayment plan.\nPlease contact us on {phone}. Thank you."
-    },
-    "paymentLink": "Payment link: {link}",
-    "openWhatsapp": "Open WhatsApp",
-    "share": "Share on WhatsApp",
-    "copyMessage": "Copy the message",
-    "emptyState": "No debt to remind."
-  },
   "designSystem": {
     "badge": "Phase 1 — Technical foundation",
     "title": "Foundations of the KWAMÉ POS design system",
@@ -1388,6 +1373,17 @@
         "debtPaymentConflict": "The refund could not be recorded: please try again.",
         "unknown": "The operation failed. Please try again."
       }
+    },
+    "reminder": {
+      "action": "Send a WhatsApp reminder",
+      "title": "Reminder message",
+      "hint": "This link opens WhatsApp with the message already filled in: nothing is sent automatically.",
+      "readOnly": "Read-only message: this is exactly what the customer will read.",
+      "kindReminder": "Reminder",
+      "kindUrgent": "Urgent reminder",
+      "clientLanguage": "Message written in {language} — the customer's language.",
+      "body": "Dear {firstName},\nA friendly reminder that your balance of {amount} FCFA is due on {dueDate}.\nPlease drop by {shop} when convenient. Thank you.",
+      "urgentBody": "Dear {firstName},\nUnless we are mistaken, your balance of {amount} FCFA has been outstanding since {dueDate}.\nWe are reaching out to agree on a repayment plan.\nPlease contact us on {phone}. Thank you."
     },
     "errors": {
       "unauthenticated": "Session expired: please sign in again.",

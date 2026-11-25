@@ -43,3 +43,10 @@ yarn-error.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Artefacts transitoires du rejeu de preuves (architecte) — hors produit
+# livré et hors dépôt versionné de `.opencode/`.
+.opencode/*.log
+.opencode/*.html
+.opencode/cookies.txt
+.opencode/replay*.sh
