@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.21 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.22 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.21** — Consolidée, Complète & Valide |
+| **Version** | **2.22** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -40,6 +40,7 @@
 | **2.19** | 24/11/2026 | **Remboursement : tiroir, agrégats et lot de restitution** | `FCT-408` exige le remboursement **total** d'une vente (`status = REFUNDED`), mais trois grandeurs n'étaient pas fixées : ① le **tiroir** — l'argent rendu sort du **shift courant** (la vente peut dater d'un shift **clôturé**) : un mouvement de caisse de type **`REFUND`** est ajouté à `ShiftCashMovement.type` (`"PAY_IN" | "PAY_OUT" | "REFUND"`) ; ② les **agrégats** — la vente remboursée **sort du chiffre d'affaires** (fait commercial) mais **reste dans l'agrégat de caisse** de son shift d'origine (l'argent y est entré) : `RG-022` est reformulé en `expectedCash = startingCash + ventes Cash + Pay-In − Pay-Out − remboursements Cash` ; ③ le **stock** — la réintégration doit préserver l'invariant « Σ lots = stock » : la marchandise rendue est versée dans un **lot de restitution** à **péremption fournie par l'opérateur** (précedent : le lot d'ouverture du surplus d'inventaire, `FCT-507`). Le **rattachement** de la route `/pos/refunds` est ajouté au `§16.11` (permission `checkout`). Aucun compteur modifié (133 exigences · 33 sous-lots · 16 `AC`) ; **schéma Prisma inchangé** (v2.11) — seul le **commentaire** du champ `ShiftCashMovement.type` est complété | `FCT-408` `RG-022` `RG-025` `RG-001` `SEC-01` | Un remboursement laisse la **caisse**, le **chiffre d'affaires**, le **stock**, la **fidélité** et la **dette** dans un état **vérifiable** : l'argent sorti du tiroir est tracé, le CA ne compte pas une vente remboursée, et le stock rendu est **localisé** dans un lot identifié |
 | **2.20** | 24/11/2026 | **Rattachement des écrans clients et paramètres de boutique** | Le tableau de rattachement route → permission `§16.11` ne couvrait pas les écrans de la **phase 4** : le carnet clients et la **fidélité paramétrable** (`FCT-701`, `FCT-702`, `FCT-703`) n'étaient rattachés à aucune permission — ils ne pouvaient donc être ni protégés par le middleware (`FCT-105`, `FCT-116`) ni rendus retirables par l'`ADMIN` (`FCT-115`), alors que le catalogue `FCT-114` possède déjà les permissions `debts` et `settings` | `FCT-701` `FCT-702` `FCT-703` | Ajout de **2 lignes** au `§16.11` : `/customers` → **`debts`** (le carnet de dettes et la fiche client) · `/admin/settings` → **`settings`** (nom de la boutique, quartier, téléphone, valeur du point de fidélité). Le rattachement reste **structurel** : l'`ADMIN` continue d'agir sur la matrice **rôle → permission**, jamais sur le rattachement lui-même — **documentation seule**, **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) | Les écrans clients et paramètres sont protégés par le **middleware** et par une **vérification serveur** (défense en profondeur) ; un `MANAGER` peut se voir retirer `debts` ou `settings` **sans redéploiement** |
 | **2.21** | 24/11/2026 | **Conversion de fidélité : points consommés figés à la vente** | `FCT-702` exige « une règle paramétrable (défaut : 1 000 FCFA = 1 point) ; **conversion en remise à la caisse** », mais le modèle `Sale` (§12) ne portait que les points **gagnés** (`loyaltyPointsEarned`) et le solde **figé** (`loyaltyPointsBalanceAfter`, CDC v2.18) : les points **consommés** par une conversion ne pourraient être qu'**reconstitués** (écart entre deux soldes) — exactement le défaut que la correction **v2.18** a supprimé pour le solde, et qu'une **réimpression** du reçu rendrait visible. De plus, `FCT-408` ne précise que la restitution des points **gagnés** : les points **consommés** par une vente remboursée seraient **perdus** | `FCT-702` `FCT-408` `FCT-407` `RG-001` `RG-009` `§13.1` `SEC-01` | Ajout du champ **`Sale.loyaltyPointsRedeemed Int @default(0)`** — **schéma Prisma v2.12** (migration `20261124162353_add_sale_loyalty_points_redeemed`, **appliquée**) — **figé à la validation**, dans la **même transaction** que la vente (`RG-001`) ; le **solde figé** `loyaltyPointsBalanceAfter` devient le solde **après** gain **et** débit (et n'est plus nul dès qu'une conversion a eu lieu) ; `Sale.discountAmount` **inclut** le montant de la conversion (une conversion **est** une remise) ; le reçu `§13.1` gagne une **ligne conditionnelle** « Dont fidélité : -2 points (-2 000 FCFA) », imprimée **seulement** si une conversion a eu lieu — `TEMPLATE_RECU.md` **inchangé** (son scénario ne comporte aucune conversion) et la preuve **783 octets = 783 octets** tient ; `FCT-408` restitue désormais **aussi** les points **consommés** | La conversion de fidélité est **traçable de bout en bout** : le reçu dit exactement **combien** de points ont été consommés, une réimpression est **rigoureusement identique**, et un remboursement **restitue** les points consommés comme les points gagnés |
+| **2.22** | 25/11/2026 | **Remboursement de dette client : règles d'exécution, solde figé et reçu** | `FCT-704` exige des « remboursements échelonnés avec mode de paiement + reçu de remboursement » et `RG-017` autorise les remboursements **partiels**, mais ne fixe ni les **conditions** de l'opération (caisse ouverte ? quels modes ? quelle borne ? quel effet sur le **flottant** mobile et sur le **tiroir** ?), ni le **format** du reçu, ni le **sort du solde restant dû** imprimé — trois grandeurs laissées à l'implémentation, alors que l'une touche directement la **caisse** (l'argent du client entre dans un tiroir et doit être **compté** à la clôture), que la deuxième est une **pièce comptable** remise au client, et que la troisième serait **reconstituée** à l'affichage — exactement le défaut que la correction **v2.18** a supprimé pour le solde de fidélité, et qu'une **réimpression** rendrait visible | `FCT-704` `RG-017` `RG-022` `RG-025` `RG-029` `I18N-03` `CTX-04` §13.4 | **Schéma Prisma v2.14** — ajout de **deux champs** sur `DebtPayment` : **`remainingAfter Decimal @default(0) @db.Decimal(12, 2)`** (migration `20261125044151_add_debt_payment_remaining_after`, **appliquée**) : le **solde restant dû** est **figé** à l'écriture du remboursement, donc **relu en base** par le reçu — une réimpression est **rigoureusement identique** · **`userId String` + relation `user`** (migration `20261125061500_add_debt_payment_user`, **appliquée**) : le **caissier** qui a encaissé le remboursement est **figé** sur la pièce comptable, exactement comme `Sale.cashierId` pour le reçu de vente — le reçu ne lit donc **jamais** le journal d'audit (`AuditLog`), qui est le journal de **sécurité** (`SEC-01`) et non la source d'une pièce comptable · **Précisions d'exécution** dans `FCT-704` : caisse **ouverte** obligatoire (shift courant du caissier, à défaut shift ouvert de la boutique) · modes **CASH / MoMo / Orange Money** (le crédit ne rembourse pas une dette) · **référence obligatoire** pour les modes mobiles · montant **borné** par le **solde restant dû** (surpaiement refusé) · statut **`PARTIAL`** / **`PAID`** (`OVERDUE` reste **calculé**, jamais écrit) · **flottant** MoMo/OM incrémenté (`RG-025`) · espèces entrant par un mouvement `PAY_IN` au **motif** nommant client et dette — donc **compté** dans `expectedCash` (`RG-022`) **sans modification de la formule** · action d'audit **`DEBT_PAYMENT_RECORDED`** · **nouveau format de document** : §13.4 « Reçu de remboursement » (42 colonnes, en-tête/pied bilingues, montant + mode + référence + solde restant dû **figé**) — `TEMPLATE_RECU.md` (reçu de **vente**) **inchangé** · **aucun compteur modifié** (133 exigences · 36 sous-lots · 16 `AC`) | Le remboursement d'une dette est **atomique** (dette, paiement, caisse, flottant, audit) et **vérifiable** ; l'argent du client est **compté** à la clôture sans faux écart ; le client repart avec une **pièce comptable** lisible et **immuable**, dans la langue de la boutique |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -383,6 +384,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 - **FCT-702** : **Fidélité** : règle paramétrable (défaut : 1 000 FCFA = 1 point) ; **conversion en remise à la caisse**. La conversion s'applique au **ticket en cours** (client identifié) : elle **réduit le total à payer** et constitue une **remise** (`Sale.discountAmount`) ; elle est **bornée** par le total du ticket **et** par le solde de points du client ; elle est **tracée** (`AuditLog`, action `LOYALTY_CONVERSION_APPLIED`) mais **exemptée** de la validation PIN Manager (`RG-009`) — les points sont un avantage **déjà acquis** par le client, non une remise commerciale discrétionnaire ; la **fidélité se gagne sur la valeur réglée** (espèces + modes mobiles + points convertis, **crédit exclu** — `RG-019`) ; les points consommés sont **figés** à la vente (`Sale.loyaltyPointsRedeemed`, CDC v2.21).
 - **FCT-703** : Vue dettes : liste triable par statut 🟢 En cours / 🟡 Échéance proche / 🔴 En retard ; jauge visuelle du plafond consommé.
 - **FCT-704** : Remboursements échelonnés (`RG-017`) avec mode de paiement + reçu de remboursement.
+  - **Précisions d'exécution (CDC v2.22)** : le remboursement est l'opération par laquelle le **client rend une partie de sa dette** à la boutique (à ne pas confondre avec le **remboursement de vente** `FCT-408`, par lequel la boutique rend de l'argent au client) · il est **partiel** : le client peut rembourser par tranches, le montant est **borné** par le **solde restant dû** (un surpaiement est **refusé**) · il exige une **caisse ouverte** : l'argent encaissé entre dans un **tiroir identifié** (shift courant du caissier, à défaut shift ouvert de la boutique) · les modes admis sont **CASH**, **MoMo** et **Orange Money** — le **crédit ne peut pas rembourser une dette** (une dette ne s'éteint pas en s'endettant) · la **référence de transaction** est **obligatoire** pour les modes mobiles et **facultative** pour les espèces · le **flottant** MoMo / Orange Money du shift est **incrémenté** du montant encaissé sur ces modes (`RG-025`), les **espèces** entrant par un mouvement de caisse `PAY_IN` dont le **motif** nomme le client et la dette (il est donc compté dans le montant attendu, `RG-022`, sans modification de la formule) · le statut de la dette devient **`PARTIAL`** tant que `paidAmount < totalAmount` et **`PAID`** quand elle est soldée — le caractère `OVERDUE` reste **calculé** à la lecture (`RG-018`) et n'est jamais écrit · chaque remboursement est **tracé** (`AuditLog`, action `DEBT_PAYMENT_RECORDED`) · le **reçu de remboursement** suit le format `§13.4`.
 - **FCT-705** : **Relance WhatsApp 1 clic** : lien `wa.me/<tel>?text=...` avec message pré-rempli dans la langue du client.
 - **FCT-706** : Historique complet par client : achats, dettes, remboursements, points.
 
@@ -447,7 +449,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 ---
 
-## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.12)
+## 1️⃣2️⃣ SCHÉMA DE BASE DE DONNÉES (PRISMA v2.14)
 
 ```prisma
 datasource db {
@@ -526,6 +528,7 @@ model User {
   auditLogs          AuditLog[]
   stockMovements     StockMovement[]
   shiftCashMovements ShiftCashMovement[]
+  debtPayments       DebtPayment[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -696,48 +699,48 @@ model Customer {
 }
 
 model Sale {
-  id                  String          @id @default(cuid())
-  invoiceNo           String          @unique // REC-YYYYMMDD-XXXX (vente) ou SUSP-YYYYMMDD-XXXX (ticket suspendu) — CDC v2.11
-  registerId          String
-  register            Register        @relation(fields: [registerId], references: [id])
-  shiftId             String
-  shift               Shift           @relation(fields: [shiftId], references: [id])
-  cashierId           String
-  cashier             User            @relation(fields: [cashierId], references: [id])
-  customerId          String?
-  customer            Customer?       @relation(fields: [customerId], references: [id])
-  status              TicketStatus    @default(PAID)
-  ticketName          String?
-  soldAt              DateTime?       // Instant de la vente ; nul tant que le ticket est suspendu (CDC v2.11)
-  subTotal            Decimal         @db.Decimal(12, 2)
-  discountAmount      Decimal         @default(0) @db.Decimal(12, 2)
-  totalAmount         Decimal         @db.Decimal(12, 2)
-  paymentMethod       PaymentMethod?   // Nul tant que le ticket n'est pas encaisse (CDC v2.9)
-  amountTendered      Decimal         @default(0) @db.Decimal(12, 2)
-  changeGiven         Decimal         @default(0) @db.Decimal(12, 2)
-  loyaltyPointsEarned Int             @default(0) // Points gagnes sur cette vente (FCT-702)
-  loyaltyPointsRedeemed Int           @default(0) // Points consommes par conversion en remise sur cette vente, figes (CDC v2.21)
-  loyaltyPointsBalanceAfter Int?     // Solde de fidelite du client apres cette vente, fige (CDC v2.18)
-  items               SaleItem[]
-  payments            PaymentDetail[]
-  stockMovements      StockMovement[]
-  debt                Debt?
-  createdAt           DateTime        @default(now())
+  id                        String          @id @default(cuid())
+  invoiceNo                 String          @unique // REC-YYYYMMDD-XXXX (vente) ou SUSP-YYYYMMDD-XXXX (ticket suspendu) — CDC v2.11
+  registerId                String
+  register                  Register        @relation(fields: [registerId], references: [id])
+  shiftId                   String
+  shift                     Shift           @relation(fields: [shiftId], references: [id])
+  cashierId                 String
+  cashier                   User            @relation(fields: [cashierId], references: [id])
+  customerId                String?
+  customer                  Customer?       @relation(fields: [customerId], references: [id])
+  status                    TicketStatus    @default(PAID)
+  ticketName                String?
+  soldAt                    DateTime? // Instant de la vente ; nul tant que le ticket est suspendu (CDC v2.11)
+  subTotal                  Decimal         @db.Decimal(12, 2)
+  discountAmount            Decimal         @default(0) @db.Decimal(12, 2)
+  totalAmount               Decimal         @db.Decimal(12, 2)
+  paymentMethod             PaymentMethod? // Nul tant que le ticket n'est pas encaisse (CDC v2.9)
+  amountTendered            Decimal         @default(0) @db.Decimal(12, 2)
+  changeGiven               Decimal         @default(0) @db.Decimal(12, 2)
+  loyaltyPointsEarned       Int             @default(0) // Points gagnes sur cette vente (FCT-702)
+  loyaltyPointsRedeemed     Int             @default(0) // Points consommes par conversion en remise sur cette vente, figes (CDC v2.21)
+  loyaltyPointsBalanceAfter Int? // Solde de fidelite du client apres cette vente, fige (CDC v2.18)
+  items                     SaleItem[]
+  payments                  PaymentDetail[]
+  stockMovements            StockMovement[]
+  debt                      Debt?
+  createdAt                 DateTime        @default(now())
 }
 
 model SaleItem {
-  id         String  @id @default(cuid())
-  saleId     String
-  sale       Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  productId  String
-  product    Product @relation(fields: [productId], references: [id])
-  quantity   Float
-  unitCost   Decimal @db.Decimal(12, 2) // Figé à la vente (RG-026)
-  unitPrice  Decimal @db.Decimal(12, 2) // Détail ou gros appliqué (RG-008)
-  discount   Decimal @default(0) @db.Decimal(12, 2)
-  totalPrice Decimal @db.Decimal(12, 2)
-  note       String? // Note libre de la ligne (FCT-305)
-  isWholesale Boolean @default(false) // Prix de gros applique a la suspension (RG-008, CDC v2.10)
+  id                    String  @id @default(cuid())
+  saleId                String
+  sale                  Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId             String
+  product               Product @relation(fields: [productId], references: [id])
+  quantity              Float
+  unitCost              Decimal @db.Decimal(12, 2) // Figé à la vente (RG-026)
+  unitPrice             Decimal @db.Decimal(12, 2) // Détail ou gros appliqué (RG-008)
+  discount              Decimal @default(0) @db.Decimal(12, 2)
+  totalPrice            Decimal @db.Decimal(12, 2)
+  note                  String? // Note libre de la ligne (FCT-305)
+  isWholesale           Boolean @default(false) // Prix de gros applique a la suspension (RG-008, CDC v2.10)
   detailPriceAuthorized Boolean @default(false) // Prix detail applique sur autorisation PIN Manager (RG-008, CDC v2.13)
 }
 
@@ -765,13 +768,18 @@ model Debt {
 }
 
 model DebtPayment {
-  id        String        @id @default(cuid())
-  debtId    String
-  debt      Debt          @relation(fields: [debtId], references: [id])
-  amount    Decimal       @db.Decimal(12, 2)
-  method    PaymentMethod
-  reference String?
-  createdAt DateTime      @default(now())
+  id             String        @id @default(cuid())
+  debtId         String
+  debt           Debt          @relation(fields: [debtId], references: [id])
+  amount         Decimal       @db.Decimal(12, 2)
+  method         PaymentMethod
+  reference      String?
+  /// Solde de la dette restant du apres ce remboursement, fige a l'ecriture (CDC v2.22)
+  remainingAfter Decimal       @default(0) @db.Decimal(12, 2)
+  /// Caissier qui a encaisse le remboursement, fige sur la piece comptable (CDC v2.22)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+  createdAt      DateTime      @default(now())
 }
 
 // Dette FOURNISSEUR (stock reçu non payé) — FCT-603, RG-030.
@@ -1059,6 +1067,44 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 écart        = actualCash − expectedCash
 ```
 
+### 13.4. Reçu de remboursement
+
+> **Pièce remise au client** quand il rembourse une partie de sa dette (`FCT-704`).
+> Format **distinct** du reçu de vente (`§13.1`) : ce n'est ni une vente, ni un
+> encaissement de vente — c'est une **entrée d'argent** de la part du client.
+> `TEMPLATE_RECU.md` (reçu de **vente**) reste donc **inchangé**.
+
+**Règles**
+
+| # | Règle | Source |
+| :--- | :--- | :--- |
+| 1 | Largeur **42 colonnes** (58 mm) ou **48** (80 mm), **bord droit unique** — même primitive de bornage que `§13.1` | `§13.1` |
+| 2 | En-tête et pied de page **bilingues** (identiques FR/EN) ; les **libellés** suivent la **langue de session**, le **nom du client** est rendu **tel que stocké** | `I18N-01` `I18N-03` `I18N-04` |
+| 3 | Le reçu porte **obligatoirement** : l'identité de la boutique, la mention « Reçu de remboursement » / « Refund receipt », la **date**, le **caissier**, le **client**, le **montant remboursé**, le **mode de paiement**, la **référence** (si mode mobile) et le **solde restant dû** | `FCT-704` `RG-017` |
+| 4 | Les montants sont en **FCFA sans décimales**, séparateur de milliers = **espace insécable** | `RG-029` |
+| 5 | L'impression est **non bloquante** : l'échec d'impression n'annule pas le remboursement | `FCT-406` |
+| 6 | Le **caissier** imprimé est **figé** à l'écriture (`DebtPayment.userId`) : le reçu ne lit **jamais** le journal d'audit, qui est le journal de **sécurité** (`SEC-01`) | `FCT-704`, `CDC v2.22` |
+| 7 | Le **solde restant dû** imprimé est **figé** à l'écriture du remboursement (`DebtPayment.remainingAfter`) : une **réimpression** du reçu est **rigoureusement identique**, même si le client a remboursé depuis (même raisonnement que `CDC v2.18` pour le solde de fidélité) | `FCT-704`, `CDC v2.22` |
+
+**Modèle de référence** (42 colonnes, français) — **normatif** : le reçu rendu doit lui être **identique octet pour octet** (à l'exception du retour à la ligne final) ; c'est le **seul** modèle de ce document : `TEMPLATE_RECU.md` reste celui du reçu de **vente**.
+
+```
+==========================================
+           KWAMÉ POS SUPER-APP
+     [Quartier] — Tél : [6XX XXX XXX]
+==========================================
+Reçu de remboursement
+Date : 25/11/2026 10:12 | Caissier : Jean
+Client : Awa Fotso
+------------------------------------------
+Montant remboursé ............. 3 000 FCFA
+Mode de paiement ................. Espèces
+Solde restant dû .............. 5 500 FCFA
+------------------------------------------
+   Merci de votre visite ! / Thank you!
+==========================================
+```
+
 ### 🔧 Corrections appliquées en v2.8
 
 | # | Défaut constaté en v2.7 | Correctif v2.8 | Impact |
@@ -1137,6 +1183,13 @@ expectedCash = startingCash + Σ(ventes Cash) + Σ(Pay-In) − Σ(Pay-Out)
 | 1 | `FCT-408` exigeait le remboursement d'une vente mais ne fixait ni le **tiroir** (le shift courant ou celui de la vente ?), ni le **traitement dans les agrégats** (une vente remboursée compte-t-elle encore dans le CA ? dans la caisse ?), ni la **destination du stock rendu** (l'invariant « Σ lots = stock » interdisait de réintégrer sans lot) | `FCT-408` `RG-022` `RG-025` `RG-001` `SEC-01` | Trois précisions : ① l'argent rendu sort du **shift courant** via un mouvement `ShiftCashMovement` de type **`REFUND`** ; ② la vente remboursée **sort du chiffre d'affaires** mais **reste dans l'agrégat de caisse** de son shift d'origine ; ③ le stock rendu est versé dans un **lot de restitution** à **péremption fournie par l'opérateur**. Route `/pos/refunds` rattachée à la permission `checkout` (`§16.11`). **Documentation seule** — **aucune exigence nouvelle**, **aucun compteur** modifié, **schéma Prisma inchangé** (v2.11) | Un remboursement est **vérifiable de bout en bout** : la caisse balance, le chiffre d'affaires ne Ment pas, et le stock rendu est **localisé** dans un lot identifié |
 
 ### 🔧 Corrections appliquées en v2.20
+
+### 🔧 Corrections appliquées en v2.22
+
+| # | Défaut constaté en v2.21 | Correctif v2.22 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | `FCT-704` exige des **remboursements échelonnés** « avec mode de paiement + reçu de remboursement » et `RG-017` les autorise **partiels**, mais ne fixe ni les **conditions** de l'opération (caisse ouverte ? modes admis ? borne du montant ? effet sur le **flottant** mobile et sur le **tiroir** ? statut de la dette ? traçabilité ?), ni le **format** du **reçu de remboursement**, ni le **sort du solde restant dû** imprimé — laissé entièrement à l'implémentation, alors que l'opération touche la **caisse** (l'argent du client entre dans un tiroir : il doit être **compté** à la clôture, sinon faux écart), que le reçu est une **pièce comptable** remise au client, et que le solde restant dû, **reconstitué** à l'affichage, rendrait le reçu **faux** après un remboursement ultérieur — le défaut que la correction **v2.18** a supprimé pour le solde de fidélité | **Précisions d'exécution** dans `FCT-704` (caisse **ouverte** ; modes **CASH / MoMo / Orange Money** ; **référence obligatoire** en mode mobile ; montant **borné** par le solde restant dû ; statut `PARTIAL` / `PAID` ; `OVERDUE` **calculé** et jamais écrit ; **flottant** MoMo/OM incrémenté ; espèces par un mouvement `PAY_IN` au **motif** nommant client et dette, donc **compté** dans `expectedCash` **sans modifier la formule** `RG-022` ; action d'audit `DEBT_PAYMENT_RECORDED`) + **nouveau paragraphe `§13.4`** « Reçu de remboursement » (42 colonnes, en-tête et pied **bilingues**, montant + mode + référence + **solde restant dû**) — `TEMPLATE_RECU.md` (reçu de **vente**) **inchangé** + **deux nouveaux champs** sur `DebtPayment` (schéma Prisma **v2.14**, migrations appliquées) : `remainingAfter` — le **solde restant dû** est **figé** à l'écriture, donc **relu en base** ; `userId` + relation `user` — le **caissier** est **figé** sur la pièce comptable (comme `Sale.cashierId`), donc le reçu ne dépend **plus** du journal d'audit | Le remboursement d'une dette est **atomique** (dette + paiement + caisse + flottant + audit dans **une seule transaction**) et **vérifiable** ; l'argent du client est **compté** à la clôture, sans faux écart ; le client repart avec une **pièce comptable** lisible et **immuable** (une réimpression est **rigoureusement identique**) ; la **formule** `RG-022` et le module caisse restent **inchangés** (aucun dépôt d'un autre agent touché) |
+
 
 ### 🔧 Corrections appliquées en v2.21
 

@@ -198,6 +198,22 @@ async function main(): Promise<void> {
       WHERE table_schema = 'public' AND table_name = 'SupplierDebtPayment'
     `)).length === 1,
   );
+  check(
+    "CDC v2.22 · DebtPayment.remainingAfter présent (solde restant dû figé)",
+    (await prisma.$queryRaw<Array<{ column_name: string }>>(Prisma.sql`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'DebtPayment'
+        AND column_name = 'remainingAfter'
+    `)).length === 1,
+  );
+  check(
+    "CDC v2.22 · DebtPayment.userId présent (caissier figé sur le reçu)",
+    (await prisma.$queryRaw<Array<{ column_name: string }>>(Prisma.sql`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'DebtPayment'
+        AND column_name = 'userId'
+    `)).length === 1,
+  );
 
   for (const expected of expectedSuppliers) {
     const debts = supplierDebts.filter((debt) => debt.supplier.name === expected.name);

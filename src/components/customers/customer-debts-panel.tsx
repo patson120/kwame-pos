@@ -2,10 +2,12 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 
+import { DebtRefundDialog } from "@/components/customers/debt-refund-dialog";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -14,6 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { callServerAction } from "@/lib/action-result";
+import type { DebtRefundActionResult } from "@/lib/customers-debt-refund";
 import { buildCustomersHref, type CustomersQueryState } from "@/lib/customers-query";
 import { formatFCFA } from "@/lib/format";
 import {
@@ -23,6 +27,7 @@ import {
   isCustomerDebtSortKey,
   type CustomerDebtView,
 } from "@/lib/customers-types";
+import { recordDebtPaymentAction } from "@/server/customers/actions";
 
 /**
  * **Carnet de dettes** — `FCT-703`, `RG-018`, décision `D7` de l'architecte
@@ -59,6 +64,11 @@ export interface CustomerDebtsPanelProps {
   readonly totalOutstanding: string;
   /** État de recherche courant (issu de l'URL). */
   readonly state: CustomersQueryState;
+  /**
+   * `true` si la session peut encaisser un remboursement de dette
+   * (permission `debts`, `D3`).
+   */
+  readonly canRefund: boolean;
 }
 
 /**
@@ -72,11 +82,15 @@ export function CustomerDebtsPanel({
   total,
   totalOutstanding,
   state,
+  canRefund,
 }: CustomerDebtsPanelProps) {
   const t = useTranslations("customers");
   const format = useFormatter();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+
+  const [refunded, setRefunded] = useState<CustomerDebtView | null>(null);
+  const [isRefundOpen, setIsRefundOpen] = useState(false);
 
   /**
    * Navigue vers une nouvelle URL de l'écran clients.
@@ -201,12 +215,71 @@ export function CustomerDebtsPanel({
                       {t("debts.daysLate", { count: debt.daysLate })}
                     </p>
                   ) : null}
+
+                  {/*
+                   * L'action de remboursement est portée par **chaque dette
+                   * non soldée** (`D1`) : elle est un composant de
+                   * `/customers`, et non une nouvelle route.
+                   */}
+                  {canRefund ? (
+                    <div>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setRefunded(debt);
+                          setIsRefundOpen(true);
+                        }}
+                      >
+                        {t("refund.action")}
+                      </Button>
+                    </div>
+                  ) : null}
                 </CardContent>
               </Card>
             </li>
           ))}
         </ul>
       )}
+
+      {/*
+       * Le dialogue de remboursement est un **composant** de l'écran
+       * clients (`D1`) : il n'ouvre aucune route et ne transporte aucun
+       * secret dans l'URL (`D15`).
+       */}
+      <DebtRefundDialog
+        open={isRefundOpen}
+        onOpenChange={(open) => {
+          setIsRefundOpen(open);
+
+          if (!open) {
+            setRefunded(null);
+          }
+        }}
+        debt={refunded}
+        onSubmit={async (formData) => {
+          const result = await callServerAction<DebtRefundActionResult>(
+            async () => recordDebtPaymentAction(formData),
+            {
+              ok: false,
+              code: "unknown",
+              paymentId: null,
+              receipt: null,
+            },
+          );
+
+          if (result.ok) {
+            /*
+             * Le carnet est **rafraîchi** : le solde restant dû affiché vient
+             * alors du **serveur** (`D2`), jamais d'un calcul local.
+             */
+            startTransition(() => {
+              router.refresh();
+            });
+          }
+
+          return result;
+        }}
+      />
     </section>
   );
 }

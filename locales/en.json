@@ -398,7 +398,15 @@
       "credit": "Credit"
     },
     "loyaltyRedeemed": "Of which loyalty",
-    "loyaltyPointsUnit": "points"
+    "loyaltyPointsUnit": "points",
+    "debtRefund": {
+      "title": "Refund receipt",
+      "client": "Customer",
+      "amount": "Amount refunded",
+      "method": "Payment method",
+      "reference": "Reference",
+      "remaining": "Remaining balance"
+    }
   },
   "whatsapp": {
     "reminder": {
@@ -1339,6 +1347,47 @@
       "ariaLabel": "Share of the credit limit consumed",
       "ariaValue": "{level} — {percent} %",
       "detail": "Consumed {consumed} of {limit}"
+    },
+    "refund": {
+      "action": "Record a refund",
+      "dialog": {
+        "title": "Record a refund",
+        "description": "Customer {customer} is repaying part of their debt. The amount is capped by the remaining balance, and the receipt is printed after the operation.",
+        "remainingLabel": "Remaining balance:",
+        "amount": "Amount refunded",
+        "amountHint": "Amount in FCFA, capped by the remaining balance ({amount}).",
+        "method": "Payment method",
+        "methodHint": "Cash, MTN MoMo or Orange Money: a refund is a single method. Credit does not repay a debt.",
+        "reference": "Transaction reference",
+        "referenceHint": "Required for MTN MoMo and Orange Money, optional for cash.",
+        "settle": "Settle the debt",
+        "cancel": "Cancel",
+        "submit": "Collect",
+        "close": "Close",
+        "print": "Print the receipt",
+        "success": "Refund recorded — remaining balance: {amount}."
+      },
+      "methods": {
+        "cash": "Cash",
+        "momo": "MTN MoMo",
+        "orange": "Orange Money"
+      },
+      "errors": {
+        "unauthenticated": "Session expired: please sign in again.",
+        "forbidden": "Action reserved for profiles authorised on customer debts.",
+        "debtNotFound": "This debt does not exist.",
+        "debtAlreadySettled": "This debt is already settled: there is nothing left to repay.",
+        "invalidAmount": "The amount entered is invalid: enter a positive amount in FCFA.",
+        "amountExceedsBalance": "The amount exceeds the remaining balance: overpayment is refused.",
+        "invalidMethod": "Unknown payment method.",
+        "creditNotAllowed": "Credit does not repay a debt: a debt is not extinguished by owing more.",
+        "splitNotAllowed": "Split payment is not supported for a refund: choose a single method.",
+        "referenceRequired": "The transaction reference is required for MTN MoMo and Orange Money.",
+        "invalidReference": "The transaction reference is invalid (3 to 64 characters, letters, digits, dot, dash or underscore).",
+        "shiftClosed": "No open till: open a till before recording a refund.",
+        "debtPaymentConflict": "The refund could not be recorded: please try again.",
+        "unknown": "The operation failed. Please try again."
+      }
     },
     "errors": {
       "unauthenticated": "Session expired: please sign in again.",

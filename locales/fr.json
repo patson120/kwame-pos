@@ -398,7 +398,15 @@
       "credit": "Crédit"
     },
     "loyaltyRedeemed": "Dont fidélité",
-    "loyaltyPointsUnit": "points"
+    "loyaltyPointsUnit": "points",
+    "debtRefund": {
+      "title": "Reçu de remboursement",
+      "client": "Client",
+      "amount": "Montant remboursé",
+      "method": "Mode de paiement",
+      "reference": "Référence",
+      "remaining": "Solde restant dû"
+    }
   },
   "whatsapp": {
     "reminder": {
@@ -1339,6 +1347,47 @@
       "ariaLabel": "Part du plafond de crédit consommée",
       "ariaValue": "{level} — {percent} %",
       "detail": "Consommé {consumed} sur {limit}"
+    },
+    "refund": {
+      "action": "Encaisser un remboursement",
+      "dialog": {
+        "title": "Encaisser un remboursement",
+        "description": "Le client {customer} rembourse une partie de sa dette. Le montant est borné par le solde restant dû, et le reçu est imprimé après l'opération.",
+        "remainingLabel": "Solde restant dû :",
+        "amount": "Montant remboursé",
+        "amountHint": "Montant en FCFA, borné au solde restant dû ({amount}).",
+        "method": "Mode de paiement",
+        "methodHint": "Espèces, MTN MoMo ou Orange Money : un remboursement est un mode unique. Le crédit ne rembourse pas une dette.",
+        "reference": "Référence de transaction",
+        "referenceHint": "Obligatoire pour MTN MoMo et Orange Money, facultative pour les espèces.",
+        "settle": "Solder la dette",
+        "cancel": "Annuler",
+        "submit": "Encaisser",
+        "close": "Fermer",
+        "print": "Imprimer le reçu",
+        "success": "Remboursement enregistré — solde restant dû : {amount}."
+      },
+      "methods": {
+        "cash": "Espèces",
+        "momo": "MTN MoMo",
+        "orange": "Orange Money"
+      },
+      "errors": {
+        "unauthenticated": "Session expirée : reconnectez-vous.",
+        "forbidden": "Action réservée aux profils autorisés sur les dettes clients.",
+        "debtNotFound": "Cette dette n'existe pas.",
+        "debtAlreadySettled": "Cette dette est déjà soldée : il n'y a plus rien à rembourser.",
+        "invalidAmount": "Le montant saisi est invalide : saisissez un montant positif en FCFA.",
+        "amountExceedsBalance": "Le montant dépasse le solde restant dû : un surpaiement est refusé.",
+        "invalidMethod": "Mode de paiement inconnu.",
+        "creditNotAllowed": "Le crédit ne rembourse pas une dette : une dette ne s'éteint pas en s'endettant.",
+        "splitNotAllowed": "Le paiement fractionné n'est pas prévu pour un remboursement : choisissez un mode unique.",
+        "referenceRequired": "La référence de transaction est obligatoire pour MTN MoMo et Orange Money.",
+        "invalidReference": "La référence de transaction est invalide (3 à 64 caractères, lettres, chiffres, point, tiret ou tiret bas).",
+        "shiftClosed": "Aucune caisse ouverte : ouvrez une caisse avant d'encaisser un remboursement.",
+        "debtPaymentConflict": "Le remboursement n'a pas pu être enregistré : réessayez.",
+        "unknown": "L'opération a échoué. Réessayez."
+      }
     },
     "errors": {
       "unauthenticated": "Session expirée : reconnectez-vous.",

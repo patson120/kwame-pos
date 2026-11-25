@@ -17,6 +17,7 @@ import {
  * | `CUSTOMER_UPDATE` | Modification d'un client |
  * | `CUSTOMER_DELETE` | Suppression d'un client — **ou refus** de suppression |
  * | `SETTINGS_UPDATE` | Modification des paramètres de la boutique |
+ * | `DEBT_PAYMENT_RECORDED` | Encaissement d'un remboursement de dette (`FCT-704`) |
  *
  * Le vocabulaire est **figé** dans `CUSTOMER_AUDIT_ACTIONS` : aucune autre
  * action n'est écrite par ce sous-lot.
@@ -75,6 +76,30 @@ export interface CustomerAuditDetails {
    * `refused`.
    */
   readonly refusalReason?: CustomerDeletionRefusalReason;
+  /**
+   * Dette concernée par un remboursement — `D12`.
+   *
+   * Ce champ est renseigné **uniquement** pour l'action
+   * `DEBT_PAYMENT_RECORDED`.
+   */
+  readonly debtId?: string;
+  /**
+   * Montant remboursé (chaîne décimale exacte) — `D12`.
+   */
+  readonly amount?: string;
+  /**
+   * Mode de remboursement — `D12`.
+   */
+  readonly method?: string;
+  /**
+   * Solde restant dû **après** le remboursement (chaîne décimale exacte) —
+   * `D12`.
+   */
+  readonly remainingAfter?: string;
+  /**
+   * Shift dans lequel l'argent a été encaissé — `D12`.
+   */
+  readonly shiftId?: string;
 }
 
 /**
@@ -112,6 +137,33 @@ export function buildCustomerAuditDetails(details: CustomerAuditDetails): string
 
   if (details.refusalReason !== undefined) {
     payload["refusalReason"] = details.refusalReason;
+  }
+
+  /*
+   * Le **remboursement d'une dette** (`D12`) porte sa **propre** liste
+   * blanche : dette, montant, mode, solde restant dû et shift. La
+   * **référence mobile** et le **numéro de téléphone** n'y figurent
+   * **jamais** : la référence vit dans `DebtPayment.reference`, et le
+   * journal d'audit reste un journal de **sécurité** (`SEC-01`).
+   */
+  if (details.debtId !== undefined) {
+    payload["debtId"] = details.debtId;
+  }
+
+  if (details.amount !== undefined) {
+    payload["amount"] = details.amount;
+  }
+
+  if (details.method !== undefined) {
+    payload["method"] = details.method;
+  }
+
+  if (details.remainingAfter !== undefined) {
+    payload["remainingAfter"] = details.remainingAfter;
+  }
+
+  if (details.shiftId !== undefined) {
+    payload["shiftId"] = details.shiftId;
   }
 
   return JSON.stringify(payload);

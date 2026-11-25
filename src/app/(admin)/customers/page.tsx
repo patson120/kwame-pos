@@ -7,6 +7,7 @@ import { parseCustomersQuery } from "@/lib/customers-query";
 import { auth } from "@/server/auth/config";
 import {
   canManageCustomers,
+  canRecordDebtPayment,
   canViewCustomers,
 } from "@/server/customers/guards";
 import { listCustomerDebts, listCustomers } from "@/server/customers/service";
@@ -87,6 +88,12 @@ export default async function CustomersPage({
   }
 
   const canManage = canManageCustomers(user.capabilities);
+  /*
+   * L'encaissement d'un remboursement de dette exige la permission `debts`
+   * (`D3`) : l'interface ne fait que refléter la règle, que le serveur
+   * revérifie de toute façon (`NFR-03`).
+   */
+  const canRefund = canRecordDebtPayment(user.capabilities);
   const state = parseCustomersQuery(searchParams);
 
   const [customers, debts] = await Promise.all([
@@ -119,6 +126,7 @@ export default async function CustomersPage({
         total={debts.total}
         totalOutstanding={debts.totalOutstanding}
         state={state}
+        canRefund={canRefund}
       />
     </section>
   );

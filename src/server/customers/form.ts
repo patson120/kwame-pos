@@ -1,4 +1,5 @@
 import type { RawCustomerInput } from "./validation";
+import type { RawDebtRefundInput } from "./debt-refund-service";
 
 /**
  * Lecture des **formulaires client** — `FCT-701`.
@@ -49,4 +50,23 @@ export function readCustomerForm(formData: FormData): RawCustomerInput {
  */
 export function readTargetId(formData: FormData): string {
   return readFormValue(formData, "targetId").trim();
+}
+
+/**
+ * Lit la saisie d'un **remboursement de dette** depuis un formulaire.
+ *
+ * Les valeurs lues sont **brutes** : le serveur relit la dette, recalcule le
+ * solde restant dû et **borne** le montant (`D2`, `D7`). Aucun montant
+ * d'affichage n'est accepté comme vérité.
+ *
+ * @param formData Données du formulaire de remboursement.
+ * @returns La saisie brute (dette, montant, mode, référence).
+ */
+export function readDebtRefundForm(formData: FormData): RawDebtRefundInput {
+  return {
+    debtId: readFormValue(formData, "debtId").trim(),
+    amount: readFormValue(formData, "amount"),
+    method: readFormValue(formData, "method"),
+    reference: readFormValue(formData, "reference"),
+  };
 }

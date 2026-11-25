@@ -100,6 +100,7 @@ export const CUSTOMER_ERROR_MESSAGE_KEYS = {
  * | `CUSTOMER_UPDATE` | Modification d'un client (identité, plafond, points) |
  * | `CUSTOMER_DELETE` | Suppression d'un client — **ou refus** de suppression |
  * | `SETTINGS_UPDATE` | Modification des paramètres de la boutique |
+ * | `DEBT_PAYMENT_RECORDED` | Encaissement d'un **remboursement de dette** (`FCT-704`, CDC v2.22) |
  *
  * ## La liste blanche est **stricte**
  *
@@ -113,6 +114,7 @@ export const CUSTOMER_AUDIT_ACTIONS = {
   update: "CUSTOMER_UPDATE",
   delete: "CUSTOMER_DELETE",
   settingsUpdate: "SETTINGS_UPDATE",
+  debtPayment: "DEBT_PAYMENT_RECORDED",
 } as const;
 
 /**
@@ -129,6 +131,7 @@ export const CUSTOMER_AUDIT_ACTION_LIST: readonly CustomerAuditAction[] = [
   CUSTOMER_AUDIT_ACTIONS.update,
   CUSTOMER_AUDIT_ACTIONS.delete,
   CUSTOMER_AUDIT_ACTIONS.settingsUpdate,
+  CUSTOMER_AUDIT_ACTIONS.debtPayment,
 ];
 
 /**

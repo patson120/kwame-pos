@@ -16,6 +16,7 @@ import type { Capability } from "@/server/auth/capabilities";
  * | Créer / modifier / supprimer un client | `debts` **et** `management` | `D9` |
  * | Modifier les paramètres de la boutique | `settings` | §16.11 v2.20 |
  * | Convertir des points en remise (dans une vente) | `checkout` **et** `discounts` | `D5`, `FCT-114` |
+ * | Encaisser un remboursement de dette | `debts` | `D3`, `FCT-704` |
  *
  * La lecture du carnet de dettes exige donc la permission `debts` — celle
  * que porte déjà le `CASHIER` dans la matrice de référence (§14.4) : le
@@ -72,4 +73,31 @@ export function canConvertLoyaltyPoints(
   return (
     capabilities.includes("checkout") && capabilities.includes("discounts")
   );
+}
+
+/**
+ * Indique si des permissions permettent d'**encaisser un remboursement** de
+ * dette client — `FCT-704`, `D3`.
+ *
+ * ## La permission requise est `debts`
+ *
+ * Le remboursement de dette est une **opération de caisse** : l'argent du
+ * client entre dans un tiroir identifié (`D4`). La permission `debts` —
+ * que portent l'`ADMIN`, le `MANAGER` **et** le `CASHIER` (§14.4) — est donc
+ * celle qui l'autorise (`D3`).
+ *
+ * ## Où le garde-fou est appliqué
+ *
+ * Il est appliqué **dans le service** (`src/server/customers/
+ * debt-refund-service.ts`) : une Server Action appelée sans la permission
+ * est donc refusée **avant** toute écriture, et l'interface ne fait que
+ * refléter la règle (`NFR-03`, défense en profondeur).
+ *
+ * @param capabilities Permissions portées par la session.
+ * @returns `true` si la permission `debts` est détenue.
+ */
+export function canRecordDebtPayment(
+  capabilities: readonly Capability[],
+): boolean {
+  return capabilities.includes("debts");
 }
