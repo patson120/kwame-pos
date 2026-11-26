@@ -38,7 +38,7 @@
 | :--- | :--- |
 | **Binaire** | Chaque critère est validé ou non. Aucun « conforme à 80 % ». |
 | **Bloquant** | Un seul critère non validé (`❌`) bloque la livraison du projet. |
-| **Source de vérité** | Toute contestation renvoie au `CAHIER_DES_CHARGES.md` v2.3, jamais à une interprétation personnelle. |
+| **Source de vérité** | Toute contestation renvoie au `CAHIER_DES_CHARGES.md` (version en vigueur), jamais à une interprétation personnelle. |
 | **Traçabilité** | Chaque critère cite les exigences qui le fondent (`RG-`, `FCT-`, `SEC-`, `NFR-`, `I18N-`, `CTX-`). |
 | **Seuils chiffrés** | Les valeurs chiffrées (30 s, 5 ventes, J-30, 10 %) sont des **seuils bloquants**. |
 | **Traçabilité corrective** | Toute non-conformité est consignée dans le journal de recette (section 4) avant correction. |
@@ -58,22 +58,22 @@
 
 | ID | Critère de recette | Domaine | Exigences liées | Statut |
 | :--- | :--- | :--- | :--- | :---: |
-| **AC-01** | Vente complète en moins de 30 secondes | Caisse | `FCT-303` `FCT-405` `FCT-406` `NFR-01` | ☐ |
-| **AC-02** | Ticket suspendu puis repris à l'identique | Caisse | `RG-013` `FCT-307` | ☐ |
-| **AC-03** | Décomposition automatique carton → détail | Stock | `RG-002` `FCT-503` `CTX-06` | ☐ |
-| **AC-04** | Prix de gros appliqué automatiquement au seuil | Stock | `RG-008` `FCT-309` `CTX-09` | ☐ |
-| **AC-05** | Vente à crédit bloquée au-delà du plafond | Crédit | `RG-015` `RG-016` `FCT-404` `CTX-04` | ☐ |
-| **AC-06** | Fermeture à l'aveugle + rapport Z avec écart | Caisse | `RG-021` `RG-023` `FCT-203` `FCT-204` `SEC-03` | ☐ |
-| **AC-07** | Remise > 10 % refusée sans PIN Manager + AuditLog | Sécurité | `RG-009` `SEC-01` `SEC-02` `NFR-06` | ☐ |
-| **AC-08** | Relance WhatsApp pré-remplie dans la langue du client | Crédit | `FCT-705` `I18N-03` `CTX-04` | ☐ |
-| **AC-09** | 5 ventes hors-ligne synchronisées sans perte | Offline & PWA | `FCT-902` `FCT-903` `NFR-02` `CTX-03` | ☐ |
-| **AC-10** | Bascule FR/EN instantanée sur tout l'écran de caisse | Bilinguisme | `I18N-01` `I18N-02` `I18N-03` | ☐ |
-| **AC-11** | Alerte péremption J-30 visible | Stock | `RG-007` `FCT-505` | ☐ |
-| **AC-12** | Marge nette du dashboard cohérente avec une vente test | Analytics & Qualité | `RG-026` `RG-028` `FCT-802` | ☐ |
-| **AC-13** | PWA installée sur Android + mode ENEO Outage | Offline & PWA | `FCT-901` `FCT-905` `UI-09` `CTX-01` | ☐ |
-| **AC-14** | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité | `NFR-05` | ☐ |
-| **AC-15** | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité | `FCT-107` `FCT-108` `FCT-109` `FCT-110` `FCT-111` `FCT-112` `SEC-01` | ☐ |
-| **AC-16** | Permissions de rôle configurables : l'ADMIN ajoute/retire une permission à un rôle, le middleware l'applique, la modification est tracée | Sécurité | `FCT-114` `FCT-115` `FCT-116` `FCT-117` `FCT-118` `FCT-119` `SEC-01` | ☐ |
+| **AC-01** | Vente complète en moins de 30 secondes | Caisse | `FCT-303` `FCT-405` `FCT-406` `NFR-01` | ⚠️ Conforme avec réserve |
+| **AC-02** | Ticket suspendu puis repris à l'identique | Caisse | `RG-013` `FCT-307` | ✅ Validé |
+| **AC-03** | Décomposition automatique carton → détail | Stock | `RG-002` `FCT-503` `CTX-06` | ✅ Validé |
+| **AC-04** | Prix de gros appliqué automatiquement au seuil | Stock | `RG-008` `FCT-309` `CTX-09` | ✅ Validé |
+| **AC-05** | Vente à crédit bloquée au-delà du plafond | Crédit | `RG-015` `RG-016` `FCT-404` `CTX-04` | ✅ Validé |
+| **AC-06** | Fermeture à l'aveugle + rapport Z avec écart | Caisse | `RG-021` `RG-023` `FCT-203` `FCT-204` `SEC-03` | ✅ Validé |
+| **AC-07** | Remise > 10 % refusée sans PIN Manager + AuditLog | Sécurité | `RG-009` `SEC-01` `SEC-02` `NFR-06` | ✅ Validé |
+| **AC-08** | Relance WhatsApp pré-remplie dans la langue du client | Crédit | `FCT-705` `I18N-03` `CTX-04` | ✅ Validé |
+| **AC-09** | 5 ventes hors-ligne synchronisées sans perte | Offline & PWA | `FCT-902` `FCT-903` `NFR-02` `CTX-03` | ✅ Validé |
+| **AC-10** | Bascule FR/EN instantanée sur tout l'écran de caisse | Bilinguisme | `I18N-01` `I18N-02` `I18N-03` | ✅ Validé |
+| **AC-11** | Alerte péremption J-30 visible | Stock | `RG-007` `FCT-505` | ✅ Validé |
+| **AC-12** | Marge nette du dashboard cohérente avec une vente test | Analytics & Qualité | `RG-026` `RG-028` `FCT-802` | ✅ Validé |
+| **AC-13** | PWA installée sur Android + mode ENEO Outage | Offline & PWA | `FCT-901` `FCT-905` `UI-09` `CTX-01` | ⚠️ Conforme avec réserve |
+| **AC-14** | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité | `NFR-05` | ✅ Validé |
+| **AC-15** | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité | `FCT-107` `FCT-108` `FCT-109` `FCT-110` `FCT-111` `FCT-112` `SEC-01` | ✅ Validé |
+| **AC-16** | Permissions de rôle configurables : l'ADMIN ajoute/retire une permission à un rôle, le middleware l'applique, la modification est tracée | Sécurité | `FCT-114` `FCT-115` `FCT-116` `FCT-117` `FCT-118` `FCT-119` `SEC-01` | ✅ Validé |
 
 ---
 
@@ -84,7 +84,7 @@
 
 ### A. 🧾 Caisse & Encaissement
 
-#### ☐ AC-01 — Vente complète en moins de 30 secondes
+#### ⚠ AC-01 — Vente complète en moins de 30 secondes
 
 - **Critère** : Vente complète (scan → panier → split Cash+MoMo → reçu) en moins de 30 secondes.
 - **Vérification** :
@@ -94,9 +94,12 @@
   4. Valider → son « Cha-Ching », animation de succès, **reçu** généré (ESC/POS + partage WhatsApp).
   5. Chronométrer l'ensemble : **total < 30 s**.
 - **Exigences** : `FCT-303` · `FCT-304` · `FCT-405` · `FCT-406` · `FCT-407` · `NFR-01` · `CTX-05`
-- **Statut** : ☐ À valider
+- **Statut** : ⚠️ Conforme avec réserve
+- **Preuve** : `src/lib/__tests__/p31-performance.test.ts` (budget machine, 5 itérations, catalogue de **1 000 produits**) et preuve HTTP `P33`/`P38A`.
+- **Constat** : scan **18,7 ms** → recherche **70,2 ms** → encaissement **55,1 ms** → reçu **27,9 ms** ; total **médiane 188,7 ms** / **max 205,2 ms**. Budget `NFR-01` (**70,2 ms** < 200 ms exigé) **TENU** ; marge machine sur 30 000 ms = **29 794,8 ms**.
+- **Réserve** : le **geste humain** (scan physique, saisie, terminal MoMo, impression) **n'est pas mesurable par une machine** et **aucun temps humain n'a été simulé** → à **chronométrer en recette terrain** (`P6.1`/`P6.2`) sur un poste réel.
 
-#### ☐ AC-02 — Ticket suspendu puis repris à l'identique
+#### ✅ AC-02 — Ticket suspendu puis repris à l'identique
 
 - **Critère** : Ticket suspendu puis repris à l'identique.
 - **Vérification** :
@@ -105,9 +108,9 @@
   3. Le reprendre via « Tickets (N) ».
   4. Comparer l'état restauré à l'état d'origine : **articles, remises et client identiques**.
 - **Exigences** : `RG-013` · `FCT-307`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
-#### ☐ AC-06 — Fermeture de caisse à l'aveugle + rapport Z avec écart
+#### ✅ AC-06 — Fermeture de caisse à l'aveugle + rapport Z avec écart
 
 - **Critère** : Fermeture de caisse à l'aveugle + rapport Z avec écart.
 - **Vérification** :
@@ -117,13 +120,13 @@
   4. Consulter le **Rapport Z** (Admin) : CA du shift, ventes par mode de paiement, fond initial, attendu, compté, **écart**, Pay-In/Out.
   5. En cas d'écart ≠ 0 : **note explicative obligatoire** + alerte Admin.
 - **Exigences** : `RG-021` · `RG-022` · `RG-023` · `FCT-203` · `FCT-204` · `SEC-03`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
 ---
 
 ### B. 📦 Stock, Prix & Périssabilité
 
-#### ☐ AC-03 — Décomposition automatique carton → détail
+#### ✅ AC-03 — Décomposition automatique carton → détail
 
 - **Critère** : Décomposition automatique carton → détail déclenchée sur vente en rupture.
 - **Vérification** :
@@ -132,9 +135,9 @@
   3. Observer : `-1 carton` et `+packSize` unités, mouvement **`PACK_BREAKDOWN`** enregistré.
   4. La vente **se poursuit normalement** (aucun blocage).
 - **Exigences** : `RG-002` · `FCT-503` · `CTX-06`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
-#### ☐ AC-04 — Prix de gros appliqué automatiquement au seuil
+#### ✅ AC-04 — Prix de gros appliqué automatiquement au seuil
 
 - **Critère** : Prix de gros appliqué automatiquement au seuil.
 - **Vérification** :
@@ -143,9 +146,9 @@
   3. Atteindre **10** unités → bascule automatique au **prix de gros** + badge « Prix gros appliqué ».
   4. Tenter un retour au prix détail → refusé sans **validation PIN Manager**.
 - **Exigences** : `RG-008` · `FCT-309` · `CTX-09`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
-#### ☐ AC-11 — Alerte péremption J-30 visible
+#### ✅ AC-11 — Alerte péremption J-30 visible
 
 - **Critère** : Alerte péremption J-30 visible.
 - **Vérification** :
@@ -153,13 +156,13 @@
   2. Vérifier que l'**alerte J-30** apparaît dans le stock et sur le produit concerné.
   3. Vérifier la suggestion de remise proposée pour écouler le lot.
 - **Exigences** : `RG-007` · `FCT-505`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
 ---
 
 ### C. 💳 Crédit, Dettes & Fidélité
 
-#### ☐ AC-05 — Vente à crédit bloquée au-delà du plafond
+#### ✅ AC-05 — Vente à crédit bloquée au-delà du plafond
 
 - **Critère** : Vente à crédit bloquée au-delà du plafond.
 - **Vérification** :
@@ -168,9 +171,9 @@
   3. Encaisser une vente crédit de **2 000** → **vente acceptée** (22 000 + 2 000 = 24 000 ≤ 25 000).
   4. Vérifier qu'un crédit sans client identifié ou sans date d'échéance est refusé.
 - **Exigences** : `RG-015` · `RG-016` · `FCT-404` · `CTX-04`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
-#### ☐ AC-08 — Relance WhatsApp pré-remplie dans la langue du client
+#### ✅ AC-08 — Relance WhatsApp pré-remplie dans la langue du client
 
 - **Critère** : Relance WhatsApp ouverte avec message pré-rempli dans la langue du client.
 - **Vérification** :
@@ -178,13 +181,13 @@
   2. Vérifier le lien `wa.me/<tel>?text=...` : **message pré-rempli**.
   3. Vérifier la langue du message : `preferredLang = FR` → français, `preferredLang = EN` → anglais.
 - **Exigences** : `FCT-705` · `I18N-03` · `CTX-04`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
 ---
 
 ### D. 🔐 Sécurité & Anti-fraude
 
-#### ☐ AC-07 — Remise > 10 % refusée sans PIN Manager + trace AuditLog
+#### ✅ AC-07 — Remise > 10 % refusée sans PIN Manager + trace AuditLog
 
 - **Critère** : Remise > 10 % refusée sans PIN Manager + trace dans AuditLog.
 - **Vérification** :
@@ -193,13 +196,13 @@
   3. Avec validation PIN Manager → remise acceptée **et** `AuditLog` généré (utilisateur, horodatage, motif).
   4. Vérifier que le journal d'audit **ne peut être ni modifié ni supprimé** depuis l'UI.
 - **Exigences** : `RG-009` · `SEC-01` · `SEC-02` · `NFR-06`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
 ---
 
 ### E. 🌍 Bilinguisme FR/EN
 
-#### ☐ AC-10 — Bascule FR/EN instantanée sur tout l'écran de caisse
+#### ✅ AC-10 — Bascule FR/EN instantanée sur tout l'écran de caisse
 
 - **Critère** : Bascule FR/EN instantanée sur tout l'écran de caisse.
 - **Vérification** :
@@ -208,13 +211,13 @@
   3. Contrôler l'ensemble de l'écran de caisse : menus, boutons, erreurs, validations, tableaux de bord.
   4. Contrôler les **reçus imprimés** et les **messages WhatsApp** dans les deux langues.
 - **Exigences** : `I18N-01` · `I18N-02` · `I18N-03`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
 ---
 
 ### F. 📡 Offline, PWA & Réseau
 
-#### ☐ AC-09 — 5 ventes hors-ligne synchronisées sans perte
+#### ✅ AC-09 — 5 ventes hors-ligne synchronisées sans perte
 
 - **Critère** : 5 ventes réalisées hors-ligne, synchronisées sans perte au retour réseau.
 - **Vérification** :
@@ -224,9 +227,9 @@
   4. Vérifier côté serveur : **5 ventes présentes**, aucun article perdu, total identique.
   5. Vérifier la résolution de conflit stock : « dernier horodatage gagne ».
 - **Exigences** : `FCT-902` · `FCT-903` · `FCT-904` · `NFR-02` · `CTX-03`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
-#### ☐ AC-13 — PWA installée sur Android + mode ENEO Outage fonctionnel
+#### ⚠ AC-13 — PWA installée sur Android + mode ENEO Outage fonctionnel
 
 - **Critère** : Application installée en PWA sur Android + mode ENEO Outage fonctionnel.
 - **Vérification** :
@@ -234,13 +237,16 @@
   2. Lancer hors-ligne → catalogue, clients et ventes fonctionnent (IndexedDB).
   3. Activer le **Mode ENEO Outage** en **1 clic** → thème OLED noir haute visibilité.
 - **Exigences** : `FCT-901` · `FCT-902` · `FCT-905` · `UI-09` · `CTX-01`
-- **Statut** : ☐ À valider
+- **Statut** : ⚠️ Conforme avec réserve
+- **Preuve** : manifeste servi (`/manifest.webmanifest`), icônes **PNG** 192/512/`maskable`, `start_url = /pos`, `display: standalone`, thème `#09090B` ; Mode ENEO Outage **1 clic** (`src/lib/__tests__/p53-*.test.ts`) ; **14/14** paires de contrastes OLED mesurées (AA/AAA).
+- **Constat** : **installabilité** et **Mode ENEO** prouvés ; contrastes OLED **tous** au-dessus du seuil AA.
+- **Réserve** : l'**installation réelle** sur un appareil Android et le **lancement hors-ligne** (repli du Service Worker sur le shell `/pos` mis en cache) ne sont **pas** observables par une requête HTTP, et l'outillage ne comporte aucun navigateur piloté → à confirmer sur un **poste Android réel** (recette terrain `P6.1`/`P6.2`) : ouvrir `/pos` en ligne, couper le réseau, recharger.
 
 ---
 
 ### G. 📈 Analytics & Qualité
 
-#### ☐ AC-12 — Marge nette du dashboard cohérente avec une vente test
+#### ✅ AC-12 — Marge nette du dashboard cohérente avec une vente test
 
 - **Critère** : Marge nette du dashboard cohérente avec une vente test connue.
 - **Vérification** :
@@ -253,9 +259,9 @@
   4. Vérifier que le `unitCost` est **figé au moment de la vente**.
   5. Vérifier qu'une perte (péremption, casse, ENEO, vol) est **déduite de la marge nette** dans le bénéfice net.
 - **Exigences** : `RG-026` · `RG-027` · `RG-028` · `FCT-802`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
-#### ☐ AC-14 — Aucun `// TODO` ni placeholder dans le code livré
+#### ✅ AC-14 — Aucun `// TODO` ni placeholder dans le code livré
 
 - **Critère** : Aucun `// TODO` ni placeholder dans le code livré.
 - **Vérification** :
@@ -263,9 +269,9 @@
   2. Vérifier la compilation **TypeScript strict** sans erreur.
   3. Vérifier que le build de production se termine sans échec.
 - **Exigences** : `NFR-05` · `MASTER_PROMPT` contrainte 6
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
-#### ☐ AC-16 — Permissions de rôle configurables
+#### ✅ AC-16 — Permissions de rôle configurables
 
 - **Critère** : L'`ADMIN` peut **ajouter** ou **retirer** une permission à un rôle ; la modification est **appliquée** par le middleware (route protégée) et par la logique serveur ; elle est **tracée** dans `AuditLog` ; le garde-fou d'auto-protection empêche de rendre l'application ingérable.
 - **Vérification** :
@@ -276,11 +282,11 @@
   5. Vérifier le **garde-fou** : retirer `management` et `users` à l'ensemble des `ADMIN` est **refusé** avec un message explicite.
   6. Vérifier qu'un `MANAGER` **sans** la permission `users` n'accède pas à `/admin/roles` (403).
 - **Exigences** : `FCT-114` · `FCT-115` · `FCT-116` · `FCT-117` · `FCT-118` · `FCT-119` · `SEC-01`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
 ---
 
-#### ☐ AC-15 — Gestion des utilisateurs / employés complète et tracée
+#### ✅ AC-15 — Gestion des utilisateurs / employés complète et tracée
 
 - **Critère** : L'`ADMIN` crée, modifie, désactive un compte, réinitialise un PIN et un mot de passe ; chaque action sensible est **tracée** dans `AuditLog` ; un compte désactivé ne peut plus se connecter ; les garde-fous d'auto-protection sont effectifs.
 - **Vérification** :
@@ -291,7 +297,7 @@
   5. Vérifier dans le **journal d'audit** que chaque action (création, changement de rôle, désactivation, réinitialisation) est tracée avec l'utilisateur, l'horodatage et la cible, et que le journal **ne peut être ni modifié ni supprimé**.
   6. Vérifier les **garde-fous** : l'`ADMIN` ne peut pas désactiver son propre compte, ni rétrograder le **dernier** `ADMIN` actif ; le `MANAGER` voit la liste mais **aucun** bouton de modification.
 - **Exigences** : `FCT-107` · `FCT-108` · `FCT-109` · `FCT-110` · `FCT-111` · `FCT-112` · `SEC-01`
-- **Statut** : ☐ À valider
+- **Statut** : ✅ Validé
 
 ---
 

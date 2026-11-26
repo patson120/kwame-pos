@@ -18,7 +18,10 @@ import { prisma } from "@/lib/db";
  *  - (b) un produit créé **par la Server Action** (POST `Next-Action`)
  *    apparaît dans la liste avec le badge attendu ;
  *  - (c) recherche (nom, code-barres), filtres (stock faible, rupture) et tri
- *    par rentabilité ;
+ *    par rentabilité — les filtres de `FCT-501` ne portent que sur la
+ *    **liste des produits** : la preuve la vérifie **isolément** des
+ *    panneaux métier (`FCT-502`, `FCT-503`), qui citent légitimement des
+ *    produits ;
  *  - (d) les badges 🟢 / 🟡 / 🔴 ;
  *  - (e) la modification de prix par la Server Action, et sa trace
  *    `PRICE_CHANGE` en base ;
@@ -178,6 +181,41 @@ function visibleText(html: string): string {
   return html.replace(/<script[\s\S]*?<\/script>/g, " ");
 }
 
+/**
+ * Extrait la **région du catalogue** d'une page `/inventory`.
+ *
+ * ## Pourquoi une région
+ *
+ * L'écran `/inventory` juxtapose plusieurs panneaux métier — « Cartons et
+ * décomposition » (`FCT-503`), alertes de péremption, lots, inventaire —
+ * qui **citent** des produits **indépendamment** des filtres du catalogue :
+ * le panneau des cartons nomme le **produit enfant** d'un carton parent
+ * (`FCT-502`, `RG-002`), y compris lorsque la liste filtrée est vide.
+ *
+ * Or les filtres de `FCT-501` (recherche, catégorie, « stock faible »,
+ * rupture, tri) ne portent que sur la **liste des produits**. La preuve
+ * vérifie donc cette liste — et non le texte brut de la page, qui
+ * confondrait la citation légitime d'un panneau avec une faulty de
+ * filtrage.
+ *
+ * La région commence au champ de recherche du catalogue (`id="product-search"`,
+ * identifiant DOM stable) : tout ce qui suit est la barre de filtres, la
+ * liste et la pagination. Si le marqueur disparaît, la preuve **échoue**
+ * (elle ne doit jamais passer sur une région vide).
+ *
+ * @param html Page HTML.
+ * @returns Le HTML de la région du catalogue.
+ */
+function catalogRegion(html: string): string {
+  const start = html.indexOf('id="product-search"');
+
+  if (start < 0) {
+    throw new Error("barre de filtres du catalogue introuvable sur /inventory");
+  }
+
+  return html.slice(start);
+}
+
 /** Appelle une Server Action par le protocole HTTP de Next.js. */
 async function callAction(
   session: Session,
@@ -290,32 +328,117 @@ describe.skipIf(!enabled)("catalogue produit — preuve HTTP (P2.1)", () => {
   it("(c) recherche, filtres et tri par rentabilité", async () => {
     const admin = await login("1234");
 
+    /*
+     * L'état de la **base** fait référence : c'est lui qui dit ce que le
+     * filtre doit produire. La preuve compare l'état affiché à l'état réel
+     * (`FCT-501`).
+     */
+    const products = await prisma.product.findMany({
+      select: {
+        id: true,
+        name: true,
+        barcode: true,
+        currentStock: true,
+        alertThreshold: true,
+        isParentPack: true,
+        childProduct: { select: { name: true } },
+      },
+    });
+
+    const lowStock = products.filter(
+      (product) =>
+        product.currentStock > 0 &&
+        product.currentStock <= product.alertThreshold,
+    );
+    const outOfStock = products.filter((product) => product.currentStock === 0);
+
+    /*
+     * Les noms **cités** par la fiche d'un carton parent **listé** par le
+     * filtre (`FCT-502`) : ils peuvent apparaître dans la liste sans que le
+     * produit lui-même y soit listé — la preuve ne peut donc pas les
+     * utiliser comme discriminant.
+     */
+    const citedChildNames = new Set(
+      lowStock
+        .filter((product) => product.isParentPack)
+        .map((product) => product.childProduct?.name)
+        .filter((name): name is string => typeof name === "string"),
+    );
+
     const byName = await admin.fetch(`${BASE_URL}/inventory?q=riz%20dinor`);
-    const byNameText = visibleText(await byName.text());
+    const byNameHtml = await byName.text();
+    const byNameText = visibleText(catalogRegion(byNameHtml));
 
     expect(byNameText).toContain("Riz Dinor 5kg");
     expect(byNameText).not.toContain("Croissant");
-    expect(byNameText).toContain("1 produit");
+    // Le compteur de la liste filtrée (il est rendu **avant** la barre de
+    // filtres, donc hors de la région du catalogue).
+    expect(visibleText(byNameHtml)).toContain("1 produit");
 
     const byBarcode = await admin.fetch(`${BASE_URL}/inventory?q=6134001234515`);
-    const byBarcodeText = visibleText(await byBarcode.text());
+    const byBarcodeText = visibleText(catalogRegion(await byBarcode.text()));
 
     expect(byBarcodeText).toContain("Tomates fraîches");
     expect(byBarcodeText).not.toContain("Riz Dinor 5kg");
 
+    // --- Filtre « stock faible » (`FCT-501`, `RG-003`) ---
     const low = await admin.fetch(`${BASE_URL}/inventory?stock=low`);
-    const lowText = visibleText(await low.text());
+    const lowText = visibleText(catalogRegion(await low.text()));
 
-    expect(lowText).not.toContain("Lait Nido (boîte)");
+    /*
+     * Un produit **en rupture** ne doit pas être listé par le filtre « stock
+     * faible ».
+     *
+     * La preuve porte sur le **code-barres** — l'identité que la fiche
+     * produit imprime — et **non** sur le **nom** : le nom du produit enfant
+     * d'un carton est légitimement cité par le panneau « Cartons et
+     * décomposition » (`FCT-502`, `FCT-503`), même quand la liste filtrée
+     * est vide. Citer un produit n'est pas le lister.
+     */
+    for (const product of outOfStock) {
+      if (product.barcode !== null) {
+        expect(lowText).not.toContain(product.barcode);
+      }
 
+      if (!citedChildNames.has(product.name)) {
+        expect(lowText).not.toContain(product.name);
+      }
+    }
+
+    // Le filtre liste **exactement** les produits dans la bande « stock
+    // limite » : ni plus, ni moins.
+    if (lowStock.length === 0) {
+      expect(lowText).toContain("Aucun produit ne correspond à ces filtres");
+    } else {
+      for (const product of lowStock) {
+        if (product.barcode !== null) {
+          expect(lowText).toContain(product.barcode);
+        }
+      }
+    }
+
+    // --- Filtre « rupture » (`FCT-501`, `RG-003`) ---
     const out = await admin.fetch(`${BASE_URL}/inventory?stock=out`);
-    const outText = visibleText(await out.text());
+    const outText = visibleText(catalogRegion(await out.text()));
 
-    expect(outText).toContain("Lait Nido (boîte)");
+    /*
+     * **Contrôle** : le filtre « rupture » liste, lui, les produits en
+     * rupture — nom **et** code-barres. Sans ce contrôle, l'absence ci-dessus
+     * ne prouverait rien (elle pourrait être due à une région vide ou à une
+     * liste qui ne liste jamais rien).
+     */
+    for (const product of outOfStock) {
+      expect(outText).toContain(product.name);
+
+      if (product.barcode !== null) {
+        expect(outText).toContain(product.barcode);
+      }
+    }
+
     expect(outText).not.toContain("Riz Dinor 5kg");
 
     const sorted = await admin.fetch(`${BASE_URL}/inventory?sort=margin-desc`);
-    const sortedText = visibleText(await sorted.text());
+    const sortedText = visibleText(catalogRegion(await sorted.text()));
 
     const positions = ["Riz parfumé 25kg", "Gaz 12kg", "Riz Dinor 5kg"].map(
       (name) => sortedText.indexOf(name),

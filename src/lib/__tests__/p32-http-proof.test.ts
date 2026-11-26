@@ -3,6 +3,7 @@ import "dotenv/config";
 import { describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { formatFCFA } from "@/lib/format";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot `P3.2` — `FCT-301`, `FCT-304`,
@@ -22,7 +23,14 @@ import { prisma } from "@/lib/db";
  * - (f) le **panier ne vit que dans le client** : la page servie ne contient
  *   aucune donnée de vente persistée (`AD-01`) ; le **bandeau d'état du
  *   shift** livré par `P3.5` y est bien reflété (`AD-16`, `RG-020`) et
- *   n'expose **aucun montant** de caisse (`RG-021`).
+ *   n'expose **aucun montant** de caisse (`RG-021`). La preuve porte sur les
+ *   **valeurs** transportées (montants, statuts) et sur les **données** du
+ *   payload (catalogue i18n retiré) — jamais sur un simple **nom de clé**,
+ *   que le catalogue sérialisé porte légitimement. Elle porte **en outre**
+ *   sur le **texte visible** : les seuls montants affichés par l'écran sont
+ *   les **prix du catalogue** et les **montants nuls** du panier vide — une
+ *   fuite **rendue par le serveur** ne porterait aucune clé JSON et
+ *   échapperait donc aux assertions de payload.
  *
  * ## Condition d'exécution
  *
@@ -164,6 +172,29 @@ function visibleText(html: string): string {
 }
 
 /**
+ * Extrait les **montants affichés** par une page.
+ *
+ * Les balises `<script>` et `<style>` (payload RSC, catalogue i18n) ainsi que
+ * les balises de mise en forme sont retirées : la recherche porte sur ce que
+ * l'utilisateur **lit**. Les espaces **insécables** (`U+00A0`) sont conservés
+ * : le format des montants (`RG-029`) fait partie de ce qui est vérifié.
+ *
+ * @param html Page HTML.
+ * @returns Les montants affichés, dans l'ordre d'affichage.
+ */
+function visibleAmounts(html: string): readonly string[] {
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>/g, " ")
+    .replace(/<style[\s\S]*?<\/style>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, "\u00A0");
+
+  return [...text.matchAll(/[\d\u00A0 ]*FCFA/g)].map((match) =>
+    match[0].trim(),
+  );
+}
+
+/**
  * Extrait le **payload RSC** (flight) d'une page, **dés échappé**.
  *
  * Le HTML servi contient le payload React sous la forme de chaînes JSON
@@ -182,6 +213,85 @@ function flightPayload(html: string): string {
     /self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g,
     (_match, chunk: string) => JSON.parse(`"${chunk}"`) as string,
   );
+}
+
+/**
+ * Retire le **catalogue i18n** d'un payload RSC.
+ *
+ * Le catalogue des messages est un objet JSON imbriqué dans le payload : il
+ * contient les **clés de traduction**, dont certaines portent le nom exact
+ * d'une donnée interdite (`cart.subTotal`, `audit.csv.families.cashDifference`).
+ * Le retirer revient à distinguer une *donnée* d'une *chaîne de
+ * traduction*.
+ *
+ * @param flight Payload RSC.
+ * @returns Le catalogue retiré et le reste du payload (les données).
+ */
+function withoutIntlCatalog(flight: string): {
+  readonly catalog: string;
+  readonly rest: string;
+} {
+  const marker = '"messages":';
+  const markerIndex = flight.indexOf(marker);
+
+  if (markerIndex < 0) {
+    return { catalog: "", rest: flight };
+  }
+
+  const start = flight.indexOf("{", markerIndex);
+
+  if (start < 0) {
+    return { catalog: "", rest: flight };
+  }
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let end = -1;
+
+  for (let index = start; index < flight.length; index += 1) {
+    const character = flight[index] ?? "";
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (character === "\\") {
+        escaped = true;
+      } else if (character === '"') {
+        inString = false;
+      }
+
+      continue;
+    }
+
+    if (character === '"') {
+      inString = true;
+      continue;
+    }
+
+    if (character === "{") {
+      depth += 1;
+      continue;
+    }
+
+    if (character === "}") {
+      depth -= 1;
+
+      if (depth === 0) {
+        end = index + 1;
+        break;
+      }
+    }
+  }
+
+  if (end < 0) {
+    return { catalog: "", rest: flight };
+  }
+
+  return {
+    catalog: flight.slice(start, end),
+    rest: flight.slice(0, start) + flight.slice(end),
+  };
 }
 
 /**
@@ -306,6 +416,7 @@ describe.skipIf(!enabled)("panier du terminal — preuve HTTP (P3.2)", () => {
       const cashier = await login("2222");
       const html = await (await cashier.fetch(`${BASE_URL}/pos`)).text();
       const flight = flightPayload(html);
+      const { rest } = withoutIntlCatalog(flight);
       const text = visibleText(html);
 
       // --- Le panier ne persiste aucune vente (`AD-01`) ---
@@ -313,19 +424,39 @@ describe.skipIf(!enabled)("panier du terminal — preuve HTTP (P3.2)", () => {
       // vente persistée.
       expect(html).not.toMatch(/REC-\d{8}-\d{4}/);
 
-      // Aucune propriété de vente dans le payload RSC : ces noms de champs
-      // n'existent pas dans le catalogue i18n, leur présence traduirait la
-      // sérialisation d'une vente.
-      expect(flight).not.toMatch(/"saleId"/);
-      expect(flight).not.toMatch(/"totalAmount"/);
-      expect(flight).not.toMatch(/"subTotal"/);
-      expect(flight).not.toMatch(/"amountTendered"/);
-      expect(flight).not.toMatch(/"changeGiven"/);
+      /*
+       * Aucune propriété de vente dans les **données** de la page : le
+       * catalogue i18n est retiré, il ne reste que ce que l'écran transporte
+       * réellement. Une présence de `saleId`, `totalAmount`, `subTotal`,
+       * `amountTendered` ou `changeGiven` traduirait la sérialisation d'une
+       * vente ou d'un panier.
+       */
+      expect(rest).not.toMatch(/"saleId"/);
+      expect(rest).not.toMatch(/"totalAmount"/);
+      expect(rest).not.toMatch(/"subTotal"/);
+      expect(rest).not.toMatch(/"amountTendered"/);
+      expect(rest).not.toMatch(/"changeGiven"/);
 
-      // Aucune **valeur** de statut ou de modalité d'une vente persistée
-      // (`TicketStatus`, `PaymentMethod`).
-      expect(flight).not.toMatch(/"PAID"|"CANCELLED"|"REFUNDED"/);
-      expect(flight).not.toMatch(/"CASH"|"MOMO"|"ORANGE_MONEY"|"CREDIT"|"SPLIT"/);
+      /*
+       * Aucun **montant** de panier : aucune clé de montant ne porte de
+       * valeur numérique. C'est la forme *donnée* de l'interdiction — le
+       * nom de la clé, lui, est sans objet (le catalogue i18n en porte).
+       */
+      expect(rest).not.toMatch(
+        /"(subTotal|subtotal|totalAmount|discountAmount|amountTendered|changeGiven|cartTotal|totalDue|grandTotal)"\s*:\s*"?-?\d/,
+      );
+
+      /*
+       * Aucune **valeur** de statut ou de modalité d'une vente persistée
+       * (`TicketStatus`, `PaymentMethod`). La vérification porte sur les
+       * **données** de la page (catalogue i18n retiré) : le catalogue
+       * sérialisé porte, lui, ces énumérations comme **clés de
+       * traduction** (`"PAID": "Payée"`, `"CASH": "Espèces"`…).
+       */
+      expect(rest).not.toMatch(/"PAID"|"CANCELLED"|"REFUNDED"/);
+      expect(rest).not.toMatch(
+        /"CASH"|"MOMO"|"ORANGE_MONEY"|"CREDIT"|"SPLIT"/,
+      );
 
       // --- Le shift ouvert est bien reflété par le bandeau (`AD-16`) ---
       expect(text).toContain("Caisse ouverte");
@@ -338,16 +469,48 @@ describe.skipIf(!enabled)("panier du terminal — preuve HTTP (P3.2)", () => {
       expect(html).not.toContain(PROOF_FUND.toString());
       expect(html).not.toContain("1\u00A0234\u00A0567");
 
-      // Les colonnes de clôture ne sont pas transportées non plus.
-      expect(flight).not.toMatch(/"expectedCash"/);
-      expect(flight).not.toMatch(/"cashDifference"/);
-      expect(flight).not.toMatch(/"actualCash"/);
+      // Les colonnes de clôture ne sont pas transportées non plus : ni
+      // comme propriété de données, ni comme valeur numérique.
+      expect(rest).not.toMatch(/"expectedCash"/);
+      expect(rest).not.toMatch(/"cashDifference"/);
+      expect(rest).not.toMatch(/"actualCash"/);
+      expect(flight).not.toMatch(
+        /"(expectedCash|cashDifference|actualCash)"\s*:\s*"?-?\d/,
+      );
 
       // Le bandeau rendu n'affiche **aucun montant**.
       const banner = shiftBanner(html);
 
       expect(banner).not.toContain("FCFA");
       expect(banner).not.toMatch(/\d\u00A0\d{3}/);
+
+      /*
+       * **Aucun montant de vente ne peut être affiché** (`AD-01`).
+       *
+       * Les seuls montants que l'écran de caisse porte sont les **prix du
+       * catalogue** (rendus par le serveur, sur les tuiles produits) et les
+       * **montants nuls** du panier vide. Un sous-total, un écart ou un
+       * montant de caisse **rendu par le serveur** n'aurait **aucune clé
+       * JSON** dans le payload : les assertions de données ci-dessus ne le
+       * verraient pas. Cette assertion porte donc sur le **texte visible**.
+       *
+       * Les prix autorisés sont lus **en base** : la preuve ne fige aucun
+       * montant en dur, elle compare l'affichage à l'état réel du
+       * catalogue.
+       */
+      const catalogPrices = new Set(
+        (
+          await prisma.product.findMany({
+            select: { sellPrice: true },
+          })
+        ).map((product) => formatFCFA(product.sellPrice)),
+      );
+
+      expect(
+        visibleAmounts(html).filter(
+          (amount) => amount !== "0 FCFA" && !catalogPrices.has(amount),
+        ),
+      ).toEqual([]);
     } finally {
       await prisma.shift.deleteMany({ where: { id: shift.id } });
       await prisma.register.deleteMany({ where: { id: register.id } });

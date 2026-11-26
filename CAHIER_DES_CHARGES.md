@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.26 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.27 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.26** — Consolidée, Complète & Valide |
+| **Version** | **2.27** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -47,6 +47,8 @@
 | **2.25** | 25/11/2026 | **Dépenses : contre-passation d'une écriture erronée (append-only)** | `FCT-801` exige la **saisie** des dépenses, mais ne fixe ni le sort d'une **erreur de saisie** (un montant mal tapé — 25 000 FCFA au lieu de 2 500 FCFA), ni la **traçabilité** de sa correction. Le modèle `Expense` (§12) ne prévoyait **aucun** mécanisme de correction, et le CDC ne fixait **aucune** règle d'**immuabilité** de la dépense — la même famille d'omission que celles corrigées en **v2.18** (solde de fidélité figé) et **v2.22** (solde de dette figé) : un fait constaté à la saisie est une **pièce comptable**, et une pièce comptable se **corrige par une écriture d'annulation**, jamais par une réécriture. L'alternative — **modifier** ou **supprimer** la dépense — aurait été un registre non auditable, en contradiction directe avec l'esprit de `SEC-01` (`AuditLog` append-only) appliqué à `Expense` | `FCT-801` `SEC-01` `RG-027` `RG-028` §12 | **Schéma Prisma v2.15** — ajout du modèle **`ExpenseCounterpass`** (migration `20261125201906_add_expense_counterpass`, **appliquée**) : `expenseId` (**unique** — au plus une contre-passation par dépense), `reason` (motif de l'annulation), `date`, `userId` (**auteur figé**, comme `DebtPayment.userId`) + relation `user` ; contre-relation `expenseCounterpasses` sur `User` ; contre-relation `counterpass` sur `Expense`. **Règle normative** : ① une dépense n'est **jamais** modifiée ni supprimée ; ② sa correction se fait par une **écriture d'annulation append-only** portant le **motif** ; ③ la contre-passation est **totale** (aucune contre-passation partielle) ; ④ une dépense contre-passée est **exclue** des charges (fixes, variables, autres, total), du **seuil de rentabilité** et du **bénéfice net** ; ⑤ l'écriture originale **reste visible** dans le registre, avec son statut « contre-passée », et la contre-passation y est **également affichée** ; ⑥ l'**auteur** est résolu depuis la session et l'action est **tracée** dans `AuditLog` (`EXPENSE_COUNTERPASSED`, détail en **liste blanche**). **Aucune exigence nouvelle** (`FCT-801` est *complété*, pas étendu) · **aucun compteur** modifié (133 exigences · 16 `AC`) | L'**erreur de saisie** devient **corrigeable sans détruire l'historique** : le registre des charges reste **auditable** (chaque ligne et son annulation sont visibles, horodatées, attribuées), et les agrégats du tableau de bord ne sont **jamais** faussés par une écriture annulée |
 
 | **2.26** | 26/11/2026 | **Synchronisation des ventes hors-ligne : clé d'idempotence et règles de conflit** | `FCT-903` exige que « chaque vente offline soit horodatée et poussée au serveur au retour réseau, avec résolution de conflit **« dernier horodatage gagne »** pour le stock » — mais trois grandeurs n'étaient **fixées nulle part** : ① **l'identité** de la vente poussée (sans clé serveur, une poussée **interrompue** après l'écriture du serveur — réponse perdue — créerait un **doublon** de vente et un **double** décrément de stock) ; ② **l'instant** retenu pour arbitrer le conflit (le « dernier horodatage » : celui du poste hors-ligne ou celui du serveur ?) ; ③ le **sort** d'une ligne refusée (la vente entière est refusée, ou la vente est enregistrée **partiellement** ?). C'est la même famille d'omission que les corrections **v2.18** (solde de fidélité figé), **v2.22** (solde de dette figé) et **v2.25** (contre-passation) : un fait constaté à la vente est une pièce comptable, et il est **figé** | `FCT-903` `NFR-02` `RG-001` `RG-003` `SEC-01` §12 | **Schéma Prisma v2.16** — ajout du champ **`Sale.offlineLocalId String? @unique`** (migration `20261126094500_add_sale_offline_local_id`, **appliquée**) : clé d'**idempotence** serveur de la vente hors-ligne, **nullable** (une vente en ligne n'en porte pas) et **unique** (au plus une vente serveur par identifiant local) — le serveur **reconnaît** une vente déjà synchronisée et la **renvoie** au lieu d'en créer une seconde. **Règles normatives** (portées à `FCT-903`) : ① la **clé d'idempotence** est **figée** sur la vente serveur ; ② l'**instant de la vente** est celui de la vente **hors-ligne** (`Sale.soldAt`), et l'**horodatage serveur** de l'enregistrement (`Sale.createdAt`) est celui de la **synchronisation** — les deux faits sont distincts et **tous deux** conservés ; ③ **conflit de stock** : une ligne dont le stock a été modifié **après** l'instant de la vente hors-ligne est **refusée** — le **fait le plus récent** l'emporte, et le serveur est la source de vérité du stock (`RG-003`) ; ④ la vente est enregistrée **partiellement** : les lignes refusées sont **retirées**, l'**écart** entre le montant encaissé hors-ligne et le montant enregistré est **explicitement** rapporté (au caissier **et** tracé dans `AuditLog`, action **`OFFLINE_SALE_PARTIAL`**) — jamais de silence trompeur ; ⑤ une vente hors-ligne dont le shift a été **clos** après l'instant de la vente est **rattachée à ce shift** (la vente a eu lieu pendant l'ouverture) ; ⑥ la vente hors-ligne est **poussée dans l'ordre chronologique** des faits ; ⑦ le **prix** et la **marge** sont **recalculés par le serveur** à partir du catalogue — le poste hors-ligne n'est pas maître des prix ; ⑧ **aucune** vente hors-ligne ne crée de **dette** (le crédit est refusé hors-ligne, `RG-015` exigeant le serveur). **Aucune exigence nouvelle** · **aucun compteur** modifié (133 exigences · 16 `AC` · 37 sous-lots) | La synchronisation est **idempotente** (une coupure réseau ne double pas le chiffre d'affaires) et **honnête** (un conflit de stock est **visible**, chiffré et tracé, jamais absorbé) |
+
+| **2.27** | 26/11/2026 | **Matrice de couverture §16.9 : cohérence des compteurs** | La recette du sous-lot `P6.1` a constaté que la **matrice de couverture des 133 exigences** (§16.9) n'était **plus cohérente** avec elle-même : la famille `FCT` y comptait **55** exigences alors que le détail par phase énumérait les **13** exigences `FCT-107`→`FCT-119` ajoutées par l'amendement **v2.6** (gestion des utilisateurs et permissions de rôle) — ces 13 identifiants n'étaient énumérés **nulle part** dans le §16.9, et la somme des totaux par famille (**120**) ne redevenait pas les **133** annoncés. Le projet dispose désormais d'un **garde-fou automatisé** (`npm run quality:coverage`) qui vérifie que le §16.9 énumère **exactement** les 133 exigences, que chacune est routée vers une preuve **existante**, et qu'aucune exigence n'est orpheline — un tel écart ne peut plus se reproduire | `§16.9` `FCT-107`…`FCT-119` `AC-14` | **Documentation seule** : famille `FCT` **55 → 68** et `P1` **6 → 19** ; total par phase `P1` **37 → 32** (la somme des phases redonne **133** : 32 + 19 + 50 + 22 + 10) ; le détail de la phase `P1` énumère désormais `FCT-107`…`FCT-119` ; **note de comptage** explicite : les **5** identifiants du lot `P1.5` (`UI-07`, `UI-08`, `UI-09`, `FCT-901`, `CTX-07`) figurent dans **deux** lignes de détail (celle de `P1` qui les livre, celle de `P5` qui les recycle) et sont donc comptés **une seule fois** · **aucun changement de schéma** · **aucun compteur global modifié** (133 exigences · 16 `AC`) · **aucune exigence modifiée** | La couverture des exigences est **vérifiable par le code** et non plus seulement par lecture : le garde-fou échoue si une exigence n'est pas routée, si une preuve citée n'existe pas, ou si le CDC et la matrice de couverture divergent |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -1227,6 +1229,12 @@ Solde restant dû .............. 5 500 FCFA
 
 ### 🔧 Corrections appliquées en v2.20
 
+### 🔧 Corrections appliquées en v2.27
+
+| # | Défaut constaté en v2.26 | Correctif v2.27 | Impact |
+| :--- | :--- | :--- | :--- |
+| 1 | La **matrice de couverture §16.9** n'était plus cohérente avec elle-même : la famille `FCT` comptait **55** exigences (les **13** `FCT-107`→`FCT-119` de l'amendement v2.6 n'y étaient énumérées nulle part) et la somme des totaux par famille (**120**) ne redevenait pas les **133** annoncés — la recette `P6.1` l'a constaté | **Documentation seule** : `FCT` **55 → 68**, `P1` **6 → 19**, total par phase `P1` **37 → 32** (32 + 19 + 50 + 22 + 10 = **133**), détail `P1` complété par `FCT-107`…`FCT-119`, **note de comptage** explicite sur les 5 identifiants de `P1.5` comptés une seule fois · **garde-fou** `npm run quality:coverage` | La couverture des **133 exigences** est **vérifiable par le code** : le CDC et la matrice de couverture ne peuvent plus diverger silencieusement |
+
 ### 🔧 Corrections appliquées en v2.26
 
 | # | Défaut constaté en v2.25 | Correctif v2.26 | Impact |
@@ -1717,24 +1725,26 @@ npx prisma db seed        # ou : npm run db:seed
 | Famille | Total | P1 | P2 | P3 | P4 | P5 | P6 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `RG` — Règles de gestion | 30 | 1 | 7 | 13 | 9 | — | revue |
-| `FCT` — Exigences fonctionnelles | 55 | 6 | 10 | 23 | 11 | 5 | revue |
+| `FCT` — Exigences fonctionnelles | 68 | 19 | 10 | 23 | 11 | 5 | revue |
 | `NFR` — Non fonctionnelles | 7 | 3 | — | 3 | — | 1 | revue |
 | `UI` — UI/UX & 3D | 9 | 4 | — | 4 | — | 1 | revue |
 | `I18N` — Multilingue | 4 | 3 | — | — | — | 1 | revue |
 | `SEC` — Sécurité & anti-fraude | 5 | 1 | — | 3 | 1 | — | revue |
 | `CTX` — Contexte Cameroun | 10 | 1 | 2 | 4 | 1 | 2 | revue |
-| **Total** | **133** | **37** | **19** | **50** | **22** | **10** | **133 revus** |
+| **Total** | **133** | **32** | **19** | **50** | **22** | **10** | **133 revus** |
 
 **Détail des exigences livrées par phase**
 
 | Phase | Exigences |
 | :--- | :--- |
-| **P1** | `FCT-101`…`FCT-106` · `NFR-04` `NFR-05` `NFR-07` · `UI-01`…`UI-04` · `I18N-01` `I18N-02` `I18N-04` · `SEC-05` · `CTX-07` · `RG-029` |
+| **P1** | `FCT-101`…`FCT-106` `FCT-107`…`FCT-119` · `NFR-04` `NFR-05` `NFR-07` · `UI-01`…`UI-04` · `I18N-01` `I18N-02` `I18N-04` · `SEC-05` · `CTX-07` · `RG-029` |
 | **P2** | `FCT-501`…`FCT-507` `FCT-601`…`FCT-603` · `RG-001`…`RG-007` · `CTX-02` `CTX-06` |
 | **P3** | `FCT-201`…`FCT-205` `FCT-301`…`FCT-310` `FCT-401`…`FCT-408` · `RG-008`…`RG-014` `RG-020`…`RG-025` · `NFR-01` `NFR-03` `NFR-06` · `UI-05`…`UI-08` · `SEC-01` `SEC-02` `SEC-03` · `CTX-05` `CTX-08` `CTX-09` `CTX-10` |
 | **P4** | `FCT-701`…`FCT-706` `FCT-801`…`FCT-805` · `RG-015`…`RG-019` `RG-026`…`RG-028` `RG-030` · `SEC-04` · `CTX-04` |
 | **P5** | `FCT-901`…`FCT-905` · `NFR-02` · `UI-09` · `I18N-03` · `CTX-01` `CTX-03` |
 | **P6** | Revue transversale : les 133 exigences, avec preuve pour chacune |
+
+> **Note de comptage (CDC v2.27).** Les **5** identifiants du lot `P1.5` — `UI-07`, `UI-08`, `UI-09`, `FCT-901`, `CTX-07` — figurent dans **deux** lignes de détail (celle de `P1`, qui les livre, et celle de `P5`, qui les recycle) : ils sont donc comptés **une seule fois**, en `P1`. C'est pourquoi le total par phase (32 + 19 + 50 + 22 + 10 = **133**) ne se lit pas directement comme la somme des lignes de détail, qui énumèrent **133** identifiants **distincts**.
 
 ---
 

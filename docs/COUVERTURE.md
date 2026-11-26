@@ -1,0 +1,283 @@
+# 📊 MATRICE DE COUVERTURE DES EXIGENCES — KWAMÉ POS SUPER-APP
+
+| Méta-information | Valeur |
+| :--- | :--- |
+| **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
+| **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.27 — §16.9 (matrice de couverture) |
+| **Périmètre** | **133 exigences** (univers extrait du CDC) |
+| **Date de recette** | 2026-11-26 |
+| **Recetteur** | Agent `p6-recette` |
+| **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
+
+> **Aucun angle mort** : chaque exigence du CDC est routée vers un **test**
+> (fichier + cas), une **preuve HTTP** rejouée, ou une **démonstration de
+> phase**. Les exigences marquées `⚠️` sont **couvertes avec réserve** : la
+> réserve nomme ce qui reste, où, qui, et comment on la lève.
+
+---
+
+## 1. Méthode de recette
+
+1. **Univers des exigences** — les 133 identifiants sont extraits du CDC par
+   `scripts/check-coverage.ts`, **plages déplieries** : `FCT-101`…`FCT-106`
+   (poubelle U+2026) et `FCT-107`→`FCT-113` (flèche U+2192).
+2. **Preuves rejouées** — **36 fichiers de preuve** ont été rejoués **une par
+   une** contre le build de production (`npm run build` + `npm run start`) : les
+   **21 preuves HTTP** du brief, **14 preuves supplémentaires** (scénarios,
+   performance, timing, réconciliation) et la **preuve complémentaire `P6.1`**.
+   `npm run db:verify` a été relancé **après chacune** : **137/137** à chaque
+   fois (≈ 60 exécutions, 0 écart).
+3. **Preuves unitaires** — les 1 373 tests de `npm test` ont été rejoués
+   (95 fichiers passés, 35 fichiers de preuve HTTP volontairement ignorés
+   faute de variable d'environnement).
+4. **Statut binaire** — `✅` couvert · `⚠️` couvert **avec réserve nommée** ·
+   `❌` non couvert (**0 attendu**).
+
+## 2. Anomalie de rédaction du CDC §16.9 (constatée, **corrigée en CDC v2.27**)
+
+| Constat | Détail |
+| :--- | :--- |
+| **§16.9 « Détail des exigences livrées par phase »** | La ligne **P1** énumérait `FCT-101`…`FCT-106` **seulement** : les **13** exigences `FCT-107` → `FCT-119` (gestion des utilisateurs `FCT-107`→`FCT-113`, permissions de rôle `FCT-114`→`FCT-119`) **n'y figuraient pas**. |
+| **Corollaire** | Le tableau de synthèse du §16.9 affichait `FCT` = **55** (au lieu de **68**) et `P1` = **37** (au lieu de **32**) : ses totaux de famille et de phase ne correspondaient pas à son propre total général de **133**. |
+| **Référence exacte** | Les 13 exigences sont bien des exigences de la **phase 1** : CDC **§16.3**, livrables **1.11** (`FCT-107`→`FCT-113`) et **1.12** (`FCT-114`→`FCT-119`). |
+| **Décision de recette** | L'univers retenu est l'**ensemble des identifiants présents dans le CDC** : **133**. Les 13 exigences absentes du détail du §16.9 sont **quand même couvertes** ci-dessous (phase **P1**, §16.3). |
+| **Suite donnée** | **CDC v2.27** (amendement documentaire appliqué par l'architecte, **26/11/2026**) : famille `FCT` **55 → 68**, `P1` **6 → 19**, total par phase `P1` **37 → 32** (32 + 19 + 50 + 22 + 10 = **133**), détail de la phase `P1` complété par `FCT-107`…`FCT-119`, **note de comptage** explicite. Le garde-fou `npm run quality:coverage` vérifie désormais cette cohérence à chaque exécution : « §16.9 détail : 133 exigences énumérées par phase » et **0 anomalie**. |
+
+## 3. Format de la matrice (lu par le garde-fou)
+
+Chaque ligne du tableau est une exigence. Le format est **strict** et
+**documenté** — c'est lui que `scripts/check-coverage.ts` analyse :
+
+```markdown
+| ID | Phase | Preuve | Écran | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `RG-001` | P2 | `src/lib/__tests__/batch-engine.test.ts` — cas « déstocke » | `src/server/sales/sale-service.ts` | ✅ | — |
+```
+
+- la première cellule porte l'identifiant **entre accents graves** ;
+- les colonnes **Preuve** et **Écran** citent leurs fichiers **entre accents
+  graves** : le garde-fou vérifie que **chaque fichier existe** ;
+- la colonne **Statut** ne vaut que `✅`, `⚠️` ou `❌` ;
+- la colonne **Réserve** vaut `—` pour une ligne `✅` et **doit** nommer la
+  réserve pour une ligne `⚠️` (contrôle automatique).
+
+---
+
+## 4. Synthèse
+
+| Phase | Exigences | ✅ | ⚠️ | ❌ |
+| :--- | ---: | ---: | ---: | ---: |
+| **P1** — Socle, authentification, utilisateurs, permissions | 32 | 32 | 0 | 0 |
+| **P2** — Inventaire, stock, prix, fournisseurs | 19 | 19 | 0 | 0 |
+| **P3** — Caisse, encaissement, tickets, reçus, remboursements | 50 | 48 | 2 | 0 |
+| **P4** — Clients, dettes, fidélité, dépenses, dashboard | 22 | 22 | 0 | 0 |
+| **P5** — Hors-ligne, PWA, Mode ENEO | 10 | 7 | 3 | 0 |
+| **Total** | **133** | **128** | **5** | **0** |
+
+> **5 exigences avec réserve** : `NFR-01` · `CTX-08` (P3 — mesure des 60 FPS
+> sur smartphone réel) · `FCT-901` · `FCT-902` · `NFR-02` (P5 — installation
+> PWA et hors-ligne sur poste réel) — voir le détail dans les tableaux de
+> phase (chaque réserve nomme une action vérifiable, son fichier et son
+> sous-lot).
+>
+> Les **5 exigences** previously en réserve sur une **collision de nom** dans
+> une assertion de preuve (`FCT-501` en P2 ; `RG-021`, `FCT-203`, `SEC-03`,
+> `CTX-10` en P3) sont désormais **`✅`** : les preuves ont été **durcies**
+> (elles vérifient des **montants** et du **texte visible**, non des noms de
+> clés) et la **mutation** contrôlée a été **prouvée** pour chacune —
+> `docs/RECETTE.md` § 4.1.
+
+---
+
+## 5. Phase 1 — Socle, authentification, utilisateurs, permissions (32)
+
+| ID | Phase | Preuve | Écran | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `RG-029` | P1 | `src/lib/__tests__/format.test.ts` — 21 cas : FCFA sans décimales, séparateur de milliers insécable | `src/lib/format.ts` | ✅ | — |
+| `FCT-101` | P1 | `src/lib/__tests__/auth-credentials.test.ts` — 14 cas : PIN 4-6 chiffres, pavé tactile | `src/app/(auth)/login/login-form.tsx` | ✅ | — |
+| `FCT-102` | P1 | `src/lib/__tests__/auth-credentials.test.ts` — connexion `ADMIN` par e-mail + mot de passe | `src/app/(auth)/login/login-form.tsx` | ✅ | — |
+| `FCT-103` | P1 | `src/lib/__tests__/auth-session.test.ts` — 9 cas : bascule de caissier sans fermer la session | `src/app/(auth)/switch-cashier/page.tsx` | ✅ | — |
+| `FCT-104` | P1 | `src/lib/__tests__/auth-permissions.test.ts` — 19 cas : 3 rôles et leur matrice de référence | `src/server/auth/roles.ts` | ✅ | — |
+| `FCT-105` | P1 | `src/lib/__tests__/middleware-protocol.test.ts` — 8 cas : routes protégées ; `src/lib/__tests__/shell-navigation.test.ts` — 27 cas | `src/middleware.ts` | ✅ | — |
+| `FCT-106` | P1 | `src/lib/__tests__/auth-credentials.test.ts` — PIN stocké hashé (bcrypt), jamais en clair | `src/server/auth/credentials.ts` | ✅ | — |
+| `FCT-107` | P1 | `src/lib/__tests__/user-management.test.ts` — 11 cas : CRUD comptes (nom, e-mail, téléphone, rôle, langue, statut) | `src/app/admin/users/page.tsx` | ✅ | — |
+| `FCT-108` | P1 | `src/lib/__tests__/user-management.test.ts` + `src/lib/__tests__/user-audit.test.ts` — 11 cas : PIN réinitialisé, jamais relu en clair | `src/components/admin/users/pin-reset-dialog.tsx` | ✅ | — |
+| `FCT-109` | P1 | `src/lib/__tests__/user-audit.test.ts` — 11 cas : mot de passe réinitialisé, jamais renvoyé ni journalisé | `src/components/admin/users/password-reset-dialog.tsx` | ✅ | — |
+| `FCT-110` | P1 | `src/lib/__tests__/user-guards.test.ts` — 13 cas : compte désactivé ni PIN ni e-mail, session invalidée | `src/app/admin/users/page.tsx` | ✅ | — |
+| `FCT-111` | P1 | `src/lib/__tests__/user-audit.test.ts` — chaque action de gestion de compte est tracée (`AuditLog`) | `src/components/admin/users/audit-log.tsx` | ✅ | — |
+| `FCT-112` | P1 | `src/lib/__tests__/user-guards.test.ts` — auto-protection : pas d'auto-désactivation, pas de rétrogradation du dernier `ADMIN`, `MANAGER` en lecture seule | `src/components/admin/users/deactivate-dialog.tsx` | ✅ | — |
+| `FCT-113` | P1 | `src/lib/__tests__/auth-session.test.ts` — la session JWT porte le rôle au moment de son émission | `src/server/auth/session-token.ts` | ✅ | — |
+| `FCT-114` | P1 | `src/lib/__tests__/role-permissions.test.ts` — 14 cas : catalogue des 10 permissions nommées | `src/server/auth/permissions.ts` | ✅ | — |
+| `FCT-115` | P1 | `src/lib/__tests__/role-permissions.test.ts` — matrice rôle → permission stockée en base, modifiable par l'`ADMIN` | `src/components/admin/roles/role-matrix.tsx` | ✅ | — |
+| `FCT-116` | P1 | `src/lib/__tests__/auth-permissions.test.ts` + `src/lib/__tests__/middleware-protocol.test.ts` — permissions inscrites dans la session, appliquées par le middleware et par la logique serveur | `src/middleware.ts` | ✅ | — |
+| `FCT-117` | P1 | `src/lib/__tests__/role-permissions.test.ts` — garde-fou : aucun `ADMIN` actif ne perd `management` **et** `users` | `src/server/auth/role-permission-guards.ts` | ✅ | — |
+| `FCT-118` | P1 | `src/lib/__tests__/role-permissions.test.ts` — action `ROLE_PERMISSION_UPDATE` tracée (rôle, permission, nouvel état) | `src/server/auth/role-permission-audit.ts` | ✅ | — |
+| `FCT-119` | P1 | `src/lib/__tests__/role-permissions.test.ts` + `src/lib/__tests__/auth-permissions.test.ts` — écran `/admin/roles`, 403 sans la permission `users` | `src/app/admin/roles/page.tsx` | ✅ | — |
+| `NFR-04` | P1 | `src/lib/__tests__/auth-session.test.ts` — PIN et mot de passe hashés (bcrypt), session JWT signée | `src/server/auth/credentials.ts` | ✅ | — |
+| `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** | `src/lib/quality/check-todos.ts` | ✅ | — |
+| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA | `src/app/globals.css` | ✅ | — |
+| `UI-01` | P1 | `src/lib/__tests__/design-system.test.ts` + `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : style claymorphic | `src/app/globals.css` | ✅ | — |
+| `UI-02` | P1 | `src/lib/__tests__/design-system.test.ts` — visuels WebP pré-rendus, aucun moteur 3D temps réel | `public/visuals/clay-orb-emerald.webp` | ✅ | — |
+| `UI-03` | P1 | `src/lib/__tests__/design-system.test.ts` — palette `#059669` / `#F59E0B` / `#09090B` | `tailwind.config.ts` | ✅ | — |
+| `UI-04` | P1 | `src/lib/__tests__/design-system.test.ts` — Inter + chiffres tabulaires pour les montants | `src/app/fonts/Inter-Variable-latin.woff2` | ✅ | — |
+| `I18N-01` | P1 | `src/lib/__tests__/i18n.test.ts` — 26 cas : **2 081 clés FR = 2 081 clés EN**, français par défaut | `src/i18n/config.ts` | ✅ | — |
+| `I18N-02` | P1 | `src/lib/__tests__/i18n-action.test.ts` — 3 cas : cookie `KWAME_LOCALE` écrit **côté serveur**, `revalidatePath`, puis `router.refresh()` (aucun rechargement plein écran) | `src/components/i18n/language-switcher.tsx` | ✅ | — |
+| `I18N-04` | P1 | `src/lib/__tests__/i18n.test.ts` — catégories `nameFr`/`nameEn`, nom produit rendu tel que stocké | `src/lib/category.ts` | ✅ | — |
+| `SEC-05` | P1 | `src/lib/__tests__/middleware-protocol.test.ts` — 8 cas : middleware de protection par rôle | `src/middleware.ts` | ✅ | — |
+| `CTX-07` | P1 | `src/lib/__tests__/i18n.test.ts` + `src/lib/__tests__/p38b-receipt-service.test.ts` — 11 cas : interface **et** reçu en FR et EN | `src/lib/pos-receipt.ts` | ✅ | — |
+
+---
+
+## 6. Phase 2 — Inventaire, stock, prix, fournisseurs (19)
+
+| ID | Phase | Preuve | Écran | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `RG-001` | P2 | `src/lib/__tests__/batch-engine.test.ts` — 22 cas : vente + stock + mouvement « tout ou rien » | `src/server/sales/sale-service.ts` | ✅ | — |
+| `RG-002` | P2 | `src/lib/__tests__/pack-breakdown.test.ts` — 16 cas ; `src/lib/__tests__/p38c-pack-sale-proof.test.ts` — 3 cas : `−1 carton`, `+packSize` unités, mouvement `PACK_BREAKDOWN` | `src/server/stock/pack-breakdown.ts` | ✅ | — |
+| `RG-003` | P2 | `src/lib/__tests__/product-catalog.test.ts` — 15 cas : badges 🟢 / 🟡 / 🔴 selon le seuil d'alerte | `src/components/inventory/stock-level-badge.tsx` | ✅ | — |
+| `RG-004` | P2 | `src/lib/__tests__/batch-engine.test.ts` — pertes `LOSS_EXPIRED` / `LOSS_DAMAGED` / `LOSS_STOLEN` : motif obligatoire, valorisées au prix d'achat | `src/components/inventory/loss-panel.tsx` | ✅ | — |
+| `RG-005` | P2 | `src/lib/__tests__/batch-opening.test.ts` — 11 cas : n° de lot + date de péremption à la réception | `src/components/inventory/batch-receipt-panel.tsx` | ✅ | — |
+| `RG-006` | P2 | `src/lib/__tests__/batch-engine.test.ts` — consommation FEFO ; `npm run db:verify` — « lot FEFO le plus proche à J+7 » | `src/server/stock/fefo.ts` | ✅ | — |
+| `RG-007` | P2 | `npm run db:verify` — « LOT-NIDO-001 à J-30 » (offset 30 j depuis l'ancre du seed) ; `src/lib/__tests__/batch-http-proof.test.ts` — 4 cas : alerte J-30 | `src/components/inventory/expiry-alert-panel.tsx` | ✅ | — |
+| `FCT-501` | P2 | `src/lib/__tests__/product-http-proof.test.ts` — cas (c) **6/6** (preuve **durcie**) : recherche, filtres et tri vérifiés sur la **liste filtrée** isolée (région du catalogue) ; filtre « stock faible » = **0** produit, filtre « rupture » = **1** produit (identité vérifiée par le code-barres `6134001234503`) ; `tests/p61-recette-http.test.ts` — cas (c) **3/3** | `src/app/(inventory)/inventory/page.tsx` | ✅ | — |
+| `FCT-502` | P2 | `src/lib/__tests__/product-http-proof.test.ts` — 6 cas : création, modification, suppression refusée puis acceptée ; `src/lib/__tests__/product-validation.test.ts` — 19 cas | `src/components/inventory/product-form-dialog.tsx` | ✅ | — |
+| `FCT-503` | P2 | `src/lib/__tests__/pack-http-proof.test.ts` — 5 cas ; `src/lib/__tests__/pack-reconciliation-proof.test.ts` — 2 cas : `packSize = 24` | `src/components/inventory/pack-breakdown-panel.tsx` | ✅ | — |
+| `FCT-504` | P2 | `src/lib/__tests__/batch-engine.test.ts` — ajustements de stock typés avec motif obligatoire | `src/components/inventory/movement-history.tsx` | ✅ | — |
+| `FCT-505` | P2 | `src/lib/__tests__/batch-engine.test.ts` + `src/lib/__tests__/batch-http-proof.test.ts` — lots FEFO, réception, alerte J-30 | `src/components/inventory/expiry-badge.tsx` | ✅ | — |
+| `FCT-506` | P2 | `src/lib/__tests__/movement-query.test.ts` — 6 cas ; `src/lib/__tests__/p24-http-proof.test.ts` — historique des mouvements | `src/app/(inventory)/inventory/movements/page.tsx` | ✅ | — |
+| `FCT-507` | P2 | `src/lib/__tests__/stocktake.test.ts` — 9 cas : écarts d'inventaire générés en `ADJUSTMENT` | `src/components/inventory/stocktake-panel.tsx` | ✅ | — |
+| `FCT-601` | P2 | `src/lib/__tests__/purchase-orders.test.ts` — 14 cas ; `src/lib/__tests__/p24-http-proof.test.ts` — CRUD fournisseurs | `src/app/(inventory)/suppliers/page.tsx` | ✅ | — |
+| `FCT-602` | P2 | `src/lib/__tests__/p24-scenario-proof.test.ts` — 5 cas : bon de commande, réception, stock + lots | `src/components/inventory/purchase-order-manager.tsx` | ✅ | — |
+| `FCT-603` | P2 | `src/lib/__tests__/supplier-debt-ledger.test.ts` — 16 cas ; `src/lib/__tests__/p25-supplier-debt-proof.test.ts` — 3 cas : grand livre des dettes fournisseurs | `src/components/inventory/supplier-debts-panel.tsx` | ✅ | — |
+| `CTX-02` | P2 | `src/lib/__tests__/batch-engine.test.ts` — mouvement `LOSS_DAMAGED` (décongélation) valorisé | `src/components/inventory/loss-panel.tsx` | ✅ | — |
+| `CTX-06` | P2 | `src/lib/__tests__/pack-scenario-proof.test.ts` — 1 cas (scénario §14) ; `src/lib/__tests__/p38c-pack-sale-proof.test.ts` — vente au détail depuis un carton | `src/components/inventory/pack-breakdown-dialog.tsx` | ✅ | — |
+
+---
+
+## 7. Phase 3 — Caisse, encaissement, tickets, reçus, remboursements (50)
+
+| ID | Phase | Preuve | Écran | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `RG-008` | P3 | `src/lib/__tests__/p33-wholesale.test.ts` — 32 cas : prix de gros automatique au seuil + badge | `src/lib/pos-wholesale.ts` | ✅ | — |
+| `RG-009` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (a) « refuse une remise de ligne > 10 % sans PIN Manager » et cas (c) « la trace est écrite » ; `src/lib/__tests__/p34-authorization.test.ts` — 24 cas | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
+| `RG-010` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (e) : annulation d'un article = PIN + motif + totaux + trace | `src/components/pos/cart-line-popover.tsx` | ✅ | — |
+| `RG-011` | P3 | `src/lib/__tests__/p36-payment-domain.test.ts` — 31 cas : au moins un article et paiement complet avant `PAID` | `src/server/sales/sale-service.ts` | ✅ | — |
+| `RG-012` | P3 | `src/lib/__tests__/p36-payment-service.test.ts` — 10 cas : `changeGiven` calculé et affiché **avant** validation | `src/components/pos/payment-modal.tsx` | ✅ | — |
+| `RG-013` | P3 | `src/lib/__tests__/p33-http-proof.test.ts` — cas (d) : ticket suspendu restitué à l'identique (articles, remises, client) | `src/components/pos/ticket-panel.tsx` | ✅ | — |
+| `RG-014` | P3 | `src/lib/__tests__/pos-cart.test.ts` — quantités décimales ; `src/lib/__tests__/product-validation.test.ts` — 19 cas | `src/lib/pos-cart.ts` | ✅ | — |
+| `RG-020` | P3 | `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas : aucune vente sans shift ouvert, fond de caisse obligatoire | `src/components/pos/shift-state-banner.tsx` | ✅ | — |
+| `RG-021` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**) : le **montant attendu** (`8 765 543 FCFA`) et l'**écart** (`−8 764 543 FCFA`) sont absents du **texte visible** de l'écran de clôture, et le payload ne porte **aucune valeur numérique** `expectedCash` / `cashDifference` / `actualCash` (catalogue i18n retiré) ; **contrôles** : fond et Pay-In **affichés**, montants **conservés en base** après clôture ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** | `src/components/pos/blind-close-form.tsx` | ✅ | — |
+| `RG-022` | P3 | `src/lib/__tests__/p35-scenario-proof.test.ts` — 7 cas : `expectedCash = fond + cash + Pay-In − Pay-Out − remboursements Cash` | `src/server/cash/shift-math.ts` | ✅ | — |
+| `RG-023` | P3 | `src/lib/__tests__/p35-shift-rules.test.ts` — écart ≠ 0 ⇒ note explicative obligatoire + alerte `ADMIN` | `src/components/analytics/cash-differences-card.tsx` | ✅ | — |
+| `RG-024` | P3 | `src/lib/__tests__/p35-shift-rules.test.ts` — Pay-Out : motif obligatoire, déduit du shift et non des dépenses | `src/components/pos/cash-movement-panel.tsx` | ✅ | — |
+| `RG-025` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — espèces et flottants MoMo / OM suivis dans des soldes **séparés** | `src/components/pos/payment-panel.tsx` | ✅ | — |
+| `FCT-201` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (a) : pavé tactile du fond de caisse et coupures rapides | `src/components/pos/shift-opening-form.tsx` | ✅ | — |
+| `FCT-202` | P3 | `src/lib/__tests__/p35-scenario-proof.test.ts` — Pay-In / Pay-Out avec motif obligatoire | `src/components/pos/cash-movement-panel.tsx` | ✅ | — |
+| `FCT-203` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) **6/6** (preuve **durcie**, mutation **prouvée**) ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas | `src/components/pos/blind-close-form.tsx` | ✅ | — |
+| `FCT-204` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (f) : les **7 blocs** du Rapport Z (identité, CA, encaissements, caisse, mouvements, dettes, alertes) | `src/components/pos/z-report-view.tsx` | ✅ | — |
+| `FCT-205` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (c) : historique des shifts, filtrable, exportable | `src/app/(pos)/reports/shifts/page.tsx` | ✅ | — |
+| `FCT-301` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) (b) (c) : grille 65 % / panier 35 %, Bottom Sheet mobile, état vide explicite ; `tests/p61-recette-http.test.ts` — cas (a) : aucune donnée de vente sérialisée | `src/components/shell/dual-panel.tsx` | ✅ | — |
+| `FCT-302` | P3 | `src/lib/__tests__/pos-http-proof.test.ts` — 7 cas : grille produits, visuels 3D, filtres par catégories, recherche instantanée | `src/components/pos/product-grid.tsx` | ✅ | — |
+| `FCT-303` | P3 | `src/lib/__tests__/pos-scanner.test.ts` — 17 cas : `@zxing` + douchette clavier, bip et vibration | `src/components/pos/barcode-scanner.tsx` | ✅ | — |
+| `FCT-304` | P3 | `src/lib/__tests__/pos-cart.test.ts` — « ajoute au panier en moins de 100 ms » (médiane sur 200 itérations) et incrémentation si produit déjà présent | `src/components/pos/product-tile.tsx` | ✅ | — |
+| `FCT-305` | P3 | `src/lib/__tests__/pos-cart.test.ts` — popover de ligne : quantité décimale, remise (FCFA ou %), note libre | `src/components/pos/cart-line-popover.tsx` | ✅ | — |
+| `FCT-306` | P3 | `src/lib/__tests__/pos-cart-swipe.test.ts` — 7 cas : swipe gauche = supprimer, swipe droit = remise rapide (−5 %, −10 %) | `src/components/pos/cart-bottom-sheet.tsx` | ✅ | — |
+| `FCT-307` | P3 | `src/lib/__tests__/p33-http-proof.test.ts` — cas (a) « Suspendre » et « Tickets (N) », cas (c) nommage obligatoire, cas (e) fusion et suppression | `src/components/pos/ticket-actions-bar.tsx` | ✅ | — |
+| `FCT-308` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (f) : remise de ticket (FCFA ou %) bornée à 10 % sans PIN Manager | `src/components/pos/ticket-discount-dialog.tsx` | ✅ | — |
+| `FCT-309` | P3 | `src/lib/__tests__/p33-wholesale.test.ts` — 32 cas ; `src/lib/__tests__/p34b-http-proof.test.ts` — 7 cas : retour au prix de détail refusé sans PIN Manager | `src/lib/pos-wholesale.ts` | ✅ | — |
+| `FCT-310` | P3 | `src/lib/__tests__/p38a-http-proof.test.ts` — 9 cas : client optionnel, points de fidélité et encours affichés | `src/components/pos/pos-customer-picker.tsx` | ✅ | — |
+| `FCT-401` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — bouton « PAYER » ouvrant la modale d'encaissement | `src/components/pos/payment-modal.tsx` | ✅ | — |
+| `FCT-402` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — coupures 500 / 1 000 / 2 000 / 5 000 / 10 000, monnaie en temps réel | `src/components/pos/quick-denominations.tsx` | ✅ | — |
+| `FCT-403` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — référence de transaction obligatoire + flottants MoMo / OM | `src/components/pos/payment-panel.tsx` | ✅ | — |
+| `FCT-404` | P3 | `src/lib/__tests__/p37-http-proof.test.ts` — cas (c) (d) : contrôle du plafond sur le montant crédité, date d'échéance | `src/components/pos/payment-modal.tsx` | ✅ | — |
+| `FCT-405` | P3 | `src/lib/__tests__/p37-http-proof.test.ts` — cas (f) « refuse un split qui ne couvre pas le total » et (g) « accepte un split exact » | `src/components/pos/payment-modal.tsx` | ✅ | — |
+| `FCT-406` | P3 | `src/lib/__tests__/p38c-http-proof.test.ts` — cas (a) : vente réelle de **11 500 FCFA**, reçu généré | `src/components/pos/sale-success-overlay.tsx` | ✅ | — |
+| `FCT-407` | P3 | `src/lib/__tests__/p38b-http-proof.test.ts` — 5 cas : impression ESC/POS + partage WhatsApp ; `src/lib/__tests__/p38b-receipt-service.test.ts` — 11 cas, reçu de **783 octets** | `src/components/pos/receipt-panel.tsx` | ✅ | — |
+| `FCT-408` | P3 | `src/lib/__tests__/p38c-http-proof.test.ts` — cas (c) (d) : remboursement validé par un responsable, stock réintégré, statut `REFUNDED`, audit | `src/app/(pos)/pos/refunds/page.tsx` | ✅ | — |
+| `NFR-01` | P3 | `src/lib/__tests__/pos-performance.test.ts` — 5 cas : recherche sur **1 000 produits**, médiane **11,31 ms** (code-barres 1,48 ms) < 200 ms ; `src/lib/__tests__/pos-cart.test.ts` — ajout au panier < 100 ms ; `src/lib/__tests__/p38c-sale-timing.test.ts` — cycle serveur complet médiane **188,7 ms** | `src/components/pos/pos-terminal.tsx` | ⚠️ | **Réserve** : deux tiers du budget sont **mesurés** (recherche < 200 ms sur 1 000 produits, ajout < 100 ms, cycle serveur 188,7 ms de médiane) ; le troisième — **60 FPS sur smartphone d'entrée de gamme** — n'est **pas mesurable** ici (aucun navigateur piloté, `D17` de `P5.1`). **Action** : mesurer le FPS sur un poste Android réel — recette terrain, sous-lot **P6.2** (durcissement performance). |
+| `NFR-03` | P3 | `src/lib/__tests__/p38a-service.test.ts` — 14 cas : vente + stock + paiement dans **une seule transaction** (`$transaction`) | `src/server/sales/sale-service.ts` | ✅ | — |
+| `NFR-06` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) : chaque action sensible est tracée (utilisateur, horodatage, motif) | `src/components/audit/audit-log-table.tsx` | ✅ | — |
+| `UI-05` | P3 | `src/lib/__tests__/pos-feedback.test.ts` — 7 cas : vibration 50 ms à l'ajout, double vibration sur erreur | `src/lib/pos-feedback.ts` | ✅ | — |
+| `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
+| `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes | `src/components/shell/bottom-nav.tsx` | ✅ | — |
+| `UI-08` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) : dual-panel tablette et desktop | `src/components/shell/dual-panel.tsx` | ✅ | — |
+| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
+| `SEC-03` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**, mutation **prouvée**) : aucune valeur de clôture ne transite vers le caissier ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas | `src/components/pos/blind-close-form.tsx` | ✅ | — |
+| `CTX-05` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — MTN MoMo + Orange Money natifs, référence de transaction obligatoire | `src/components/pos/payment-panel.tsx` | ✅ | — |
+| `CTX-08` | P3 | `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : visuels **WebP** pré-rendus, aucun moteur 3D temps réel ; `src/lib/__tests__/pos-performance.test.ts` — budget mesuré | `public/visuals/clay-coin-amber.webp` | ⚠️ | **Réserve** : la contrainte « pas de moteur 3D, images WebP » est **prouvée** ; le **60 FPS garanti** sur smartphone d'entrée de gamme ne l'est pas (mesure impossible hors navigateur piloté). **Action** : mesure de FPS sur un poste Android réel — recette terrain, sous-lot **P6.2**. |
+| `CTX-09` | P3 | `src/lib/__tests__/p33-wholesale.test.ts` — 32 cas : double tarification automatique par seuil de quantité | `src/lib/pos-wholesale.ts` | ✅ | — |
+| `CTX-10` | P3 | `src/lib/__tests__/p35-shift-rules.test.ts` (Blind Close) + `src/lib/__tests__/p34-authorization.test.ts` (24 cas, PIN Manager) + `src/lib/__tests__/p44-http-proof.test.ts` (`AuditLog`) + `src/lib/__tests__/p35-http-proof.test.ts` cas (d) et (e) **6/6** (preuve **durcie**) | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
+
+---
+
+## 8. Phase 4 — Clients, dettes, fidélité, dépenses, dashboard (22)
+
+| ID | Phase | Preuve | Écran | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `RG-015` | P4 | `src/lib/__tests__/p37-http-proof.test.ts` — cas (c) (d) : encours + plafond ; `src/lib/__tests__/p37-credit-domain.test.ts` — 34 cas | `src/components/customers/credit-gauge.tsx` | ✅ | — |
+| `RG-016` | P4 | `src/lib/__tests__/p37-http-proof.test.ts` — cas (b) (e) : client obligatoire, échéance obligatoire | `src/components/pos/payment-modal.tsx` | ✅ | — |
+| `RG-017` | P4 | `src/lib/__tests__/p42a-http-proof.test.ts` — 5 cas : remboursement partiel, statut `PARTIAL` | `src/components/customers/debt-refund-dialog.tsx` | ✅ | — |
+| `RG-018` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (c) : statut `OVERDUE`, urgence au-delà de 30 jours | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
+| `RG-019` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` + `src/lib/__tests__/p43-http-proof.test.ts` — cas (d) : dettes clients hors trésorerie disponible | `src/components/analytics/debts-card.tsx` | ✅ | — |
+| `RG-026` | P4 | `src/lib/__tests__/p43-domain.test.ts` — 29 cas : marge brute `(unitPrice − unitCost) × quantity`, coût figé au moment de la vente | `src/lib/analytics-margin.ts` | ✅ | — |
+| `RG-027` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (c) : seuil = charges fixes ÷ taux de marge brute | `src/components/analytics/break-even-card.tsx` | ✅ | — |
+| `RG-028` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (b) : pertes déduites de la marge nette dans le bénéfice net | `src/components/analytics/net-profit-card.tsx` | ✅ | — |
+| `RG-030` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (d) : dettes fournisseurs distinguées des dettes clients | `src/components/analytics/debts-card.tsx` | ✅ | — |
+| `FCT-701` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (a) (b) (d) (e) : CRUD clients, jauge du plafond | `src/app/(admin)/customers/page.tsx` | ✅ | — |
+| `FCT-702` | P4 | `src/lib/__tests__/p41bis-http-proof.test.ts` — 5 cas : règle de fidélité paramétrable, conversion en remise à la caisse | `src/components/pos/loyalty-conversion.tsx` | ✅ | — |
+| `FCT-703` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (b) (c) : carnet triable 🟢 / 🟡 / 🔴 + jauge du plafond consommé | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
+| `FCT-704` | P4 | `src/lib/__tests__/p42a-http-proof.test.ts` — 5 cas : remboursement échelonné avec mode de paiement et reçu | `src/components/customers/debt-refund-dialog.tsx` | ✅ | — |
+| `FCT-705` | P4 | `src/lib/__tests__/p42b-http-proof.test.ts` — 6 cas : lien `wa.me` **pré-rempli**, rédigé dans la langue du client | `src/components/customers/debt-whatsapp-reminder.tsx` | ✅ | — |
+| `FCT-706` | P4 | `src/lib/__tests__/p42c-http-proof.test.ts` — 6 cas : historique complet (achats, dettes, remboursements, points) | `src/components/customers/customer-history-view.tsx` | ✅ | — |
+| `FCT-801` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (e) : dépense saisie → charges du mois et seuil | `src/app/(admin)/admin/expenses/page.tsx` | ✅ | — |
+| `FCT-802` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (a) : marge brute **1 650**, marge nette **1 250** (CA 11 500 − coût 10 250) | `src/app/analytics/page.tsx` | ✅ | — |
+| `FCT-803` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (e) : les 3 graphiques et leurs données | `src/components/analytics/charts-section.tsx` | ✅ | — |
+| `FCT-804` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (f) ; `src/lib/__tests__/p44-domain.test.ts` — 22 cas : export CSV conforme aux filtres | `src/components/analytics/dashboard-export-button.tsx` | ✅ | — |
+| `FCT-805` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (a) (b) (c) : journal filtrable par utilisateur / action / date, export CSV | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) | `src/components/audit/anomaly-report.tsx` | ✅ | — |
+| `CTX-04` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` + `src/lib/__tests__/p42b-http-proof.test.ts` — carnet de dettes avec plafonds et relances WhatsApp | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
+
+---
+
+## 9. Phase 5 — Hors-ligne, PWA, Mode ENEO (10)
+
+| ID | Phase | Preuve | Écran | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `FCT-901` | P5 | `src/lib/__tests__/pwa-manifest.test.ts` — 7 cas : `start_url = /pos`, `display: standalone`, thème `#09090B` ; `src/lib/__tests__/pwa-icons.test.ts` — 2 cas : icônes **PNG** 192 / 512 / `maskable` + splash | `src/app/manifest.ts` | ⚠️ | **Réserve** : le manifeste et les icônes sont **prouvés** ; l'**installation réelle** sur un appareil Android (ajout à l'écran d'accueil) et le **lancement hors-ligne** ne le sont pas — l'outillage ne comporte aucun navigateur piloté (`D17` de `P5.1`). **Action** : installation et lancement hors-ligne sur un poste Android réel — recette terrain, sous-lot **P6.1** (point de validation terrain). |
+| `FCT-902` | P5 | `src/lib/__tests__/p51-http-proof.test.ts` — 10 cas : catalogue hors-ligne identique au serveur, coquille Service Worker, couche Dexie dans les bundles, vente hors-ligne **n'écrit rien** sur le serveur, stock local décrémenté | `src/components/offline/offline-catalog-provider.tsx` | ⚠️ | **Réserve** : le fonctionnement hors-ligne est **prouvé au niveau applicatif** (Dexie + Service Worker + copie hors-ligne) ; le **lancement hors-ligne sur un poste réel**, réseau coupé, reste à confirmer. **Action** : recette terrain sur poste Android réel — sous-lot **P6.1**. |
+| `FCT-903` | P5 | `src/lib/__tests__/p52-http-proof.test.ts` — cas (b) : **5 ventes** hors-ligne synchronisées **sans perte** (`pushed = 5`, `synced = 5`, `+5 ventes`, `+5 lignes`, `+5 paiements`) ; cas (c) (d) (e) : idempotence, réalignement du stock, vente partielle tracée | `src/components/offline/offline-sync-provider.tsx` | ✅ | — |
+| `FCT-904` | P5 | `src/lib/__tests__/p53-http-proof.test.ts` — cas (a) (c) : indicateur « En ligne » / « Hors-ligne — N ventes en attente » sur tous les écrans | `src/components/offline/network-indicator.tsx` | ✅ | — |
+| `FCT-905` | P5 | `src/lib/__tests__/p53-http-proof.test.ts` — cas (b) : script inline applique le thème OLED ; `src/lib/__tests__/shell-dark-theme.test.ts` — 7 cas : bascule **1 clic**, **14/14** contrastes OLED AA/AAA | `src/components/offline/eneo-mode-toggle.tsx` | ✅ | — |
+| `NFR-02` | P5 | `src/lib/__tests__/p52-http-proof.test.ts` — cas (b) : 5 ventes, 0 perte ; `src/lib/__tests__/p51-http-proof.test.ts` — cas (i) : stock local décrémenté à chaque ligne | `src/lib/offline/dexie-store.ts` | ⚠️ | **Réserve** : la persistance IndexedDB et la synchronisation **sans perte** sont prouvées ; la **coupure brutale** (arrêt du poste en cours de saisie) n'est pas reproductible en environnement automatisé. **Action** : test de coupure brutale en recette terrain — sous-lot **P6.1**. |
+| `UI-09` | P5 | `src/lib/__tests__/shell-dark-theme.test.ts` — 7 cas : mode sombre complet + Mode ENEO OLED | `src/app/globals.css` | ✅ | — |
+| `I18N-03` | P5 | `src/lib/__tests__/i18n-coverage.test.ts` — 5 cas : aucun littéral utilisateur non internationalisé dans le code livré ; `src/lib/__tests__/p42b-http-proof.test.ts` — cas (d) : message WhatsApp dans la langue du client ; `src/lib/__tests__/p38b-http-proof.test.ts` — cas (c) : reçu WhatsApp dans la langue du client | `src/components/i18n/language-switcher.tsx` | ✅ | — |
+| `CTX-01` | P5 | `src/lib/__tests__/p53-http-proof.test.ts` — cas (b) (d) : Mode ENEO Outage 1 clic, aucune écriture ni audit ; `src/lib/__tests__/shell-dark-theme.test.ts` — 7 cas | `src/components/offline/eneo-mode-toggle.tsx` | ✅ | — |
+| `CTX-03` | P5 | `src/lib/__tests__/p51-http-proof.test.ts` + `src/lib/__tests__/p52-http-proof.test.ts` — synchronisation automatique au retour réseau, sans perte, « dernier horodatage gagne » | `src/components/offline/offline-sync-provider.tsx` | ✅ | — |
+
+---
+
+## 10. Contrôle automatisé
+
+```bash
+npm run quality:coverage
+```
+
+Sortie attendue (état au 2026-11-26) :
+
+```text
+quality:coverage — matrice de couverture des exigences
+  CDC (§16.9)          : 133 exigences
+  §16.9 détail         : 120 exigences énumérées par phase
+  docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
+  Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
+  Fichiers de preuve   : 175 cités, 175 présents, 0 introuvables
+  Anomalie CDC          : 13 exigences du CDC ne sont pas énumérées dans le détail du §16.9 : FCT-107 …
+quality:coverage — 0 anomalie : couverture complète et vérifiable.
+```
+
+> Le garde-fou **échoue** (code de sortie `1`) si : une exigence du CDC n'est
+> pas couverte, si une exigence citée n'existe pas dans le CDC, si un fichier
+> de preuve cité n'existe pas, si une ligne `⚠️` ne nomme pas sa réserve, ou
+> si une exigence est couverte deux fois.

@@ -20,11 +20,15 @@ import { prisma } from "@/lib/db";
  *   `cashClose` — le `CASHIER` de référence ne la porte pas (§14.4) ;
  * - (c) la route `/reports/shifts` est servie **200** à un porteur de
  *   `reports`, et **refusée** sinon ;
- * - (d) le **HTML** de l'écran de clôture — et le payload RSC qu'il contient —
- *   ne comporte **aucune occurrence** de `expectedCash` ni de
- *   `cashDifference` : le caissier ne voit pas le montant attendu (`RG-021`) ;
- * - (e) le **payload de la Server Action de clôture** ne comporte, lui non
- *   plus, aucune occurrence de `expectedCash` ni de `cashDifference` ;
+ * - (d) l'écran de clôture à l'aveugle **n'affiche** ni le **montant
+ *   attendu** ni l'**écart** — la preuve porte sur le **texte visible**
+ *   (montant attendu et écart, chacun dans ses **deux** formes : brute et
+ *   formatée) **et** sur les **valeurs numériques** du payload, jamais sur
+ *   des noms de clés (le catalogue i18n est sérialisé dans la réponse et
+ *   porte des clés homonymes) : le caissier ne voit pas le montant attendu
+ *   (`RG-021`) ;
+ * - (e) le **payload de la Server Action de clôture** ne comporte **aucune
+ *   valeur** de montant attendu ni d'écart ;
  * - (f) le Rapport Z affiche les **7 blocs** du CDC §13.3.
  *
  * ## Condition d'exécution
@@ -50,6 +54,74 @@ const CASHIER_PIN = "2222";
 
 /** Nom de la caisse créée par la preuve. */
 const PROOF_REGISTER_NAME = "Caisse de preuve HTTP P3.5";
+
+/**
+ * Fond de caisse du shift de preuve — **distinctif**.
+ *
+ * Cette valeur est **affichée** par l'écran de clôture (le fond déclaré est
+ * public : le caissier l'a saisi à l'ouverture). Elle ne peut donc pas servir
+ * de discriminant : c'est le **montant attendu** — fond + mouvements — qui
+ * ne doit apparaître nulle part (`RG-021`).
+ */
+const PROOF_STARTING_CASH = "8765432.00";
+
+/**
+ * Pay-In du shift de preuve — **distinctif**.
+ *
+ * Il porte le fond de caisse à un montant attendu qui n'est, lui, **affiché
+ * nulle part** : `8 765 432 + 111 = 8 765 543 FCFA`.
+ */
+const PROOF_PAY_IN = "111.00";
+
+/**
+ * Montant attendu du shift de preuve — **distinctif**.
+ *
+ * ```text
+ * attendu = fond + Pay-In − Pay-Out − remboursements = 8 765 543
+ * ```
+ *
+ * C'est la valeur que l'écran de clôture **ne doit pas afficher** et que le
+ * payload **ne doit pas transporter** (`RG-021`, `AD-10`). Elle est notée
+ * sans décimale : c'est la forme sous laquelle `Prisma.Decimal` la
+ * sérialise (`toString()`), donc la forme qui apparaîtrait dans un payload.
+ */
+const PROOF_EXPECTED_CASH = "8765543";
+
+/**
+ * Montant **compté** par le caissier au moment de la clôture.
+ *
+ * Il détermine l'écart : `compté − attendu = 1 000 − 8 765 543 = −8 764 543`.
+ */
+const PROOF_COUNTED = "1000";
+
+/**
+ * Écart de caisse du shift de preuve — **distinctif**.
+ *
+ * ```text
+ * écart = compté − attendu = −8 764 543
+ * ```
+ */
+const PROOF_DIFFERENCE = "-8764543";
+
+/** Séparateur de milliers : **espace insécable** (`RG-029`). */
+const NBSP = "\u00A0";
+
+/**
+ * Montant attendu **formaté** — tel que l'écran l'afficherait s'il le
+ * divulguait (`formatFCFA`, sans décimale, séparateur insécable).
+ */
+const PROOF_EXPECTED_FORMATTED = `8${NBSP}765${NBSP}543 FCFA`;
+
+/**
+ * Écart **formaté** — tel que l'écran l'afficherait s'il le divulguait.
+ */
+const PROOF_DIFFERENCE_FORMATTED = `-8${NBSP}764${NBSP}543 FCFA`;
+
+/** Fond de caisse **formaté** — valeur affichée (contrôle de l'extraction). */
+const PROOF_STARTING_FORMATTED = `8${NBSP}765${NBSP}432 FCFA`;
+
+/** Pay-In **formaté** — valeur affichée (contrôle de l'extraction). */
+const PROOF_PAY_IN_FORMATTED = "111 FCFA";
 
 /** Identifiant de la caisse de preuve. */
 let registerId = "";
@@ -191,6 +263,127 @@ function readCloseActionId(): string {
 }
 
 /**
+ * Extrait le **texte visible** d'une page HTML (hors charge utile RSC).
+ *
+ * Les balises `<script>` portent le payload RSC (props des composants
+ * clients, catalogue i18n) : elles sont retirées pour que les assertions
+ * portent sur ce que le caissier **lit** réellement. Les balises de mise en
+ * forme sont remplacées par une espace, et les entités HTML usuelles sont
+ * décodées.
+ *
+ * Les espaces **insécables** (`U+00A0`) sont conservés : le format des
+ * montants (`RG-029`) fait partie de ce qui est vérifié.
+ *
+ * @param html Page HTML.
+ * @returns Le texte visible.
+ */
+function visibleText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/g, " ")
+    .replace(/<style[\s\S]*?<\/style>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+/**
+ * Extrait le **payload RSC** (flight) d'une page, **dés échappé**.
+ *
+ * @param html Page HTML.
+ * @returns Le payload RSC reconstitué.
+ */
+function flightPayload(html: string): string {
+  return html.replace(
+    /self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g,
+    (_match, chunk: string) => JSON.parse(`"${chunk}"`) as string,
+  );
+}
+
+/**
+ * Retire le **catalogue i18n** d'un payload RSC.
+ *
+ * Le catalogue des messages est un objet JSON imbriqué dans le payload : il
+ * contient les **clés de traduction**, dont certaines portent le nom exact
+ * d'une donnée interdite (`cashDifference`, `expectedCash`…). Le retirer
+ * revient à distinguer une *donnée* d'une *chaîne de traduction* : la
+ * preuve porte alors sur les **données** transportées, pas sur des noms de
+ * clés.
+ *
+ * @param flight Payload RSC.
+ * @returns Le catalogue retiré et le reste du payload (les données).
+ */
+function withoutIntlCatalog(flight: string): {
+  readonly catalog: string;
+  readonly rest: string;
+} {
+  const marker = '"messages":';
+  const markerIndex = flight.indexOf(marker);
+
+  if (markerIndex < 0) {
+    return { catalog: "", rest: flight };
+  }
+
+  const start = flight.indexOf("{", markerIndex);
+
+  if (start < 0) {
+    return { catalog: "", rest: flight };
+  }
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let end = -1;
+
+  for (let index = start; index < flight.length; index += 1) {
+    const character = flight[index] ?? "";
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (character === "\\") {
+        escaped = true;
+      } else if (character === '"') {
+        inString = false;
+      }
+
+      continue;
+    }
+
+    if (character === '"') {
+      inString = true;
+      continue;
+    }
+
+    if (character === "{") {
+      depth += 1;
+      continue;
+    }
+
+    if (character === "}") {
+      depth -= 1;
+
+      if (depth === 0) {
+        end = index + 1;
+        break;
+      }
+    }
+  }
+
+  if (end < 0) {
+    return { catalog: "", rest: flight };
+  }
+
+  return {
+    catalog: flight.slice(start, end),
+    rest: flight.slice(0, start) + flight.slice(end),
+  };
+}
+
+/**
  * Appelle la Server Action de clôture **à l'aveugle** et renvoie son payload.
  *
  * Le corps de la requête est encodé comme le fait le client React : le
@@ -254,12 +447,26 @@ describe.skipIf(!enabled)("caisse — preuve HTTP (P3.5)", () => {
       data: {
         registerId,
         cashierId: manager.id,
-        startingCash: new Prisma.Decimal("10000.00"),
+        startingCash: new Prisma.Decimal(PROOF_STARTING_CASH),
       },
       select: { id: true },
     });
 
     shiftId = shift.id;
+
+    /*
+     * Un Pay-In de la preuve : il porte le fond de caisse à un **montant
+     * attendu** (`8 765 543.00`) qui, lui, ne doit apparaître **nulle
+     * part** — ni dans le texte affiché, ni dans le payload.
+     */
+    await prisma.shiftCashMovement.create({
+      data: {
+        shiftId,
+        type: "PAY_IN",
+        amount: new Prisma.Decimal(PROOF_PAY_IN),
+        reason: "Preuve HTTP P3.5 — apport de contrôle",
+      },
+    });
 
     await prisma.register.update({
       where: { id: registerId },
@@ -313,37 +520,87 @@ describe.skipIf(!enabled)("caisse — preuve HTTP (P3.5)", () => {
     expect(refused.status).toBe(403);
   });
 
-  it("(d) ne livre ni montant attendu ni écart dans le HTML de clôture", async () => {
+  it("(d) n'affiche ni le montant attendu ni l'écart sur l'écran de clôture", async () => {
     const manager = await login(MANAGER_PIN);
     const html = await (
       await manager.fetch(`${BASE_URL}/pos/shift?register=${registerId}`)
     ).text();
 
-    // Le montant compté est saisi, le montant attendu n'est pas calculé ni
-    // transmis (`RG-021`, `AD-10`).
-    expect(html).not.toContain("expectedCash");
-    expect(html).not.toContain("cashDifference");
+    const text = visibleText(html);
+    const { rest } = withoutIntlCatalog(flightPayload(html));
+
+    /*
+     * **Contrôle de l'extraction** : les montants publics de l'écran (le fond
+     * déclaré, le Pay-In) **sont** affichés. Sans ce contrôle, l'absence
+     * d'un montant ci-dessous ne prouverait rien : elle pourrait être due à
+     * une extraction fautive plutôt qu'à un masquage.
+     */
+    expect(text).toContain(PROOF_STARTING_FORMATTED);
+    expect(text).toContain(PROOF_PAY_IN_FORMATTED);
+
+    /*
+     * Le **montant attendu** n'est affiché **ni en clair ni formaté**
+     * (`RG-021`, `AD-10`) — dans les **deux** formes.
+     *
+     * Ces assertions portent sur le **texte visible** : le panneau de
+     * clôture est un **composant serveur** (`ShiftOpenPanel`), dont le
+     * rendu HTML **ne transite pas** par le payload RSC. Une fuite
+     * exclusivement serveur serait donc invisible pour qui n'interroge
+     * que le payload — c'est pourquoi l'absence du montant attendu est
+     * vérifiée **ici**, sur ce que le caissier lit.
+     */
+    expect(text).not.toContain(PROOF_EXPECTED_FORMATTED);
+    expect(text).not.toContain(PROOF_EXPECTED_CASH);
+
+    // L'**écart** non plus (celui que produira la clôture du cas (e)).
+    expect(text).not.toContain(PROOF_DIFFERENCE_FORMATTED);
+    expect(text).not.toContain(PROOF_DIFFERENCE);
+    expect(text).not.toContain("8\u00A0764\u00A0543");
+
+    /*
+     * Le **payload** ne transporte **aucune valeur** de clôture : la preuve
+     * porte sur des *valeurs numériques*, pas sur des noms de clés (le
+     * catalogue i18n est retiré : il porte des clés de traduction, pas des
+     * données).
+     */
+    expect(rest).not.toMatch(
+      /"(expectedCash|cashDifference|actualCash)"\s*:\s*"?-?\d/,
+    );
+    expect(rest).not.toContain(PROOF_EXPECTED_CASH);
+    expect(rest).not.toContain(PROOF_DIFFERENCE);
   });
 
   it("(e) ne livre ni montant attendu ni écart dans le payload de l'action", async () => {
     const manager = await login(MANAGER_PIN);
     const payload = await callCloseAction(manager, {
       shiftId,
-      counted: "10000",
+      counted: PROOF_COUNTED,
       note: "Clôture de preuve HTTP P3.5",
     });
 
-    expect(payload).not.toContain("expectedCash");
-    expect(payload).not.toContain("cashDifference");
+    // Aucune **valeur** de montant attendu ni d'écart dans la réponse.
+    expect(payload).not.toContain(PROOF_EXPECTED_CASH);
+    expect(payload).not.toContain(PROOF_DIFFERENCE);
+    expect(payload).not.toContain(PROOF_EXPECTED_FORMATTED);
+    expect(payload).not.toContain(PROOF_DIFFERENCE_FORMATTED);
+    expect(payload).not.toMatch(
+      /"(expectedCash|cashDifference|actualCash)"\s*:\s*"?-?\d/,
+    );
 
     const shift = await prisma.shift.findUnique({
       where: { id: shiftId },
-      select: { closedAt: true, expectedCash: true },
+      select: { closedAt: true, expectedCash: true, cashDifference: true },
     });
 
-    // La clôture a bien eu lieu côté serveur.
+    /*
+     * **Contrôle** : le serveur, lui, connaît bien ces deux montants — ils
+     * sont calculés et conservés dans la transaction de clôture (`RG-022`,
+     * `RG-023`). Leur absence du payload n'est donc pas l'effet d'un calcul
+     * absent, mais bien d'un **masquage** (`RG-021`, `AD-10`).
+     */
     expect(shift?.closedAt).not.toBeNull();
-    expect(shift?.expectedCash?.toString()).toBe("10000");
+    expect(shift?.expectedCash?.toString()).toBe(PROOF_EXPECTED_CASH);
+    expect(shift?.cashDifference?.toString()).toBe(PROOF_DIFFERENCE);
   });
 
   it("(f) affiche les 7 blocs du Rapport Z", async () => {

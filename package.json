@@ -22,7 +22,8 @@
     "db:verify": "tsx scripts/verify-db.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "quality:todos": "tsx src/lib/quality/check-todos.ts"
+    "quality:todos": "tsx src/lib/quality/check-todos.ts",
+    "quality:coverage": "tsx scripts/check-coverage.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
