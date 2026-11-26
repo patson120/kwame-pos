@@ -137,7 +137,8 @@
     "adminRoles": "Role permissions",
     "admin": "Administration",
     "refunds": "Refunds",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "auditLog": "Audit log"
   },
   "auth": {
     "title": "Cashier sign-in",
@@ -2400,6 +2401,145 @@
       "empty": "No cash difference recorded.",
       "noNote": "—",
       "notesValue": "Note: {note}"
+    },
+    "charts": {
+      "revenueTitle": "Revenue trend",
+      "revenueSubtitle": "Daily revenue for the current month.",
+      "revenueAriaLabel": "Line chart of the daily revenue for the current month.",
+      "revenueAxisAmount": "Revenue",
+      "revenueSummary": "{count, plural, one {# day} other {# days}} from {start} to {end}; best day {day} ({amount}).",
+      "revenueEmpty": "No sale for the month.",
+      "paymentTitle": "Payment breakdown",
+      "paymentSubtitle": "Amounts collected by payment method for the month.",
+      "paymentAriaLabel": "Breakdown of payments by payment method for the month.",
+      "paymentSummary": "{label}: {amount} ({count, plural, one {# payment} other {# payments}}) — {share} %",
+      "paymentEmpty": "No payment for the month.",
+      "categoryTitle": "Margins by category",
+      "categorySubtitle": "Margin for the month by product category, basket discount allocated pro rata across lines.",
+      "categoryAriaLabel": "Bar chart of margins by product category.",
+      "categoryAxisAmount": "Margin",
+      "categorySummary": "{label}: {amount}",
+      "categoryEmpty": "No sale for the month."
+    },
+    "exports": {
+      "csv": "Export as CSV",
+      "print": "Print / Save as PDF",
+      "printButton": "Print",
+      "exporting": "Preparing the file…",
+      "failed": "The export could not be produced."
+    },
+    "print": {
+      "title": "Dashboard report",
+      "generatedAt": "Report as of {date}.",
+      "period": "Period",
+      "salesCount": "Validated sales"
+    },
+    "csv": {
+      "headers": {
+        "section": "Section",
+        "label": "Label",
+        "amount": "Amount",
+        "currency": "Currency",
+        "quantity": "Quantity",
+        "details": "Details"
+      },
+      "sections": {
+        "revenue": "Revenue",
+        "margin": "Margins",
+        "losses": "Losses",
+        "expenses": "Expenses",
+        "breakEven": "Break-even threshold",
+        "netProfit": "Net profit",
+        "topProducts": "Top 5 products",
+        "debts": "Debts",
+        "cash": "Cash differences"
+      },
+      "details": {
+        "cashDifference": "{cashier} — {date} — expected {expected}; counted {actual}"
+      }
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "subtitle": "Review of traced actions, by user, by action and by period.",
+    "readOnly": "Read-only review: the log is tamper-proof (append-only).",
+    "filters": {
+      "title": "Filters",
+      "user": "User",
+      "action": "Action",
+      "from": "From",
+      "to": "To",
+      "apply": "Filter",
+      "reset": "Reset",
+      "allUsers": "All users",
+      "allActions": "All actions",
+      "hint": "Filters are applied server-side; the URL stays shareable."
+    },
+    "table": {
+      "title": "Log entries",
+      "date": "Date",
+      "user": "User",
+      "action": "Action",
+      "details": "Details",
+      "empty": "No entry for these filters.",
+      "total": "{count, plural, one {# entry} other {# entries}}"
+    },
+    "pagination": {
+      "info": "Page {page} of {count}",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "anomalies": {
+      "title": "Weekly anomaly report",
+      "period": "From {start} to {end} (7 rolling days)",
+      "threshold": "Alert threshold: {count} occurrences over 7 days.",
+      "cashTitle": "Cash differences",
+      "cashEmpty": "No cash difference over the period.",
+      "date": "Date",
+      "register": "Register",
+      "cashier": "Cashier",
+      "expected": "Expected",
+      "actual": "Counted",
+      "difference": "Difference",
+      "cancellationsTitle": "Cancellations per cashier",
+      "discountsTitle": "Excessive discounts per cashier",
+      "empty": "No occurrence over the period.",
+      "occurrences": "{count, plural, one {# occurrence} other {# occurrences}}",
+      "frequent": "Alert threshold reached",
+      "belowThreshold": "Below the alert threshold"
+    },
+    "exports": {
+      "journalCsv": "Export the filtered log (CSV)",
+      "anomalyCsv": "Export the anomaly report (CSV)",
+      "exporting": "Preparing the file…",
+      "failed": "The export could not be produced."
+    },
+    "csv": {
+      "headers": {
+        "date": "Date",
+        "user": "User",
+        "action": "Action",
+        "details": "Details",
+        "family": "Family",
+        "label": "Label",
+        "amount": "Amount",
+        "currency": "Currency",
+        "quantity": "Quantity"
+      },
+      "families": {
+        "cashDifference": "Cash difference",
+        "cancellation": "Cancellation",
+        "discount": "Excessive discount"
+      },
+      "labels": {
+        "cancellations": "Cancellations over the period",
+        "discounts": "Excessive discounts over the period"
+      },
+      "details": {
+        "cashDifference": "expected {expected}; counted {actual}",
+        "frequent": "Alert threshold reached: {threshold} occurrences",
+        "belowThreshold": "Below the alert threshold ({threshold} occurrences)"
+      }
     }
   }
 }

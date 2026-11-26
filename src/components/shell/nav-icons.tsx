@@ -1,19 +1,4 @@
-import {
-  Banknote,
-  Boxes,
-  ClipboardList,
-  Contact,
-  LayoutDashboard,
-  Receipt,
-  ScrollText,
-  Settings,
-  ShieldCheck,
-  Truck,
-  Undo2,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Banknote, Boxes, ClipboardList, Contact, FileSearch, LayoutDashboard, Receipt, ScrollText, Settings, ShieldCheck, Truck, Undo2, Users, Wallet, type LucideIcon } from "lucide-react";
 
 import type { ShellNavIcon } from "@/lib/shell/navigation";
 
@@ -38,5 +23,6 @@ export const SHELL_NAV_ICONS: Readonly<Record<ShellNavIcon, LucideIcon>> = {
   adminRoles: ShieldCheck,
   dashboard: LayoutDashboard,
   expenses: ScrollText,
+  auditLog: FileSearch,
   settings: Settings,
 };

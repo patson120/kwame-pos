@@ -92,6 +92,7 @@ export type ShellNavIcon =
   | "adminRoles"
   | "dashboard"
   | "expenses"
+  | "auditLog"
   | "settings";
 
 /** Groupe de navigation ( barre principale / administration ). */
@@ -117,6 +118,7 @@ export type ShellNavLabelKey =
   | "adminRoles"
   | "dashboard"
   | "expenses"
+  | "auditLog"
   | "settings";
 
 /** Entrée de navigation du shell. */
@@ -272,6 +274,23 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     href: "/admin/expenses",
     labelKey: "expenses",
     icon: "expenses",
+    capability: "management",
+    group: "admin",
+  },
+  {
+    /*
+     * L'écran du **journal d'audit** (`FCT-805`, sous-lot `P4.4`) : consultation
+     * du journal **append-only** (`SEC-01`), filtrable par utilisateur, action
+     * et date, avec le rapport hebdomadaire des anomalies (`SEC-04`). Il est
+     * protégé par la permission `management` — le même rattachement que la
+     * route `/admin/*` (§16.11). Il rejoint le groupe `admin` : la barre de
+     * navigation basse (mobile) reste limitée à « Caisse / Stock / Dettes /
+     * Plus » (`UI-07`, `UI-08`).
+     */
+    id: "auditLog",
+    href: "/admin/audit",
+    labelKey: "auditLog",
+    icon: "auditLog",
     capability: "management",
     group: "admin",
   },

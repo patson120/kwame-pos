@@ -1,18 +1,26 @@
 import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { Printer } from "lucide-react";
 
+import { AnalyticsChartsSection } from "@/components/analytics/charts-section";
 import { BreakEvenCard } from "@/components/analytics/break-even-card";
 import { CashDifferencesCard } from "@/components/analytics/cash-differences-card";
+import { DashboardExportButton } from "@/components/analytics/dashboard-export-button";
 import { DebtsCard } from "@/components/analytics/debts-card";
 import { LossesCard } from "@/components/analytics/losses-card";
 import { NetProfitCard } from "@/components/analytics/net-profit-card";
 import { PaymentMethodsCard } from "@/components/analytics/payment-methods-card";
 import { RevenuePeriodCard } from "@/components/analytics/revenue-period-card";
 import { TopProductsCard } from "@/components/analytics/top-products-card";
+import { Button } from "@/components/ui/button";
 import type { AnalyticsDashboard } from "@/lib/analytics-types";
+import type { AnalyticsCharts } from "@/server/analytics/charts";
 
 /**
- * **Tableau de bord Admin** — `FCT-802`, `RG-026`, `RG-027`, `RG-028`,
- * `RG-030`, décision `D1` de l'architecte (sous-lot `P4.3`).
+ * **Tableau de bord Admin** — `FCT-802`, `FCT-803`, `RG-026`, `RG-027`,
+ * `RG-028`, `RG-030`, décisions `D1`, `D4` et `D16` de l'architecte (sous-lot
+ * `P4.3`) et `D2`, `D3`, `D9`, `D11`, `D15` du sous-lot `P4.4`
+ * (**graphiques, exports & journal**).
  *
  * ## Le tableau de bord est **purement lecteur** (`D4`)
  *
@@ -20,13 +28,15 @@ import type { AnalyticsDashboard } from "@/lib/analytics-types";
  * bord déjà agrégé par le serveur. La consultation d'un tableau de bord ne
  * modifie **rien** en base — ni ligne, ni audit, ni log.
  *
- * ## Aucun graphique (`D16`)
+ * ## Les **graphiques** sont des composants clients (`D2` de `P4.4`)
  *
- * Le tableau de bord est **numérique** : cartes de chiffres et tableaux. Les
- * graphiques Recharts relèvent du sous-lot `P4.4` ; aucune dépendance npm
- * n'est ajoutée ici (`NFR-05`).
+ * Le tableau de bord reste **numérique** — cartes de chiffres et tableaux —
+ * et gagne **trois** graphiques Recharts (`D3`) : évolution du chiffre
+ * d'affaires, répartition des paiements, marges par catégorie. Leurs données
+ * sont calculées **côté serveur** et transmises **en props** : aucun
+ * composant client ne requête la base, ne `fetch` et n'écrit.
  *
- * ## L'information ne dépend **pas** de la couleur (`D19`)
+ * ## L'information ne dépend **pas** de la couleur (`D19`, `D11`)
  *
  * Chaque chiffre porte son **libellé** et son **signe** : la couleur ne fait
  * que redoubler l'information, elle ne la porte jamais seule.
@@ -36,6 +46,8 @@ import type { AnalyticsDashboard } from "@/lib/analytics-types";
 export interface AnalyticsDashboardViewProps {
   /** Tableau de bord agrégé par le serveur. */
   readonly dashboard: AnalyticsDashboard;
+  /** Données des trois graphiques, calculées par le serveur. */
+  readonly charts: AnalyticsCharts;
 }
 
 /**
@@ -46,6 +58,7 @@ export interface AnalyticsDashboardViewProps {
  */
 export async function AnalyticsDashboardView({
   dashboard,
+  charts,
 }: AnalyticsDashboardViewProps) {
   const t = await getTranslations("analytics");
 
@@ -57,6 +70,22 @@ export async function AnalyticsDashboardView({
         </h2>
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </header>
+
+      {/*
+       * Les **exports** (`D9`, `D13`, `D15`) : le rapport du tableau de bord
+       * en CSV, et la vue d'impression qui produit le PDF par la voie
+       * d'impression du navigateur (`D10`).
+       */}
+      <div className="flex flex-wrap items-start gap-3">
+        <DashboardExportButton />
+
+        <Button variant="outline" asChild>
+          <Link href="/analytics/print">
+            <Printer aria-hidden="true" />
+            {t("exports.print")}
+          </Link>
+        </Button>
+      </div>
 
       {/*
        * Les trois périodes sont affichées **simultanément** (`D15`) : le
@@ -87,6 +116,16 @@ export async function AnalyticsDashboardView({
       </div>
 
       <CashDifferencesCard differences={dashboard.cashDifferences} />
+
+      {/*
+       * Les **graphiques** (`FCT-803`, `D3`) : trois graphiques, exactement
+       * ceux du livrable 4.9.
+       */}
+      <AnalyticsChartsSection
+        dailyRevenue={charts.dailyRevenue}
+        paymentShares={charts.paymentShares}
+        categoryMargins={charts.categoryMargins}
+      />
     </section>
   );
 }

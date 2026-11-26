@@ -68,6 +68,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/admin/roles",
       "/analytics",
       "/admin/expenses",
+      "/admin/audit",
       "/admin/settings",
     ]);
   });
@@ -107,6 +108,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/admin/settings",
       "/analytics",
       "/admin/expenses",
+      "/admin/audit",
     ]) {
       expect(
         navigation.admin.some((entry) => entry.href === href),
@@ -120,6 +122,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     expect(navigation.admin.map((entry) => entry.id)).toEqual([
       "adminUsers",
       "expenses",
+      "auditLog",
     ]);
   });
 
@@ -334,6 +337,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/admin/roles", "users"],
       ["/analytics", "reports"],
       ["/admin/expenses", "management"],
+      ["/admin/audit", "management"],
       ["/admin/settings", "settings"],
     ]);
   });

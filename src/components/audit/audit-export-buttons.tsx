@@ -1,0 +1,162 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { Download } from "lucide-react";
+import { useState, useTransition } from "react";
+
+import { Button } from "@/components/ui/button";
+import { callServerAction } from "@/lib/action-result";
+import type { AuditQueryState } from "@/lib/audit-query";
+import {
+  exportAnomalyReportCsvAction,
+  exportAuditJournalCsvAction,
+} from "@/server/audit/actions";
+
+/**
+ * Boutons d'**export CSV** du journal d'audit et du rapport d'anomalies —
+ * `FCT-804`, `SEC-04`, `RG-029`, décisions `D9` et `D13` de l'architecte
+ * (sous-lot `P4.4`).
+ *
+ * ## Les fichiers sont produits **côté serveur** (`D9`)
+ *
+ * Les Server Actions renvoient le **contenu** du fichier ; le client se
+ * contente de le **télécharger**. Aucun composant client ne lit la base, ne
+ * connaît le format CSV, et n'écrit quoi que ce soit (`D5`).
+ *
+ * ## L'export du journal respecte **exactement** les filtres actifs (`D9`)
+ *
+ * Les filtres courants sont transmis au serveur, qui **rejoue** le
+ * filtrage : le fichier contient exactement les entrées que l'écran
+ * montrait.
+ */
+
+/**
+ * Déclenche le **téléchargement** d'un fichier CSV.
+ *
+ * @param filename Nom du fichier téléchargé.
+ * @param content Contenu du fichier (BOM UTF-8 inclus).
+ */
+function downloadCsv(filename: string, content: string): void {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
+/** Propriétés des boutons d'export. */
+export interface AuditExportButtonsProps {
+  /** État de filtration courant (rejoué côté serveur pour l'export). */
+  readonly state: AuditQueryState;
+}
+
+/**
+ * Boutons d'export du journal d'audit et du rapport d'anomalies.
+ *
+ * @param props Propriétés des boutons.
+ * @returns Les boutons.
+ */
+export function AuditExportButtons({ state }: AuditExportButtonsProps) {
+  const t = useTranslations("audit");
+  const [isPending, startTransition] = useTransition();
+  const [hasFailed, setHasFailed] = useState(false);
+
+  /**
+   * Demande l'export du journal filtré, puis télécharge le fichier.
+   */
+  function handleJournalExport(): void {
+    setHasFailed(false);
+
+    startTransition(async () => {
+      const formData = new FormData();
+
+      if (state.userId !== null) {
+        formData.set("user", state.userId);
+      }
+
+      if (state.action !== null) {
+        formData.set("action", state.action);
+      }
+
+      if (state.from !== null) {
+        formData.set("from", state.from);
+      }
+
+      if (state.to !== null) {
+        formData.set("to", state.to);
+      }
+
+      const result = await callServerAction(
+        () => exportAuditJournalCsvAction(formData),
+        { ok: false, code: "unavailable" as const, filename: null, content: null },
+      );
+
+      if (!result.ok || result.filename === null || result.content === null) {
+        setHasFailed(true);
+        return;
+      }
+
+      downloadCsv(result.filename, result.content);
+    });
+  }
+
+  /**
+   * Demande l'export du rapport d'anomalies, puis télécharge le fichier.
+   */
+  function handleAnomalyExport(): void {
+    setHasFailed(false);
+
+    startTransition(async () => {
+      const result = await callServerAction(
+        () => exportAnomalyReportCsvAction(new FormData()),
+        { ok: false, code: "unavailable" as const, filename: null, content: null },
+      );
+
+      if (!result.ok || result.filename === null || result.content === null) {
+        setHasFailed(true);
+        return;
+      }
+
+      downloadCsv(result.filename, result.content);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            handleJournalExport();
+          }}
+        >
+          <Download aria-hidden="true" />
+          {isPending ? t("exports.exporting") : t("exports.journalCsv")}
+        </Button>
+
+        <Button
+          variant="outline"
+          disabled={isPending}
+          onClick={() => {
+            handleAnomalyExport();
+          }}
+        >
+          <Download aria-hidden="true" />
+          {t("exports.anomalyCsv")}
+        </Button>
+      </div>
+
+      {hasFailed ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {t("exports.failed")}
+        </p>
+      ) : null}
+    </div>
+  );
+}

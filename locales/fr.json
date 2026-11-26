@@ -137,7 +137,8 @@
     "adminRoles": "Permissions des rôles",
     "admin": "Administration",
     "refunds": "Remboursements",
-    "expenses": "Dépenses"
+    "expenses": "Dépenses",
+    "auditLog": "Journal d'audit"
   },
   "auth": {
     "title": "Connexion caissier",
@@ -2400,6 +2401,145 @@
       "empty": "Aucun écart de caisse enregistré.",
       "noNote": "—",
       "notesValue": "Note : {note}"
+    },
+    "charts": {
+      "revenueTitle": "Évolution du chiffre d'affaires",
+      "revenueSubtitle": "Chiffre d'affaires quotidien du mois en cours.",
+      "revenueAriaLabel": "Courbe du chiffre d'affaires quotidien du mois en cours.",
+      "revenueAxisAmount": "Chiffre d'affaires",
+      "revenueSummary": "{count, plural, one {# jour} other {# jours}} du {start} au {end} ; meilleur jour {day} ({amount}).",
+      "revenueEmpty": "Aucune vente sur le mois.",
+      "paymentTitle": "Répartition des paiements",
+      "paymentSubtitle": "Montants encaissés par mode de paiement sur le mois.",
+      "paymentAriaLabel": "Répartition des paiements par mode de paiement sur le mois.",
+      "paymentSummary": "{label} : {amount} ({count, plural, one {# paiement} other {# paiements}}) — {share} %",
+      "paymentEmpty": "Aucun paiement sur le mois.",
+      "categoryTitle": "Marges par catégorie",
+      "categorySubtitle": "Marge du mois par catégorie de produit, remise de ticket répartie au prorata des lignes.",
+      "categoryAriaLabel": "Histogramme des marges par catégorie de produit.",
+      "categoryAxisAmount": "Marge",
+      "categorySummary": "{label} : {amount}",
+      "categoryEmpty": "Aucune vente sur le mois."
+    },
+    "exports": {
+      "csv": "Exporter en CSV",
+      "print": "Imprimer / Enregistrer en PDF",
+      "printButton": "Imprimer",
+      "exporting": "Préparation du fichier…",
+      "failed": "L'export n'a pas pu être produit."
+    },
+    "print": {
+      "title": "Rapport du tableau de bord",
+      "generatedAt": "Rapport arrêté au {date}.",
+      "period": "Période",
+      "salesCount": "Ventes validées"
+    },
+    "csv": {
+      "headers": {
+        "section": "Rubrique",
+        "label": "Libellé",
+        "amount": "Montant",
+        "currency": "Devise",
+        "quantity": "Quantité",
+        "details": "Détail"
+      },
+      "sections": {
+        "revenue": "Chiffre d'affaires",
+        "margin": "Marges",
+        "losses": "Pertes",
+        "expenses": "Charges",
+        "breakEven": "Seuil de rentabilité",
+        "netProfit": "Bénéfice net",
+        "topProducts": "Top 5 produits",
+        "debts": "Dettes",
+        "cash": "Écarts de caisse"
+      },
+      "details": {
+        "cashDifference": "{cashier} — {date} — attendu {expected} ; compté {actual}"
+      }
+    }
+  },
+  "audit": {
+    "title": "Journal d'audit",
+    "subtitle": "Consultation des actions tracées, par utilisateur, par action et par période.",
+    "readOnly": "Consultation en lecture seule : le journal est inaltérable (append-only).",
+    "filters": {
+      "title": "Filtres",
+      "user": "Utilisateur",
+      "action": "Action",
+      "from": "Du",
+      "to": "Au",
+      "apply": "Filtrer",
+      "reset": "Réinitialiser",
+      "allUsers": "Tous les utilisateurs",
+      "allActions": "Toutes les actions",
+      "hint": "Les filtres sont appliqués côté serveur ; l'URL reste partageable."
+    },
+    "table": {
+      "title": "Entrées du journal",
+      "date": "Date",
+      "user": "Utilisateur",
+      "action": "Action",
+      "details": "Détail",
+      "empty": "Aucune entrée pour ces filtres.",
+      "total": "{count, plural, one {# entrée} other {# entrées}}"
+    },
+    "pagination": {
+      "info": "Page {page} sur {count}",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "anomalies": {
+      "title": "Rapport hebdomadaire des anomalies",
+      "period": "Du {start} au {end} (7 jours glissants)",
+      "threshold": "Seuil d'alerte : {count} occurrences sur 7 jours.",
+      "cashTitle": "Écarts de caisse",
+      "cashEmpty": "Aucun écart de caisse sur la période.",
+      "date": "Date",
+      "register": "Caisse",
+      "cashier": "Caissier",
+      "expected": "Attendu",
+      "actual": "Compté",
+      "difference": "Écart",
+      "cancellationsTitle": "Annulations par caissier",
+      "discountsTitle": "Remises excessives par caissier",
+      "empty": "Aucune occurrence sur la période.",
+      "occurrences": "{count, plural, one {# occurrence} other {# occurrences}}",
+      "frequent": "Seuil d'alerte atteint",
+      "belowThreshold": "Sous le seuil d'alerte"
+    },
+    "exports": {
+      "journalCsv": "Exporter le journal filtré (CSV)",
+      "anomalyCsv": "Exporter le rapport d'anomalies (CSV)",
+      "exporting": "Préparation du fichier…",
+      "failed": "L'export n'a pas pu être produit."
+    },
+    "csv": {
+      "headers": {
+        "date": "Date",
+        "user": "Utilisateur",
+        "action": "Action",
+        "details": "Détail",
+        "family": "Famille",
+        "label": "Libellé",
+        "amount": "Montant",
+        "currency": "Devise",
+        "quantity": "Quantité"
+      },
+      "families": {
+        "cashDifference": "Écart de caisse",
+        "cancellation": "Annulation",
+        "discount": "Remise excessive"
+      },
+      "labels": {
+        "cancellations": "Annulations sur la période",
+        "discounts": "Remises excessives sur la période"
+      },
+      "details": {
+        "cashDifference": "attendu {expected} ; compté {actual}",
+        "frequent": "Seuil d'alerte atteint : {threshold} occurrences",
+        "belowThreshold": "Sous le seuil d'alerte ({threshold} occurrences)"
+      }
     }
   }
 }

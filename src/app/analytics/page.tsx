@@ -1,13 +1,16 @@
+import { getLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { AnalyticsDashboardView } from "@/components/analytics/analytics-dashboard-view";
+import { defaultLocale, isLocale } from "@/i18n/config";
 import { auth } from "@/server/auth/config";
+import { buildAnalyticsCharts } from "@/server/analytics/charts";
 import { buildAnalyticsDashboard } from "@/server/analytics/service";
 
 /**
  * Écran du **tableau de bord Admin** — `FCT-802`, `RG-026`, `RG-027`,
  * `RG-028`, `RG-030`, décisions `D1` et `D4` de l'architecte (sous-lot
- * `P4.3`).
+ * `P4.3`) et `FCT-803`, `D2`, `D3` du sous-lot `P4.4` (**graphiques**).
  *
  * ## Ce que porte l'écran
  *
@@ -19,7 +22,9 @@ import { buildAnalyticsDashboard } from "@/server/analytics/service";
  * - les **ventes par mode de paiement** et le **top 5 produits** par marge ;
  * - les **dettes clients** et les **dettes fournisseurs**, **séparées**
  *   (`RG-030`) ;
- * - les **écarts de caisse** récents.
+ * - les **écarts de caisse** récents ;
+ * - les **trois graphiques** Recharts (`FCT-803`, `D3` de `P4.4`) et les
+ *   **exports** CSV / PDF (`FCT-804`).
  *
  * ## La route `/analytics` est déjà **rattachée** (`D1`)
  *
@@ -68,5 +73,20 @@ export default async function AnalyticsPage() {
 
   const dashboard = await buildAnalyticsDashboard();
 
-  return <AnalyticsDashboardView dashboard={dashboard} />;
+  /*
+   * Les **données des graphiques** sont calculées **côté serveur** (`D2` de
+   * `P4.4`) : les composants clients ne reçoivent que des props
+   * sérialisées. Les ventes par mode de paiement sont **réutilisées**
+   * telles quelles : le graphique et la carte affichent donc exactement les
+   * mêmes chiffres (`D16`).
+   */
+  const activeLocale = await getLocale();
+  const locale = isLocale(activeLocale) ? activeLocale : defaultLocale;
+
+  const charts = await buildAnalyticsCharts({
+    paymentMethods: dashboard.paymentMethods,
+    locale,
+  });
+
+  return <AnalyticsDashboardView dashboard={dashboard} charts={charts} />;
 }

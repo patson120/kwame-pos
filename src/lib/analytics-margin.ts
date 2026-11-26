@@ -237,6 +237,130 @@ export interface SaleMarginInput {
 }
 
 /**
+ * Ligne de vente rattachée à une **catégorie de produit** — `FCT-803`,
+ * `D3` de l'architecte (sous-lot `P4.4`).
+ *
+ * La catégorie est **bilingue** en base (`Category.nameFr` / `Category.nameEn`) :
+ * le libellé affiché est résolu **par le serveur**, jamais par le client
+ * (`I18N-04`).
+ */
+export interface RankedCategoryLine extends RankedMarginLine {
+  /** Identifiant de la catégorie (`Category.id`). */
+  readonly categoryId: string;
+  /** Libellé français de la catégorie. */
+  readonly categoryNameFr: string;
+  /** Libellé anglais de la catégorie. */
+  readonly categoryNameEn: string;
+}
+
+/** Agrégat de marge d'une catégorie de produit. */
+export interface CategoryMargin {
+  /** Identifiant de la catégorie (`Category.id`). */
+  readonly categoryId: string;
+  /** Libellé français de la catégorie. */
+  readonly nameFr: string;
+  /** Libellé anglais de la catégorie. */
+  readonly nameEn: string;
+  /** Quantité totale vendue dans la catégorie. */
+  readonly quantity: Prisma.Decimal;
+  /** Marge totale de la catégorie, remise de ticket répartie. */
+  readonly margin: Prisma.Decimal;
+}
+
+/** Vente réduite aux lignes utiles au regroupement par catégorie. */
+export interface CategoryMarginInput {
+  /** Remise de la vente (chaîne décimale exacte). */
+  readonly discount: string;
+  /** Lignes de la vente. */
+  readonly lines: readonly RankedCategoryLine[];
+}
+
+/**
+ * Agrège les marges **par catégorie de produit** — `FCT-803`, `D3`.
+ *
+ * ## Le **même moteur** que le classement par produit (`D3`)
+ *
+ * L'agrégation réutilise **les primitives existantes** de ce module :
+ *
+ * - `allocateSaleDiscount()` — la remise de ticket est répartie au prorata
+ *   des lignes, exactement comme pour le top 5 produits (`D7`) ;
+ * - `computeLineGrossMargin()` — la marge brute de ligne est calculée par la
+ *   **même** formule, en `Decimal` (`RG-026`).
+ *
+ * Sans ce prorata, les marges par catégorie seraient fausses : une remise
+ * de ticket doit réduire la marge de **toutes** les lignes de la vente, pas
+ * seulement de celles d'une catégorie.
+ *
+ * @param sales Ventes de la période.
+ * @returns Les agrégats par catégorie (une par catégorie rencontrée).
+ */
+export function accumulateCategoryMargins(
+  sales: readonly CategoryMarginInput[],
+): CategoryMargin[] {
+  const accumulator = new Map<
+    string,
+    { nameFr: string; nameEn: string; quantity: Prisma.Decimal; margin: Prisma.Decimal }
+  >();
+
+  for (const sale of sales) {
+    const allocations = allocateSaleDiscount(sale.lines, sale.discount);
+
+    sale.lines.forEach((line, index) => {
+      const allocation = allocations[index];
+      const share = allocation === undefined ? "0.00" : allocation.share;
+
+      const grossMargin = computeLineGrossMargin(line);
+      const quantity = new Prisma.Decimal(line.quantity);
+
+      const existing = accumulator.get(line.categoryId);
+
+      if (existing === undefined) {
+        accumulator.set(line.categoryId, {
+          nameFr: line.categoryNameFr,
+          nameEn: line.categoryNameEn,
+          quantity,
+          margin: grossMargin.minus(toDecimal(share)),
+        });
+
+        return;
+      }
+
+      existing.quantity = existing.quantity.plus(quantity);
+      existing.margin = existing.margin.plus(grossMargin).minus(toDecimal(share));
+    });
+  }
+
+  return [...accumulator.entries()].map(([categoryId, value]) => ({
+    categoryId,
+    nameFr: value.nameFr,
+    nameEn: value.nameEn,
+    quantity: value.quantity,
+    margin: value.margin,
+  }));
+}
+
+/**
+ * Classe les catégories **par marge** décroissante — `FCT-803`, `D3`.
+ *
+ * L'égalité de marge est tranchée par le **libellé français** de la
+ * catégorie : le classement est donc **déterministe**.
+ *
+ * @param margins Agrégats par catégorie.
+ * @returns Le classement.
+ */
+export function rankCategoriesByMargin(
+  margins: readonly CategoryMargin[],
+): CategoryMargin[] {
+  return [...margins].sort((left, right) => {
+    if (!left.margin.equals(right.margin)) {
+      return right.margin.comparedTo(left.margin);
+    }
+
+    return left.nameFr.localeCompare(right.nameFr);
+  });
+}
+
+/**
  * Agrège les marges **par produit** — `D12`.
  *
  * La marge d'un produit est la somme de ses lignes, **diminuée** de la quote-
