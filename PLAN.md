@@ -162,13 +162,29 @@ remises excessives)*
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `P5.1` | BDD locale Dexie.js (catalogue, clients, ventes), persistance immédiate, caisse complète hors-ligne | 5.1, 5.6 | `FCT-902` `NFR-02` `CTX-03` | `P3.8` | ✅ |
 | `P5.2` | File de synchronisation horodatée + résolution de conflit « dernier horodatage gagne » | 5.2, 5.3 | `FCT-903` | `P5.1` | ✅ |
-| `P5.3` | Indicateur réseau permanent 🌐/⚠️ + **Mode ENEO Outage** OLED en 1 clic | 5.4, 5.5 | `FCT-904` `FCT-905` `UI-09` `CTX-01` | `P5.2` | ☐ |
+| `P5.3` | Indicateur réseau permanent 🌐/⚠️ + **Mode ENEO Outage** OLED en 1 clic | 5.4, 5.5 | `FCT-904` `FCT-905` `UI-09` `CTX-01` | `P5.2` | ✅ |
 
-**Gate P5** — [ ] **5 ventes complètes** hors-ligne synchronisées **sans perte** (5 ventes côté
-serveur, même total, aucun article perdu) · [ ] Conflit de stock tranché par « dernier horodatage
-gagne » · [ ] Indicateur réseau reflète l'état réel et le nombre de ventes en attente ·
-[ ] Mode ENEO Outage atteint en **1 clic**, OLED noir lisible · [ ] Application toujours
-installable et lançable hors-ligne
+**Gate P5** — ✅ **4/5 pleinement prouvés** (le 5ᵉ en réserve terrain) — [x] **5 ventes complètes**
+hors-ligne synchronisées **sans perte** *(établi en `P5.2` — preuve `P52` **6/6** : `pushed = 5`,
+`synced = 5`, `partial = 0`, `conflicts = 0` ; **+5** ventes serveur, **+5** `SaleItem`, **+5**
+`PaymentDetail` ; **total serveur = total hors-ligne** pour chacune ; **idempotence** prouvée :
+seconde poussée = **+0** vente, les ventes d'origine **inchangées**)* · [x] Conflit de stock tranché
+par « dernier horodatage gagne » *(établi en `P5.2` — la **dernière écriture de stock** du produit est
+comparée à l'instant de la vente hors-ligne ; **postérieur ⇒ ligne refusée** ; comparaison faite
+**avant** toute écriture ; exception documentée : un mouvement produit par la synchronisation d'un
+fait **antérieur** n'est pas un conflit, sans quoi la poussée chronologique serait contradictoire)* ·
+[x] Indicateur réseau reflète l'état réel et le nombre de ventes en attente *(établi en `P5.3` —
+indicateur **permanent** dans l'en-tête : 🌐 « En ligne » / ⚠️ « Hors-ligne — N ventes en attente »,
+`N` **exact*, pluriel exact, compteur **inconnu** tant qu'il n'est pas lu — jamais de « 0 » ni
+d'`undefined`)* · [x] Mode ENEO Outage atteint en **1 clic**, OLED noir lisible *(établi en `P5.3` —
+bascule de la classe `dark` existante, **1 clic** prouvé de bout en bout ; **14/14** paires de
+contrastes OLED mesurées **AA/AAA** ; préférence persistée et appliquée **avant** l'hydratation par un
+script inline **robuste** — aucun **flash** clair au rechargement)* · [ ] Application toujours
+installable et **lançable hors-ligne** *(installabilité ✅ en `P1.5` ; le **lancement hors-ligne**
+— repli du Service Worker sur le shell `/pos` mis en cache après une visite en ligne — est un
+comportement **du navigateur**, non observable par une requête HTTP, et l'outillage du projet ne
+comporte **aucun navigateur piloté** : **réserve assumée**, renvoyée à la **recette terrain** `P6.1`/
+`P6.2` sur un poste réel — ouvrir `/pos` en ligne, couper le réseau, recharger)*
 
 ### Phase 6 — Recette, durcissement & livraison (120 exigences revues) · agent `p6-recette`
 
