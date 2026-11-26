@@ -11,6 +11,8 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
+import { useOptionalPosCatalog } from "@/components/offline/offline-catalog-provider";
+import { useNetworkStatus } from "@/components/offline/use-network-status";
 import {
   computeCartTicketDiscountCents,
   lineDiscountCents,
@@ -43,6 +45,11 @@ import {
 } from "@/lib/pos-loyalty";
 import { playPosFeedback } from "@/lib/pos-feedback";
 import { readPosPreferences } from "@/lib/pos-preferences";
+import { searchOfflineCustomers } from "@/lib/offline/offline-customers";
+import { getOfflineStore } from "@/lib/offline/offline-database";
+import { recordOfflineSale as recordOfflineSaleLocally } from "@/lib/offline/offline-sale-service";
+import type { OfflineSaleRefusal } from "@/lib/offline/offline-sale";
+import type { OfflineLocalSale } from "@/lib/offline/offline-types";
 import type {
   SaleErrorCode,
   SaleLineInput,
@@ -364,10 +371,28 @@ export interface PosPaymentContextValue {
   readonly saleLoyaltyRefusal: PosLoyaltyErrorCode | null;
   /** Vente validée (`null` si aucune vente n'a été validée) — `FCT-406`. */
   readonly sale: ValidatedSaleData | null;
+  /**
+   * Vente **hors ligne** enregistrée sur le poste (`null` si aucune).
+   *
+   * Elle est **écrite localement** (`D9`) : aucune écriture serveur n'a été
+   * produite, et la vente sera synchronisée au retour du réseau (`P5.2`).
+   */
+  readonly offlineSale: OfflineLocalSale | null;
+  /**
+   * Refus d'une vente **hors ligne** (`null` si aucun).
+   *
+   * Les refus hors ligne sont **distincts** des refus du serveur : ils
+   * portent sur les règles propres au mode hors ligne (`D11`, `D12`).
+   */
+  readonly offlineError: OfflineSaleRefusal | null;
   /** Valide la vente — transaction unique (`RG-001`). */
   readonly validateSale: () => void;
   /** Ferme l'écran de succès et prépare la vente suivante. */
   readonly dismissSale: () => void;
+  /** Ferme l'écran de confirmation hors ligne. */
+  readonly dismissOfflineSale: () => void;
+  /** Efface le refus hors ligne. */
+  readonly dismissOfflineError: () => void;
 }
 
 const PosPaymentContext = createContext<PosPaymentContextValue | null>(null);
@@ -387,6 +412,13 @@ export interface PosPaymentProviderProps {
    * (`RG-020`).
    */
   readonly shiftId: string | null;
+  /**
+   * Nom du **caissier** (`User.name`).
+   *
+   * Il est porté par la vente **hors ligne** (`D9`) : le reçu local et la
+   * file de synchronisation doivent donc nommer leur auteur.
+   */
+  readonly cashierName: string;
 }
 
 /**
@@ -398,8 +430,18 @@ export interface PosPaymentProviderProps {
 export function PosPaymentProvider({
   children,
   shiftId,
+  cashierName,
 }: PosPaymentProviderProps) {
   const shiftOpen = shiftId !== null;
+  /*
+   * L'état du réseau est **celui du catalogue** (`D6`, `D15`) : la grille et
+   * l'encaissement ne peuvent donc pas diverger sur l'état hors ligne. Le
+   * hook local n'est qu'un **repli**, pour un terminal utilisé sans le
+   * fournisseur du catalogue (tests, écrans isolés).
+   */
+  const networkOnline = useNetworkStatus();
+  const catalog = useOptionalPosCatalog();
+  const isOnline = catalog?.isOnline ?? networkOnline;
   const {
     state: cartState,
     totals: cartTotals,
@@ -433,6 +475,14 @@ export function PosPaymentProvider({
   const [saleLoyaltyRefusal, setSaleLoyaltyRefusal] =
     useState<PosLoyaltyErrorCode | null>(null);
   const [sale, setSale] = useState<ValidatedSaleData | null>(null);
+  /*
+   * La vente **hors ligne** (`D9`) : elle est écrite localement, et le
+   * caissier est prié de le confirmer explicitement.
+   */
+  const [offlineSale, setOfflineSale] = useState<OfflineLocalSale | null>(null);
+  /* Le refus hors ligne (`D11`, `D12`). */
+  const [offlineError, setOfflineError] =
+    useState<OfflineSaleRefusal | null>(null);
   /*
    * La **conversion de fidélité** (`FCT-702`, `D1`, `D2`) : le caissier
    * demande un **nombre de points**, jamais un montant. Le serveur
@@ -916,6 +966,12 @@ export function PosPaymentProvider({
    *
    * La recherche est **en lecture seule** : elle ne crée ni ne modifie
    * aucun client (`A9`).
+   *
+   * ## Hors ligne, le carnet **local** fait foi (`D14`)
+   *
+   * Le carnet clients est mis en cache avec le catalogue : hors ligne, la
+   * recherche porte donc sur la **base locale**, avec les mêmes règles que
+   * le serveur (nom ou téléphone, insensible à la casse, résultats bornés).
    */
   const searchCustomers = useCallback((): void => {
     const term = customerSearchTerm.trim();
@@ -923,6 +979,25 @@ export function PosPaymentProvider({
     if (term.length < 2) {
       setCustomerResults([]);
       setCustomerSearched(false);
+
+      return;
+    }
+
+    if (!isOnline) {
+      setCustomerSearchPending(true);
+
+      void getOfflineStore()
+        .then((store) => store.customers.getAll())
+        .then((customers) => {
+          setCustomerSearchPending(false);
+          setCustomerResults(searchOfflineCustomers(customers, term));
+          setCustomerSearched(true);
+        })
+        .catch(() => {
+          setCustomerSearchPending(false);
+          setCustomerResults([]);
+          setCustomerSearched(true);
+        });
 
       return;
     }
@@ -943,7 +1018,7 @@ export function PosPaymentProvider({
       setCustomerResults(result.customers);
       setCustomerSearched(true);
     });
-  }, [customerSearchTerm]);
+  }, [customerSearchTerm, isOnline]);
 
   /**
    * Sélectionne le client du ticket — `FCT-310`, `A2`.
@@ -1093,6 +1168,88 @@ export function PosPaymentProvider({
   ]);
 
   /**
+   * Enregistre une vente **hors ligne** — `D9`, `D10`, `D11`, `D12`.
+   *
+   * ## Aucune écriture serveur
+   *
+   * La vente est **écrite localement**, dans la table `pendingSales` de la
+   * base locale. L'action serveur n'est **jamais** appelée : la vente sera
+   * synchronisée au retour du réseau (`P5.2`).
+   *
+   * ## Les règles hors ligne sont **appliquées d'abord**
+   *
+   * - le paiement est **en espèces seul** (`D12`) : un terminal MoMo /
+   *   Orange Money est un terminal réseau, et le crédit exige le contrôle du
+   *   plafond de crédit (`RG-015`), qui est une lecture **serveur** ;
+   * - le **stock local** doit suffire (`D11`) : le poste ne vend pas ce qui
+   *   n'est plus en rayon.
+   *
+   * Chaque refus est **explicite** : il est affiché, jamais silentieux.
+   */
+  const recordOfflineSale = useCallback(async (): Promise<void> => {
+    setSaleError(null);
+    setSaleLoyaltyRefusal(null);
+    setOfflineError(null);
+    /*
+     * La vente précédente est effacée : l'écran ne montre donc **jamais** le
+     * reçu d'une vente déjà encaissée **et** le refus de la vente suivante.
+     */
+    setOfflineSale(null);
+
+    try {
+      const request = buildSaleRequest();
+      const store = await getOfflineStore();
+
+      const outcome = await recordOfflineSaleLocally({
+        store,
+        payload: request,
+        lines: cartState.lines,
+        cashierName,
+        subTotalCents: cartTotals.subtotalCents,
+        discountCents: cartTotals.discountCents,
+        totalCents: payableTotalCents,
+        tenderedCents: totals.cashCents,
+        changeCents: totals.changeCents,
+        now: new Date(),
+      });
+
+      if (!outcome.ok) {
+        setOfflineError(outcome.refusal);
+        playPosFeedback("error", readPosPreferences());
+
+        return;
+      }
+
+      setOfflineSale(outcome.sale);
+      playPosFeedback("cha-ching", readPosPreferences());
+
+      clearCart();
+      clearEntries();
+
+      /*
+       * Le stock local et le nombre de ventes en attente changent : le
+       * fournisseur du catalogue recharge donc sa base locale.
+       */
+      await catalog?.reloadLocal();
+    } catch {
+      setOfflineError("unknown");
+      playPosFeedback("error", readPosPreferences());
+    }
+  }, [
+    buildSaleRequest,
+    cartState.lines,
+    cartTotals.discountCents,
+    cartTotals.subtotalCents,
+    catalog,
+    cashierName,
+    clearCart,
+    clearEntries,
+    payableTotalCents,
+    totals.cashCents,
+    totals.changeCents,
+  ]);
+
+  /**
    * Valide la vente — **transaction unique** (`RG-001`).
    *
    * ## Le retour sensoriel est **unique**
@@ -1106,9 +1263,24 @@ export function PosPaymentProvider({
    * Le panier et le plan de paiement sont **vidés** : la vente suivante
    * commence sur un ticket vierge. L'écran de succès reste affiché jusqu'à ce
    * que le caissier le referme.
+   *
+   * ## Hors ligne, la vente est **écrite localement** (`D9`)
+   *
+   * L'appel au serveur n'a lieu **qu'en ligne** : hors ligne, la vente est
+   * enregistrée dans la base locale et confirmée explicitement au caissier.
    */
   const validateSale = useCallback((): void => {
     if (isValidating || shiftId === null) {
+      return;
+    }
+
+    if (!isOnline) {
+      setIsValidating(true);
+
+      void recordOfflineSale().finally(() => {
+        setIsValidating(false);
+      });
+
       return;
     }
 
@@ -1145,7 +1317,15 @@ export function PosPaymentProvider({
         setSaleError("unknown");
         playPosFeedback("error", readPosPreferences());
       });
-  }, [buildSaleRequest, clearCart, isValidating, shiftId]);
+  }, [
+    buildSaleRequest,
+    clearCart,
+    clearEntries,
+    isOnline,
+    isValidating,
+    recordOfflineSale,
+    shiftId,
+  ]);
 
   /**
    * Ferme l'écran de succès — la vente suivante peut commencer.
@@ -1154,6 +1334,20 @@ export function PosPaymentProvider({
     setSale(null);
     setSaleError(null);
     setSaleLoyaltyRefusal(null);
+  }, []);
+
+  /**
+   * Ferme la confirmation **hors ligne** — `D9`.
+   */
+  const dismissOfflineSale = useCallback((): void => {
+    setOfflineSale(null);
+  }, []);
+
+  /**
+   * Efface le refus **hors ligne** — `D11`, `D12`.
+   */
+  const dismissOfflineError = useCallback((): void => {
+    setOfflineError(null);
   }, []);
 
   const value = useMemo(
@@ -1213,8 +1407,12 @@ export function PosPaymentProvider({
       saleError,
       saleLoyaltyRefusal,
       sale,
+      offlineSale,
+      offlineError,
       validateSale,
       dismissSale,
+      dismissOfflineSale,
+      dismissOfflineError,
     }),
     [
       buildRequest,
@@ -1229,6 +1427,8 @@ export function PosPaymentProvider({
       customerSearched,
       customerSearchTerm,
       dismissSale,
+      dismissOfflineError,
+      dismissOfflineSale,
       draftAmountDigits,
       draftMethod,
       draftReference,
@@ -1241,6 +1441,8 @@ export function PosPaymentProvider({
       loyaltyPointValue,
       loyaltyPointsToRedeem,
       maxLoyaltyPoints,
+      offlineError,
+      offlineSale,
       payableTotalCents,
       planCredit,
       planError,

@@ -2,18 +2,16 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { usePosCatalog } from "@/components/offline/offline-catalog-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { playPosFeedback } from "@/lib/pos-feedback";
-import { buildPosHref, type PosQueryState } from "@/lib/pos-query";
 import { readPosPreferences } from "@/lib/pos-preferences";
 import type {
   PosBarcodeResolutionCode,
-  PosCategoryOption,
   PosProductTile,
   PosSearchMatchMode,
 } from "@/lib/pos-types";
@@ -36,6 +34,18 @@ import { StationPreferencesButton } from "./station-preferences";
  * d'URL (`?q=…&category=…&page=…`), et le serveur renvoie la page
  * correspondante. La grille reste donc partageable, rechargeable, et le
  * client ne reçoit jamais le catalogue complet.
+ *
+ * ## Hors ligne, l'état de recherche vit **localement** (`D6`, `D7`)
+ *
+ * Le fournisseur du catalogue porte la bascule : en ligne, il réécrit l'URL
+ * comme avant ; hors ligne, il filtre le **catalogue local** avec les mêmes
+ * règles que le serveur. Le terminal lui-même n'a pas à le savoir.
+ *
+ * ## Hors ligne, le **scan** est résolu **localement** (§5.6, `FCT-303`)
+ *
+ * Le scan fait partie de la caisse complète hors ligne : le code-barres est
+ * donc cherché dans la base locale, avec la **même** règle qu'en ligne
+ * (correspondance exacte). L'action serveur n'est jamais appelée hors ligne.
  *
  * ## Le retour sensoriel est déclenché **ici**
  *
@@ -62,44 +72,35 @@ const MATCH_MODE_LABEL_KEYS = {
   contains: "matchModes.contains",
 } as const satisfies Record<PosSearchMatchMode, string>;
 
-/** Propriétés de {@link PosTerminal}. */
-export interface PosTerminalProps {
-  /** Produits de la page servie par le serveur. */
-  readonly items: readonly PosProductTile[];
-  /** Nombre total de produits correspondant aux filtres. */
-  readonly total: number;
-  /** Page servie (1-based). */
-  readonly page: number;
-  /** Nombre total de pages. */
-  readonly pageCount: number;
-  /** Mode de correspondance appliqué par le serveur. */
-  readonly matchMode: PosSearchMatchMode;
-  /** Catégories proposées par le filtre. */
-  readonly categories: readonly PosCategoryOption[];
-  /** État de recherche courant (issu de l'URL). */
-  readonly state: PosQueryState;
-}
-
 /**
  * Terminal POS.
  *
- * @param props Propriétés du terminal.
+ * ## La grille a **une seule source** (`D6`)
+ *
+ * Le terminal ne lit **plus** les props de la page : il consomme le
+ * **fournisseur du catalogue**, qui sert le catalogue **serveur** en ligne
+ * et le catalogue **local** hors ligne. Le comportement en ligne est donc
+ * **strictement inchangé** (`D16`).
+ *
  * @returns Le terminal.
  */
-export function PosTerminal({
-  items,
-  total,
-  page,
-  pageCount,
-  matchMode,
-  categories,
-  state,
-}: PosTerminalProps) {
+export function PosTerminal() {
   const t = useTranslations("pos");
-  const router = useRouter();
+  const {
+    items,
+    total,
+    page,
+    pageCount,
+    matchMode,
+    categories,
+    state,
+    isOnline,
+    isNavigating,
+    navigate,
+    resolveLocalBarcode,
+  } = usePosCatalog();
   const { select } = usePosSelection();
   const { registerStockLevel } = usePosCart();
-  const [isPending, startTransition] = useTransition();
   const [term, setTerm] = useState(state.search);
   const [highlighted, setHighlighted] = useState<PosProductTile | null>(null);
   const [scanIncident, setScanIncident] = useState<
@@ -107,21 +108,7 @@ export function PosTerminal({
   >(null);
   const [isResolving, setIsResolving] = useState(false);
 
-  /**
-   * Navigue vers une nouvelle URL de la grille.
-   *
-   * @param next État de recherche cible.
-   */
-  const navigate = useCallback(
-    (next: PosQueryState): void => {
-      startTransition(() => {
-        router.push(buildPosHref(next));
-      });
-    },
-    [router],
-  );
-
-  // Le terme saisi suit l'état de l'URL : une navigation (retour arrière,
+  // Le terme saisi suit l'état de la grille : une navigation (retour arrière,
   // lien partageable) réaligne le champ sur la recherche affichée.
   useEffect(() => {
     setTerm(state.search);
@@ -192,6 +179,13 @@ export function PosTerminal({
   /**
    * Traite un code-barres lu (caméra, douchette ou saisie manuelle).
    *
+   * ## Hors ligne, le code-barres est résolu **localement** (`D7`, §5.6)
+   *
+   * Le scan fait partie de la caisse **complète** hors ligne : il est donc
+   * résolu dans la base locale, avec la même règle qu'en ligne
+   * (correspondance exacte). L'action serveur n'est **jamais** appelée hors
+   * ligne : un poste hors ligne ne dépend donc d'aucun aller-retour réseau.
+   *
    * @param code Code-barres lu.
    */
   const handleCode = useCallback(
@@ -199,27 +193,65 @@ export function PosTerminal({
       setScanIncident(null);
       setIsResolving(true);
 
-      const result = await resolvePosBarcodeAction(code);
+      if (!isOnline) {
+        if (code.trim().length === 0) {
+          setIsResolving(false);
+          playPosFeedback("error", readPosPreferences());
+          setScanIncident("invalid");
 
-      setIsResolving(false);
+          return;
+        }
 
-      if (!result.ok || result.product === null) {
-        // Erreur : **double vibration** + alerte sonore (`UI-05`, `UI-06`).
-        playPosFeedback("error", readPosPreferences());
-        setScanIncident(result.code ?? "unknown");
+        const product = await resolveLocalBarcode(code);
+
+        setIsResolving(false);
+
+        if (product === null) {
+          // Erreur : **double vibration** + alerte sonore (`UI-05`, `UI-06`).
+          playPosFeedback("error", readPosPreferences());
+          setScanIncident("not-found");
+
+          return;
+        }
+
+        setHighlighted(product);
+
+        handleSelect(product, "barcode-scan");
 
         return;
       }
 
-      setHighlighted(result.product);
+      try {
+        const result = await resolvePosBarcodeAction(code);
 
-      handleSelect(result.product, "barcode-scan");
+        setIsResolving(false);
+
+        if (!result.ok || result.product === null) {
+          // Erreur : **double vibration** + alerte sonore (`UI-05`, `UI-06`).
+          playPosFeedback("error", readPosPreferences());
+          setScanIncident(result.code ?? "unknown");
+
+          return;
+        }
+
+        setHighlighted(result.product);
+
+        handleSelect(result.product, "barcode-scan");
+      } catch {
+        /*
+         * Le réseau a **coupé** pendant l'appel : le scan est repris par le
+         * chemin local au prochain code lu, et le caissier est averti.
+         */
+        setIsResolving(false);
+        playPosFeedback("error", readPosPreferences());
+        setScanIncident("unknown");
+      }
     },
-    [handleSelect],
+    [handleSelect, isOnline, resolveLocalBarcode],
   );
 
   return (
-    <div className="flex flex-col gap-4" aria-busy={isPending || isResolving}>
+    <div className="flex flex-col gap-4" aria-busy={isNavigating || isResolving}>
       <div className="flex flex-col gap-2">
         <Label htmlFor="pos-search">{t("search.label")}</Label>
         <div className="flex items-center gap-2">

@@ -1,6 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { OfflineCatalogProvider } from "@/components/offline/offline-catalog-provider";
+import { OfflineDraftSync } from "@/components/offline/offline-draft-sync";
+import { OfflineNetworkBanner } from "@/components/offline/offline-network-banner";
+import { OfflineSaleOverlay } from "@/components/offline/offline-sale-overlay";
 import { CartBottomSheet } from "@/components/pos/cart-bottom-sheet";
 import { CartPanel } from "@/components/pos/cart-panel";
 import { PaymentModal } from "@/components/pos/payment-modal";
@@ -126,6 +130,15 @@ export default async function PosPage({ searchParams }: PosPageProps) {
   );
 
   return (
+    <OfflineCatalogProvider
+      items={catalog.items}
+      total={catalog.total}
+      page={catalog.page}
+      pageCount={catalog.pageCount}
+      matchMode={catalog.matchMode}
+      categories={categories}
+      state={state}
+    >
     <PosSelectionProvider>
       {/*
         Le **PIN Manager** est un fournisseur **en amont** du panier : c'est
@@ -137,12 +150,21 @@ export default async function PosPage({ searchParams }: PosPageProps) {
       <PinManagerProvider>
         <PosCartProvider initialStockLevels={stockLevels}>
           {/*
+            La **persistance immédiate** du panier (`D8`, `NFR-02`) : le
+            panier en cours est écrit dans la base locale à chaque
+            modification, et restauré au rechargement.
+          */}
+          <OfflineDraftSync />
+          {/*
             Le **plan de paiement** est porté par un fournisseur dédié : il
             dépend du panier (total du ticket) et vit donc à l'intérieur de
             `PosCartProvider`. Il ne produit **aucune** écriture : la vente est
             écrite par `P3.8a`, dans une seule transaction (`RG-001`, `A1`).
           */}
-          <PosPaymentProvider shiftId={openShift?.id ?? null}>
+          <PosPaymentProvider
+            shiftId={openShift?.id ?? null}
+            cashierName={user.name}
+          >
           {/*
             Les **tickets suspendus** (`FCT-307`) sont portés par un
             fournisseur dédié : il dépend du panier (suspension, reprise) et
@@ -152,7 +174,12 @@ export default async function PosPage({ searchParams }: PosPageProps) {
           <PosTicketsProvider shiftId={openShift?.id ?? null}>
             <section className="flex flex-col gap-4">
             {/*
-              État du shift en **lecture seule** (`AD-16`, `RG-020`) : le
+              L'état **hors ligne** est annoncé explicitement (`D15`) : le
+              poste sait qu'il travaille sur son catalogue local.
+            */}
+            <OfflineNetworkBanner />
+            {/*
+              L'état du shift en **lecture seule** (`AD-16`, `RG-020`) : le
               caissier sait si sa caisse est ouverte, mais l'ouverture et la
               clôture exigent la permission `cashClose` et vivent sur
               `/pos/shift`. Aucun montant n'y est affiché.
@@ -170,15 +197,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
             </header>
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
-              <PosTerminal
-                items={catalog.items}
-                total={catalog.total}
-                page={catalog.page}
-                pageCount={catalog.pageCount}
-                matchMode={catalog.matchMode}
-                categories={categories}
-                state={state}
-              />
+              <PosTerminal />
 
               {/*
                 Panier fixe de tablette et desktop (`FCT-301` : grille 65 % /
@@ -206,15 +225,23 @@ export default async function PosPage({ searchParams }: PosPageProps) {
               Le bouton porte le total du ticket et ouvre la modale, qui
               contient le panneau d'encaissement (coupures, saisie, monnaie,
               onglets MoMo / Orange Money, références, flottants). La modale est
-              **superposée** : le panier et le ticket ne sont pas perdus. La
-              vente, elle, est écrite par `P3.8`.
+              **superposée** : le panier et le ticket ne sont pas perdus.
+              La vente, elle, est écrite par `P3.8`.
             */}
             <PaymentModal defaultOpen={paymentOpen} />
+
+            {/*
+              La confirmation d'une vente **hors ligne** (`D9`) et son reçu
+              local (`D13`) : l'écran est superposé à la modale d'encaissement,
+              pour que le caissier le voie sans avoir à refermer celle-ci.
+            */}
+            <OfflineSaleOverlay />
             </section>
           </PosTicketsProvider>
           </PosPaymentProvider>
         </PosCartProvider>
       </PinManagerProvider>
     </PosSelectionProvider>
+    </OfflineCatalogProvider>
   );
 }

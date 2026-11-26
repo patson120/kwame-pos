@@ -64,7 +64,7 @@ Un rapport sans ces 4 parties est rejeté par l'architecte.
 | `p2-stock` | `src/app/(inventory)/**`, `src/server/stock/**`, `src/server/purchase/**`, `src/components/inventory/**` |
 | `p3-caisse` | `src/app/(pos)/**`, `src/server/sales/**`, `src/server/cash/**`, `src/components/pos/**`, `src/app/api/pos/**` |
 | `p4-client` | `src/app/(admin)/**`, `src/server/customers/**`, `src/server/analytics/**`, `src/app/api/admin/**` |
-| `p5-offline` | `src/lib/offline/**`, `src/components/offline/**` (+ `app/sw.ts` **sur accord de l'architecte**) |
+| `p5-offline` | `src/lib/offline/**`, `src/components/offline/**`, `src/server/offline/**` (+ `app/sw.ts` **sur accord de l'architecte**) |
 | `p6-recette` | `tests/**`, `scripts/**` (hors `scripts/db.sh` et `scripts/verify-db.ts`), `docs/**` |
 | `architecte` | `PLAN.md`, `SUIVI.md`, `AGENTS.md`, `opencode.json`, `.opencode/**`, `scripts/db.sh`, `scripts/verify-db.ts`, `prisma/**` |
 
