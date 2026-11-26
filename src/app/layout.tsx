@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/shell/app-shell";
 import type { ShellUser } from "@/components/shell/types";
+import { ENEO_MODE_PREPARE_SCRIPT } from "@/lib/offline/eneo-mode";
 import { SHELL_SCOPE_BARE, SHELL_SCOPE_HEADER } from "@/lib/shell/scope";
 import { auth } from "@/server/auth/config";
 import { registerSessionLocaleProvider } from "@/server/auth/session-locale";
@@ -187,6 +188,22 @@ export const dynamic = "force-dynamic";
  * caissier »). Les écrans d'authentification restent nus : le middleware
  * publie à cet effet l'en-tête `x-kwame-shell-scope` (voir
  * `src/lib/shell/scope.ts`).
+ *
+ * ## Mode ENEO Outage — `FCT-905`, `UI-09`, `CTX-01`
+ *
+ * Le script inline `ENEO_MODE_PREPARE_SCRIPT` est rendu **au premier rang du
+ * `<body>`** : il applique la classe `dark` (thème OLED `#09090B`) **avant
+ * l'hydratation**, dès lors que le Mode ENEO Outage est persisté sur le
+ * poste. L'écran ne flashe donc jamais en thème clair — le noir OLED étant
+ * précisément ce qui **économise la batterie** en coupure ENEO (`CTX-01`).
+ *
+ * Le script est **robuste** : une lecture impossible du `localStorage`
+ * (navigation privée, stockage refusé) est absorbée, et l'application démarre
+ * **normalement**, en thème clair.
+ *
+ * La classe étant posée **par le client**, l'élément `<html>` porte
+ * `suppressHydrationWarning` : React ne signale donc pas l'écart entre le
+ * HTML servi et le DOM hydraté.
  */
 export default async function RootLayout({
   children,
@@ -212,8 +229,20 @@ export default async function RootLayout({
   const isShellVisible = user !== null && shellScope !== SHELL_SCOPE_BARE;
 
   return (
-    <html lang={locale} className={`${inter.variable} ${interLatinExt.variable}`}>
+    <html
+      lang={locale}
+      className={`${inter.variable} ${interLatinExt.variable}`}
+      suppressHydrationWarning
+    >
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
+        {/*
+          Préparation du Mode ENEO Outage — **avant** l'hydratation (`FCT-905`,
+          `D6`). Le script est inline : il ne dépend d'aucune requête réseau
+          (le poste peut être hors ligne) et s'exécute au premier rang du
+          `<body>`.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: ENEO_MODE_PREPARE_SCRIPT }} />
+
         <NextIntlClientProvider locale={locale} messages={messages}>
           {isShellVisible ? (
             <AppShell user={user}>{children}</AppShell>

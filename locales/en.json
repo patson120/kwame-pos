@@ -2544,6 +2544,16 @@
     }
   },
   "offline": {
+    "indicator": {
+      "online": "Online",
+      "offline": "Offline — {count, plural, =0 {no sale waiting for synchronization} one {# sale waiting for synchronization} other {# sales waiting for synchronization}}",
+      "offlineUnknown": "Offline — counting the sales waiting for synchronization",
+      "offlineUnavailable": "Offline — number of sales waiting for synchronization unavailable"
+    },
+    "eneo": {
+      "label": "ENEO Outage mode",
+      "tooltip": "ENEO Outage mode — OLED black theme (#09090B)"
+    },
     "banner": {
       "offline": "Offline — the local catalog is used and sales are recorded on this terminal.",
       "pending": "{count, plural, =0 {No sale waiting} one {# sale waiting for synchronization} other {# sales waiting for synchronization}}",

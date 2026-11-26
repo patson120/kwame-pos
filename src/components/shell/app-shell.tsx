@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { EneoModeToggle } from "@/components/offline/eneo-mode-toggle";
+import { NetworkIndicator } from "@/components/offline/network-indicator";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { DualPanel } from "@/components/shell/dual-panel";
 import { SessionPanel } from "@/components/shell/session-panel";
@@ -53,8 +55,14 @@ export interface AppShellProps {
  * Le shell ne dépend d'aucune media query : il n'utilise que les **jetons
  * sémantiques** du design system (`bg-background`, `text-foreground`,
  * `border-border`…). Il est donc automatiquement lisible dans le thème OLED
- * `#09090B`, y compris avant la bascule « 1 clic » du Mode ENEO Outage, qui
- * est livrée par le sous-lot `P5.3`.
+ * `#09090B`.
+ *
+ * ## Indicateur réseau et Mode ENEO Outage — `FCT-904`, `FCT-905`
+ *
+ * L'en-tête porte l'**indicateur réseau permanent** (🌐 « En ligne » /
+ * ⚠️ « Hors-ligne — N ventes en attente ») et le **bouton du Mode ENEO
+ * Outage** (bascule OLED en **1 clic**). Les deux sont donc présents en
+ * permanence, sur **tous** les écrans (`D1`, `D5`, `D7`).
  */
 export async function AppShell({ user, children }: AppShellProps) {
   const t = await getTranslations("common");
@@ -63,7 +71,7 @@ export async function AppShell({ user, children }: AppShellProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <div className="flex items-center justify-between gap-2 px-4 py-2 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link
             href="/"
             className="font-display text-lg font-semibold tracking-tight text-foreground"
@@ -71,7 +79,15 @@ export async function AppShell({ user, children }: AppShellProps) {
             {t("appName")}
           </Link>
 
-          <div className="flex items-center gap-2">
+          {/*
+            L'en-tête porte l'**indicateur réseau permanent** (`FCT-904`) et
+            le **bouton du Mode ENEO Outage** (`FCT-905`) : les deux sont donc
+            atteignables sur **tous** les écrans, sans passer par un menu
+            (`D1`, `D5`, `D7`).
+          */}
+          <div className="flex flex-wrap items-center gap-2">
+            <NetworkIndicator />
+            <EneoModeToggle />
             <LanguageSwitcher compact />
             <SwitchCashierButton />
           </div>

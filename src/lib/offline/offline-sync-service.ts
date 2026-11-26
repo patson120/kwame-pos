@@ -14,6 +14,7 @@ import type {
   OfflinePendingSaleRow,
   OfflineProductRow,
 } from "@/lib/offline/offline-types";
+import { notifyPendingSalesChanged } from "@/lib/offline/pending-sales-count";
 import type { OfflineStore } from "@/lib/offline/offline-store";
 import { listOfflinePendingSales } from "@/lib/offline/offline-store";
 
@@ -367,6 +368,13 @@ export async function pushOfflinePendingSales(input: {
         refusedLines: outcome.refusedLines,
       });
     }
+
+    /*
+     * La file a changé (ventes poussées, ventes rejouables) : le compteur
+     * « N ventes en attente » de l'indicateur permanent (`FCT-904`) doit donc
+     * être relu.
+     */
+    notifyPendingSalesChanged();
 
     return {
       pushed: rows.length,

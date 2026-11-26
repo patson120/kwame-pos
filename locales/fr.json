@@ -2544,6 +2544,16 @@
     }
   },
   "offline": {
+    "indicator": {
+      "online": "En ligne",
+      "offline": "Hors-ligne — {count, plural, =0 {aucune vente en attente} one {# vente en attente} other {# ventes en attente}}",
+      "offlineUnknown": "Hors-ligne — comptage des ventes en attente en cours",
+      "offlineUnavailable": "Hors-ligne — nombre de ventes en attente indisponible"
+    },
+    "eneo": {
+      "label": "Mode ENEO Outage",
+      "tooltip": "Mode ENEO Outage — thème OLED noir (#09090B)"
+    },
     "banner": {
       "offline": "Hors-ligne — le catalogue local est utilisé et les ventes sont enregistrées sur ce poste.",
       "pending": "{count, plural, =0 {Aucune vente en attente} one {# vente en attente de synchronisation} other {# ventes en attente de synchronisation}}",

@@ -6,6 +6,7 @@ import type {
   OfflinePendingSaleRow,
   OfflineProductRow,
 } from "@/lib/offline/offline-types";
+import { notifyPendingSalesChanged } from "@/lib/offline/pending-sales-count";
 
 /**
  * Accès **typé** aux tables de la base locale — `D3`, `D18`.
@@ -253,6 +254,13 @@ export async function addOfflinePendingSale(
   sale: OfflinePendingSaleRow,
 ): Promise<void> {
   await store.pendingSales.put(sale);
+
+  /*
+   * La file a changé : les lecteurs du compteur « N ventes en attente »
+   * (`FCT-904`) doivent donc le relire. La notification ne porte aucune
+   * valeur : elle ne fait que demander une relecture.
+   */
+  notifyPendingSalesChanged();
 }
 
 /**

@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 
 import { getOfflineStore } from "@/lib/offline/offline-database";
 import { searchOfflineCatalog } from "@/lib/offline/offline-catalog";
+import { publishPendingSalesCount } from "@/lib/offline/pending-sales-count";
 import {
   applyOfflineStockToTiles,
   computeOfflineReservedQuantities,
@@ -211,19 +212,28 @@ export function OfflineCatalogProvider({
         store.pendingSales.getAll(),
       ]);
 
+      /*
+       * L'indicateur « N ventes en attente » ne compte que les ventes
+       * **encore à pousser** (`D14`, `D15`) : une vente déjà synchronisée,
+       * partielle ou refusée n'est plus en attente.
+       */
+      const pendingCount = pendingSales.filter(
+        (sale) => sale.status === "pending",
+      ).length;
+
       setLocal({
         products,
         categories: categoriesRows,
         reserved: computeOfflineReservedQuantities(pendingSales),
-        /*
-         * L'indicateur « N ventes en attente » ne compte que les ventes
-         * **encore à pousser** (`D14`, `D15`) : une vente déjà synchronisée,
-         * partielle ou refusée n'est plus en attente.
-         */
-        pendingCount: pendingSales.filter(
-          (sale) => sale.status === "pending",
-        ).length,
+        pendingCount,
       });
+
+      /*
+       * Le compteur est **publié** dans le module partagé : l'indicateur
+       * permanent de l'en-tête (`FCT-904`, `P5.3`) consomme donc exactement
+       * la même valeur que le contexte du catalogue — une seule source.
+       */
+      publishPendingSalesCount(pendingCount);
     } catch {
       /*
        * La base locale est indisponible (navigation privée, quota atteint) :
