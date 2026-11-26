@@ -161,7 +161,7 @@ remises excessives)*
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `P5.1` | BDD locale Dexie.js (catalogue, clients, ventes), persistance immédiate, caisse complète hors-ligne | 5.1, 5.6 | `FCT-902` `NFR-02` `CTX-03` | `P3.8` | ✅ |
-| `P5.2` | File de synchronisation horodatée + résolution de conflit « dernier horodatage gagne » | 5.2, 5.3 | `FCT-903` | `P5.1` | ☐ |
+| `P5.2` | File de synchronisation horodatée + résolution de conflit « dernier horodatage gagne » | 5.2, 5.3 | `FCT-903` | `P5.1` | ✅ |
 | `P5.3` | Indicateur réseau permanent 🌐/⚠️ + **Mode ENEO Outage** OLED en 1 clic | 5.4, 5.5 | `FCT-904` `FCT-905` `UI-09` `CTX-01` | `P5.2` | ☐ |
 
 **Gate P5** — [ ] **5 ventes complètes** hors-ligne synchronisées **sans perte** (5 ventes côté
