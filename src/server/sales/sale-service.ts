@@ -51,7 +51,12 @@ import {
   verifyManagerAuthorizations,
   type ManagerAuthorizationGrant,
 } from "./manager-authorization";
-import { appendSaleAuditEntry, SALE_AUDIT_ACTIONS } from "./sale-audit";
+import {
+  appendSaleAuditEntry,
+  OFFLINE_SALE_AUDIT_ACTIONS,
+  SALE_AUDIT_ACTIONS,
+  type SaleAuditRefusedLine,
+} from "./sale-audit";
 import { readFrozenLineDerogations } from "./tickets";
 
 /**
@@ -120,10 +125,13 @@ class SaleOperationError extends Error {
    * @param code Code applicatif renvoyé à l'interface.
    * @param loyaltyConversionRefusal Cause du refus, lorsque le refus porte
    *        sur une **conversion de fidélité** (`C3`).
+   * @param syncRefusal Cause **spécifique à la synchronisation hors ligne**,
+   *        lorsque le refus en porte une (`FCT-903`, `D5`).
    */
   constructor(
     readonly code: SaleErrorCode,
     readonly loyaltyConversionRefusal: PosLoyaltyErrorCode | null = null,
+    readonly syncRefusal: OfflineSyncRefusal | null = null,
   ) {
     super(code);
     this.name = "SaleOperationError";
@@ -194,6 +202,106 @@ export interface ValidateSaleInput {
    * (`D2`). `null` ou `0` signifie « aucune conversion demandée ».
    */
   readonly loyaltyPointsToRedeem?: number | null;
+  /**
+   * Identifiant **local** de la vente hors-ligne — `FCT-903`, `D2`.
+   *
+   * Il est la **clé d'idempotence** de la synchronisation : le serveur
+   * l'écrit sur la vente (`Sale.offlineLocalId`), et **reconnaît** une vente
+   * déjà synchronisée au lieu d'en créer une seconde.
+   *
+   * Son absence signifie que la vente est **en ligne** : le comportement
+   * est alors **strictement** celui d'aujourd'hui (`D16`).
+   */
+  readonly offlineLocalId?: string | null;
+  /**
+   * **Instant de la vente hors-ligne** (ISO 8601) — `FCT-903`, `D3`.
+   *
+   * Il est l'instant **du fait** (la vente a eu lieu à cet instant) : il est
+   * écrit dans `Sale.soldAt`. L'horodatage **serveur** de l'enregistrement
+   * reste dans `Sale.createdAt` : les deux faits sont distincts et **tous
+   * deux** conservés.
+   *
+   * Le champ est ignoré si `offlineLocalId` est absent : une vente en ligne
+   * n'a pas d'instant hors-ligne (`D16`).
+   */
+  readonly soldAt?: string | null;
+}
+
+/**
+ * Cause d'un refus propre à la **synchronisation hors-ligne** — `FCT-903`.
+ *
+ * Ces causes complètent le code de refus applicatif : elles disent **pourquoi**
+ * la vente hors-ligne n'a pas pu être enregistrée, sans jamais divulguer de
+ * donnée technique.
+ */
+export type OfflineSyncRefusal =
+  /** L'identifiant local est illisible : la vente ne peut pas être idempotente. */
+  | "invalid-local-id"
+  /** L'instant de la vente hors-ligne est illisible. */
+  | "invalid-sold-at"
+  /** Le plan de paiement comporte du **crédit** : aucune dette hors-ligne (`D12`). */
+  | "credit-not-allowed-offline"
+  /** Le plan de paiement comporte un mode **non espèces** : hors-ligne, espèces seules (`D12`). */
+  | "payment-not-allowed-offline"
+  /** L'instant de la vente est **hors** de la fenêtre du shift (`D9`). */
+  | "shift-outside-window"
+  /** Une ligne a été refusée : le stock a été modifié après la vente (`D4`). */
+  | "stock-conflict"
+  /** Le serveur a refusé la vente pour un motif métier ordinaire. */
+  | "server-refused";
+
+/**
+ * Niveau de **stock serveur** d'un produit concerné par la synchronisation —
+ * `FCT-903`, `D11`.
+ *
+ * Le client **realigne** son cache local sur ces valeurs : le stock local
+ * suit donc le serveur, jamais l'inverse.
+ */
+export interface OfflineSyncStockLevel {
+  /** Identifiant du produit. */
+  readonly productId: string;
+  /** Stock **serveur** du produit, en unités. */
+  readonly currentStock: number;
+}
+
+/**
+ * Résultat de la **synchronisation** d'une vente hors-ligne — `FCT-903`,
+ * `D2`, `D4`, `D5`, `D11`.
+ *
+ * Il n'est présent que si la vente portait un `offlineLocalId` : une vente
+ * **en ligne** ne produit donc **aucun** information de synchronisation
+ * (`D16`).
+ */
+export interface OfflineSyncInfo {
+  /**
+   * Sort de la synchronisation.
+   *
+   * - `synced` : la vente a été enregistrée ;
+   * - `already-synced` : la vente existait déjà (elle est **renvoyée**) ;
+   * - `partial` : la vente a été enregistrée **sans** les lignes refusées ;
+   * - `refused` : la vente n'a pas été enregistrée.
+   */
+  readonly status: "synced" | "already-synced" | "partial" | "refused";
+  /** Identifiant local de la vente hors-ligne — clé d'idempotence (`D2`). */
+  readonly offlineLocalId: string;
+  /** Numéro de reçu de la vente (`null` si la vente n'a pas été enregistrée). */
+  readonly invoiceNo: string | null;
+  /** Identifiant de la vente serveur (`null` si elle n'a pas été enregistrée). */
+  readonly saleId: string | null;
+  /** Instant de la vente **hors-ligne** (`D3`). */
+  readonly soldAt: string | null;
+  /** Montant **encaissé hors-ligne**, valorisé aux prix du serveur (`D5`). */
+  readonly tenderedAmount: string | null;
+  /** Montant **réellement enregistré** (`D5`). */
+  readonly recordedAmount: string | null;
+  /** **Écart** entre les deux montants (`D5`). */
+  readonly differenceAmount: string | null;
+  /** Lignes **refusées** (`D4`). */
+  readonly refusedLines: readonly SaleAuditRefusedLine[];
+  /** Niveaux de stock **serveur** des produits concernés (`D11`). */
+  readonly stockLevels: readonly OfflineSyncStockLevel[];
+  /** Cause du refus (`null` si la vente a été enregistrée). */
+  readonly refusal: OfflineSyncRefusal | null;
 }
 
 /**
@@ -202,13 +310,24 @@ export interface ValidateSaleInput {
  * ## Le refus de conversion porte sa **cause** (`C3`)
  *
  * Quand le refus porte sur la **conversion de points de fidélité**, sa cause
- * (`insufficient-points`, `no-customer`…) l'accompagne : le caissier reçoit
- * la **vraie** raison du refus, et non un « règlement incomplet » trompeur.
+ * (`insufficient-points`, `no-customer`…) l'accompagne : le caissier reçoit la
+ * **vraie** raison du refus, et non un « règlement incomplet » trompeur.
+ *
+ * ## La synchronisation hors-ligne porte son **résultat** (`FCT-903`)
+ *
+ * Le champ `sync` n'est renseigné que pour une vente **hors-ligne** : il
+ * porte le sort de la vente (`synced`, `already-synced`, `partial`,
+ * `refused`), l'**écart** constaté et les **niveaux de stock serveur** (`D11`).
  *
  * @typeParam T Type de la charge utile renvoyée en cas de succès.
  */
 export type SaleValidationResult<T> =
-  | { readonly ok: true; readonly code: null; readonly data: T }
+  | {
+      readonly ok: true;
+      readonly code: null;
+      readonly data: T;
+      readonly sync?: OfflineSyncInfo | null;
+    }
   | {
       readonly ok: false;
       readonly code: SaleErrorCode;
@@ -221,7 +340,10 @@ export type SaleValidationResult<T> =
        * renseigné **uniquement** quand le refus est un refus de conversion.
        */
       readonly loyaltyConversionRefusal?: PosLoyaltyErrorCode | null;
+      /** Résultat de la synchronisation hors-ligne (`null` si hors contexte). */
+      readonly sync?: OfflineSyncInfo | null;
     };
+
 
 /**
  * Produit lu pour la tarification d'une ligne de vente.
@@ -471,6 +593,202 @@ function toCents(value: Prisma.Decimal): number | null {
  */
 function fromCents(cents: number): Prisma.Decimal {
   return new Prisma.Decimal(cents).div(100);
+}
+
+/**
+ * Motif admis pour l'identifiant local d'une vente hors-ligne — `D2`.
+ *
+ * L'identifiant est un **UUID** produit par le poste : il ne contient donc
+ * que des caractères alphanumériques, un tiret et un tiret bas. Le motif borne
+ * la clé d'idempotence : elle ne peut pas devenir un canal d'injection.
+ */
+const OFFLINE_LOCAL_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Tolérance d'horloge du poste, en millisecondes — `FCT-903`.
+ *
+ * Le poste peut avoir une horloge légèrement en avance : une vente ne peut
+ * donc pas être datée dans un avenir lointain. La tolérance vaut **une
+ * heure** — assez large pour une horloge mal réglée, assez étroite pour
+ * qu'un instant forgé ne puisse pas être « postérieur » à toute écriture de
+ * stock.
+ */
+const OFFLINE_CLOCK_SKEW_MS = 60 * 60 * 1000;
+
+/**
+ * Contexte de **synchronisation hors-ligne** résolu — `FCT-903`, `D2`, `D3`.
+ */
+type OfflineContext =
+  /** La vente est **en ligne** : aucun contexte hors-ligne (`D16`). */
+  | { readonly kind: "none" }
+  /** Le contexte est **illisible** : la vente ne peut pas être synchronisée. */
+  | {
+      readonly kind: "invalid";
+      readonly localId: string | null;
+      readonly refusal: OfflineSyncRefusal;
+    }
+  /** Le contexte est valide : la vente est une synchronisation. */
+  | { readonly kind: "offline"; readonly localId: string; readonly soldAt: Date };
+
+/**
+ * Résout le contexte de **synchronisation hors-ligne** — `FCT-903`, `D2`,
+ * `D3`.
+ *
+ * ## Le chemin **en ligne** est **strictement** inchangé (`D16`)
+ *
+ * Sans `offlineLocalId`, aucun contexte hors-ligne n'existe : la vente est
+ * traitée exactement comme avant, et le champ `soldAt` est **ignoré**.
+ *
+ * @param input Vente soumise à la validation.
+ * @returns Le contexte hors-ligne résolu.
+ */
+function resolveOfflineContext(input: ValidateSaleInput): OfflineContext {
+  const localId = (input.offlineLocalId ?? "").trim();
+
+  if (localId === "") {
+    return { kind: "none" };
+  }
+
+  if (!OFFLINE_LOCAL_ID_PATTERN.test(localId)) {
+    return { kind: "invalid", localId: null, refusal: "invalid-local-id" };
+  }
+
+  const rawSoldAt = (input.soldAt ?? "").trim();
+
+  if (rawSoldAt === "") {
+    return { kind: "invalid", localId, refusal: "invalid-sold-at" };
+  }
+
+  const soldAt = new Date(rawSoldAt);
+
+  if (Number.isNaN(soldAt.getTime())) {
+    return { kind: "invalid", localId, refusal: "invalid-sold-at" };
+  }
+
+  if (soldAt.getTime() > Date.now() + OFFLINE_CLOCK_SKEW_MS) {
+    return { kind: "invalid", localId, refusal: "invalid-sold-at" };
+  }
+
+  return { kind: "offline", localId, soldAt };
+}
+
+/**
+ * Vérifie qu'un plan de paiement est acceptable pour une vente **hors
+ * ligne** — `FCT-903`, `D12`.
+ *
+ * ## Pourquoi le serveur **refuse** ces plans
+ *
+ * Le crédit est refusé hors-ligne : une vente hors-ligne ne crée donc
+ * **aucune dette** (`D12`, règle ⑧ du CDC v2.26). Les modes mobiles sont
+ * refusés hors-ligne : le terminal MoMo / Orange Money est un terminal
+ * **réseau**, et une vente hors-ligne est **encaissée en espèces**.
+ *
+ * @param input Vente soumise à la validation.
+ * @returns La cause du refus, ou `null` si le plan est acceptable.
+ */
+function checkOfflineSalePlan(input: ValidateSaleInput): OfflineSyncRefusal | null {
+  if (input.credit !== null && input.credit !== undefined) {
+    return "credit-not-allowed-offline";
+  }
+
+  for (const entry of input.entries) {
+    if (entry.method === "CREDIT") {
+      return "credit-not-allowed-offline";
+    }
+
+    if (entry.method !== "CASH") {
+      return "payment-not-allowed-offline";
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Vérifie qu'un instant de vente est **compris dans la fenêtre** d'un shift —
+ * `FCT-903`, `D9`.
+ *
+ * La fenêtre est `[openedAt, closedAt]` : une vente **hors ligne** dont le
+ * shift a été **clos après** l'instant de la vente appartient donc à ce
+ * shift — la vente a eu lieu pendant l'ouverture.
+ *
+ * @param soldAt Instant de la vente hors-ligne.
+ * @param openedAt Ouverture du shift.
+ * @param closedAt Clôture du shift (`null` si le shift est ouvert).
+ * @returns `true` si l'instant est compris dans la fenêtre.
+ */
+function isWithinShiftWindow(
+  soldAt: Date,
+  openedAt: Date,
+  closedAt: Date | null,
+): boolean {
+  if (soldAt.getTime() < openedAt.getTime()) {
+    return false;
+  }
+
+  if (closedAt !== null && soldAt.getTime() > closedAt.getTime()) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Recalcule une vente **préparée** sur les seules lignes **retenues** —
+ * `FCT-903`, `D5`.
+ *
+ * ## Pourquoi le recalcul est **obligatoire**
+ *
+ * Une vente dont le total ne correspond pas à ses lignes est un **défaut
+ * comptable** : le sous-total, la remise, le total, les lignes de paiement et
+ * les lignes de vente sont donc **recalculés** sur les lignes retenues.
+ *
+ * La remise **globale** du ticket est **rebornée** au net des lignes
+ * retenues : elle ne peut donc jamais rendre le total négatif (`FCT-308`).
+ *
+ * @param prepared Vente préparée.
+ * @param refused Indices des lignes refusées.
+ * @returns La vente préparée recalculée.
+ */
+function applyRefusedLines(
+  prepared: PreparedSale,
+  refused: ReadonlySet<number>,
+): PreparedSale {
+  if (refused.size === 0) {
+    return prepared;
+  }
+
+  const lines = prepared.lines.filter((_, index) => !refused.has(index));
+
+  const subTotalCents = lines.reduce(
+    (total, line) => total + line.subTotalCents,
+    0,
+  );
+  const lineDiscountCents = lines.reduce(
+    (total, line) => total + line.discountCents,
+    0,
+  );
+  const netLinesCents = subTotalCents - lineDiscountCents;
+  const ticketDiscountCents = Math.min(
+    prepared.ticketDiscountCents,
+    netLinesCents,
+  );
+  const totalCents = netLinesCents - ticketDiscountCents;
+
+  return {
+    ...prepared,
+    lines,
+    subTotal: fromCents(subTotalCents),
+    discountAmount: fromCents(lineDiscountCents + ticketDiscountCents),
+    lineDiscountCents,
+    ticketDiscountCents,
+    totalCents,
+    totalAmount: fromCents(totalCents),
+    ticketDiscount: fromCents(ticketDiscountCents),
+    linesRequiringAuthorization: prepared.linesRequiringAuthorization.filter(
+      (line) => lines.includes(line),
+    ),
+  };
 }
 
 /**
@@ -1330,6 +1648,166 @@ async function resolveLoyaltyConversion(
 }
 
 /**
+ * Lit une vente **écrite** et la rend dans la forme du domaine — `FCT-406`.
+ *
+ * La lecture est faite **après** la transaction : la vente est donc
+ * **déjà** écrite et **figée** (prix, remises, coûts, points).
+ *
+ * @param saleId Identifiant de la vente.
+ * @param fallbackPaymentMethod Mode de paiement de repli (quand le champ de
+ *        la vente est nul — cas d'un ticket repris, `CDC v2.11`).
+ * @param loyaltyConversionAmount Remise obtenue par la conversion de
+ *        fidélité — chaîne décimale exacte (`FCT-702`).
+ * @returns La vente, ou `null` si elle est introuvable.
+ */
+async function readValidatedSale(
+  saleId: string,
+  fallbackPaymentMethod: SalePaymentMethod | null = null,
+  loyaltyConversionAmount = "0.00",
+): Promise<ValidatedSaleData | null> {
+  const sale = await prisma.sale.findUnique({
+    where: { id: saleId },
+    select: {
+      id: true,
+      invoiceNo: true,
+      soldAt: true,
+      subTotal: true,
+      discountAmount: true,
+      totalAmount: true,
+      amountTendered: true,
+      changeGiven: true,
+      paymentMethod: true,
+      loyaltyPointsEarned: true,
+      loyaltyPointsRedeemed: true,
+      loyaltyPointsBalanceAfter: true,
+      customerId: true,
+      items: {
+        orderBy: { id: "asc" },
+        select: {
+          productId: true,
+          product: { select: { name: true } },
+          quantity: true,
+          unitPrice: true,
+          discount: true,
+          totalPrice: true,
+          isWholesale: true,
+          detailPriceAuthorized: true,
+        },
+      },
+      payments: {
+        orderBy: { id: "asc" },
+        select: { method: true, amount: true, reference: true },
+      },
+      debt: {
+        select: { customerId: true, totalAmount: true, dueDate: true },
+      },
+    },
+  });
+
+  if (sale === null) {
+    return null;
+  }
+
+  return {
+    saleId: sale.id,
+    invoiceNo: sale.invoiceNo,
+    soldAt: (sale.soldAt ?? new Date()).toISOString(),
+    subTotal: sale.subTotal.toFixed(2),
+    discountAmount: sale.discountAmount.toFixed(2),
+    totalAmount: sale.totalAmount.toFixed(2),
+    amountTendered: sale.amountTendered.toFixed(2),
+    changeGiven: sale.changeGiven.toFixed(2),
+    paymentMethod: (sale.paymentMethod ??
+      fallbackPaymentMethod ??
+      "CASH") as SalePaymentMethod,
+    loyaltyPointsEarned: sale.loyaltyPointsEarned,
+    loyaltyPointsRedeemed: sale.loyaltyPointsRedeemed,
+    loyaltyConversionAmount,
+    loyaltyPointsBalanceAfter: sale.loyaltyPointsBalanceAfter,
+    customerId: sale.customerId,
+    lines: sale.items.map((item) => ({
+      productId: item.productId,
+      name: item.product.name,
+      quantityMilli: Math.round(item.quantity * 1000),
+      unitPrice: item.unitPrice.toFixed(2),
+      discountAmount: item.discount.toFixed(2),
+      totalAmount: item.totalPrice.toFixed(2),
+      isWholesale: item.isWholesale,
+      detailPriceAuthorized: item.detailPriceAuthorized,
+    })),
+    payments: sale.payments.map((payment) => ({
+      method: payment.method,
+      amount: payment.amount.toFixed(2),
+      reference: payment.reference,
+    })),
+    debt:
+      sale.debt === null
+        ? null
+        : {
+            customerId: sale.debt.customerId,
+            amount: sale.debt.totalAmount.toFixed(2),
+            dueDate: formatIsoDate(sale.debt.dueDate),
+          },
+  };
+}
+
+/**
+ * Lit les **niveaux de stock serveur** des produits concernés par une
+ * synchronisation — `FCT-903`, `D11`.
+ *
+ * Le client **realigne** son cache local sur ces valeurs : le stock local
+ * suit donc le serveur, jamais l'inverse (`RG-003`).
+ *
+ * @param productIds Identifiants des produits concernés.
+ * @returns Les niveaux de stock serveur.
+ */
+async function readOfflineStockLevels(
+  productIds: readonly string[],
+): Promise<readonly OfflineSyncStockLevel[]> {
+  const unique = [...new Set(productIds)];
+
+  if (unique.length === 0) {
+    return [];
+  }
+
+  const products = await prisma.product.findMany({
+    where: { id: { in: unique } },
+    select: { id: true, currentStock: true },
+  });
+
+  return products.map((product) => ({
+    productId: product.id,
+    currentStock: product.currentStock,
+  }));
+}
+
+/**
+ * Compose le résultat d'une synchronisation **refusée** — `FCT-903`, `D5`.
+ *
+ * @param localId Identifiant local de la vente hors-ligne.
+ * @param refusal Cause du refus.
+ * @returns Le résultat de synchronisation.
+ */
+function buildRefusedSyncInfo(
+  localId: string,
+  refusal: OfflineSyncRefusal,
+): OfflineSyncInfo {
+  return {
+    status: "refused",
+    offlineLocalId: localId,
+    invoiceNo: null,
+    saleId: null,
+    soldAt: null,
+    tenderedAmount: null,
+    recordedAmount: null,
+    differenceAmount: null,
+    refusedLines: [],
+    stockLevels: [],
+    refusal,
+  };
+}
+
+/**
  * Valide une vente — `FCT-406` (volet validation), `FCT-310`, `RG-001`,
  * `RG-020`, `RG-025`, `RG-026`, `SEC-01`.
  *
@@ -1347,6 +1825,25 @@ async function resolveLoyaltyConversion(
  *    et la trace d'audit sont écrits dans **une seule** transaction
  *    (`RG-001`, `A1`).
  *
+ * ## La **synchronisation hors-ligne** (`FCT-903`)
+ *
+ * Une vente qui porte un `offlineLocalId` est une **synchronisation** :
+ *
+ * - la clé d'idempotence est **reconnue** : une vente déjà synchronisée est
+ *   **renvoyée**, jamais dupliquée (`D2`) ;
+ * - l'instant de la vente est celui du **fait** (`D3`) : il est écrit dans
+ *   `Sale.soldAt`, et l'horodatage serveur reste dans `Sale.createdAt` ;
+ * - le **conflit de stock** est tranché par le **fait le plus récent** : une
+ *   ligne dont le stock a été modifié après l'instant de la vente est
+ *   **refusée** (`D4`) ;
+ * - la vente est alors enregistrée **partiellement**, et l'**écart** est
+ *   **explicitement** rapporté et tracé (`D5`) ;
+ * - un shift **clos après** l'instant de la vente **reste** le shift de la
+ *   vente (`D9`).
+ *
+ * Sans `offlineLocalId`, le chemin est **strictement** celui d'aujourd'hui
+ * (`D16`).
+ *
  * @param actor Auteur de la vente (résolu depuis la session).
  * @param input Vente soumise à la validation.
  * @returns La vente validée, ou le code de refus.
@@ -1355,19 +1852,91 @@ export async function validatePosSale(
   actor: SaleActor,
   input: ValidateSaleInput,
 ): Promise<SaleValidationResult<ValidatedSaleData>> {
+  const offline = resolveOfflineContext(input);
+
+  if (offline.kind === "invalid") {
+    return {
+      ok: false,
+      code: "unknown",
+      data: null,
+      ...(offline.localId === null
+        ? {}
+        : { sync: buildRefusedSyncInfo(offline.localId, offline.refusal) }),
+    };
+  }
+
+  const offlineContext = offline.kind === "offline" ? offline : null;
+
+  if (offlineContext !== null) {
+    /*
+     * Hors-ligne, le plan est **en espèces seul** et **sans dette**
+     * (`D12`) : le serveur le vérifie lui-même, et ne se fie pas au poste.
+     */
+    const planRefusal = checkOfflineSalePlan(input);
+
+    if (planRefusal !== null) {
+      return {
+        ok: false,
+        code: "unknown",
+        data: null,
+        sync: buildRefusedSyncInfo(offlineContext.localId, planRefusal),
+      };
+    }
+  }
+
   const shift = await prisma.shift.findUnique({
     where: { id: input.shiftId },
-    select: { id: true, registerId: true, closedAt: true },
+    select: { id: true, registerId: true, openedAt: true, closedAt: true },
   });
 
-  if (shift === null || shift.closedAt !== null) {
+  if (shift === null) {
     return { ok: false, code: "shift-closed", data: null };
+  }
+
+  if (shift.closedAt !== null) {
+    /*
+     * Un shift **clos** ne peut porter une vente **en ligne** (`RG-020`).
+     * Une vente **hors-ligne** peut en revanche lui être rattachée : si
+     * l'instant de la vente est compris dans la fenêtre du shift, la vente a
+     * eu lieu pendant l'ouverture (`D9`).
+     */
+    const withinWindow =
+      offlineContext !== null &&
+      isWithinShiftWindow(offlineContext.soldAt, shift.openedAt, shift.closedAt);
+
+    if (!withinWindow) {
+      return {
+        ok: false,
+        code: "shift-closed",
+        data: null,
+        ...(offlineContext === null
+          ? {}
+          : {
+              sync: buildRefusedSyncInfo(
+                offlineContext.localId,
+                "shift-outside-window",
+              ),
+            }),
+      };
+    }
   }
 
   const preparation = await prepareSale(input, shift);
 
   if (!preparation.ok) {
-    return { ok: false, code: preparation.code, data: null };
+    return {
+      ok: false,
+      code: preparation.code,
+      data: null,
+      ...(offlineContext === null
+        ? {}
+        : {
+            sync: buildRefusedSyncInfo(
+              offlineContext.localId,
+              "server-refused",
+            ),
+          }),
+    };
   }
 
   const prepared = preparation.data;
@@ -1381,6 +1950,29 @@ export async function validatePosSale(
       const written = await prisma.$transaction(
         async (tx) => {
           /*
+           * La **clé d'idempotence** est relue **dans** la transaction
+           * (`D2`) : une vente déjà synchronisée est **renvoyée**, et aucune
+           * seconde vente n'est créée. L'unicité est **garantie par la base**
+           * (`Sale.offlineLocalId` est `UNIQUE`) : cette lecture est donc une
+           * **optimisation**, jamais la seule protection — une course
+           * resterait refusée par l'index unique, puis rejouée, puis
+           * reconnue.
+           */
+          if (offlineContext !== null) {
+            const existing = await tx.sale.findUnique({
+              where: { offlineLocalId: offlineContext.localId },
+              select: { id: true },
+            });
+
+            if (existing !== null) {
+              return {
+                kind: "already-synced" as const,
+                saleId: existing.id,
+              };
+            }
+          }
+
+          /*
            * Le shift est **relu** dans la transaction : une caisse clôturée
            * entre la préparation et l'écriture annule la vente (`RG-020`).
            */
@@ -1389,13 +1981,36 @@ export async function validatePosSale(
             select: {
               id: true,
               registerId: true,
+              openedAt: true,
               closedAt: true,
               register: { select: { name: true } },
             },
           });
 
-          if (currentShift === null || currentShift.closedAt !== null) {
+          if (currentShift === null) {
             throw new SaleOperationError("shift-closed");
+          }
+
+          if (currentShift.closedAt !== null) {
+            /*
+             * Un shift **clos après** l'instant de la vente hors-ligne
+             * **porte** la vente : elle a eu lieu pendant l'ouverture (`D9`).
+             */
+            const withinWindow =
+              offlineContext !== null &&
+              isWithinShiftWindow(
+                offlineContext.soldAt,
+                currentShift.openedAt,
+                currentShift.closedAt,
+              );
+
+            if (!withinWindow) {
+              throw new SaleOperationError(
+                "shift-closed",
+                null,
+                "shift-outside-window",
+              );
+            }
           }
 
           /*
@@ -1422,12 +2037,114 @@ export async function validatePosSale(
             source = { id: found.id };
           }
 
+          /*
+           * Le **conflit de stock** est tranché par le **fait le plus
+           * récent** (`D4`, `RG-003`) : une ligne dont le stock a été modifié
+           * **après** l'instant de la vente hors-ligne est **refusée**.
+           *
+           * La lecture est faite **avant** toute écriture : les mouvements
+           * produits par **cette** vente ne peuvent donc pas la perturber.
+           */
+          let refusedIndices = new Set<number>();
+          let refusedLines: SaleAuditRefusedLine[] = [];
+
+          if (offlineContext !== null) {
+            const productIds = [
+              ...new Set(prepared.lines.map((line) => line.product.id)),
+            ];
+
+            const movements = await tx.stockMovement.findMany({
+              where: {
+                productId: { in: productIds },
+                createdAt: { gt: offlineContext.soldAt },
+              },
+              select: {
+                productId: true,
+                createdAt: true,
+                sale: { select: { offlineLocalId: true, soldAt: true } },
+              },
+            });
+
+            const conflictingProducts = new Set<string>();
+
+            for (const movement of movements) {
+              /*
+               * Un mouvement produit par la synchronisation d'une vente
+               * hors-ligne **antérieure** n'est **pas** un conflit : son
+               * instant d'écriture est celui de la **synchronisation**, pas
+               * celui du **fait**. Les faits hors-ligne sont poussés dans
+               * l'ordre chronologique (`D7`) : ils ne se contredisent donc
+               * pas entre eux.
+               */
+              const origin = movement.sale;
+
+              if (
+                origin !== null &&
+                origin.offlineLocalId !== null &&
+                origin.soldAt !== null &&
+                origin.soldAt.getTime() <= offlineContext.soldAt.getTime()
+              ) {
+                continue;
+              }
+
+              conflictingProducts.add(movement.productId);
+            }
+
+            refusedIndices = new Set<number>();
+            refusedLines = [];
+
+            prepared.lines.forEach((line, index) => {
+              if (!conflictingProducts.has(line.product.id)) {
+                return;
+              }
+
+              refusedIndices.add(index);
+              refusedLines.push({
+                productId: line.product.id,
+                productName: line.product.name,
+                quantity: line.quantity.toString(),
+                unitPrice: line.unitPrice.toFixed(2),
+                totalAmount: line.total.toFixed(2),
+                reason: "stock-conflict",
+              });
+            });
+
+            /*
+             * **Toutes** les lignes sont refusées : la vente ne peut pas
+             * être enregistrée — une vente sans ligne n'est pas une vente.
+             * Le refus est **explicite** (`D4`, `D15`).
+             */
+            if (
+              refusedIndices.size > 0 &&
+              refusedIndices.size === prepared.lines.length
+            ) {
+              throw new SaleOperationError(
+                "stock-unavailable",
+                null,
+                "stock-conflict",
+              );
+            }
+          }
+
+          /*
+           * La vente **effective** ne porte que les lignes **retenues** :
+           * sous-total, remise, total et lignes de paiement sont donc
+           * **recalculés** sur ces lignes (`D5`).
+           */
+          const effective = applyRefusedLines(prepared, refusedIndices);
+
           const invoiceNo = await allocateReceiptInvoiceNo(
             tx,
             ticketBusinessDayKey(new Date()),
           );
 
-          const soldAt = new Date();
+          /*
+           * L'instant de la vente est celui du **fait** : pour une vente
+           * **hors-ligne**, c'est l'instant du poste (`D3`). L'horodatage
+           * **serveur** de l'enregistrement reste dans `Sale.createdAt` : les
+           * deux faits sont distincts et **tous deux** conservés.
+           */
+          const soldAt = offlineContext?.soldAt ?? new Date();
 
           /*
            * La **valeur du point en vigueur** est lue **dans** la
@@ -1451,7 +2168,7 @@ export async function validatePosSale(
           const conversion = await resolveLoyaltyConversion(tx, {
             customerId: prepared.customerId,
             requestedPoints: input.loyaltyPointsToRedeem ?? 0,
-            ticketTotalCents: prepared.totalCents,
+            ticketTotalCents: effective.totalCents,
             pointValue,
             capabilities: actor.capabilities ?? [],
           });
@@ -1482,18 +2199,22 @@ export async function validatePosSale(
             );
           }
 
-          const totalCents = prepared.totalCents - conversion.discountCents;
+          const totalCents = effective.totalCents - conversion.discountCents;
 
           /*
            * Le **plan de paiement** est validé **après** la conversion : il
            * doit couvrir le **total réduit** (`D6`). Aucun montant transmis
            * par le client n'est accepté : le serveur compare le plan au
            * total qu'il a lui-même calculé (`A2`).
+           *
+           * Le nombre de lignes est celui des lignes **retenues** : une vente
+           * dont toutes les lignes ont été refusées n'est pas une vente
+           * (`D5`).
            */
           const validation = validatePaymentPlan({
             entries: input.entries,
             totalCents,
-            lineCount: input.lines.length,
+            lineCount: effective.lines.length,
             credit: prepared.creditContext,
           });
 
@@ -1582,14 +2303,19 @@ export async function validatePosSale(
             customerId: prepared.customerId,
             status: TicketStatus.PAID,
             soldAt,
-            subTotal: prepared.subTotal,
+            /*
+             * La **clé d'idempotence** de la synchronisation est **figée** sur
+             * la vente (`D2`) : elle est nulle pour une vente **en ligne**.
+             */
+            offlineLocalId: offlineContext?.localId ?? null,
+            subTotal: effective.subTotal,
             /*
              * La remise totale **inclut** la conversion de fidélité : une
              * conversion **est** une remise (`CDC v2.21`).
              */
             discountAmount: fromCents(
-              prepared.lineDiscountCents +
-                prepared.ticketDiscountCents +
+              effective.lineDiscountCents +
+                effective.ticketDiscountCents +
                 conversion.discountCents,
             ),
             totalAmount: fromCents(totalCents),
@@ -1645,7 +2371,7 @@ export async function validatePosSale(
            */
           const unitCosts: Prisma.Decimal[] = [];
 
-          for (const line of prepared.lines) {
+          for (const line of effective.lines) {
             unitCosts.push(
               await consumeLineStock(
                 tx,
@@ -1658,7 +2384,7 @@ export async function validatePosSale(
           }
 
           await tx.saleItem.createMany({
-            data: prepared.lines.map((line, index) => ({
+            data: effective.lines.map((line, index) => ({
               saleId: saleId,
               productId: line.product.id,
               quantity: line.quantity,
@@ -1748,10 +2474,44 @@ export async function validatePosSale(
                   : null,
               customerId: prepared.customerId,
               loyaltyPointsEarned,
-              lineCount: prepared.lines.length,
+              lineCount: effective.lines.length,
               occurredAt: soldAt.toISOString(),
             },
           );
+
+          /*
+           * L'**écart** de la synchronisation est **tracé** (`FCT-903`,
+           * `D5`, `SEC-01`) : la vente est enregistrée **partiellement**, et
+           * la différence entre le montant encaissé hors-ligne et le montant
+           * réellement enregistré est **explicite** — jamais absorbée en
+           * silence.
+           *
+           * Le montant **encaissé hors-ligne** est valorisé aux **prix du
+           * serveur** : le poste hors-ligne n'est pas maître des prix (`D10`),
+           * et l'écart annoncé au caissier doit donc reposer sur la même
+           * base que la vente enregistrée.
+           */
+          if (offlineContext !== null && refusedLines.length > 0) {
+            await appendSaleAuditEntry(
+              tx,
+              actor.id,
+              OFFLINE_SALE_AUDIT_ACTIONS.PARTIAL,
+              {
+                saleId: saleId,
+                invoiceNo,
+                shiftId: currentShift.id,
+                cashierName: actor.name,
+                localId: offlineContext.localId,
+                tenderedAmount: fromCents(prepared.totalCents).toFixed(2),
+                recordedAmount: fromCents(totalCents).toFixed(2),
+                differenceAmount: fromCents(
+                  prepared.totalCents - totalCents,
+                ).toFixed(2),
+                refusedLines,
+                occurredAt: soldAt.toISOString(),
+              },
+            );
+          }
 
           /*
            * La **conversion de fidélité** est tracée (`FCT-702`, `D4`) :
@@ -1788,7 +2548,7 @@ export async function validatePosSale(
            * avec leur motif signé et le nom du responsable (`SEC-01`,
            * `NFR-06`).
            */
-          for (const line of prepared.linesRequiringAuthorization) {
+          for (const line of effective.linesRequiringAuthorization) {
             await appendSaleAuditEntry(
               tx,
               actor.id,
@@ -1827,7 +2587,7 @@ export async function validatePosSale(
             );
           }
 
-          for (const line of prepared.lines) {
+          for (const line of effective.lines) {
             if (line.derogation === null) {
               continue;
             }
@@ -1855,6 +2615,7 @@ export async function validatePosSale(
           }
 
           return {
+            kind: "written" as const,
             saleId: saleId,
             invoiceNo,
             soldAt: soldAt.toISOString(),
@@ -1863,49 +2624,57 @@ export async function validatePosSale(
             loyaltyConversionAmount: fromCents(
               conversion.discountCents,
             ).toFixed(2),
+            offlineTenderedCents:
+              offlineContext === null ? null : prepared.totalCents,
+            offlineRecordedCents: offlineContext === null ? null : totalCents,
+            refusedLines,
           };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
 
-      const sale = await prisma.sale.findUnique({
-        where: { id: written.saleId },
-        select: {
-          id: true,
-          invoiceNo: true,
-          soldAt: true,
-          subTotal: true,
-          discountAmount: true,
-          totalAmount: true,
-          amountTendered: true,
-          changeGiven: true,
-          paymentMethod: true,
-          loyaltyPointsEarned: true,
-          loyaltyPointsRedeemed: true,
-          loyaltyPointsBalanceAfter: true,
-          customerId: true,
-          items: {
-            orderBy: { id: "asc" },
-            select: {
-              productId: true,
-              product: { select: { name: true } },
-              quantity: true,
-              unitPrice: true,
-              discount: true,
-              totalPrice: true,
-              isWholesale: true,
-              detailPriceAuthorized: true,
-            },
-          },
-          payments: {
-            orderBy: { id: "asc" },
-            select: { method: true, amount: true, reference: true },
-          },
-          debt: {
-            select: { customerId: true, totalAmount: true, dueDate: true },
-          },
-        },
-      });
+      if (written.kind === "already-synced") {
+        /*
+         * La vente existait **déjà** (`D2`) : elle est **renvoyée**, jamais
+         * dupliquée. Aucune écriture n'a été produite par cette poussée.
+         */
+        const existing = await readValidatedSale(written.saleId);
+
+        if (existing === null) {
+          return { ok: false, code: "unknown", data: null };
+        }
+
+        return {
+          ok: true,
+          code: null,
+          data: existing,
+          ...(offlineContext === null
+            ? {}
+            : {
+                sync: {
+                  status: "already-synced" as const,
+                  offlineLocalId: offlineContext.localId,
+                  invoiceNo: existing.invoiceNo,
+                  saleId: existing.saleId,
+                  soldAt: existing.soldAt,
+                  tenderedAmount: null,
+                  recordedAmount: existing.totalAmount,
+                  differenceAmount: "0.00",
+                  refusedLines: [],
+                  stockLevels: await readOfflineStockLevels(
+                    input.lines.map((line) => line.productId),
+                  ),
+                  refusal: null,
+                },
+              }),
+        };
+      }
+
+      const sale = await readValidatedSale(
+        written.saleId,
+        written.paymentMethod,
+        written.loyaltyConversionAmount,
+      );
 
       if (sale === null) {
         return { ok: false, code: "unknown", data: null };
@@ -1914,46 +2683,42 @@ export async function validatePosSale(
       return {
         ok: true,
         code: null,
-        data: {
-          saleId: sale.id,
-          invoiceNo: sale.invoiceNo,
-          soldAt: (sale.soldAt ?? new Date()).toISOString(),
-          subTotal: sale.subTotal.toFixed(2),
-          discountAmount: sale.discountAmount.toFixed(2),
-          totalAmount: sale.totalAmount.toFixed(2),
-          amountTendered: sale.amountTendered.toFixed(2),
-          changeGiven: sale.changeGiven.toFixed(2),
-          paymentMethod: (sale.paymentMethod ??
-            written.paymentMethod) as SalePaymentMethod,
-          loyaltyPointsEarned: sale.loyaltyPointsEarned,
-          loyaltyPointsRedeemed: sale.loyaltyPointsRedeemed,
-          loyaltyConversionAmount: written.loyaltyConversionAmount,
-          loyaltyPointsBalanceAfter: sale.loyaltyPointsBalanceAfter,
-          customerId: sale.customerId,
-          lines: sale.items.map((item) => ({
-            productId: item.productId,
-            name: item.product.name,
-            quantityMilli: Math.round(item.quantity * 1000),
-            unitPrice: item.unitPrice.toFixed(2),
-            discountAmount: item.discount.toFixed(2),
-            totalAmount: item.totalPrice.toFixed(2),
-            isWholesale: item.isWholesale,
-            detailPriceAuthorized: item.detailPriceAuthorized,
-          })),
-          payments: sale.payments.map((payment) => ({
-            method: payment.method,
-            amount: payment.amount.toFixed(2),
-            reference: payment.reference,
-          })),
-          debt:
-            sale.debt === null
-              ? null
-              : {
-                  customerId: sale.debt.customerId,
-                  amount: sale.debt.totalAmount.toFixed(2),
-                  dueDate: formatIsoDate(sale.debt.dueDate),
-                },
-        },
+        data: sale,
+        ...(offlineContext === null
+          ? {}
+          : {
+              sync: {
+                status:
+                  written.refusedLines.length > 0
+                    ? ("partial" as const)
+                    : ("synced" as const),
+                offlineLocalId: offlineContext.localId,
+                invoiceNo: written.invoiceNo,
+                saleId: written.saleId,
+                soldAt: written.soldAt,
+                tenderedAmount:
+                  written.offlineTenderedCents === null
+                    ? null
+                    : fromCents(written.offlineTenderedCents).toFixed(2),
+                recordedAmount:
+                  written.offlineRecordedCents === null
+                    ? null
+                    : fromCents(written.offlineRecordedCents).toFixed(2),
+                differenceAmount:
+                  written.offlineTenderedCents === null ||
+                  written.offlineRecordedCents === null
+                    ? null
+                    : fromCents(
+                        written.offlineTenderedCents -
+                          written.offlineRecordedCents,
+                      ).toFixed(2),
+                refusedLines: written.refusedLines,
+                stockLevels: await readOfflineStockLevels(
+                  input.lines.map((line) => line.productId),
+                ),
+                refusal: null,
+              },
+            }),
       };
     } catch (error) {
       if (isRetryableConflict(error) && attempt < SALE_MAX_ATTEMPTS) {
@@ -1970,6 +2735,9 @@ export async function validatePosSale(
         continue;
       }
 
+      const syncRefusal =
+        error instanceof SaleOperationError ? error.syncRefusal : null;
+
       return {
         ok: false,
         code: mapSaleError(error),
@@ -1983,6 +2751,19 @@ export async function validatePosSale(
         error.loyaltyConversionRefusal !== null
           ? { loyaltyConversionRefusal: error.loyaltyConversionRefusal }
           : {}),
+        /*
+         * Le refus de **synchronisation** porte sa cause propre (`FCT-903`,
+         * `D4`, `D9`) : le poste sait donc pourquoi la vente n'a pas été
+         * enregistrée, et peut la **rejouer** ou l'arrêter définitivement.
+         */
+        ...(offlineContext === null
+          ? {}
+          : {
+              sync: buildRefusedSyncInfo(
+                offlineContext.localId,
+                syncRefusal ?? "server-refused",
+              ),
+            }),
       };
     }
   }

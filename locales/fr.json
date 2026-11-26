@@ -2457,7 +2457,8 @@
       "details": {
         "cashDifference": "{cashier} — {date} — attendu {expected} ; compté {actual}"
       }
-    }
+    },
+    "offlineAnomalies": "{count, plural, =0 {Aucune anomalie de synchronisation hors-ligne} one {# anomalie de synchronisation hors-ligne : un écart de vente a été constaté} other {# anomalies de synchronisation hors-ligne : des écarts de vente ont été constatés}}"
   },
   "audit": {
     "title": "Journal d'audit",
@@ -2574,6 +2575,35 @@
       "stockUnavailable": "Vente refusée hors ligne : le stock local d'un article est insuffisant.",
       "loyaltyNotAllowedOffline": "Vente refusée hors ligne : la conversion de points de fidélité est calculée par le serveur. Retirez la conversion ou attendez le retour du réseau.",
       "unknown": "La vente hors ligne n'a pas pu être enregistrée. Réessayez."
+    },
+    "sync": {
+      "title": "Synchronisation des ventes hors-ligne",
+      "summary": "{synced, plural, =0 {Aucune vente enregistrée} one {# vente enregistrée} other {# ventes enregistrées}} · {partial, plural, =0 {aucune vente partielle} one {# vente partielle} other {# ventes partielles}} · {conflicts, plural, =0 {aucun refus} one {# refus} other {# refus}}.",
+      "retryable": "{count, plural, =0 {Aucune vente à rejouer} one {# vente n'a pas pu être poussée : elle sera rejouée} other {# ventes n'ont pas pu être poussées : elles seront rejouées}}.",
+      "refusedTitle": "{count, plural, =1 {1 article non repris : stock modifié pendant la coupure} other {# articles non repris : stock modifié pendant la coupure}}",
+      "priceTitle": "Écart de prix : le serveur a recalculé les prix",
+      "offlineAmount": "Montant encaissé hors-ligne : {amount}",
+      "recordedAmount": "Montant enregistré : {amount}",
+      "refundDue": "{amount} à rembourser au client",
+      "collectDue": "{amount} à collecter auprès du client",
+      "refusedLine": "{name} — {amount} non repris",
+      "invoiceNo": "Reçu définitif : {invoiceNo}",
+      "conflict": "Vente hors-ligne refusée par le serveur (motif : {reason}).",
+      "close": "Fermer le rapport de synchronisation",
+      "closeAction": "Fermer",
+      "reasons": {
+        "shift-outside-window": "la caisse a été clôturée avant la vente : la vente reste en attente",
+        "stock-conflict": "le stock a été modifié pendant la coupure",
+        "credit-not-allowed-offline": "le crédit n'est pas autorisé hors-ligne",
+        "payment-not-allowed-offline": "le paiement n'est pas autorisé hors-ligne",
+        "invalid-local-id": "l'identifiant local de la vente est illisible",
+        "invalid-sold-at": "l'instant de la vente est illisible",
+        "server-refused": "le serveur a refusé la vente",
+        "network-error": "le réseau a été coupé",
+        "sale-conflict": "conflit de concurrence : la vente sera rejouée",
+        "shift-closed": "la caisse a été clôturée : la vente reste en attente",
+        "unknown": "motif inconnu"
+      }
     }
   }
 }

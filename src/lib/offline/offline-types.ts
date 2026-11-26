@@ -113,11 +113,33 @@ export interface OfflineSalePayload {
 }
 
 /**
- * Statut d'une vente **en attente** de synchronisation — `D3`, `D9`.
+ * Statut d'une vente **en attente** de synchronisation — `D3`, `D9`, `D15`.
  *
- * `P5.1` n'écrit que ce statut : l'envoi au serveur appartient à `P5.2`.
+ * ## Un **seul** état d'avancement par vente (`D15`)
+ *
+ * | Statut | Signification |
+ * | :--- | :--- |
+ * | `pending` | à pousser — c'est le **seul** statut compté par l'indicateur « N ventes en attente » |
+ * | `sending` | en cours de poussée |
+ * | `sent` | poussée et enregistrée (y compris « déjà synchronisée ») |
+ * | `partial` | poussée, **lignes refusées** — la vente est enregistrée sans elles |
+ * | `conflict` | refusée par le serveur |
+ *
+ * Les états `sent`, `partial` et `conflict` sont **terminaux** : la vente
+ * n'est **plus rejouée** (`D6`).
  */
-export type OfflinePendingSaleStatus = "pending";
+export type OfflinePendingSaleStatus =
+  | "pending"
+  | "sending"
+  | "sent"
+  | "partial"
+  | "conflict";
+
+/**
+ * Vocabulaire **figé** des statuts d'une vente locale — `D15`.
+ */
+export const OFFLINE_PENDING_SALE_STATUSES: readonly OfflinePendingSaleStatus[] =
+  ["pending", "sending", "sent", "partial", "conflict"];
 
 /**
  * Vente **en attente** de synchronisation — `D3`, `D9`, `D10`.
@@ -135,12 +157,38 @@ export interface OfflinePendingSaleRow {
   readonly payload: OfflineSalePayload;
   /** Instant de l'enregistrement (ISO 8601) — `D9`. */
   readonly createdAt: string;
-  /** Statut de la vente en attente. */
+  /** Statut de la vente en attente (`D15`). */
   readonly status: OfflinePendingSaleStatus;
   /** Nom du caissier (`User.name`). */
   readonly cashierName: string;
   /** Total de la vente, en chaîne décimale exacte (`D9`). */
   readonly total: string;
+  /**
+   * Instant de la dernière mise à jour de l'état (ISO 8601) — `D15`.
+   *
+   * Le champ est **absent** d'une vente jamais synchronisée : il est écrit à
+   * la première poussée.
+   */
+  readonly updatedAt?: string;
+  /**
+   * Numéro de reçu **définitif**, attribué par le serveur (`D3`).
+   *
+   * Il est `null` tant que la vente n'a pas été poussée.
+   */
+  readonly invoiceNo?: string | null;
+  /**
+   * Identifiant de la **vente serveur** (`D2`).
+   *
+   * Il est `null` tant que la vente n'a pas été poussée.
+   */
+  readonly saleId?: string | null;
+  /**
+   * Cause du **refus** éventuel (`D15`).
+   *
+   * Elle est **explicite** : le poste sait donc pourquoi la vente n'a pas
+   * été enregistrée, et peut la rejouer ou l'arrêter définitivement.
+   */
+  readonly failureReason?: string | null;
 }
 
 /**

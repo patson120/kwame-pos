@@ -5,6 +5,8 @@ import { OfflineCatalogProvider } from "@/components/offline/offline-catalog-pro
 import { OfflineDraftSync } from "@/components/offline/offline-draft-sync";
 import { OfflineNetworkBanner } from "@/components/offline/offline-network-banner";
 import { OfflineSaleOverlay } from "@/components/offline/offline-sale-overlay";
+import { OfflineSyncOverlay } from "@/components/offline/offline-sync-overlay";
+import { OfflineSyncProvider } from "@/components/offline/offline-sync-provider";
 import { CartBottomSheet } from "@/components/pos/cart-bottom-sheet";
 import { CartPanel } from "@/components/pos/cart-panel";
 import { PaymentModal } from "@/components/pos/payment-modal";
@@ -139,6 +141,13 @@ export default async function PosPage({ searchParams }: PosPageProps) {
       categories={categories}
       state={state}
     >
+    {/*
+      La **synchronisation** des ventes hors-ligne (`FCT-903`, `D8`) : elle est
+      déclenchée au retour du réseau, au démarrage et périodiquement. Le
+      provider est monté à la racine de l'écran : il est donc actif même
+      quand l'écran d'encaissement n'est pas ouvert.
+    */}
+    <OfflineSyncProvider>
     <PosSelectionProvider>
       {/*
         Le **PIN Manager** est un fournisseur **en amont** du panier : c'est
@@ -236,12 +245,19 @@ export default async function PosPage({ searchParams }: PosPageProps) {
               pour que le caissier le voie sans avoir à refermer celle-ci.
             */}
             <OfflineSaleOverlay />
+            {/*
+              Le rapport de **synchronisation** (`FCT-903`, `D5`) : l'écart
+              entre le montant encaissé hors-ligne et le montant réellement
+              enregistré est **explicitement** rapporté au caissier.
+            */}
+            <OfflineSyncOverlay />
             </section>
           </PosTicketsProvider>
           </PosPaymentProvider>
         </PosCartProvider>
       </PinManagerProvider>
     </PosSelectionProvider>
+    </OfflineSyncProvider>
     </OfflineCatalogProvider>
   );
 }

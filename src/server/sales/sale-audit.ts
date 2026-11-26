@@ -17,6 +17,7 @@ import {
  * | `TICKET_DISCOUNT_APPLIED` | Remise globale du ticket au-delà de 10 % (`FCT-308`) |
  * | `LINE_DETAIL_PRICE_AUTHORIZED` | Retour au prix de détail autorisé (`RG-008`) |
  * | `SALE_REFUNDED` | Remboursement total d'une vente (`FCT-408`, `P3.8c`) |
+ * | `OFFLINE_SALE_PARTIAL` | Vente hors-ligne enregistrée **partiellement** (`FCT-903`) |
  *
  * ## Append-only — `SEC-01`
  *
@@ -34,6 +35,63 @@ import {
  * leur **nom** seul (`paymentMethods`), jamais par leur référence.
  */
 export { SALE_AUDIT_ACTIONS };
+
+/**
+ * Actions de journalisation de la **synchronisation hors ligne** —
+ * `FCT-903`, `D5`, `SEC-01`.
+ *
+ * ## Pourquoi ces actions sont **à part**
+ *
+ * Le vocabulaire de la vente (`SALE_AUDIT_ACTIONS`) est celui du module
+ * `src/lib/pos-sale.ts`, dépôt du sous-lot `P3.8` : il n'est donc **pas**
+ * modifié ici. La synchronisation hors ligne porte **son propre** vocabulaire,
+ * ce qui évite d'élargir un contrat figé pour un geste qui lui est étranger.
+ *
+ * ## La convention du vocabulaire est **inchangée** (`CDC v2.12`)
+ *
+ * Le journal d'audit porte un vocabulaire ouvert, convention
+ * `<DOMAINE>_<ACTION>` : `OFFLINE_SALE_PARTIAL` s'y conforme.
+ */
+export const OFFLINE_SALE_AUDIT_ACTIONS = {
+  /**
+   * Vente hors-ligne enregistrée **partiellement** — `FCT-903`, `D5`.
+   *
+   * Une ligne a été **refusée** (conflit de stock) : la vente est enregistrée
+   * sans elle, avec le total **réellement** enregistré. L'**écart** entre le
+   * montant encaissé hors-ligne et le montant enregistré est porté par le
+   * détail : il ne doit **jamais** être absorbé en silence.
+   */
+  PARTIAL: "OFFLINE_SALE_PARTIAL",
+} as const;
+
+/**
+ * Action de journalisation de la **synchronisation hors ligne**.
+ */
+export type OfflineSaleAuditAction =
+  (typeof OFFLINE_SALE_AUDIT_ACTIONS)[keyof typeof OFFLINE_SALE_AUDIT_ACTIONS];
+
+/**
+ * Ligne **refusée** lors de la synchronisation d'une vente hors ligne —
+ * `FCT-903`, `D4`, `D5`.
+ *
+ * Le motif est toujours `stock-conflict` : le stock du produit a été modifié
+ * **après** l'instant de la vente hors-ligne, et le **fait le plus récent**
+ * l'emporte (`RG-003`).
+ */
+export interface SaleAuditRefusedLine {
+  /** Identifiant du produit refusé. */
+  readonly productId: string;
+  /** Nom du produit refusé (`I18N-04`). */
+  readonly productName: string;
+  /** Quantité refusée — chaîne décimale exacte. */
+  readonly quantity: string;
+  /** Prix unitaire appliqué — chaîne décimale exacte. */
+  readonly unitPrice: string;
+  /** Total de la ligne refusée — chaîne décimale exacte. */
+  readonly totalAmount: string;
+  /** Motif du refus. */
+  readonly reason: "stock-conflict";
+}
 
 /**
  * Détail d'une entrée du journal de la vente — **liste blanche** (`A12`).
@@ -164,6 +222,39 @@ export interface SaleAuditDetails {
    * **autonome**, lisible sans jointure.
    */
   readonly authorId?: string;
+  /**
+   * Identifiant **local** de la vente hors-ligne — `FCT-903`, `D2`.
+   *
+   * Il est la clé d'idempotence de la synchronisation : la trace relie donc
+   * la vente serveur à la vente du poste, sans jointure.
+   */
+  readonly localId?: string;
+  /**
+   * Montant **encaissé hors-ligne** — chaîne décimale exacte (`FCT-903`,
+   * `D5`).
+   *
+   * Il est valorisé aux **prix du serveur** : le poste hors-ligne n'est pas
+   * maître des prix (`D10`), et l'écart annoncé au caissier doit donc
+   * reposer sur la même base que la vente enregistrée.
+   */
+  readonly tenderedAmount?: string;
+  /**
+   * Montant **réellement enregistré** — chaîne décimale exacte (`FCT-903`,
+   * `D5`).
+   */
+  readonly recordedAmount?: string;
+  /**
+   * **Écart** entre le montant encaissé hors-ligne et le montant enregistré —
+   * chaîne décimale exacte (`FCT-903`, `D5`).
+   *
+   * Il est **explicite** : un conflit de stock ne doit jamais être absorbé en
+   * silence.
+   */
+  readonly differenceAmount?: string;
+  /**
+   * Lignes **refusées** de la vente hors-ligne (`FCT-903`, `D4`, `D5`).
+   */
+  readonly refusedLines?: readonly SaleAuditRefusedLine[];
   /** Horodatage ISO 8601 de l'opération. */
   readonly occurredAt?: string;
 }
@@ -176,7 +267,12 @@ export interface SaleAuditDetails {
  */
 type SaleAuditPayload = Record<
   string,
-  string | number | boolean | readonly string[] | null
+  | string
+  | number
+  | boolean
+  | readonly string[]
+  | readonly SaleAuditRefusedLine[]
+  | null
 >;
 
 /**
@@ -316,6 +412,26 @@ export function buildSaleAuditDetails(details: SaleAuditDetails): string {
     payload["authorId"] = details.authorId;
   }
 
+  if (details.localId !== undefined) {
+    payload["localId"] = details.localId;
+  }
+
+  if (details.tenderedAmount !== undefined) {
+    payload["tenderedAmount"] = details.tenderedAmount;
+  }
+
+  if (details.recordedAmount !== undefined) {
+    payload["recordedAmount"] = details.recordedAmount;
+  }
+
+  if (details.differenceAmount !== undefined) {
+    payload["differenceAmount"] = details.differenceAmount;
+  }
+
+  if (details.refusedLines !== undefined) {
+    payload["refusedLines"] = [...details.refusedLines];
+  }
+
   if (details.occurredAt !== undefined) {
     payload["occurredAt"] = details.occurredAt;
   }
@@ -334,7 +450,7 @@ export function buildSaleAuditDetails(details: SaleAuditDetails): string {
 export async function appendSaleAuditEntry(
   tx: Prisma.TransactionClient,
   actorId: string,
-  action: SaleAuditAction,
+  action: SaleAuditAction | OfflineSaleAuditAction,
   details: SaleAuditDetails,
 ): Promise<void> {
   await tx.auditLog.create({

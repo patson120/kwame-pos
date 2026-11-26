@@ -256,12 +256,20 @@ export async function addOfflinePendingSale(
 }
 
 /**
- * Compte les ventes **en attente** de synchronisation — `D9`.
+ * Compte les ventes **encore à pousser** — `D14`, `D15`.
+ *
+ * ## L'indicateur « N ventes en attente » ne compte que `pending`
+ *
+ * Une vente `sent`, `partial` ou `conflict` est **terminale** : elle n'est
+ * plus en attente de synchronisation, et le compteur ne doit donc pas
+ * l'annoncer comme telle.
  *
  * @param store Base locale.
  * @returns Le nombre de ventes en attente.
  */
 export async function countOfflinePendingSales(
   store: OfflineStore): Promise<number> {
-  return store.pendingSales.count();
+  const rows = await store.pendingSales.getAll();
+
+  return rows.filter((row) => row.status === "pending").length;
 }

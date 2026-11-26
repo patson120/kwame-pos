@@ -75,6 +75,25 @@ export async function validatePosSaleAction(input: {
    * point en vigueur.
    */
   readonly loyaltyPointsToRedeem?: number | null;
+  /**
+   * Identifiant **local** de la vente hors-ligne — `FCT-903`, `D2`.
+   *
+   * C'est la **clé d'idempotence** de la synchronisation : le serveur écrit
+   * cette valeur sur la vente (`Sale.offlineLocalId`) et **reconnaît** une
+   * vente déjà synchronisée au lieu d'en créer une seconde.
+   *
+   * Son absence signifie que la vente est **en ligne** : le comportement est
+   * alors **strictement** celui d'aujourd'hui (`D16`).
+   */
+  readonly offlineLocalId?: string | null;
+  /**
+   * **Instant de la vente hors-ligne** (ISO 8601) — `FCT-903`, `D3`.
+   *
+   * C'est l'instant **du fait** : il est écrit dans `Sale.soldAt`. L'horodatage
+   * **serveur** de l'enregistrement reste dans `Sale.createdAt` : les deux
+   * faits sont distincts et **tous deux** conservés.
+   */
+  readonly soldAt?: string | null;
 }): Promise<SaleValidationResult<ValidatedSaleData>> {
   const actor = await resolveActor();
 
@@ -107,6 +126,13 @@ export async function validatePosSaleAction(input: {
       credit: input.credit ?? null,
       managerAuthorizations: input.managerAuthorizations ?? [],
       loyaltyPointsToRedeem: input.loyaltyPointsToRedeem ?? 0,
+      /*
+       * La **synchronisation hors-ligne** (`FCT-903`) : la clé d'idempotence
+       * et l'instant du fait sont transmis **tels quels**. En leur absence,
+       * le service suit **exactement** le chemin en ligne (`D16`).
+       */
+      offlineLocalId: input.offlineLocalId ?? null,
+      soldAt: input.soldAt ?? null,
     },
   );
 }

@@ -35,6 +35,13 @@ export const OFFLINE_QUANTITY_SCALE = 1000;
 /**
  * Quantités **réservées** par les ventes en attente, par produit — `D11`.
  *
+ * ## Seules les ventes **encore à pousser** réservent du stock
+ *
+ * Une vente `sent`, `partial` ou `conflict` est **terminale** (`D15`) : son
+ * stock est déjà celui du **serveur** (`D11`), et la décompter encore
+ * ferait croire au caissier que le poste retient des articles qui sont
+ * précisément ceux que le serveur a refusé ou déjà consommés.
+ *
  * @param pendingSales Ventes en attente de synchronisation.
  * @returns Les milli-unités réservées, indexées par produit.
  */
@@ -44,6 +51,10 @@ export function computeOfflineReservedQuantities(
   const reserved = new Map<string, number>();
 
   for (const sale of pendingSales) {
+    if (sale.status !== "pending" && sale.status !== "sending") {
+      continue;
+    }
+
     for (const line of sale.payload.lines) {
       const previous = reserved.get(line.productId) ?? 0;
 

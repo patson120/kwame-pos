@@ -268,6 +268,7 @@ model Sale {
   loyaltyPointsEarned       Int             @default(0) // Points gagnes sur cette vente (FCT-702)
   loyaltyPointsRedeemed     Int             @default(0) // Points consommes par conversion en remise sur cette vente, figes (CDC v2.21)
   loyaltyPointsBalanceAfter Int? // Solde de fidelite du client apres cette vente, fige (CDC v2.18)
+  offlineLocalId            String?         @unique // Identifiant local de la vente hors-ligne, fige — cle d'idempotence de la synchronisation (CDC v2.26)
   items                     SaleItem[]
   payments                  PaymentDetail[]
   stockMovements            StockMovement[]

@@ -14,6 +14,7 @@ import { RevenuePeriodCard } from "@/components/analytics/revenue-period-card";
 import { TopProductsCard } from "@/components/analytics/top-products-card";
 import { Button } from "@/components/ui/button";
 import type { AnalyticsDashboard } from "@/lib/analytics-types";
+import { readOfflineSyncAnomalies } from "@/server/offline/anomalies";
 import type { AnalyticsCharts } from "@/server/analytics/charts";
 
 /**
@@ -62,6 +63,13 @@ export async function AnalyticsDashboardView({
 }: AnalyticsDashboardViewProps) {
   const t = await getTranslations("analytics");
 
+  /*
+   * Les **anomalies de synchronisation hors-ligne** (`FCT-903`, `D5`) : le
+   * tableau de bord reste **purement lecteur** — il n'ajoute ici qu'un
+   * **badge**, aucune carte et aucune écriture.
+   */
+  const anomalies = await readOfflineSyncAnomalies();
+
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -70,6 +78,21 @@ export async function AnalyticsDashboardView({
         </h2>
         <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </header>
+
+      {/*
+        * Le **badge d'anomalie** (`FCT-903`, `D5`) : un écart de
+        * synchronisation doit être **visible**, jamais absorbé en silence.
+        * L'information est portée par le **texte** du badge, pas par la
+        * seule couleur (`NFR-07`).
+        */}
+      {anomalies.length === 0 ? null : (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium"
+        >
+          {t("offlineAnomalies", { count: anomalies.length })}
+        </p>
+      )}
 
       {/*
        * Les **exports** (`D9`, `D13`, `D15`) : le rapport du tableau de bord

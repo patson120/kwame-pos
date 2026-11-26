@@ -215,7 +215,14 @@ export function OfflineCatalogProvider({
         products,
         categories: categoriesRows,
         reserved: computeOfflineReservedQuantities(pendingSales),
-        pendingCount: pendingSales.length,
+        /*
+         * L'indicateur « N ventes en attente » ne compte que les ventes
+         * **encore à pousser** (`D14`, `D15`) : une vente déjà synchronisée,
+         * partielle ou refusée n'est plus en attente.
+         */
+        pendingCount: pendingSales.filter(
+          (sale) => sale.status === "pending",
+        ).length,
       });
     } catch {
       /*
