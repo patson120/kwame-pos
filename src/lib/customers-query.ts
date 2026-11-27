@@ -25,6 +25,23 @@ import {
 export const CUSTOMER_SEARCH_MAX_LENGTH = 120;
 
 /**
+ * Chemin de base de l'écran **carnet clients** — `/customers`.
+ *
+ * Il est **paramétrable** (`buildCustomersHref`) : le même carnet de dettes
+ * est rendu par `/customers` et par `/debts` (sous-lot `P6.2 bis`), et le
+ * tri doit **revenir sur l'écran qui l'a déclenché** (`D1`).
+ */
+export const CUSTOMERS_BASE_PATH = "/customers";
+
+/**
+ * Chemin de base de l'écran **vue dettes** — `/debts`.
+ *
+ * Route **contractuelle** (`FCT-105`, §16.11) : elle est rattachée à la
+ * permission `debts`, comme `/customers`.
+ */
+export const DEBTS_BASE_PATH = "/debts";
+
+/**
  * Lit la première valeur d'un paramètre d'URL.
  *
  * @param value Valeur brute du paramètre.
@@ -75,12 +92,25 @@ export function parseCustomersQuery(
 }
 
 /**
- * Construit l'URL de l'écran `/customers` pour un état de recherche.
+ * Construit l'URL de l'écran clients pour un état de recherche.
+ *
+ * ## Le chemin de base est **paramétrable** (`D1`, sous-lot `P6.2 bis`)
+ *
+ * Le carnet de dettes est rendu par **deux** écrans : `/customers` (le carnet
+ * complet) et `/debts` (la vue dettes seule). Le tri vit dans l'URL : il doit
+ * donc **revenir sur l'écran qui l'a déclenché**. Le chemin de base est
+ * transmis par l'appelant — le composant de tri reste **unique**, et sa
+ * logique n'est **pas** dupliquée.
  *
  * @param state État de recherche.
+ * @param basePath Chemin de base de l'écran (`/customers` par défaut,
+ *                 `/debts` pour la vue dettes).
  * @returns L'URL correspondante (sans les paramètres par défaut).
  */
-export function buildCustomersHref(state: CustomersQueryState): string {
+export function buildCustomersHref(
+  state: CustomersQueryState,
+  basePath: string = CUSTOMERS_BASE_PATH,
+): string {
   const params = new URLSearchParams();
 
   if (state.search.length > 0) {
@@ -97,5 +127,5 @@ export function buildCustomersHref(state: CustomersQueryState): string {
 
   const query = params.toString();
 
-  return query.length > 0 ? `/customers?${query}` : "/customers";
+  return query.length > 0 ? `${basePath}?${query}` : basePath;
 }

@@ -214,6 +214,23 @@ export interface CustomerDebtView {
    * le statut **calculé** (`level`), qui tient compte de l'échéance.
    */
   readonly persistedStatus: "PENDING" | "PARTIAL" | "PAID" | "OVERDUE";
+  /**
+   * **Encours total** du client débiteur (chaîne décimale exacte) — `D6`.
+   *
+   * C'est la somme des restes dus de **toutes** les dettes non soldées du
+   * client — et non le seul reste dû de la ligne : la jauge du plafond
+   * consommé porte sur l'**encours du client** (`RG-015`).
+   */
+  readonly outstanding: string;
+  /** Plafond de crédit du client débiteur (chaîne décimale exacte). */
+  readonly creditLimit: string;
+  /**
+   * Jauge du **plafond consommé** du client débiteur — `FCT-703`, `RG-015`.
+   *
+   * Elle est calculée par le serveur, par {@link computeCreditGauge} : le
+   * composant ne fait que la rendre (`CreditGaugeView`).
+   */
+  readonly gauge: CreditGauge;
 }
 
 /**

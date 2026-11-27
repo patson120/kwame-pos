@@ -1304,8 +1304,10 @@
     },
     "debts": {
       "title": "Carnet de dettes",
+      "subtitle": "Suivi des dettes non soldées : échéances, niveau de retard, plafond de crédit consommé et relances WhatsApp.",
       "summary": "{count, plural, one {# dette non soldée — {amount} FCFA} other {# dettes non soldées — {amount} FCFA}}",
       "sortLabel": "Trier les dettes",
+      "openCustomer": "Fiche client",
       "emptyTitle": "Aucune dette",
       "emptyDescription": "Aucun client n'a de dette non soldée : le carnet est vide.",
       "urgent": "Urgente",

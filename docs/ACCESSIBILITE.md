@@ -66,14 +66,15 @@
 | `/inventory` — sortie par perte · `src/components/inventory/loss-panel.tsx` | **liste vide** (7 cibles) | idem | motif et type de perte | ✅ |
 | `/inventory` — réception de lot · `src/components/inventory/batch-receipt-panel.tsx` | **liste vide** (8 cibles) | idem | quantité, numéro de lot, péremption | ✅ |
 | `/inventory` — décomposition de carton · `src/components/inventory/pack-breakdown-panel.tsx` | **liste vide** (1 cible) | idem | quantité et motif | ✅ |
-| `/debts` — carnet clients · `src/components/customers/customers-manager.tsx` | **liste vide** (7 cibles) | idem | liste, filtres, actions | ⚠️ |
-| `/debts` — dettes clients · `src/components/customers/customer-debts-panel.tsx` | **liste vide** (3 cibles) | idem | encaissement du remboursement | ⚠️ |
+| `/customers` — carnet clients · `src/components/customers/customers-manager.tsx` | **liste vide** (7 cibles) | idem | liste, filtres, actions | ✅ |
+| `/debts` — dettes clients · `src/components/customers/customer-debts-panel.tsx` | **liste vide** (3 cibles) | idem | jauge du plafond consommé, relance WhatsApp, lien « Fiche client » | ✅ |
 | barre basse (tous écrans) · `src/components/shell/bottom-nav.tsx` | **liste vide** (1 cible) | idem | navigation **au bas** de l'écran, `min-h-touch` | ✅ |
 | barre latérale (bureau) · `src/components/shell/sidebar-nav.tsx` | **liste vide** (1 cible) | idem | navigation latérale, `min-h-touch` | ✅ |
 
-> Les **⚠️** des écrans `/debts` ne portent **pas** sur les cibles tactiles
-> (elles sont toutes conformes) mais sur l'**existence de la route** : voir
-> § 5, `AN-P6.2-3`.
+> Les écrans `/debts` et `/customers` sont **entièrement conformes** : cibles
+> tactiles **≥ 48 px** et contrastes **AA**. La réserve `AN-P6.2-3` (route
+> `/debts` **sans page**, `GET /debts` → **404**) est **levée** par le
+> sous-lot `P6.2 bis` : la page existe désormais — voir § 5.
 
 ---
 
@@ -180,7 +181,7 @@ de sortie **0** (conforme) ou **1** (anomalie).
 
 | # | Anomalie | Gravité | Sous-lot / agent proposé | Correction minimale proposée |
 | :--- | :--- | :--- | :--- | :--- |
-| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré sur le serveur de production, session caissier authentifiée). L'entrée « Dettes » du geste de vente — une cible de **48 px**, conforme — **ne mène nulle part**. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | Créer `src/app/(admin)/debts/page.tsx` (ou pointer l'entrée de navigation vers `/customers`). |
+| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré sur le serveur de production, session caissier authentifiée). L'entrée « Dettes » du geste de vente — une cible de **48 px**, conforme — **ne mène nulle part**. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | ✅ **Corrigée — sous-lot `P6.2 bis`** : `src/app/(admin)/debts/page.tsx` a été créée ; `GET /debts` répond **200** (mesuré par l'architecte sur le serveur de production, session `CASHIER`), l'écran rend la vue dettes (`FCT-703`) — liste triable 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche client » ; preuve `src/lib/__tests__/p62bis-http-proof.test.ts` (**6/6**, `P62BIS_HTTP_PROOF=1`). Les écrans `/debts` et `/customers` sont désormais **entièrement conformes** (§ 3). |
 | `AN-P6.2-8` | Les **3** cibles de la § 6 ont une hauteur garantie mais une **largeur** non prouvable statiquement. | **Faible** | `p3-caisse` (composants de caisse) | Ajouter `min-w-touch` aux deux pastilles de catégorie (`src/components/pos/category-filter.tsx:75` et `:97`) et remplacer `min-w-0` par `min-w-touch` sur les dénominations rapides (`src/components/pos/quick-denominations.tsx:57`) — la correction ferait passer la largeur de « non prouvable » à « prouvée » et **supprimerait** les 3 réserves. |
 | `AN-P6.2-9` | Le **texte des liens en ligne** (par exemple « Retour » dans l'historique client) est **exempté** de la règle des 48 px : c'est l'exception « cible en ligne » de WCAG 2.5.8, mais elle **n'est pas** prouvée par le garde-fou (elle repose sur le style d=inline de l'élément). | **Faible** | `p4-client` / `p3-caisse` (composants concernés) | Si un lien en ligne devait devenir une action tactile, lui appliquer `min-h-touch min-w-touch`. **Aucune action requise** à ce stade : les liens en ligne sont des liens de navigation textuelle, pas des gestes de vente. |
 

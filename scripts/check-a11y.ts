@@ -101,7 +101,7 @@ const CRITICAL_SCREENS: readonly (readonly [string, string])[] = [
   ["src/components/inventory/loss-panel.tsx", "/inventory — sortie par perte"],
   ["src/components/inventory/batch-receipt-panel.tsx", "/inventory — réception de lot"],
   ["src/components/inventory/pack-breakdown-panel.tsx", "/inventory — décomposition de carton"],
-  ["src/components/customers/customers-manager.tsx", "/debts — carnet clients"],
+  ["src/components/customers/customers-manager.tsx", "/customers — carnet clients"],
   ["src/components/customers/customer-debts-panel.tsx", "/debts — dettes clients"],
   ["src/components/shell/bottom-nav.tsx", "barre basse (tous écrans)"],
   ["src/components/shell/sidebar-nav.tsx", "barre latérale (bureau)"],

@@ -2,8 +2,11 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { History } from "lucide-react";
 import { useCallback, useState, useTransition } from "react";
 
+import { CreditGaugeView } from "@/components/customers/credit-gauge";
 import { DebtRefundDialog } from "@/components/customers/debt-refund-dialog";
 import { DebtWhatsAppReminder } from "@/components/customers/debt-whatsapp-reminder";
 import { Amount } from "@/components/ui/amount";
@@ -19,7 +22,11 @@ import {
 } from "@/components/ui/select";
 import { callServerAction } from "@/lib/action-result";
 import type { DebtRefundActionResult } from "@/lib/customers-debt-refund";
-import { buildCustomersHref, type CustomersQueryState } from "@/lib/customers-query";
+import {
+  buildCustomersHref,
+  CUSTOMERS_BASE_PATH,
+  type CustomersQueryState,
+} from "@/lib/customers-query";
 import { formatFCFA } from "@/lib/format";
 import {
   CUSTOMER_DEBT_LEVEL_LABEL_KEYS,
@@ -29,11 +36,18 @@ import {
   type CustomerDebtView,
 } from "@/lib/customers-types";
 import type { WhatsAppReminderMap } from "@/lib/customers-whatsapp";
-import { recordDebtPaymentAction } from "@/server/customers/actions";
 
 /**
  * **Carnet de dettes** — `FCT-703`, `RG-018`, décision `D7` de l'architecte
  * (sous-lot `P4.1`).
+ *
+ * ## Le composant est **unique** (`D1`, sous-lot `P6.2 bis`)
+ *
+ * Le carnet est rendu par **deux** écrans : `/customers` (carnet complet) et
+ * `/debts` (vue dettes). Le composant n'est **pas** dupliqué : le chemin de
+ * base du tri est **paramétré** (`basePath`), et la jauge du plafond
+ * consommé est **conditionnelle** (`showGauge`) — `/customers` garde son
+ * rendu actuel, la vue dettes porte la jauge exigée par `FCT-703`.
  *
  * ## Les statuts sont **calculés** par le serveur
  *
@@ -76,8 +90,11 @@ export interface CustomerDebtsPanelProps {
   /**
    * `true` si la session peut encaisser un remboursement de dette
    * (permission `debts`, `D3`).
+   *
+   * Elle ne suffit pas : le gestionnaire (`onRefund`) doit être fourni par
+   * l'écran — un écran de lecture n'en propose pas (`D5`).
    */
-  readonly canRefund: boolean;
+  readonly canRefund?: boolean;
   /**
    * Relances WhatsApp **composées par le serveur**, indexées par
    * identifiant de dette (`FCT-705`, `C1`).
@@ -86,6 +103,46 @@ export interface CustomerDebtsPanelProps {
    * client n'a pas de téléphone exploitable (`D9`).
    */
   readonly reminders: WhatsAppReminderMap;
+  /**
+   * Gestionnaire de l'**encaissement d'un remboursement** — `FCT-704`.
+   *
+   * Il est **injecté par l'écran** qui porte le carnet, et non importé par le
+   * composant : le panneau est ainsi **partagé** par `/customers` et `/debts`
+   * sans que les deux écrans n'atteignent le même module `"use server"`
+   * (sous-lot `P6.2 bis`, `D5`).
+   *
+   * `undefined` ⇒ l'écran est un **écran de lecture** : ni bouton ni
+   * dialogue de remboursement ne sont rendus.
+   */
+  readonly onRefund?: (
+    formData: FormData,
+  ) => Promise<DebtRefundActionResult>;
+  /**
+   * Chemin de base de l'écran qui porte le carnet — `/customers` par
+   * défaut, `/debts` pour la vue dettes (sous-lot `P6.2 bis`, `D1`).
+   *
+   * Le tri vit dans l'URL : il doit **revenir sur l'écran qui l'a
+   * déclenché**. Le composant reste **unique** : seule la base du chemin
+   * change.
+   */
+  readonly basePath?: string;
+  /**
+   * `true` si la **jauge du plafond consommé** doit être rendue dans la vue
+   * dettes (`FCT-703`, `RG-015`).
+   *
+   * Elle est **conditionnelle** : sur `/customers`, la jauge est déjà portée
+   * par la liste des clients — la rendre de nouveau sous chaque dette y
+   * serait redondant (décision `D3` de l'architecte, sous-lot `P6.2 bis`).
+   */
+  readonly showGauge?: boolean;
+  /**
+   * `true` si le **titre** de la section doit être rendu.
+   *
+   * L'écran `/debts` porte son propre titre (`h2`) : le panneau y rend donc
+   * son titre de section (`h3`) **une seule fois** (`D3`, sous-lot `P6.2
+   * bis`).
+   */
+  readonly showHeading?: boolean;
 }
 
 /**
@@ -99,8 +156,12 @@ export function CustomerDebtsPanel({
   total,
   totalOutstanding,
   state,
-  canRefund,
+  canRefund = false,
   reminders,
+  onRefund,
+  basePath = CUSTOMERS_BASE_PATH,
+  showGauge = false,
+  showHeading = true,
 }: CustomerDebtsPanelProps) {
   const t = useTranslations("customers");
   const format = useFormatter();
@@ -118,19 +179,21 @@ export function CustomerDebtsPanel({
   const navigate = useCallback(
     (next: CustomersQueryState): void => {
       startTransition(() => {
-        router.push(buildCustomersHref(next));
+        router.push(buildCustomersHref(next, basePath));
       });
     },
-    [router],
+    [basePath, router],
   );
 
   return (
     <section className="flex flex-col gap-4" aria-busy={isPending}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h3 className="font-display text-lg font-semibold tracking-tight">
-            {t("debts.title")}
-          </h3>
+          {showHeading ? (
+            <h3 className="font-display text-lg font-semibold tracking-tight">
+              {t("debts.title")}
+            </h3>
+          ) : null}
           <p className="text-sm text-muted-foreground">
             {t("debts.summary", {
               count: total,
@@ -243,11 +306,55 @@ export function CustomerDebtsPanel({
                     ) : null}
 
                     {/*
+                     * La **jauge du plafond consommé** est rendue dans la vue
+                     * dettes (`FCT-703`, `RG-015`) : elle est calculée par le
+                     * serveur et rendue **tel quel** par `CreditGaugeView` —
+                     * aucune jauge n'est réinventée ici (`D1`).
+                     *
+                     * Elle est **conditionnelle** : sur `/customers`, la liste
+                     * des clients porte déjà la jauge de chaque client
+                     * (`D3`, sous-lot `P6.2 bis`).
+                     */}
+                    {showGauge ? (
+                      <CreditGaugeView
+                        gauge={debt.gauge}
+                        consumedLabel={t("list.outstanding", {
+                          amount: formatFCFA(debt.outstanding, {
+                            withCurrency: false,
+                          }),
+                        })}
+                        limitLabel={formatFCFA(debt.creditLimit, {
+                          withCurrency: false,
+                        })}
+                      />
+                    ) : null}
+
+                    {/*
+                     * Le lien vers la **fiche client** ouvre la route
+                     * `/customers/<id>` (`FCT-706`) : elle porte l'historique,
+                     * la fidélité et le CRUD du client. Le lien est donc
+                     * valide depuis `/customers` **et** depuis `/debts`
+                     * (`D4`, sous-lot `P6.2 bis`).
+                     */}
+                    <div>
+                      <Button variant="outline" asChild>
+                        <Link href={`/customers/${debt.customerId}`}>
+                          <History aria-hidden="true" />
+                          {t("debts.openCustomer")}
+                        </Link>
+                      </Button>
+                    </div>
+
+                    {/*
                      * L'action de remboursement est portée par **chaque dette
                      * non soldée** (`D1`) : elle est un composant de
                      * `/customers`, et non une nouvelle route.
+                     *
+                     * Elle n'est rendue que si l'écran a **injecté** le
+                     * gestionnaire (`onRefund`) : un écran de lecture n'en
+                     * propose pas (`D5`).
                      */}
-                    {canRefund ? (
+                    {canRefund && onRefund !== undefined ? (
                       <div>
                         <Button
                           variant="outline"
@@ -285,41 +392,46 @@ export function CustomerDebtsPanel({
        * Le dialogue de remboursement est un **composant** de l'écran
        * clients (`D1`) : il n'ouvre aucune route et ne transporte aucun
        * secret dans l'URL (`D15`).
+       *
+       * Il n'est rendu que si l'écran a **injecté** le gestionnaire : un
+       * écran de lecture n'en propose pas (`D5`).
        */}
-      <DebtRefundDialog
-        open={isRefundOpen}
-        onOpenChange={(open) => {
-          setIsRefundOpen(open);
+      {onRefund === undefined ? null : (
+        <DebtRefundDialog
+          open={isRefundOpen}
+          onOpenChange={(open) => {
+            setIsRefundOpen(open);
 
-          if (!open) {
-            setRefunded(null);
-          }
-        }}
-        debt={refunded}
-        onSubmit={async (formData) => {
-          const result = await callServerAction<DebtRefundActionResult>(
-            async () => recordDebtPaymentAction(formData),
-            {
-              ok: false,
-              code: "unknown",
-              paymentId: null,
-              receipt: null,
-            },
-          );
+            if (!open) {
+              setRefunded(null);
+            }
+          }}
+          debt={refunded}
+          onSubmit={async (formData) => {
+            const result = await callServerAction<DebtRefundActionResult>(
+              async () => onRefund(formData),
+              {
+                ok: false,
+                code: "unknown",
+                paymentId: null,
+                receipt: null,
+              },
+            );
 
-          if (result.ok) {
-            /*
-             * Le carnet est **rafraîchi** : le solde restant dû affiché vient
-             * alors du **serveur** (`D2`), jamais d'un calcul local.
-             */
-            startTransition(() => {
-              router.refresh();
-            });
-          }
+            if (result.ok) {
+              /*
+               * Le carnet est **rafraîchi** : le solde restant dû affiché
+               * vient alors du **serveur** (`D2`), jamais d'un calcul local.
+               */
+              startTransition(() => {
+                router.refresh();
+              });
+            }
 
-          return result;
-        }}
-      />
+            return result;
+          }}
+        />
+      )}
     </section>
   );
 }

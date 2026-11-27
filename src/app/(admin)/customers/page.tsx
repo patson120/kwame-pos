@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { CustomerDebtsPanel } from "@/components/customers/customer-debts-panel";
+import { CustomerDebtsPanelWithRefund } from "@/components/customers/customer-debts-panel-refund";
 import { CustomersManager } from "@/components/customers/customers-manager";
 import { parseCustomersQuery } from "@/lib/customers-query";
 import { auth } from "@/server/auth/config";
@@ -131,7 +131,13 @@ export default async function CustomersPage({
         canManage={canManage}
       />
 
-      <CustomerDebtsPanel
+      {/*
+       * Le carnet propose l'encaissement d'un remboursement : la Server
+       * Action est **injectée** par le composant qui l'importe (sous-lot
+       * `P6.2 bis`) — le carnet lui-même reste **partagé** avec la vue
+       * `/debts`, qui est un écran de lecture (`D5`).
+       */}
+      <CustomerDebtsPanelWithRefund
         debts={debts.debts}
         total={debts.total}
         totalOutstanding={debts.totalOutstanding}

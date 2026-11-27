@@ -1304,8 +1304,10 @@
     },
     "debts": {
       "title": "Debt ledger",
+      "subtitle": "Unsettled debts: due dates, lateness level, credit limit consumed and WhatsApp reminders.",
       "summary": "{count, plural, one {# unsettled debt — {amount} FCFA} other {# unsettled debts — {amount} FCFA}}",
       "sortLabel": "Sort the debts",
+      "openCustomer": "Customer record",
       "emptyTitle": "No debt",
       "emptyDescription": "No customer has an unsettled debt: the ledger is empty.",
       "urgent": "Urgent",

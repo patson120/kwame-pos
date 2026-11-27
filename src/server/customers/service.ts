@@ -9,6 +9,7 @@ import {
   computeDebtDaysLate,
   computeDebtLevel,
   isUrgentDebt,
+  type CreditGauge,
   type OutstandingDebtSnapshot,
 } from "@/lib/customers-debts";
 import {
@@ -433,6 +434,14 @@ export function sortCustomerDebts(
  * partie de l'encours (`D6`) ni du carnet. Son **historique** complet est
  * livré par `P4.2`.
  *
+ * ## La jauge du plafond consommé est jointe à chaque dette (`FCT-703`)
+ *
+ * La vue dettes doit porter la **jauge visuelle du plafond consommé** : elle
+ * est donc calculée ici, par `computeCreditGauge` — **jamais** recalculée par
+ * l'interface. La jauge porte sur l'**encours total du client débiteur**
+ * (toutes ses dettes non soldées) et sur son **plafond de crédit** : c'est le
+ * « plafond consommé » de `RG-015`, identique à celui de la fiche client.
+ *
  * @param params Tri demandé et date de référence (injectée pour les tests).
  * @returns Les dettes triées, et le total des restes dus.
  */
@@ -454,9 +463,46 @@ export async function listCustomerDebts(params: {
       paidAmount: true,
       dueDate: true,
       status: true,
-      customer: { select: { name: true, phone: true } },
+      customer: { select: { name: true, phone: true, creditLimit: true } },
     },
   });
+
+  /*
+   * L'**encours total** du client débiteur est calculé à partir de **toutes**
+   * ses dettes non soldées — et non du seul reste dû de la ligne : c'est lui
+   * qui pèse sur le plafond de crédit (`RG-015`, `FCT-703`).
+   */
+  const snapshotsByCustomer = new Map<string, OutstandingDebtSnapshot[]>();
+  const limitCentsByCustomer = new Map<string, number>();
+
+  for (const row of rows) {
+    const snapshots = snapshotsByCustomer.get(row.customerId) ?? [];
+
+    snapshots.push({
+      totalAmountCents: toCents(row.totalAmount),
+      paidAmountCents: toCents(row.paidAmount),
+      status: row.status,
+    });
+
+    snapshotsByCustomer.set(row.customerId, snapshots);
+    limitCentsByCustomer.set(row.customerId, toCents(row.customer.creditLimit));
+  }
+
+  const outstandingCentsByCustomer = new Map<string, number>();
+  const gaugeByCustomer = new Map<string, CreditGauge>();
+
+  for (const [customerId, snapshots] of snapshotsByCustomer) {
+    const outstandingCents = computeCustomerOutstandingCents(snapshots);
+
+    outstandingCentsByCustomer.set(customerId, outstandingCents);
+    gaugeByCustomer.set(
+      customerId,
+      computeCreditGauge({
+        consumedCents: outstandingCents,
+        limitCents: limitCentsByCustomer.get(customerId) ?? 0,
+      }),
+    );
+  }
 
   const debts: CustomerDebtView[] = [];
   let totalOutstandingCents = 0;
@@ -473,6 +519,7 @@ export async function listCustomerDebts(params: {
 
     const dueDate = cameroonBusinessDate(row.dueDate);
     const daysLate = computeDebtDaysLate(dueDate, today);
+    const outstandingCents = outstandingCentsByCustomer.get(row.customerId) ?? 0;
 
     totalOutstandingCents += remainingCents;
 
@@ -489,6 +536,11 @@ export async function listCustomerDebts(params: {
       daysLate: daysLate > 0 ? daysLate : 0,
       isUrgent: isUrgentDebt(daysLate),
       persistedStatus: row.status,
+      outstanding: centsToDecimalString(outstandingCents),
+      creditLimit: toDecimalString(row.customer.creditLimit),
+      gauge:
+        gaugeByCustomer.get(row.customerId) ??
+        computeCreditGauge({ consumedCents: 0, limitCents: 0 }),
     });
   }
 

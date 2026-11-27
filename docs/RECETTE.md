@@ -51,8 +51,8 @@
 > porté sur des fichiers de code **temporairement** modifiés, puis **retirés**
 > (`git status` : aucun de ces fichiers n'est modifié). **Ce verdict est borné
 > à `P6.1`** : le durcissement **`P6.2`** a, lui, révélé un **défaut produit**
-> — la route **`/debts`** **sans page** (`AN-P6.2-3`, § 4.2) — **non
-> corrigé** à ce jour (`P6.2 bis`).
+> — la route **`/debts`** **sans page** (`AN-P6.2-3`, § 4.2) — **corrigé** par
+> le sous-lot **`P6.2 bis`** (page créée, `GET /debts` → **200**).
 
 
 ## 2. Conditions de recette
@@ -227,6 +227,14 @@
 > ci-dessous et `docs/DURCISSEMENT.md` § 3) et **routed vers le sous-lot
 > `P6.2 bis`** (écran `/debts`, agent `p4-client`) : il **n'a pas été
 > corrigé** ici (`D1`).
+>
+> **Levée de la réserve** — sous-lot **`P6.2 bis`** : la page
+> `src/app/(admin)/debts/page.tsx` a été **créée**. `GET /debts` répond
+> désormais **200** (mesuré par l'architecte sur le serveur de production,
+> session `CASHIER`) et rend la vue dettes `FCT-703` — liste **triable**
+> 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche
+> client ». Preuve : `src/lib/__tests__/p62bis-http-proof.test.ts` (**6/6**,
+> `P62BIS_HTTP_PROOF=1`). `AN-P6.2-3` est **close**.
 
 
 ### 4.2 Anomalies du sous-lot `P6.2` — durcissement, performance, accessibilité
@@ -244,7 +252,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `AN-P6.2-1` | **Réception de lot** et **décomposition de carton** n'écrivent **aucune** entrée `AuditLog` : leur traçabilité repose sur `StockMovement` (`userId`, `createdAt`, `reason`). `SEC-01` ne range pas ces deux opérations parmi les actions sensibles, mais la réception **augmente** le stock. | **Moyenne** | `P6.2` — arbitrage à consigner par l'architecte (CDC §16.1 règle 5) | ⚠️ **Consignée** — réserve nommée dans `docs/DURCISSEMENT.md` § 3 |
 | `AN-P6.2-2` | `downloadOfflineCatalogAction` est détectée « en écriture » à cause d'un `upsert` **technique** et idempotent des paramètres de boutique. | **Faible** | `p1-socle` — isoler l'`upsert` | ⚠️ **Consignée** |
-| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse et dans la matrice de permissions, mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré, session authentifiée). | **Moyenne** | **`P6.2 bis`** — écran `/debts`, agent `p4-client` | ⚠️ **Consignée** |
+| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse et dans la matrice de permissions, mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré, session authentifiée). | **Moyenne** | **`P6.2 bis`** — écran `/debts`, agent `p4-client` | ✅ **Corrigée** — `src/app/(admin)/debts/page.tsx` créée ; `GET /debts` → **200** (mesuré par l'architecte) ; vue dettes `FCT-703` rendue (liste triable 🟢🟡🔴, jauge du plafond consommé, relance WhatsApp, lien « Fiche client ») ; preuve `p62bis-http-proof.test.ts` **6/6** |
 | `AN-P6.2-4` | Les entrées de stock (réception, décomposition) ne sont pas consultables dans l'écran `/admin/audit` : seules les entrées `AuditLog` le sont. | **Faible** | `p4-client` | ⚠️ **Consignée** |
 | `AN-P6.2-5` | Le **maximum** de la recherche HTTP servie (**157,4 ms**) laisse **42,6 ms** de marge sur le budget de 200 ms (médiane : 71,9 ms). Le seuil est **tenu**, y compris sur le pire cas. | **Faible** | `p3-caisse` — rendu de la grille | ⚠️ **Consignée** |
 | `AN-P6.2-6` | Le **scan** HTTP atteint **149,7 ms** sur une itération (médiane 27,5 ms) : première itération, mise en route du pool de connexions. | **Information** | — | ✅ **Comportement attendu** |
@@ -256,6 +264,17 @@
 > 5 ventes, J-30, 10 %), **0** cible tactile sous 48 px, **0** contraste sous
 > AA, **0** action sensible sans trace d'audit, **0** écriture d'audit hors
 > transaction, **0** opération de mutation du journal.
+
+
+### 4.3 Réserve du sous-lot `P6.2 bis` — écran `/debts`
+
+> **Ajout de `P6.2 bis`** (lot de correction d'`AN-P6.2-3`). **Aucun verdict**
+> de la checklist des **16 `AC`** ni des **133 exigences** n'est modifié : la
+> réserve ci-dessous est **nommée**, elle n'invalide aucun `✅`.
+
+| # | Réserve constatée | Gravité | Propriétaire | Action de levée nommée |
+| :--- | :--- | :--- | :--- | :--- |
+| `AN-P6.2BIS-1` | L'écran **`/debts`** est un **écran de lecture** : il rend la vue dettes (`FCT-703`) — liste triable 🟢🟡🔴, jauge du plafond consommé, relance WhatsApp, lien « Fiche client » — mais **pas** le bouton d'encaissement d'un remboursement (`FCT-704`), qui reste porté par le carnet `/customers`. **Cause** : la Server Action `recordDebtPaymentAction` vit dans le module `"use server"` `src/server/customers/actions.ts` ; l'importer dans un composant client **partagé** par `/customers` et `/debts` fait **sortir le manifeste d'actions** du bundle de `/customers` (Next.js extrait le module partagé dans un chunk commun) et **rougit** les preuves `P41` et `P42A`. Le correctif livré est l'**injection** de l'action par un composant dédié (`CustomerDebtsPanelWithRefund`), qui laisse `/debts` en lecture. **Conséquence d'usage** : depuis l'onglet « Dettes », l'encaissement d'un remboursement suppose de rejoindre le carnet `/customers` — la fiche client (`/customers/<id>`) étant elle-même **en lecture** (`P4.2c`). **Conformité CDC** : `FCT-703` n'exige de la vue dettes que la **liste triable** et la **jauge** ; `FCT-704` est livrée et prouvée au carnet (`P42A` **5/5**). | **Moyenne** — **ergonomie**, non conformité | `p4-client` + `p6-recette` | **Découpage du module d'actions** : isoler `recordDebtPaymentAction` dans un module `"use server"` dédié (`src/server/customers/debt-refund-action.ts`), l'importer **directement dans la page** `/debts` (et non dans le composant client partagé), et **durcir les preuves `P41` / `P42A`** pour tolérer l'extraction en chunk commun (même démarche que `AN-06` / `AN-07`) — puis **mettre à jour l'inventaire anti-fraude** (`docs/DURCISSEMENT.md` § 3), qui épingle aujourd'hui `src/server/customers/actions.ts#recordDebtPaymentAction`. **Sous-lot à ouvrir au choix du chef de projet** (non bloquant). |
 
 ---
 
