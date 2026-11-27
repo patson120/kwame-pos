@@ -46,9 +46,13 @@
 > visible**, chemin que le composant serveur ne traverse pas) et `AN-07`
 > (cas (f) de `P32` : une fuite **rendue par le serveur**, sans clé JSON,
 > échappait à toutes les assertions). Les deux sont désormais **prouvés**
-> par mutation contrôlée (§ 4.1). **Aucun défaut produit** n'a été révélé :
-> les **6 mutations** ont toutes porté sur des fichiers de code **temporairement**
-> modifiés, puis **retirés** (`git status` : aucun de ces fichiers n'est modifié).
+> par mutation contrôlée (§ 4.1). **Aucun défaut produit** n'a été révélé
+> **par cette passe de correction `P6.1`** : les **6 mutations** ont toutes
+> porté sur des fichiers de code **temporairement** modifiés, puis **retirés**
+> (`git status` : aucun de ces fichiers n'est modifié). **Ce verdict est borné
+> à `P6.1`** : le durcissement **`P6.2`** a, lui, révélé un **défaut produit**
+> — la route **`/debts`** **sans page** (`AN-P6.2-3`, § 4.2) — **non
+> corrigé** à ce jour (`P6.2 bis`).
 
 
 ## 2. Conditions de recette
@@ -208,7 +212,50 @@
 > `src/components/pos/blind-close-form.tsx`) : elles ont été **retirées** et
 > l'**état de l'arbre de travail a été vérifié** (`git status` : aucun de ces
 > fichiers n'est modifié). **Aucune correction de produit** n'a été apportée —
-> le durcissement n'a révélé **aucun défaut produit**.
+> **la seule passe de correction `P6.1`** (les **2 angles morts de preuve**
+> `AN-06` et `AN-07`) n'a révélé **aucun défaut de code** : les **6 mutations**
+> portaient sur des **preuves**, et le comportement du produit était déjà
+> correct.
+>
+> **Périmètre de cette affirmation — à ne pas étendre.** Elle ne vaut que pour
+> la **passe de correction `P6.1`**. Le durcissement de `P6.2` a, lui, révélé
+> un **défaut produit** : la route **`/debts`** est **contractuelle**
+> (`FCT-105`, tableau `§16.11`) et **protégée par le middleware**, mais
+> **n'a pas de page** — `GET /debts` répond **404** (session authentifiée,
+> `CASHIER` et `ADMIN`), alors que le lien `href="/debts"` est présent dans le
+> HTML rendu de `/pos`. Ce défaut est consigné sous **`AN-P6.2-3`** (§ 4.2
+> ci-dessous et `docs/DURCISSEMENT.md` § 3) et **routed vers le sous-lot
+> `P6.2 bis`** (écran `/debts`, agent `p4-client`) : il **n'a pas été
+> corrigé** ici (`D1`).
+
+
+### 4.2 Anomalies du sous-lot `P6.2` — durcissement, performance, accessibilité
+
+> **Ajout de `P6.2`** (livrables CDC **6.3**, **6.4**, **6.5**). **Aucun
+> verdict** de la checklist des 16 `AC` n'a été modifié par ce sous-lot : les
+> anomalies ci-dessous sont **constatées et signalées** (`D1`), aucune n'est
+> bloquante, et aucune n'invalide un `✅` de la § 3.
+>
+> Le journal détaillé est dans les trois livrables du sous-lot :
+> `docs/DURCISSEMENT.md` § 7 (anti-fraude), `docs/PERFORMANCE.md` § 5
+> (performance) et `docs/ACCESSIBILITE.md` § 8 (accessibilité).
+
+| # | Anomalie constatée | Gravité | Sous-lot / agent proposé | Statut |
+| :--- | :--- | :--- | :--- | :--- |
+| `AN-P6.2-1` | **Réception de lot** et **décomposition de carton** n'écrivent **aucune** entrée `AuditLog` : leur traçabilité repose sur `StockMovement` (`userId`, `createdAt`, `reason`). `SEC-01` ne range pas ces deux opérations parmi les actions sensibles, mais la réception **augmente** le stock. | **Moyenne** | `P6.2` — arbitrage à consigner par l'architecte (CDC §16.1 règle 5) | ⚠️ **Consignée** — réserve nommée dans `docs/DURCISSEMENT.md` § 3 |
+| `AN-P6.2-2` | `downloadOfflineCatalogAction` est détectée « en écriture » à cause d'un `upsert` **technique** et idempotent des paramètres de boutique. | **Faible** | `p1-socle` — isoler l'`upsert` | ⚠️ **Consignée** |
+| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse et dans la matrice de permissions, mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré, session authentifiée). | **Moyenne** | **`P6.2 bis`** — écran `/debts`, agent `p4-client` | ⚠️ **Consignée** |
+| `AN-P6.2-4` | Les entrées de stock (réception, décomposition) ne sont pas consultables dans l'écran `/admin/audit` : seules les entrées `AuditLog` le sont. | **Faible** | `p4-client` | ⚠️ **Consignée** |
+| `AN-P6.2-5` | Le **maximum** de la recherche HTTP servie (**157,4 ms**) laisse **42,6 ms** de marge sur le budget de 200 ms (médiane : 71,9 ms). Le seuil est **tenu**, y compris sur le pire cas. | **Faible** | `p3-caisse` — rendu de la grille | ⚠️ **Consignée** |
+| `AN-P6.2-6` | Le **scan** HTTP atteint **149,7 ms** sur une itération (médiane 27,5 ms) : première itération, mise en route du pool de connexions. | **Information** | — | ✅ **Comportement attendu** |
+| `AN-P6.2-7` | La mesure de l'ajout au panier porte sur la **fonction pure** du domaine, pas sur le **re-rendu** React (exige un navigateur). | **Moyenne** | Recette terrain (`P6.1`) | ⚠️ **Consignée** — réserve nommée dans `docs/PERFORMANCE.md` § 4 |
+| `AN-P6.2-8` | **3** cibles tactiles ont une hauteur garantie à 48 px mais une largeur **non prouvable** statiquement (2 pastilles de catégorie, 1 grille de dénominations rapides). | **Faible** | `p3-caisse` — ajouter `min-w-touch` | ⚠️ **Consignée** — réserve nommée dans `docs/ACCESSIBILITE.md` § 6 |
+| `AN-P6.2-9` | Les **liens en ligne** (exceptions WCAG 2.5.8) ne sont pas prouvés par le garde-fou d'accessibilité. | **Faible** | `p3-caisse` / `p4-client` | ⚠️ **Consignée** |
+
+> **Aucune anomalie bloquante** : aucun seuil chiffré n'est en défaut (30 s,
+> 5 ventes, J-30, 10 %), **0** cible tactile sous 48 px, **0** contraste sous
+> AA, **0** action sensible sans trace d'audit, **0** écriture d'audit hors
+> transaction, **0** opération de mutation du journal.
 
 ---
 

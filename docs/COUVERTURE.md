@@ -99,7 +99,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-102` | P1 | `src/lib/__tests__/auth-credentials.test.ts` — connexion `ADMIN` par e-mail + mot de passe | `src/app/(auth)/login/login-form.tsx` | ✅ | — |
 | `FCT-103` | P1 | `src/lib/__tests__/auth-session.test.ts` — 9 cas : bascule de caissier sans fermer la session | `src/app/(auth)/switch-cashier/page.tsx` | ✅ | — |
 | `FCT-104` | P1 | `src/lib/__tests__/auth-permissions.test.ts` — 19 cas : 3 rôles et leur matrice de référence | `src/server/auth/roles.ts` | ✅ | — |
-| `FCT-105` | P1 | `src/lib/__tests__/middleware-protocol.test.ts` — 8 cas : routes protégées ; `src/lib/__tests__/shell-navigation.test.ts` — 27 cas | `src/middleware.ts` | ✅ | — |
+| `FCT-105` | P1 | `src/lib/__tests__/middleware-protocol.test.ts` — 8 cas : routes protégées ; `src/lib/__tests__/shell-navigation.test.ts` — 27 cas ; la route `/debts` est bien **protégée par le middleware** — ce que `FCT-105` exige, et c'est **vérifié** — mais **n'a pas encore de page** : `GET /debts` répond **404** ; écran `/debts` prévu au sous-lot **`P6.2 bis`** (`AN-P6.2-3`) | `src/middleware.ts` | ✅ | — |
 | `FCT-106` | P1 | `src/lib/__tests__/auth-credentials.test.ts` — PIN stocké hashé (bcrypt), jamais en clair | `src/server/auth/credentials.ts` | ✅ | — |
 | `FCT-107` | P1 | `src/lib/__tests__/user-management.test.ts` — 11 cas : CRUD comptes (nom, e-mail, téléphone, rôle, langue, statut) | `src/app/admin/users/page.tsx` | ✅ | — |
 | `FCT-108` | P1 | `src/lib/__tests__/user-management.test.ts` + `src/lib/__tests__/user-audit.test.ts` — 11 cas : PIN réinitialisé, jamais relu en clair | `src/components/admin/users/pin-reset-dialog.tsx` | ✅ | — |
@@ -116,7 +116,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-119` | P1 | `src/lib/__tests__/role-permissions.test.ts` + `src/lib/__tests__/auth-permissions.test.ts` — écran `/admin/roles`, 403 sans la permission `users` | `src/app/admin/roles/page.tsx` | ✅ | — |
 | `NFR-04` | P1 | `src/lib/__tests__/auth-session.test.ts` — PIN et mot de passe hashés (bcrypt), session JWT signée | `src/server/auth/credentials.ts` | ✅ | — |
 | `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** | `src/lib/quality/check-todos.ts` | ✅ | — |
-| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA | `src/app/globals.css` | ✅ | — |
+| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `docs/ACCESSIBILITE.md` § 3 et § 4 ; `npm run quality:a11y` — **283** cibles relevées, **0** sous 48 px, **22/22** couples ≥ AA | `src/app/globals.css` | ✅ | — |
 | `UI-01` | P1 | `src/lib/__tests__/design-system.test.ts` + `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : style claymorphic | `src/app/globals.css` | ✅ | — |
 | `UI-02` | P1 | `src/lib/__tests__/design-system.test.ts` — visuels WebP pré-rendus, aucun moteur 3D temps réel | `public/visuals/clay-orb-emerald.webp` | ✅ | — |
 | `UI-03` | P1 | `src/lib/__tests__/design-system.test.ts` — palette `#059669` / `#F59E0B` / `#09090B` | `tailwind.config.ts` | ✅ | — |
@@ -124,7 +124,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `I18N-01` | P1 | `src/lib/__tests__/i18n.test.ts` — 26 cas : **2 081 clés FR = 2 081 clés EN**, français par défaut | `src/i18n/config.ts` | ✅ | — |
 | `I18N-02` | P1 | `src/lib/__tests__/i18n-action.test.ts` — 3 cas : cookie `KWAME_LOCALE` écrit **côté serveur**, `revalidatePath`, puis `router.refresh()` (aucun rechargement plein écran) | `src/components/i18n/language-switcher.tsx` | ✅ | — |
 | `I18N-04` | P1 | `src/lib/__tests__/i18n.test.ts` — catégories `nameFr`/`nameEn`, nom produit rendu tel que stocké | `src/lib/category.ts` | ✅ | — |
-| `SEC-05` | P1 | `src/lib/__tests__/middleware-protocol.test.ts` — 8 cas : middleware de protection par rôle | `src/middleware.ts` | ✅ | — |
+| `SEC-05` | P1 | `src/lib/__tests__/middleware-protocol.test.ts` — 8 cas : middleware de protection par rôle ; `docs/DURCISSEMENT.md` § 3 — l'octroi ou le retrait d'une permission est tracé (`ROLE_PERMISSION_UPDATE`) | `src/middleware.ts` | ✅ | — |
 | `CTX-07` | P1 | `src/lib/__tests__/i18n.test.ts` + `src/lib/__tests__/p38b-receipt-service.test.ts` — 11 cas : interface **et** reçu en FR et EN | `src/lib/pos-receipt.ts` | ✅ | — |
 
 ---
@@ -195,18 +195,18 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-406` | P3 | `src/lib/__tests__/p38c-http-proof.test.ts` — cas (a) : vente réelle de **11 500 FCFA**, reçu généré | `src/components/pos/sale-success-overlay.tsx` | ✅ | — |
 | `FCT-407` | P3 | `src/lib/__tests__/p38b-http-proof.test.ts` — 5 cas : impression ESC/POS + partage WhatsApp ; `src/lib/__tests__/p38b-receipt-service.test.ts` — 11 cas, reçu de **783 octets** | `src/components/pos/receipt-panel.tsx` | ✅ | — |
 | `FCT-408` | P3 | `src/lib/__tests__/p38c-http-proof.test.ts` — cas (c) (d) : remboursement validé par un responsable, stock réintégré, statut `REFUNDED`, audit | `src/app/(pos)/pos/refunds/page.tsx` | ✅ | — |
-| `NFR-01` | P3 | `src/lib/__tests__/pos-performance.test.ts` — 5 cas : recherche sur **1 000 produits**, médiane **11,31 ms** (code-barres 1,48 ms) < 200 ms ; `src/lib/__tests__/pos-cart.test.ts` — ajout au panier < 100 ms ; `src/lib/__tests__/p38c-sale-timing.test.ts` — cycle serveur complet médiane **188,7 ms** | `src/components/pos/pos-terminal.tsx` | ⚠️ | **Réserve** : deux tiers du budget sont **mesurés** (recherche < 200 ms sur 1 000 produits, ajout < 100 ms, cycle serveur 188,7 ms de médiane) ; le troisième — **60 FPS sur smartphone d'entrée de gamme** — n'est **pas mesurable** ici (aucun navigateur piloté, `D17` de `P5.1`). **Action** : mesurer le FPS sur un poste Android réel — recette terrain, sous-lot **P6.2** (durcissement performance). |
+| `NFR-01` | P3 | `src/lib/__tests__/pos-performance.test.ts` — 5 cas : recherche sur **1 000 produits**, médiane **11,31 ms** (code-barres 1,48 ms) < 200 ms ; `src/lib/__tests__/pos-cart.test.ts` — ajout au panier < 100 ms ; `src/lib/__tests__/p38c-sale-timing.test.ts` — cycle serveur complet médiane **188,7 ms** ; `docs/PERFORMANCE.md` § 2 et § 3 — mesures rejouées : panier médiane **0,004 ms** (max **1,078 ms**), recherche médiane **9,45 ms** (max **15,42 ms**) sur 1 000 produits, cycle serveur médiane **165,3 ms** | `src/components/pos/pos-terminal.tsx` | ⚠️ | **Réserve** : deux tiers du budget sont **mesurés** (recherche < 200 ms sur 1 000 produits, ajout < 100 ms, cycle serveur 188,7 ms de médiane) ; le troisième — **60 FPS sur smartphone d'entrée de gamme** — n'est **pas mesurable** ici (aucun navigateur piloté, `D17` de `P5.1`). **Action** : mesurer le FPS sur un poste Android réel — recette terrain, sous-lot **P6.2** (durcissement performance). |
 | `NFR-03` | P3 | `src/lib/__tests__/p38a-service.test.ts` — 14 cas : vente + stock + paiement dans **une seule transaction** (`$transaction`) | `src/server/sales/sale-service.ts` | ✅ | — |
-| `NFR-06` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) : chaque action sensible est tracée (utilisateur, horodatage, motif) | `src/components/audit/audit-log-table.tsx` | ✅ | — |
+| `NFR-06` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) : chaque action sensible est tracée (utilisateur, horodatage, motif) ; `docs/DURCISSEMENT.md` § 3 — chaque action sensible : utilisateur + horodatage + motif, **49/49** sites d'écriture en transaction | `src/components/audit/audit-log-table.tsx` | ✅ | — |
 | `UI-05` | P3 | `src/lib/__tests__/pos-feedback.test.ts` — 7 cas : vibration 50 ms à l'ajout, double vibration sur erreur | `src/lib/pos-feedback.ts` | ✅ | — |
 | `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
-| `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes | `src/components/shell/bottom-nav.tsx` | ✅ | — |
+| `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
 | `UI-08` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) : dual-panel tablette et desktop | `src/components/shell/dual-panel.tsx` | ✅ | — |
-| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
-| `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
-| `SEC-03` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**, mutation **prouvée**) : aucune valeur de clôture ne transite vers le caissier ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas | `src/components/pos/blind-close-form.tsx` | ✅ | — |
+| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 ; `npm run quality:security` — inventaire anti-fraude **41 actions**, journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action ; `docs/DURCISSEMENT.md` § 4 — **4** périmètres du PIN Manager, usage unique, motif signé | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
+| `SEC-03` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**, mutation **prouvée**) : aucune valeur de clôture ne transite vers le caissier ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas ; `docs/DURCISSEMENT.md` § 3 — clôture à l'aveugle tracée (`SHIFT_CLOSE`, `CASH_DIFFERENCE`) | `src/components/pos/blind-close-form.tsx` | ✅ | — |
 | `CTX-05` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — MTN MoMo + Orange Money natifs, référence de transaction obligatoire | `src/components/pos/payment-panel.tsx` | ✅ | — |
-| `CTX-08` | P3 | `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : visuels **WebP** pré-rendus, aucun moteur 3D temps réel ; `src/lib/__tests__/pos-performance.test.ts` — budget mesuré | `public/visuals/clay-coin-amber.webp` | ⚠️ | **Réserve** : la contrainte « pas de moteur 3D, images WebP » est **prouvée** ; le **60 FPS garanti** sur smartphone d'entrée de gamme ne l'est pas (mesure impossible hors navigateur piloté). **Action** : mesure de FPS sur un poste Android réel — recette terrain, sous-lot **P6.2**. |
+| `CTX-08` | P3 | `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : visuels **WebP** pré-rendus, aucun moteur 3D temps réel ; `src/lib/__tests__/pos-performance.test.ts` — budget mesuré ; `docs/PERFORMANCE.md` § 4 — réserve **explicite** : 60 FPS non mesurable ici, action de levée nommée | `public/visuals/clay-coin-amber.webp` | ⚠️ | **Réserve** : la contrainte « pas de moteur 3D, images WebP » est **prouvée** ; le **60 FPS garanti** sur smartphone d'entrée de gamme ne l'est pas (mesure impossible hors navigateur piloté). **Action** : mesure de FPS sur un poste Android réel — recette terrain, sous-lot **P6.2**. |
 | `CTX-09` | P3 | `src/lib/__tests__/p33-wholesale.test.ts` — 32 cas : double tarification automatique par seuil de quantité | `src/lib/pos-wholesale.ts` | ✅ | — |
 | `CTX-10` | P3 | `src/lib/__tests__/p35-shift-rules.test.ts` (Blind Close) + `src/lib/__tests__/p34-authorization.test.ts` (24 cas, PIN Manager) + `src/lib/__tests__/p44-http-proof.test.ts` (`AuditLog`) + `src/lib/__tests__/p35-http-proof.test.ts` cas (d) et (e) **6/6** (preuve **durcie**) | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
 
@@ -236,7 +236,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-803` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (e) : les 3 graphiques et leurs données | `src/components/analytics/charts-section.tsx` | ✅ | — |
 | `FCT-804` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (f) ; `src/lib/__tests__/p44-domain.test.ts` — 22 cas : export CSV conforme aux filtres | `src/components/analytics/dashboard-export-button.tsx` | ✅ | — |
 | `FCT-805` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (a) (b) (c) : journal filtrable par utilisateur / action / date, export CSV | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
-| `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) | `src/components/audit/anomaly-report.tsx` | ✅ | — |
+| `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) ; `docs/DURCISSEMENT.md` § 5 — **44** actions d'audit écrites, **49/49** sites en transaction | `src/components/audit/anomaly-report.tsx` | ✅ | — |
 | `CTX-04` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` + `src/lib/__tests__/p42b-http-proof.test.ts` — carnet de dettes avec plafonds et relances WhatsApp | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
 
 ---
@@ -281,3 +281,26 @@ quality:coverage — 0 anomalie : couverture complète et vérifiable.
 > pas couverte, si une exigence citée n'existe pas dans le CDC, si un fichier
 > de preuve cité n'existe pas, si une ligne `⚠️` ne nomme pas sa réserve, ou
 > si une exigence est couverte deux fois.
+
+---
+
+## 11. Garde-fous ajoutés par le sous-lot `P6.2`
+
+> Ajout de `P6.2` (durcissement, performance, accessibilité). **Aucun verdict**
+> de la matrice n'a été modifié : seules les colonnes « Preuve » des exigences
+> `SEC-01`…`SEC-05`, `NFR-01`, `NFR-06`, `NFR-07`, `CTX-08` et `UI-07` ont été
+> **complétées** par les nouvelles preuves.
+
+```bash
+npm run quality:security
+npm run quality:a11y
+```
+
+| Garde-fou | Ce qu'il contrôle | Sortie attendue (2026-11-27) |
+| :--- | :--- | :--- |
+| `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · 39 en écriture · 49 sites d'audit · 44 actions distinctes · 41 lignes d'inventaire |
+| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 283 cibles relevées · 276 conformes · 3 réserves de largeur · 22/22 couples ≥ AA |
+
+> Les **dents** de ces deux garde-fous sont **prouvées** par mutation contrôlée
+> (`D4`) : voir `docs/DURCISSEMENT.md` § 6.1 (3 mutations) et
+> `docs/ACCESSIBILITE.md` § 7.1 (2 mutations).

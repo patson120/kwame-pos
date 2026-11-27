@@ -23,7 +23,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "quality:todos": "tsx src/lib/quality/check-todos.ts",
-    "quality:coverage": "tsx scripts/check-coverage.ts"
+    "quality:coverage": "tsx scripts/check-coverage.ts",
+    "quality:security": "tsx scripts/check-security.ts",
+    "quality:a11y": "tsx scripts/check-a11y.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

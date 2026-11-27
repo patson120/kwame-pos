@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.25 (`CAHIER_DES_CHARGES.md` §16). **37 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.25 (`CAHIER_DES_CHARGES.md` §16). **38 sous-lots** répartis
 > sur 6 phases, chacun validé explicitement avant de passer au suivant.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
@@ -21,11 +21,11 @@
 
 | Agent | Rôle | Sous-lots | Exigences |
 | :--- | :--- | :---: | :---: |
-| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 37 | 133 (transverse) |
+| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | 38 | 133 (transverse) |
 | `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | 7 | 32 |
 | `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | 4 | 19 |
-| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 12 | 50 |
-| `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 7 | 22 |
+| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | 11 | 50 |
+| `p4-client` | Clients, dettes, fidélité, dépenses, analytics | 9 | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | 3 | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | 4 | 120 (revue) |
 
@@ -191,13 +191,15 @@ comporte **aucun navigateur piloté** : **réserve assumée**, renvoyée à la *
 | ID | Intitulé | Livrables CDC | Exigences | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `P6.1` | Revue de couverture des **133 exigences** + recette des **16 critères** `AC-01`→`AC-16` | 6.1, 6.2 | `§16.9` + 16 `AC-xx` | `P4.4` `P5.3` | ✅ |
-| `P6.2` | Durcissement anti-fraude, **performance mesurée**, accessibilité tactile | 6.3, 6.4, 6.5 | `SEC-01`…`SEC-05` `NFR-06` `NFR-01` `CTX-08` `NFR-07` `UI-07` | `P6.1` | ☐ |
+| `P6.2` | Durcissement anti-fraude, **performance mesurée**, accessibilité tactile | 6.3, 6.4, 6.5 | `SEC-01`…`SEC-05` `NFR-06` `NFR-01` `CTX-08` `NFR-07` `UI-07` | `P6.1` | ✅ |
+| `P6.2 bis` | **Écran `/debts`** — route contractuelle **sans page** (`GET /debts` → **404**) : création de `src/app/(admin)/debts/page.tsx` rendant la vue dettes (liste triable 🟢🟡🔴 + jauge de plafond) en réutilisant le composant de dettes existant — **corrige `AN-P6.2-3`** (`FCT-105` `FCT-703` `UI-07` `SEC-04`) — **agent `p4-client`** (dépôt phase 4 : `src/app/(admin)/**` + `src/server/customers/**`) | 4.3, 1.6 | `FCT-105` `FCT-703` `UI-07` | `P6.2` | ☐ |
 | `P6.3` | Contrôle qualité : **0 TODO/FIXME/placeholder**, `tsc`/lint/build au vert | 6.6, 6.7 | `NFR-05` `AC-14` | `P6.2` | ☐ |
 | `P6.4` | Documentation (guide caissier FR/EN, guide admin, README) + dossier de sign-off | 6.8, 6.9 | `§3.1` `CRITERES_ACCEPTATION.md` §5 | `P6.3` | ☐ |
 
 **Gate P6** — [~] Les **16** `AC-01`→`AC-16` validés dans `CRITERES_ACCEPTATION.md` — **14 ✅ / 2 ⚠️ / 0 ❌** · [x] Journal de recette sans anomalie bloquante (`❌`) — `docs/RECETTE.md` · [x] Recherche automatisée : **0**
 occurrence de `TODO`, `FIXME`, `placeholder` · [x] TypeScript strict compile, lint sans
 avertissement, build réussi · [x] Performances **mesurées** conformes à `NFR-01` (recherche **70,2 ms** < 200 ms ; cycle serveur **188,7 ms** de médiane ; **60 FPS** sur smartphone réel en réserve terrain) ·
+[x] **Durcissement anti-fraude** (`P6.2` ✅) : **3** garde-fous automatisés (`quality:security`, `quality:a11y`, `quality:coverage`) — **0 anomalie** ; **41** actions sensibles inventoriées (**38 ✅ / 3 ⚠️ / 0 ❌**), **49** sites d'écriture d'audit **tous** en transaction, journal **append-only** ; **283** cibles tactiles, **0** sous 48 px, **22/22** couples ≥ AA · [x] **1 défaut produit détecté et routé** (`AN-P6.2-3` : route `/debts` contractuelle **sans page** → **404**) → **`P6.2 bis`** ·
 [ ] Sign-off signé (Développeur / Recetteur / Administrateur) — `CRITERES_ACCEPTATION.md` §5 · **2 réserves de recette terrain** : `AC-01` (geste humain d'une vente complète) et `AC-13` (installation PWA + lancement hors-ligne sur poste Android réel)
 
 ---
@@ -211,7 +213,7 @@ avertissement, build réussi · [x] Performances **mesurées** conformes à `NFR
 | P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8c` | ✅ — **8/9** pleinement prouvés ; le critère « vente < 30 s » est établi sur le **budget machine** (180–225 ms), la part **humaine** restant à **chronométrer en recette terrain** (`P6.1`/`P6.2`) |
 | P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ✅ — **6/6** (plafond `P3.7` · `PARTIAL` `P4.2a` · WhatsApp `P4.2b` · marge nette `P4.3` · seuil `P4.3` · audit `P4.4`) |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ✅ — **4/5** (le 5ᵉ : lancement hors-ligne, réserve terrain) |
-| P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **1/4** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain ; sign-off en attente) |
+| P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **2/5** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain · `P6.2` ✅ : **3** garde-fous automatisés, **1** défaut produit routé vers `P6.2 bis` ; sign-off en attente) |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)
 

@@ -1,0 +1,238 @@
+# 🛡️ DURCISSEMENT ANTI-FRAUDE — KWAMÉ POS SUPER-APP
+
+| Méta-information | Valeur |
+| :--- | :--- |
+| **Document** | Inventaire **exhaustif** des actions sensibles et garde-fou anti-fraude |
+| **Sous-lot** | `P6.2` — Durcissement anti-fraude, performance mesurée, accessibilité tactile |
+| **Livrable CDC** | **6.3** — Durcissement anti-fraude (`SEC-01`…`SEC-05`, `NFR-06`) |
+| **Date de recette** | 2026-11-27 |
+| **Recetteur** | Agent `p6-recette` |
+| **Garde-fou** | `npm run quality:security` → `scripts/check-security.ts` |
+| **Compléments** | `docs/PERFORMANCE.md` (6.4) · `docs/ACCESSIBILITE.md` (6.5) |
+
+---
+
+## 1. Méthode — l'inventaire est **dérivé du code**, pas recopié du CDC
+
+Le CDC (`SEC-01`) donne une **liste de départ** des actions sensibles. Elle n'est
+pas la vérité du code livré : les phases 4 et 5 y ont ajouté d'autres actions
+(utilisateurs, permissions de rôle, contre-passation de dépense, vente
+hors-ligne partielle), et le code livré en contient d'autres encore.
+
+La méthode appliquée est donc **statique et rejouable** :
+
+1. **Parcours des Server Actions** — les **59** Server Actions du code livré
+   (`grep -rln '"use server"' src/` → 29 fichiers) sont relevées ;
+2. **Détection des écritures** — une Server Action est dite **en écriture**
+   lorsque la **clôture transitive** de son graphe d'appels contient une
+   opération Prisma d'écriture (`create`, `createMany`, `update`,
+   `updateMany`, `upsert`, `delete`, `deleteMany`) ;
+3. **Relevé des traces** — les **49** sites d'écriture du journal d'audit sont
+   repérés (`tx.auditLog.create(…)` et `append…AuditEntry(…)`), et l'action
+   d'audit écrite est **résolue jusqu'à sa valeur littérale** (table des
+   constantes d'audit du code livré) ;
+4. **Confrontation** — la liste obtenue est confrontée à l'inventaire de ce
+   document ; toute écriture **hors inventaire** est une anomalie.
+
+> **Ce que ce document n'est pas** : une copie de la liste du CDC. Il décrit
+> **l'état réel** du code livré, vérifié par `npm run quality:security`.
+
+---
+
+## 2. Résumé
+
+| Mesure | Valeur |
+| :--- | ---: |
+| Server Actions du code livré | **59** |
+| Server Actions **en écriture** | **39** |
+| Actions sensibles inventoriées | **41** (39 en écriture + 2 gated PIN) |
+| Actions sensibles **couvertes** (✅) | **38** |
+| Actions sensibles **avec réserve nommée** (⚠️) | **3** |
+| Actions sensibles **non couvertes** (❌) | **0** |
+| Sites d'écriture du journal d'audit | **49** |
+| Actions d'audit distinctes écrites | **44** |
+| Entrées de journal écrites **hors transaction** | **0** |
+| Opérations de mutation du journal (`update`/`delete`/`upsert`/…) | **0** |
+
+**Répartition exacte : 38 ✅ · 3 ⚠️ · 0 ❌.**
+
+Les **3** ⚠️ ne sont pas des actions sensibles **non tracées** : ce sont des
+écritures dont la **traçabilité** repose sur `StockMovement` (utilisateur +
+horodatage + motif) ou sur un `upsert` **technique** et idempotent, et non sur
+une entrée `AuditLog`. La réserve nommée de chacune est écrite dans la
+dernière colonne.
+
+---
+
+## 3. Inventaire des actions sensibles
+
+> **Format (lu par le garde-fou `npm run quality:security`)** — la première
+> colonne porte la référence `chemin/fichier.ts#fonction` entre accents
+> graves ; la colonne « AuditLog » porte les actions d'audit **exactes** écrites
+> dans le code livré ; la colonne « Preuve » cite des fichiers qui **existent**
+> (contrôlés par le garde-fou).
+
+| Action | Écran (fichier · route) | PIN Manager | AuditLog | Preuve | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :--- | :---: | :--- |
+| `src/server/sales/ticket-actions.ts#suspendPosTicketAction` | `src/components/pos/pos-tickets-provider.tsx` · `/pos` | oui — `DISCOUNT` (remise de ligne ou remise globale > 10 %) | `TICKET_SUSPEND` `LINE_DISCOUNT_AUTHORIZED` `TICKET_DISCOUNT_APPLIED` `LINE_DETAIL_PRICE_AUTHORIZED` | `src/lib/__tests__/p33-http-proof.test.ts` — cas (e) ; `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) | ✅ | — |
+| `src/server/sales/ticket-actions.ts#cancelPosTicketItemAction` | `src/components/pos/pos-tickets-provider.tsx` · `/pos` | oui — `CANCEL_ITEM` | `TICKET_ITEM_CANCELLED` | `src/lib/__tests__/p34-http-proof.test.ts` — cas (e) | ✅ | — |
+| `src/server/sales/ticket-actions.ts#deletePosTicketAction` | `src/components/pos/pos-tickets-provider.tsx` · `/pos` | non — suppression d'un ticket **suspendu** (non encaissé) : aucune sortie de caisse ; le contrôle de droit est le **shift** (permission `management` si le shift est clôturé) | `TICKET_DELETE` | `src/lib/__tests__/p33-http-proof.test.ts` — cas (e) ; `src/lib/__tests__/p33-ticket-service.test.ts` | ✅ | — |
+| `src/server/sales/ticket-actions.ts#mergePosTicketsAction` | `src/components/pos/pos-tickets-provider.tsx` · `/pos` | non — fusion de deux tickets **suspendus** : aucune vente encaissée | `TICKET_MERGE` | `src/lib/__tests__/p33-http-proof.test.ts` — cas (e) ; `src/lib/__tests__/p33-ticket-service.test.ts` | ✅ | — |
+| `src/server/sales/ticket-actions.ts#resumePosTicketAction` | `src/components/pos/pos-tickets-provider.tsx` · `/pos` | non — reprise d'un ticket suspendu : le ticket est **restitué à l'identique**, aucune valeur n'est modifiée | `TICKET_RESUME` | `src/lib/__tests__/p33-http-proof.test.ts` — cas (d) | ✅ | — |
+| `src/server/sales/sale-actions.ts#validatePosSaleAction` | `src/components/pos/pos-payment-provider.tsx` · `/pos` | oui — `DISCOUNT` et `DETAIL_PRICE` | `SALE_VALIDATED` `LINE_DISCOUNT_AUTHORIZED` `TICKET_DISCOUNT_APPLIED` `LINE_DETAIL_PRICE_AUTHORIZED` `LOYALTY_CONVERSION_APPLIED` `OFFLINE_SALE_PARTIAL` | `src/lib/__tests__/p38a-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p38a-service.test.ts` | ✅ | — |
+| `src/server/sales/refund-actions.ts#refundSaleAction` | `src/components/pos/refund-manager.tsx` · `/pos/refunds` | oui — `REFUND` (périmètre lié à la vente) | `SALE_REFUNDED` | `src/lib/__tests__/p38c-http-proof.test.ts` ; `src/lib/__tests__/p38c-service.test.ts` | ✅ | — |
+| `src/server/sales/detail-price-actions.ts#authorizePosLineDetailPriceAction` | `src/components/pos/pos-cart-provider.tsx` · `/pos` | oui — **émission** du jeton `DETAIL_PRICE` (l'action est le PIN Manager lui-même) | — | `src/lib/__tests__/p34b-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p34b-detail-price-domain.test.ts` | ✅ | Aucune écriture : l'action **émet** un jeton signé, usage unique. L'écriture est tracée par `validatePosSaleAction` (action `LINE_DETAIL_PRICE_AUTHORIZED`). |
+| `src/server/sales/manager-actions.ts#requestPosManagerAuthorizationAction` | `src/components/pos/pin-manager-provider.tsx` · `/pos` | oui — **émission** du jeton du PIN Manager (périmètre demandé : `DISCOUNT`, `CANCEL_ITEM`, `DETAIL_PRICE`, `REFUND`) | — | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p34-authorization.test.ts` | ✅ | Aucune écriture : l'action **émet** un jeton signé et en **consomme** l'usage unique. Le code PIN n'est jamais journalisé. |
+| `src/server/cash/actions.ts#openShiftAction` | `src/components/pos/shift-opening-form.tsx` · `/pos/shift` | non — `SEC-01` impose la **trace** de l'ouverture manuelle du tiroir, pas une seconde validation ; l'ouverture exige la permission `cashClose` | `SHIFT_OPEN` | `src/lib/__tests__/p35-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p35-shift-rules.test.ts` | ✅ | — |
+| `src/server/cash/actions.ts#recordCashMovementAction` | `src/components/pos/cash-movement-panel.tsx` · `/pos/shift` | non — Pay-In / Pay-Out : `RG-024` impose le **motif** et la permission `cashClose`, pas le PIN Manager | `CASH_PAY_IN` `CASH_PAY_OUT` | `src/lib/__tests__/p35-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p35-shift-rules.test.ts` | ✅ | — |
+| `src/server/cash/actions.ts#closeShiftBlindAction` | `src/components/pos/blind-close-form.tsx` · `/pos/shift` | non — **Blind Close** (`SEC-03`) : la clôture est **aveugle**, toute validation du PIN Manager y contredirait l'exigence | `SHIFT_CLOSE` `CASH_DIFFERENCE` | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) ; `src/lib/__tests__/p35-shift-rules.test.ts` | ✅ | — |
+| `src/server/stock/actions.ts#createProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — création d'un produit : `SEC-01` range la **modification de prix** et l'**ajustement de stock** parmi les actions sensibles, pas la création | `PRODUCT_CREATE` | `src/lib/__tests__/product-catalog.test.ts` ; `src/lib/__tests__/product-http-proof.test.ts` | ✅ | — |
+| `src/server/stock/actions.ts#updateProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — la modification de prix est **tracée** (`PRICE_CHANGE`) et réservée à la permission `stock` ; le CDC n'exige le PIN Manager que pour les remises de vente | `PRODUCT_UPDATE` `PRICE_CHANGE` | `src/lib/__tests__/product-catalog.test.ts` | ✅ | — |
+| `src/server/stock/actions.ts#deleteProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — suppression **refusée** si le produit a un historique ; le refus et la suppression sont tracés | `PRODUCT_DELETE` | `src/lib/__tests__/product-catalog.test.ts` | ✅ | — |
+| `src/server/stock/actions.ts#receiveBatchAction` | `src/components/inventory/batch-receipt-panel.tsx` · `/inventory` | non — réception de lot : **entrée** de stock, pas un ajustement ; le motif est obligatoire (`FCT-505`) | — | `src/lib/__tests__/batch-engine.test.ts` ; `src/lib/__tests__/batch-http-proof.test.ts` | ⚠️ | **Réserve** : aucune entrée `AuditLog`. La traçabilité repose sur le mouvement `PURCHASE_IN` (`StockMovement.userId`, `createdAt`, `reason`) et sur le lot créé (`ProductBatch`). `SEC-01` ne range pas la réception parmi les actions sensibles — **à confirmer par l'architecte** (sous-lot `P6.2`). |
+| `src/server/stock/actions.ts#recordLossAction` | `src/components/inventory/loss-panel.tsx` · `/inventory` | non — sortie par perte : **motif obligatoire** (`RG-004`), action tracée | `STOCK_ADJUST` | `src/lib/__tests__/batch-engine.test.ts` ; `src/lib/__tests__/stocktake.test.ts` | ✅ | — |
+| `src/server/stock/actions.ts#recordStocktakeAction` | `src/components/inventory/stocktake-panel.tsx` · `/inventory` | non — inventaire physique : **motif obligatoire** (`FCT-507`), écart tracé | `STOCK_ADJUST` | `src/lib/__tests__/stocktake.test.ts` | ✅ | — |
+| `src/server/stock/actions.ts#breakdownPackAction` | `src/components/inventory/pack-breakdown-panel.tsx` · `/inventory` | non — décomposition d'un carton parent : opération **technique** de stock, motivée et tracée par les mouvements | — | `src/lib/__tests__/pack-breakdown.test.ts` ; `src/lib/__tests__/pack-http-proof.test.ts` | ⚠️ | **Réserve** : aucune entrée `AuditLog`. La traçabilité repose sur les deux mouvements `PACK_BREAKDOWN` (`StockMovement.userId`, `createdAt`, `reason`). `SEC-01` ne range pas la décomposition parmi les actions sensibles — **à confirmer par l'architecte** (sous-lot `P6.2`). |
+| `src/server/purchase/actions.ts#createSupplierAction` | `src/components/inventory/supplier-manager.tsx` · `/suppliers` | non — création d'un fournisseur : action administrative, permission `purchases` | `SUPPLIER_CREATE` | `src/lib/__tests__/purchase-orders.test.ts` | ✅ | — |
+| `src/server/purchase/actions.ts#updateSupplierAction` | `src/components/inventory/supplier-manager.tsx` · `/suppliers` | non — modification d'un fournisseur : action administrative ; l'impact sur le solde est tracé séparément | `SUPPLIER_UPDATE` `SUPPLIER_BALANCE_UPDATE` | `src/lib/__tests__/supplier-debt-ledger.test.ts` | ✅ | — |
+| `src/server/purchase/actions.ts#deleteSupplierAction` | `src/components/inventory/supplier-manager.tsx` · `/suppliers` | non — suppression d'un fournisseur sans historique ; le solde reste porté par le grand livre | `SUPPLIER_DELETE` | `src/lib/__tests__/supplier-debt-ledger.test.ts` | ✅ | — |
+| `src/server/purchase/actions.ts#createPurchaseOrderAction` | `src/components/inventory/purchase-order-manager.tsx` · `/suppliers` | non — création d'un bon de commande : la commande **ne touche ni** le stock **ni** le solde | `PURCHASE_ORDER_CREATE` | `src/lib/__tests__/purchase-orders.test.ts` | ✅ | — |
+| `src/server/purchase/actions.ts#receivePurchaseOrderAction` | `src/components/inventory/purchase-order-manager.tsx` · `/suppliers` | non — réception d'un bon : entrée de stock et de dette, tracées par le mouvement `PURCHASE_IN` et par le grand livre | `PURCHASE_ORDER_RECEIVE` | `src/lib/__tests__/purchase-orders.test.ts` | ✅ | — |
+| `src/server/purchase/actions.ts#payPurchaseOrderAction` | `src/components/inventory/purchase-order-manager.tsx` · `/suppliers` | non — règlement d'un bon : action administrative du grand livre, permission `purchases` | `SUPPLIER_PAYMENT` | `src/lib/__tests__/supplier-debt-ledger.test.ts` | ✅ | — |
+| `src/server/purchase/actions.ts#paySupplierDebtAction` | `src/components/inventory/supplier-debts-panel.tsx` · `/suppliers` | non — règlement d'une dette fournisseur : action administrative du grand livre, permission `purchases` | `SUPPLIER_PAYMENT` | `src/lib/__tests__/supplier-debt-ledger.test.ts` | ✅ | — |
+| `src/server/customers/actions.ts#createCustomerAction` | `src/components/customers/customers-manager.tsx` · `/customers` | non — création d'un client : action administrative, permission `debts` | `CUSTOMER_CREATE` | `src/lib/__tests__/p41-http-proof.test.ts` | ✅ | — |
+| `src/server/customers/actions.ts#updateCustomerAction` | `src/components/customers/customers-manager.tsx` · `/customers` | non — modification d'un client : action administrative | `CUSTOMER_UPDATE` | `src/lib/__tests__/p41-http-proof.test.ts` | ✅ | — |
+| `src/server/customers/actions.ts#deleteCustomerAction` | `src/components/customers/customers-manager.tsx` · `/customers` | non — suppression d'un client **sans** historique ; le **refus** de suppression (vente ou dette existante) est lui-même tracé | `CUSTOMER_DELETE` | `src/lib/__tests__/p41-http-proof.test.ts` | ✅ | — |
+| `src/server/customers/actions.ts#recordDebtPaymentAction` | `src/components/customers/customer-debts-panel.tsx` · `/customers` | non — remboursement d'une dette client : `FCT-704` impose le **motif**, la caisse ouverte et le mode de paiement, pas le PIN Manager | `DEBT_PAYMENT_RECORDED` | `src/lib/__tests__/p42a-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p42a-service.test.ts` | ✅ | — |
+| `src/server/expenses/actions.ts#recordExpenseAction` | `src/components/expenses/expense-form.tsx` · `/admin/expenses` | non — saisie d'une dépense : c'est la **contre-passation** (correction) qui est l'action sensible, pas la saisie | `EXPENSE_RECORDED` | `src/lib/__tests__/p43-http-proof.test.ts` | ✅ | — |
+| `src/server/expenses/actions.ts#counterpassExpenseAction` | `src/components/expenses/expense-counterpass.tsx` · `/admin/expenses` | non — contre-passation : **écriture d'annulation append-only** portant un **motif** et un **auteur figé** ; elle exige la permission `management` (CDC v2.25) | `EXPENSE_COUNTERPASSED` | `src/lib/__tests__/p43bis-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p43bis-service.test.ts` | ✅ | — |
+| `src/server/users/actions.ts#createUserAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — création d'un compte : action **administrative** réservée à l'`ADMIN` (`FCT-112`) ; `SEC-01` impose la **trace** | `USER_CREATE` | `src/lib/__tests__/user-management.test.ts` ; `src/lib/__tests__/user-audit.test.ts` | ✅ | — |
+| `src/server/users/actions.ts#updateUserAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — changement de rôle, de langue ou d'e-mail : réservé à l'`ADMIN` et tracé | `USER_UPDATE` | `src/lib/__tests__/user-management.test.ts` ; `src/lib/__tests__/user-audit.test.ts` | ✅ | — |
+| `src/server/users/actions.ts#deactivateUserAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — désactivation : réservée à l'`ADMIN`, avec auto-protection du dernier `ADMIN`, et tracée | `USER_DEACTIVATE` | `src/lib/__tests__/user-management.test.ts` ; `src/lib/__tests__/user-guards.test.ts` | ✅ | — |
+| `src/server/users/actions.ts#reactivateUserAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — réactivation : réservée à l'`ADMIN` et tracée | `USER_REACTIVATE` | `src/lib/__tests__/user-management.test.ts` | ✅ | — |
+| `src/server/users/actions.ts#resetUserPinAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — réinitialisation de PIN : action administrative de l'`ADMIN` ; le PIN et son hachage ne sont **jamais** journalisés | `USER_PIN_RESET` | `src/lib/__tests__/user-management.test.ts` ; `src/lib/__tests__/user-audit.test.ts` | ✅ | — |
+| `src/server/users/actions.ts#resetUserPasswordAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — réinitialisation de mot de passe : action administrative de l'`ADMIN` ; le hachage n'est **jamais** journalisé | `USER_PASSWORD_RESET` | `src/lib/__tests__/user-management.test.ts` ; `src/lib/__tests__/user-audit.test.ts` | ✅ | — |
+| `src/server/auth/role-permissions-actions.ts#updateRolePermissionAction` | `src/components/admin/roles/role-matrix.tsx` · `/admin/roles` | non — octroi ou retrait d'une permission : réservé à l'`ADMIN` porteur de `users`, avec garde-fou d'auto-protection | `ROLE_PERMISSION_UPDATE` `ROLE_PERMISSION_UPDATE_REJECTED` | `src/lib/__tests__/role-permissions.test.ts` ; `src/lib/__tests__/auth-permissions.test.ts` | ✅ | — |
+| `src/server/settings/actions.ts#updateShopSettingsAction` | `src/components/settings/shop-settings-form.tsx` · `/admin/settings` | non — paramètres de la boutique : action administrative, permission `settings` | `SETTINGS_UPDATE` | `src/lib/__tests__/p43bis-domain.test.ts` | ✅ | — |
+| `src/server/offline/actions.ts#downloadOfflineCatalogAction` | `src/components/offline/offline-catalog-sync.ts` · `/pos` | non — téléchargement **en lecture** du catalogue : l'écriture constatée est un `upsert` **technique** et idempotent de la ligne de paramètres, sans effet de gestion | — | `src/lib/__tests__/p51-http-proof.test.ts` — cas (a) ; `src/lib/__tests__/p51-service.test.ts` | ⚠️ | **Réserve** : `upsert` technique des paramètres de boutique (`getShopSettings`), **aucune** action sensible. L'inventaire le consigne pour que le contrôle d'exhaustivité reste complet. |
+
+---
+
+## 4. Les périmètres du PIN Manager
+
+Le CDC (`SEC-02`) impose une **modale de validation PIN Manager superposée**,
+sans quitter l'écran de caisse. Le code livré expose **quatre** périmètres,
+déclarés dans un **catalogue unique** (`src/lib/manager-authorization.ts`) :
+
+| Périmètre | Action qu'il autorise | Preuve |
+| :--- | :--- | :--- |
+| `DISCOUNT` | remise de ligne ou de ticket **au-delà de 10 %** (`RG-009`) | `src/lib/__tests__/p34-authorization.test.ts` ; `src/lib/__tests__/p34-http-proof.test.ts` — cas (a) (c) |
+| `CANCEL_ITEM` | annulation d'un article **déjà saisi** (`RG-010`) | `src/lib/__tests__/p34-http-proof.test.ts` — cas (e) |
+| `DETAIL_PRICE` | retour au **prix de détail** d'une ligne, lié à la ligne (`RG-008`) | `src/lib/__tests__/p34b-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p34b-detail-price-domain.test.ts` |
+| `REFUND` | remboursement **total** d'une vente, lié à la vente (`FCT-408`) | `src/lib/__tests__/p38c-http-proof.test.ts` ; `src/lib/__tests__/p38c-service.test.ts` |
+
+Propriétés **garanties** par le code livré :
+
+- le jeton est **signé** par le serveur (HMAC-SHA256, secret `AUTH_SECRET`) et
+  **opaque** pour le client ;
+- sa durée de vie est de **5 minutes** (`MANAGER_AUTHORIZATION_TTL_SECONDS`) ;
+- son usage est **unique** (`jti` consommé) ;
+- le **motif** est **signé** dans la charge utile et **revérifié** côté serveur :
+  un motif différent d'une seule lettre fait **refuser** l'action, **sans
+  aucune écriture** ;
+- un jeton `DISCOUNT` n'autorise **jamais** une annulation, et réciproquement
+  (les périmètres sont distincts et vérifiés à chaque usage).
+
+---
+
+## 5. Les actions d'audit écrites par le code livré
+
+**44** actions d'audit distinctes, écrites sur **49** sites, **tous** dans une
+transaction métier :
+
+| Famille | Actions |
+| :--- | :--- |
+| `SHIFT_*` (caisse) | `SHIFT_OPEN` `SHIFT_CLOSE` `CASH_PAY_IN` `CASH_PAY_OUT` `CASH_DIFFERENCE` |
+| `TICKET_*` (tickets) | `TICKET_SUSPEND` `TICKET_RESUME` `TICKET_MERGE` `TICKET_DELETE` `TICKET_DISCOUNT_APPLIED` `TICKET_ITEM_CANCELLED` |
+| `LINE_*` (dérogations) | `LINE_DISCOUNT_AUTHORIZED` `LINE_DETAIL_PRICE_AUTHORIZED` |
+| `SALE_*` (vente) | `SALE_VALIDATED` `SALE_REFUNDED` `LOYALTY_CONVERSION_APPLIED` `OFFLINE_SALE_PARTIAL` |
+| `STOCK_*` / `PRICE_*` | `STOCK_ADJUST` `PRICE_CHANGE` |
+| `PRODUCT_*` | `PRODUCT_CREATE` `PRODUCT_UPDATE` `PRODUCT_DELETE` |
+| `USER_*` (comptes) | `USER_CREATE` `USER_UPDATE` `USER_DEACTIVATE` `USER_REACTIVATE` `USER_PIN_RESET` `USER_PASSWORD_RESET` |
+| `ROLE_PERMISSION_*` | `ROLE_PERMISSION_UPDATE` `ROLE_PERMISSION_UPDATE_REJECTED` |
+| `CUSTOMER_*` / `SETTINGS_*` | `CUSTOMER_CREATE` `CUSTOMER_UPDATE` `CUSTOMER_DELETE` `DEBT_PAYMENT_RECORDED` `SETTINGS_UPDATE` |
+| `EXPENSE_*` | `EXPENSE_RECORDED` `EXPENSE_COUNTERPASSED` |
+| `SUPPLIER_*` / `PURCHASE_ORDER_*` | `SUPPLIER_CREATE` `SUPPLIER_UPDATE` `SUPPLIER_DELETE` `SUPPLIER_BALANCE_UPDATE` `SUPPLIER_PAYMENT` `PURCHASE_ORDER_CREATE` `PURCHASE_ORDER_RECEIVE` |
+
+---
+
+## 6. Le garde-fou — `npm run quality:security`
+
+Le script `scripts/check-security.ts` échoue si la sécurité **régresse**. Il
+exécute **six** contrôles :
+
+| # | Contrôle | Comportement attendu |
+| :--- | :--- | :--- |
+| 1 | **Actions d'audit attendues** | toute action déclarée dans l'inventaire est **effectivement écrite** dans le code livré (résolution jusqu'à la valeur littérale) |
+| 2 | **Atomicité de la trace** | **0** entrée de journal écrite **hors transaction** métier |
+| 3 | **Journal append-only** (`SEC-01`) | **0** `update` / `updateMany` / `delete` / `deleteMany` / `upsert` sur `AuditLog` dans le code applicatif (tests exclus) |
+| 4 | **Exhaustivité de l'inventaire** | **0** Server Action qui écrit en base hors inventaire |
+| 5 | **Exhaustivité de la trace** | **0** action d'audit écrite dans le code et absente de l'inventaire |
+| 6 | **PIN Manager** | toute action déclarée « PIN Manager : oui » passe par une primitive d'autorisation (`verifyManagerAuthorizations`, `signManagerAuthorization`, `requestManagerAuthorization`) |
+
+Sortie : un **résumé chiffré** et un code de sortie **0** ( conforme) ou **1**
+(anomalie).
+
+### 6.1 Les dents du garde-fou — mutations contrôlées
+
+> Une règle (`D4`) : un garde-fou qui ne peut pas échouer n'est pas un
+> garde-fou. Les trois mutations ci-dessous ont été **introduites
+> temporairement**, l'échec a été **constaté**, puis la mutation a été
+> **retirée**. **Aucune mutation ne reste dans l'arbre** (§ 8).
+
+| Mutation | Régression introduite | Contrôle qui doit mordre | Exécution constatée |
+| :--- | :--- | :--- | :--- |
+| `M-SEC-1` | Une action d'audit **qui n'existe pas** est déclarée dans l'inventaire (`docs/DURCISSEMENT.md`) | Contrôle **1** — *action d'audit non écrite* | `npm run quality:security` → **ÉCHEC**, 2 anomalies : `[action d'audit non écrite] … « SHIFT_OPEN_MUTATION » n'est écrite dans aucun journal du code livré` et `[action d'audit non déclarée] « SHIFT_OPEN » est écrite dans le code livré mais absente de l'inventaire` |
+| `M-SEC-2` | Une ligne d'inventaire **retirée** (action sensible non déclarée) | Contrôle **4** — *action sensible hors inventaire* | `npm run quality:security` → **ÉCHEC**, 2 anomalies : `[action sensible hors inventaire] src/server/cash/actions.ts#openShiftAction écrit en base et n'est pas inventoriée dans docs/DURCISSEMENT.md` et `[action d'audit non déclarée] « SHIFT_OPEN » est écrite dans le code livré mais absente de l'inventaire` |
+| `M-SEC-3` | Le journal d'audit devient **mutable** : un `auditLog.deleteMany` est inséré dans le code applicatif | Contrôle **3** — *journal non append-only* | `npm run quality:security` → **ÉCHEC**, 1 anomalie : `[journal non append-only] src/server/cash/audit.ts — \`auditLog.deleteMany()\` interdit (SEC-01)` |
+
+**Retour à l'état conforme** : après retrait des trois mutations,
+`npm run quality:security` → **0 anomalie** (§ 8).
+
+### 6.2 Rejeu
+
+```bash
+npm run quality:security
+```
+
+---
+
+## 7. Anomalies et points à valider
+
+> Conformément à `D1`, l'agent recette **constate** et **signale** : il ne
+> corrige pas le code de production d'un autre agent. Les corrections
+> minimales proposées ci-dessous sont **à déléguer** par l'architecte.
+
+| # | Anomalie | Gravité | Sous-lot / agent proposé | Correction minimale proposée |
+| :--- | :--- | :--- | :--- | :--- |
+| `AN-P6.2-1` | **Réception de lot** (`receiveBatchAction`) et **décomposition de carton** (`breakdownPackAction`) n'écrivent **aucune** entrée `AuditLog` : leur traçabilité repose sur `StockMovement` (`userId`, `createdAt`, `reason`). `SEC-01` ne range pas ces deux opérations parmi les actions sensibles — mais la réception **augmente** le stock, ce qui est un vecteur de fraude classique. | **Moyenne** | `P6.2` / à trancher par l'architecte (CDC §16.1 règle 5) | Soit confirmer que `SEC-01` ne vise pas ces deux opérations (mise à jour de l'inventaire en `✅`), soit ajouter une action d'audit `STOCK_IN` dans le module stock (`src/server/stock/batches.ts`, `src/server/stock/packs.ts`). |
+| `AN-P6.2-2` | `downloadOfflineCatalogAction` est détectée comme **en écriture** à cause d'un `upsert` **technique** et idempotent de la ligne de paramètres (`getShopSettings`, `src/server/settings/service.ts:58`). Ce n'est pas une action sensible, mais elle rend le contrôle d'exhaustivité moins lisible. | **Faible** | `p6-recette` (documenté) — ou `p1-socle` pour isoler l'`upsert` | Isoler l'`upsert` dans une fonction dédiée `ensureShopSettings()` : l'action de téléchargement redeviendrait **purement en lecture**. |
+| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** `/debts` n'existe dans `src/app/**` : la cible « Dettes » du geste de vente ne mène nulle part. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | Soit créer `src/app/(admin)/debts/page.tsx` (rediriger vers `/customers`), soit pointer l'entrée de navigation vers `/customers`. **Vérification terrain requise** (voir `docs/ACCESSIBILITE.md` § 5). |
+| `AN-P6.2-4` | `StockMovement` est la **seule** trace des entrées de stock (réception, décomposition) et des sorties par perte ; le CDC `NFR-06` exige « utilisateur + horodatage + motif » pour toute action sensible — c'est **satisfait**, mais ces mouvements ne sont pas dans le journal d'audit, donc ils ne sont pas consultables dans l'écran `/admin/audit`. | **Faible** | `p4-client` (journal d'audit) | Étendre le journal `/admin/audit` aux mouvements de stock, ou documenter explicitement la limite. |
+
+**Aucune anomalie `❌`** : aucune action sensible n'est dépourvue de trace.
+
+---
+
+## 8. État final
+
+| Contrôle | Résultat |
+| :--- | :--- |
+| `npm run quality:security` | **0 anomalie** — 59 Server Actions · 39 en écriture · 49 sites d'audit · 44 actions distinctes · 41 lignes d'inventaire |
+| Mutations contrôlées | **3** introduites, **3** échecs constatés, **3** retirées |
+| `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
+
+> Les autres livrables du sous-lot sont dans `docs/PERFORMANCE.md` (6.4) et
+> `docs/ACCESSIBILITE.md` (6.5). Le journal de recette des `16` critères
+> (`docs/RECETTE.md`) et la matrice de couverture (`docs/COUVERTURE.md`)
+> demeurent les livrables de `P6.1` : leurs verdicts **n'ont pas été modifiés**.
