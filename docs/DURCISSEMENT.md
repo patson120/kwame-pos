@@ -9,7 +9,7 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:security` → `scripts/check-security.ts` |
 | **Compléments** | `docs/PERFORMANCE.md` (6.4) · `docs/ACCESSIBILITE.md` (6.5) |
-| **Mise à jour** | sous-lot **`P7.2`** — encaissement d'un remboursement de dette depuis **`/debts`** : l'action `recordDebtPaymentAction` quitte le module `src/server/customers/actions.ts` (*anciennement*) pour le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (*aujourd'hui*), et l'inventaire (§ 3) est ré-épinglé sur ce module ; la réserve **`AN-P6.2BIS-1`** est **levée** (§ 7). Mise à jour antérieure : sous-lot **`P7.1`** — traçabilité des **réceptions de stock** (action d'audit `STOCK_IN`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) |
+| **Mise à jour** | sous-lot **`P7.4`** — **propreté de l'inventaire anti-fraude** : `getShopSettings()` (`src/server/settings/service.ts`) est devenu **purement lecteur** (`findUnique`) ; l'`upsert` **technique** qui créait la ligne de paramètres au premier accès a été **supprimé de la lecture** (la ligne absente est rendue par la **vue par défaut**, **sans écriture**) et la **création** revient au **chemin qui écrit** (`updateShopSettings` — action sensible, permission `settings`, **une seule** transaction, trace `SETTINGS_UPDATE`, diff calculé sur la **ligne brute`). La réserve **`AN-P6.2-2`** est **levée** (§ 7) et la ligne d'inventaire `downloadOfflineCatalogAction` passe de ⚠️ à **✅** (§ 3) ; les **compteurs** du § 2 sont réalignés sur la mesure (`npm run quality:security` → **59** Server Actions : **38** en écriture · **21** en lecture seule). Mise à jour antérieure : sous-lot **`P7.2`** — encaissement d'un remboursement de dette depuis **`/debts`** : l'action `recordDebtPaymentAction` quitte le module `src/server/customers/actions.ts` (*anciennement*) pour le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (*aujourd'hui*), et l'inventaire (§ 3) est ré-épinglé sur ce module ; la réserve **`AN-P6.2BIS-1`** est **levée** (§ 7). Mise à jour antérieure : sous-lot **`P7.1`** — traçabilité des **réceptions de stock** (action d'audit `STOCK_IN`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) |
 
 ---
 
@@ -47,10 +47,11 @@ La méthode appliquée est donc **statique et rejouable** :
 | Mesure | Valeur |
 | :--- | ---: |
 | Server Actions du code livré | **59** |
-| Server Actions **en écriture** | **39** |
-| Actions sensibles inventoriées | **41** (39 en écriture + 2 gated PIN) |
-| Actions sensibles **couvertes** (✅) | **39** |
-| Actions sensibles **avec réserve nommée** (⚠️) | **2** |
+| Server Actions **en écriture** | **38** |
+| Server Actions **en lecture seule** | **21** |
+| Actions sensibles inventoriées | **41** (38 en écriture + 1 en lecture seule + 2 gated PIN) |
+| Actions sensibles **couvertes** (✅) | **40** |
+| Actions sensibles **avec réserve nommée** (⚠️) | **1** |
 | Actions sensibles **non couvertes** (❌) | **0** |
 | Sites d'écriture du journal d'audit | **50** |
 | Actions d'audit distinctes écrites | **45** |
@@ -58,13 +59,21 @@ La méthode appliquée est donc **statique et rejouable** :
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update`/`delete`/`upsert`/…) | **0** |
 
-**Répartition exacte : 39 ✅ · 2 ⚠️ · 0 ❌.**
+**Répartition exacte : 40 ✅ · 1 ⚠️ · 0 ❌.**
 
-Les **2** ⚠️ ne sont pas des actions sensibles **non tracées** : ce sont des
-écritures dont la **traçabilité** repose sur `StockMovement` (utilisateur +
-horodatage + motif) ou sur un `upsert` **technique** et idempotent, et non sur
-une entrée `AuditLog`. La réserve nommée de chacune est écrite dans la
-dernière colonne.
+Le **1** ⚠️ n'est pas une action sensible **non tracée** : c'est une écriture
+dont la **traçabilité** repose sur `StockMovement` (utilisateur + horodatage +
+motif) — la **décomposition de carton**
+(`src/server/stock/actions.ts#breakdownPackAction`) — et non sur une entrée
+`AuditLog`. La réserve nommée est écrite dans la dernière colonne.
+
+> **Évolution depuis la mesure précédente** (sous-lot `P7.4`) : la ligne
+> `src/server/offline/actions.ts#downloadOfflineCatalogAction` a quitté la
+> colonne « **en écriture** » — la lecture des paramètres de la boutique
+> **n'écrit plus** (`getShopSettings()` est **purement lecteur**) — et sa
+> réserve (`AN-P6.2-2`) est **levée** (§ 7). Elle reste **consignée** dans
+> l'inventaire, au statut **✅**, pour attester que le téléchargement du
+> catalogue hors-ligne **n'écrit rien**.
 
 ---
 
@@ -118,7 +127,7 @@ dernière colonne.
 | `src/server/users/actions.ts#resetUserPasswordAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — réinitialisation de mot de passe : action administrative de l'`ADMIN` ; le hachage n'est **jamais** journalisé | `USER_PASSWORD_RESET` | `src/lib/__tests__/user-management.test.ts` ; `src/lib/__tests__/user-audit.test.ts` | ✅ | — |
 | `src/server/auth/role-permissions-actions.ts#updateRolePermissionAction` | `src/components/admin/roles/role-matrix.tsx` · `/admin/roles` | non — octroi ou retrait d'une permission : réservé à l'`ADMIN` porteur de `users`, avec garde-fou d'auto-protection | `ROLE_PERMISSION_UPDATE` `ROLE_PERMISSION_UPDATE_REJECTED` | `src/lib/__tests__/role-permissions.test.ts` ; `src/lib/__tests__/auth-permissions.test.ts` | ✅ | — |
 | `src/server/settings/actions.ts#updateShopSettingsAction` | `src/components/settings/shop-settings-form.tsx` · `/admin/settings` | non — paramètres de la boutique : action administrative, permission `settings` | `SETTINGS_UPDATE` | `src/lib/__tests__/p43bis-domain.test.ts` | ✅ | — |
-| `src/server/offline/actions.ts#downloadOfflineCatalogAction` | `src/components/offline/offline-catalog-sync.ts` · `/pos` | non — téléchargement **en lecture** du catalogue : l'écriture constatée est un `upsert` **technique** et idempotent de la ligne de paramètres, sans effet de gestion | — | `src/lib/__tests__/p51-http-proof.test.ts` — cas (a) ; `src/lib/__tests__/p51-service.test.ts` | ⚠️ | **Réserve** : `upsert` technique des paramètres de boutique (`getShopSettings`), **aucune** action sensible. L'inventaire le consigne pour que le contrôle d'exhaustivité reste complet. |
+| `src/server/offline/actions.ts#downloadOfflineCatalogAction` | `src/components/offline/offline-catalog-sync.ts` · `/pos` | non — téléchargement **en lecture** du catalogue : **aucune écriture** (sous-lot `P7.4` — la lecture des paramètres ne crée plus la ligne de boutique) | — | `src/lib/__tests__/p51-http-proof.test.ts` — cas (a) ; `src/lib/__tests__/p51-service.test.ts` ; `src/lib/__tests__/p74-settings-readonly.test.ts` — cas (a) | ✅ | **Lecture seule** : aucune écriture, donc **aucune** trace d'audit n'est requise. La ligne est **consignée** pour attester que le téléchargement du catalogue hors-ligne **n'écrit rien** (sous-lot `P7.4`). |
 
 ---
 
@@ -190,7 +199,7 @@ Sortie : un **résumé chiffré** et un code de sortie **0** ( conforme) ou **1*
 ### 6.1 Les dents du garde-fou — mutations contrôlées
 
 > Une règle (`D4`) : un garde-fou qui ne peut pas échouer n'est pas un
-> garde-fou. Les trois mutations ci-dessous ont été **introduites
+> garde-fou. Les **quatre** mutations ci-dessous ont été **introduites
 > temporairement**, l'échec a été **constaté**, puis la mutation a été
 > **retirée**. **Aucune mutation ne reste dans l'arbre** (§ 8).
 
@@ -199,9 +208,18 @@ Sortie : un **résumé chiffré** et un code de sortie **0** ( conforme) ou **1*
 | `M-SEC-1` | Une action d'audit **qui n'existe pas** est déclarée dans l'inventaire (`docs/DURCISSEMENT.md`) | Contrôle **1** — *action d'audit non écrite* | `npm run quality:security` → **ÉCHEC**, 2 anomalies : `[action d'audit non écrite] … « SHIFT_OPEN_MUTATION » n'est écrite dans aucun journal du code livré` et `[action d'audit non déclarée] « SHIFT_OPEN » est écrite dans le code livré mais absente de l'inventaire` |
 | `M-SEC-2` | Une ligne d'inventaire **retirée** (action sensible non déclarée) | Contrôle **4** — *action sensible hors inventaire* | `npm run quality:security` → **ÉCHEC**, 2 anomalies : `[action sensible hors inventaire] src/server/cash/actions.ts#openShiftAction écrit en base et n'est pas inventoriée dans docs/DURCISSEMENT.md` et `[action d'audit non déclarée] « SHIFT_OPEN » est écrite dans le code livré mais absente de l'inventaire` |
 | `M-SEC-3` | Le journal d'audit devient **mutable** : un `auditLog.deleteMany` est inséré dans le code applicatif | Contrôle **3** — *journal non append-only* | `npm run quality:security` → **ÉCHEC**, 1 anomalie : `[journal non append-only] src/server/cash/audit.ts — \`auditLog.deleteMany()\` interdit (SEC-01)` |
+| `M-SEC-4` | L'`upsert` **technique** est **rétabli** dans la lecture (`getShopSettings`, `src/server/settings/service.ts`) : la lecture des paramètres **écrit** à nouveau (sous-lot `P7.4`) | La **preuve** `src/lib/__tests__/p74-settings-readonly.test.ts` — cas (a) (analyse **statique** de la clôture d'appels) — et, par ricochet, le **compteur** du garde-fou (`npm run quality:security`), qui repasse de « **38** en écriture » à « **39** en écriture » | `npx vitest run --root tests/mutation-p74 -t "clôture" src/lib/__tests__/p74-settings-readonly.test.ts` → **ÉCHEC**, 1 cas en échec : `AssertionError: expected [ { …(3) } ] to deeply equal []` — l'écriture `upsert` est relevée dans `getShopSettings` ; `npm run quality:security` (sur la même copie) → **59** Server Actions (**39** en écriture · **20** en lecture seule). Mutation **introduite**, échec **constaté**, mutation **retirée** |
 
-**Retour à l'état conforme** : après retrait des trois mutations,
+**Retour à l'état conforme** : après retrait des **quatre** mutations,
 `npm run quality:security` → **0 anomalie** (§ 8).
+
+> **`M-SEC-4` — mode de rejeu** : la mutation a été rejouée par l'agent
+> `p6-recette` sur une **copie jetable** de l'arbre livré (répertoire
+> `tests/mutation-p74/`, **supprimé** après constat) : l'arbre livré n'a
+> **pas** été modifié — `git status --porcelain` ne porte que les fichiers
+> **livrés** (`src/server/settings/service.ts` et la preuve
+> `src/lib/__tests__/p74-settings-readonly.test.ts`, apportés par le
+> sous-lot `P7.4`). `npm run db:verify` → **137/137** après le rejeu.
 
 ### 6.2 Rejeu
 
@@ -221,7 +239,7 @@ npm run quality:security
 | :--- | :--- | :--- | :--- | :--- |
 | `AN-P6.2-1` | **Réception de lot** (`receiveBatchAction`) — **volet résolu**. L'action n'écrivait **aucune** entrée `AuditLog` : sa traçabilité reposait sur le seul mouvement `PURCHASE_IN` (`StockMovement.userId`, `createdAt`, `reason`), alors que la réception **augmente** le stock et crée de la valeur — vecteur de fraude classique (« stock fantôme »). | **Moyenne** | **`P7.1`** — traçabilité des réceptions de stock (agent `p2-stock`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) | ✅ **Corrigée — sous-lot `P7.1`** : une entrée `AuditLog` d'action **`STOCK_IN`** est écrite **dans la transaction** qui crée le lot, incrémente le stock et écrit le mouvement `PURCHASE_IN` (`RG-001`, `NFR-03`), avec un détail en **liste blanche** de **12** champs (`productId`, `productName`, `batchNumber`, `quantity`, `unitCost`, `totalCost`, `expirationDate`, `purchaseOrderId`, `stockBefore`, `stockAfter`, `reason`, `actorId`) ; la réception est **consultable** dans le journal d'audit (`FCT-805`). Preuve : `src/lib/__tests__/p71-stock-in-proof.test.ts` (**5** cas, `P71_HTTP_PROOF=1`). La ligne d'inventaire `src/server/stock/actions.ts#receiveBatchAction` passe de ⚠️ à **✅** (§ 3) ; l'action `STOCK_IN` rejoint la famille `STOCK_*` (§ 5). |
 | `AN-P6.2-1b` | **Décomposition de carton** (`breakdownPackAction`) — **réserve maintenue**. L'action n'écrit **aucune** entrée `AuditLog` : sa traçabilité repose sur les deux mouvements `PACK_BREAKDOWN` (`StockMovement.userId`, `createdAt`, `reason`). **Périmètre clarifié par le CDC v2.28** : la décomposition n'est **pas** une **entrée de valeur** (elle ne modifie pas la valeur totale du stock) — elle n'appelle donc **pas** d'entrée `STOCK_IN` ; c'est la **réception** qui est désormais tracée (`STOCK_IN`, sous-lot `P7.1`). | **Moyenne** | `P6.2` / à trancher par l'architecte (CDC §16.1 règle 5) | **Action de levée inchangée** : soit clore la réserve au vu de la précision de périmètre du CDC **v2.28** (la décomposition reste tracée par ses deux mouvements `PACK_BREAKDOWN`), soit demander une **action d'audit dédiée** à la décomposition de carton (`src/server/stock/packs.ts`) — **pas** une entrée `STOCK_IN`, que le CDC exclut pour `PACK_BREAKDOWN`. |
-| `AN-P6.2-2` | `downloadOfflineCatalogAction` est détectée comme **en écriture** à cause d'un `upsert` **technique** et idempotent de la ligne de paramètres (`getShopSettings`, `src/server/settings/service.ts:58`). Ce n'est pas une action sensible, mais elle rend le contrôle d'exhaustivité moins lisible. | **Faible** | `p6-recette` (documenté) — ou `p1-socle` pour isoler l'`upsert` | Isoler l'`upsert` dans une fonction dédiée `ensureShopSettings()` : l'action de téléchargement redeviendrait **purement en lecture**. |
+| `AN-P6.2-2` | `downloadOfflineCatalogAction` était détectée comme **en écriture** à cause d'un `upsert` **technique** et idempotent de la ligne de paramètres (`getShopSettings`, `src/server/settings/service.ts:128`). Ce n'est pas une action sensible, mais elle rendait le contrôle d'exhaustivité moins lisible. | **Faible** | `p6-recette` (documenté) — ou `p1-socle` pour isoler l'`upsert` | ✅ **Levée — sous-lot `P7.4`** : l'`upsert` **technique n'a pas été isolé dans une fonction dédiée** : il a été **supprimé** de la lecture. `getShopSettings()` est désormais **purement lecteur** (`findUnique`) ; la ligne de paramètres absente est rendue par la **vue par défaut** (`KWAME POS` · `null` · `null` · `1000` · `FCFA`), **sans écriture** ; la **création** de la ligne revient au **chemin qui écrit** (`updateShopSettings` — action sensible, permission `settings`, **une seule** transaction, trace `SETTINGS_UPDATE`, diff calculé sur la **ligne brute**). Mesure : `npm run quality:security` → **59** Server Actions (**38** en écriture · **21** en lecture seule) — l'action passe de « en écriture » à « **lecture seule** » ; la ligne d'inventaire § 3 passe de ⚠️ à **✅**. Preuve : `src/lib/__tests__/p74-settings-readonly.test.ts` (**4** cas). |
 | `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** `/debts` n'existe dans `src/app/**` : la cible « Dettes » du geste de vente ne mène nulle part. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | ✅ **Corrigée — sous-lot `P6.2 bis`** : `src/app/(admin)/debts/page.tsx` a été créée ; `GET /debts` répond **200** (mesuré sur le serveur de production, session `CASHIER`) ; l'écran rend la vue dettes `FCT-703` (liste triable 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche client ») ; preuve `src/lib/__tests__/p62bis-http-proof.test.ts` **6/6** (`P62BIS_HTTP_PROOF=1`). La correction a été **créer la page**, et non re-pointer la navigation vers `/customers` : `/debts` est une route **contractuelle** (`FCT-105`, §16.11) et `/customers` est l'écran du carnet clients (CDC v2.20). |
 | `AN-P6.2-4` | Les mouvements de stock qui ne sont pas des **entrées de valeur** — la **décomposition de carton** (`PACK_BREAKDOWN`) — ne sont pas dans le journal d'audit : ils ne sont donc pas consultables dans l'écran `/admin/audit` (le CDC `NFR-06` reste **satisfait** : `StockMovement` porte l'utilisateur, l'horodatage et le motif). **Volet résolu par `P7.1`** : la **réception** de stock écrit désormais une entrée `AuditLog` `STOCK_IN` **consultable** dans `/admin/audit` (preuve `src/lib/__tests__/p71-stock-in-proof.test.ts`, cas (b)) ; les **sorties par perte** y sont déjà tracées (`STOCK_ADJUST`). | **Faible** | `p4-client` (journal d'audit) | Étendre le journal `/admin/audit` aux mouvements de stock (décomposition de carton), ou documenter explicitement la limite. |
 | `AN-P6.2BIS-1` | **Inventaire anti-fraude épinglé sur l'ancien module** — l'action d'encaissement `recordDebtPaymentAction` a quitté le module `src/server/customers/actions.ts` (*anciennement*) pour le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (*aujourd'hui*) — sous-lot `P7.2`. La ligne d'inventaire (§ 3) pointait encore vers l'ancien module : le garde-fou `npm run quality:security` échouait alors sur **3** anomalies — « action introuvable » (fonction non exportée par l'ancien module), « action sensible hors inventaire » et « action d'audit non déclarée (`DEBT_PAYMENT_RECORDED`) ». **Cause unique** : l'inventaire était **périmé**, non le code — aucune modification de code de production n'était nécessaire. | **Moyenne** | **`P7.2`** — encaissement d'un remboursement depuis `/debts` (agent `p4-client`) · correction documentaire par `p6-recette` | ✅ **Corrigée — sous-lot `P7.2`** : la ligne d'inventaire est ré-épinglée sur `src/server/customers/debt-payment-actions.ts#recordDebtPaymentAction`, avec les **deux** écrans (`/customers` **et** `/debts`) en colonne « Écran » et la preuve `src/lib/__tests__/p72-http-proof.test.ts` (cas (b)) en colonne « Preuve ». `npm run quality:security` → **0 anomalie** ; inventaire **41 lignes · 45 actions d'audit déclarées** (§ 2). La levée de la réserve elle-même est consignée dans `docs/RECETTE.md` § 4.3. |
@@ -234,9 +252,9 @@ npm run quality:security
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:security` | **0 anomalie** — 59 Server Actions · 39 en écriture · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire (**45** actions d'audit déclarées) |
-| Mutations contrôlées | **3** introduites, **3** échecs constatés, **3** retirées |
-| `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
+| `npm run quality:security` | **0 anomalie** — 59 Server Actions · **38** en écriture · **21** en lecture seule · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire (**45** actions d'audit déclarées) |
+| Mutations contrôlées | **4** introduites, **4** échecs constatés, **4** retirées |
+| `git status --porcelain` | aucune mutation résiduelle — la mutation `M-SEC-4` a été rejouée sur une **copie jetable** (`tests/mutation-p74/`, **supprimée** après constat) ; l'arbre livré ne porte que les fichiers des **livrables** (voir le rapport de livraison) |
 
 > Les autres livrables du sous-lot sont dans `docs/PERFORMANCE.md` (6.4) et
 > `docs/ACCESSIBILITE.md` (6.5). Le journal de recette des `16` critères

@@ -204,7 +204,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
 | `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : cibles du geste de caisse **≥ 48 px en hauteur comme en largeur** (classe `min-w-touch` rendue dans le HTML de `/pos` et `/pos/shift`) ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
 | `UI-08` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) : dual-panel tablette et desktop | `src/components/shell/dual-panel.tsx` | ✅ | — |
-| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (45 actions d'audit déclarées), journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 — **inventaire mis à jour par le sous-lot `P7.4`** (la lecture des paramètres de la boutique **n'écrit plus** : la ligne `downloadOfflineCatalogAction` passe de ⚠️ à **✅**, et la réserve `AN-P6.2-2` est **levée** — § 2, § 3, § 7) ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (**40** ✅ · **1** ⚠️ · **0** ❌ — 45 actions d'audit déclarées), **59** Server Actions (**38** en écriture · **21** en lecture seule), journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
 | `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action ; `docs/DURCISSEMENT.md` § 4 — **4** périmètres du PIN Manager, usage unique, motif signé | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
 | `SEC-03` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**, mutation **prouvée**) : aucune valeur de clôture ne transite vers le caissier ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas ; `docs/DURCISSEMENT.md` § 3 — clôture à l'aveugle tracée (`SHIFT_CLOSE`, `CASH_DIFFERENCE`) | `src/components/pos/blind-close-form.tsx` | ✅ | — |
 | `CTX-05` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — MTN MoMo + Orange Money natifs, référence de transaction obligatoire | `src/components/pos/payment-panel.tsx` | ✅ | — |
@@ -228,7 +228,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `RG-028` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (b) : pertes déduites de la marge nette dans le bénéfice net | `src/components/analytics/net-profit-card.tsx` | ✅ | — |
 | `RG-030` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (d) : dettes fournisseurs distinguées des dettes clients | `src/components/analytics/debts-card.tsx` | ✅ | — |
 | `FCT-701` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (a) (b) (d) (e) : CRUD clients, jauge du plafond | `src/app/(admin)/customers/page.tsx` | ✅ | — |
-| `FCT-702` | P4 | `src/lib/__tests__/p41bis-http-proof.test.ts` — 5 cas : règle de fidélité paramétrable, conversion en remise à la caisse | `src/components/pos/loyalty-conversion.tsx` | ✅ | — |
+| `FCT-702` | P4 | `src/lib/__tests__/p41bis-http-proof.test.ts` — 5 cas : règle de fidélité paramétrable, conversion en remise à la caisse ; `src/lib/__tests__/p74-settings-readonly.test.ts` — **4** cas : la lecture des paramètres **n'écrit plus** (vue par défaut, **0** ligne créée) et la **création** reste **tracée** (`SETTINGS_UPDATE`, **diff** complet sur la ligne brute) — sous-lot `P7.4` | `src/components/pos/loyalty-conversion.tsx` | ✅ | — |
 | `FCT-703` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (b) (c) : carnet triable 🟢 / 🟡 / 🔴 + jauge du plafond consommé ; `src/lib/__tests__/p72-http-proof.test.ts` — cas (a) : la vue dettes rend la **liste**, la **jauge** et le **total** depuis `/debts` | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
 | `FCT-704` | P4 | `src/lib/__tests__/p42a-http-proof.test.ts` — 5 cas : remboursement échelonné avec mode de paiement et reçu ; `src/lib/__tests__/p72-http-proof.test.ts` — cas (b) à (e) : encaissement **depuis `/debts`**, **atomicité** de l'écriture (paiement + flottant + trace d'un seul tenant), **permission** requise (`debts`) | `src/components/customers/debt-refund-dialog.tsx` · `src/app/(admin)/debts/page.tsx` | ✅ | — |
 | `FCT-705` | P4 | `src/lib/__tests__/p42b-http-proof.test.ts` — 6 cas : lien `wa.me` **pré-rempli**, rédigé dans la langue du client | `src/components/customers/debt-whatsapp-reminder.tsx` | ✅ | — |
@@ -274,7 +274,7 @@ quality:coverage — matrice de couverture des exigences
   §16.9 détail         : 133 exigences énumérées par phase
   docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
   Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 184 cités, 184 présents, 0 introuvables
+  Fichiers de preuve   : 185 cités, 185 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 
@@ -299,7 +299,7 @@ npm run quality:a11y
 
 | Garde-fou | Ce qu'il contrôle | Sortie attendue |
 | :--- | :--- | :--- |
-| `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · 39 en écriture · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire |
+| `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · **38** en écriture · **21** en lecture seule · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire (**40** ✅ · **1** ⚠️ · **0** ❌) |
 | `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px **en hauteur comme en largeur**, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 284 cibles relevées · 280 conformes · 4 exemptées · **0** réserve de largeur · 22/22 couples ≥ AA |
 
 > Les **dents** de ces deux garde-fous sont **prouvées** par mutation contrôlée
@@ -320,3 +320,27 @@ npm run quality:a11y
 | Preuve | Cas | Ce qu'elle prouve | Exigences |
 | :--- | ---: | :--- | :--- |
 | `src/lib/__tests__/p73-tactile-width.test.ts` | **8/8** (`P73_HTTP_PROOF=1`) | les **3** cibles du geste de caisse (pastilles de catégorie, coupure rapide) garantissent **48 px en hauteur comme en largeur** ; aucune classe n'annule la garantie (`min-w-0`) ; la classe fusionnée par le design system porte bien `min-w-touch` ; la hauteur reste garantie ; le gabarit de la grille des coupures rapides n'a pas bougé ; l'application **servie** rend la garantie dans le HTML de `/pos` et `/pos/shift` | `NFR-07` · `UI-07` |
+
+---
+
+## 13. Preuve ajoutée par le sous-lot `P7.4`
+
+> Le sous-lot `P7.4` (*propreté de l'inventaire anti-fraude*) a ajouté une
+> **preuve** : la colonne « Preuve » des exigences **`SEC-01`** et
+> **`FCT-702`** a été **complétée**. Le sous-lot **concerne** également
+> **`SEC-04`** et **`RG-019`** (cadre du sous-lot `P7.4`) : leurs colonnes
+> « Preuve » **n'ont pas été modifiées**.
+> **Aucun statut** de la matrice n'a été modifié : les exigences concernées
+> étaient déjà `✅` et le restent. La matrice reste à **128 ✅ / 5 ⚠️ / 0 ❌**
+> et les **16** `AC` à **14 ✅ / 2 ⚠️ / 0 ❌**.
+
+| Preuve | Cas | Ce qu'elle prouve | Exigences |
+| :--- | ---: | :--- | :--- |
+| `src/lib/__tests__/p74-settings-readonly.test.ts` | **4/4** | cas (a) la **clôture d'appels** de `downloadOfflineCatalogAction` ne contient **aucune** écriture Prisma (analyse statique **auto-portée**) ; cas (b) la **lecture** des paramètres rend la **vue par défaut** et ne crée **aucune** ligne ; cas (c) le **chemin qui écrit** crée la ligne, écrit la trace `SETTINGS_UPDATE` et porte le **diff** complet ; cas (d) la base est **restituée à l'identique** (le **seed** reste la source, taux de fidélité **1 000 FCFA = 1 point**) | `SEC-01` · `FCT-702` (colonnes « Preuve » complétées) |
+
+> **Dents** : la preuve **échoue** si l'`upsert` **technique** est rétabli dans
+> la lecture — mutation contrôlée `M-SEC-4` (`docs/DURCISSEMENT.md` § 6.1).
+> L'inventaire anti-fraude est **mis à jour** en conséquence
+> (`docs/DURCISSEMENT.md` § 2, § 3, § 7, § 8) : la ligne
+> `src/server/offline/actions.ts#downloadOfflineCatalogAction` passe de ⚠️ à
+> **✅** et la réserve `AN-P6.2-2` est **levée**.
