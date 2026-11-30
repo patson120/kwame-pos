@@ -1,12 +1,9 @@
 "use server";
 
 import type { CustomerActionResult } from "@/lib/customers-messages";
-import type { DebtRefundActionResult } from "@/lib/customers-debt-refund";
 
 import { resolveCustomerActor } from "./actor";
-import { readDebtRefundReceipt } from "./debt-refund-receipt";
-import { recordDebtPayment } from "./debt-refund-service";
-import { readCustomerForm, readDebtRefundForm, readTargetId } from "./form";
+import { readCustomerForm, readTargetId } from "./form";
 import { createCustomer, deleteCustomer, updateCustomer } from "./service";
 
 /**
@@ -32,6 +29,14 @@ import { createCustomer, deleteCustomer, updateCustomer } from "./service";
  * l'écran `/customers`, côté serveur (`src/server/customers/whatsapp-reminder.ts`).
  * Une Server Action serait un **aller-retour inutile** et du **code mort**
  * (`NFR-05`) : il n'y en a donc pas.
+ *
+ * ## L'encaissement d'un remboursement n'est **pas ici** (`AN-P6.2BIS-1`)
+ *
+ * L'action d'encaissement d'un remboursement de dette vit dans le module
+ * `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` :
+ * elle est **injectée** par les **pages** `/customers` et `/debts`, et
+ * **aucun composant client du module clients** n'importe un module
+ * `"use server"`. Voir ce module pour le fond du découpage.
  */
 
 /**
@@ -101,66 +106,4 @@ export async function deleteCustomerAction(
   }
 
   return deleteCustomer(actor, targetId);
-}
-
-/**
- * Encaisse un **remboursement partiel** d'une dette client — `FCT-704`,
- * `RG-017`, `CTX-04`, `SEC-01`.
- *
- * ## Ce que fait l'action
- *
- * 1. l'auteur est résolu **depuis la session** — il ne peut pas être choisi
- *    par l'appelant (`NFR-03`) ;
- * 2. le service **relit** la dette en base, **borne** le montant, **déduit**
- *    le statut et écrit **une seule** transaction (`D2`, `D8`) ;
- * 3. le **reçu** est **relu en base** après l'écriture : il porte le solde
- *    restant dû **figé** (`D13`, CDC v2.22). Le composant client ne fait
- *    qu'afficher ce texte et l'imprimer — l'impression est **non
- *    bloquante** (`FCT-406`).
- *
- * @param formData Données du formulaire de remboursement.
- * @returns Le résultat de l'opération.
- */
-export async function recordDebtPaymentAction(
-  formData: FormData,
-): Promise<DebtRefundActionResult> {
-  const actor = await resolveCustomerActor();
-
-  if (actor === null) {
-    return {
-      ok: false,
-      code: "unauthenticated",
-      paymentId: null,
-      receipt: null,
-    };
-  }
-
-  const result = await recordDebtPayment(actor, readDebtRefundForm(formData));
-
-  if (!result.ok || result.paymentId === null) {
-    return {
-      ok: false,
-      code: result.code,
-      paymentId: null,
-      receipt: null,
-    };
-  }
-
-  const receipt = await readDebtRefundReceipt(result.paymentId);
-
-  if (receipt === null) {
-    return {
-      ok: false,
-      code: "unknown",
-      paymentId: result.paymentId,
-      receipt: null,
-    };
-  }
-
-  return {
-    ok: true,
-    code: null,
-    paymentId: result.paymentId,
-    receipt,
-  };
 }

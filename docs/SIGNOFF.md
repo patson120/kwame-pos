@@ -9,7 +9,7 @@
 | **Document** | Dossier de sign-off de la recette (CDC livrable **6.9**) |
 | **Sous-lot** | `P6.4` — documentation & dossier de sign-off |
 | **Projet** | Kwamé POS Super-App — version applicative **1.0.0** (`package.json`) |
-| **Cahier des charges de référence** | `CAHIER_DES_CHARGES.md` — **v2.27** consolidée & complète |
+| **Cahier des charges de référence** | `CAHIER_DES_CHARGES.md` — **v2.28** consolidée & complète |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
 | **Date d'établissement** | 2026-11-30 |
@@ -75,7 +75,7 @@
 | **AC-11** | Alerte péremption J-30 visible | Stock | `RG-007` `FCT-505` | ✅ Validé | `docs/RECETTE.md` § 3.B — `npm run db:verify` (contrôle « RG-007 · LOT-NIDO-001 à J-30 ») · `src/lib/__tests__/batch-http-proof.test.ts` (**4/4**) · `src/lib/__tests__/batch-engine.test.ts` (22 cas) |
 | **AC-12** | Marge nette du dashboard cohérente avec une vente test | Analytics & Qualité | `RG-026` `RG-028` `FCT-802` | ✅ Validé | `docs/RECETTE.md` § 3.G — `src/lib/__tests__/p43-http-proof.test.ts` (**7/7**) · `src/lib/__tests__/p43-domain.test.ts` (29 cas) |
 | **AC-13** | PWA installée sur Android + mode ENEO Outage | Offline & PWA | `FCT-901` `FCT-905` `UI-09` `CTX-01` | ⚠️ Conforme avec réserve | `docs/RECETTE.md` § 3.F — `src/lib/__tests__/pwa-manifest.test.ts` (**7/7**) · `src/lib/__tests__/pwa-icons.test.ts` (**2/2**) · `src/lib/__tests__/service-worker-guardrails.test.ts` (**12/12**) · `src/lib/__tests__/shell-dark-theme.test.ts` (**7/7**) |
-| **AC-14** | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité | `NFR-05` | ✅ Validé | `docs/RECETTE.md` § 3.G — `npm run quality:todos` (**0 occurrence**) · `npx tsc --noEmit` (**0 erreur**) · `npm run lint` (**0 erreur / 0 avertissement**) · `npm run build` (**succès**) |
+| **AC-14** | Aucun marqueur de chantier (`TO`+`DO`, `FIX`+`ME`, `place`+`holder`) dans le code livré | Analytics & Qualité | `NFR-05` | ✅ Validé | `docs/RECETTE.md` § 3.G — `npm run quality:todos` (**0 occurrence**) · `npx tsc --noEmit` (**0 erreur**) · `npm run lint` (**0 erreur / 0 avertissement**) · `npm run build` (**succès**) |
 | **AC-15** | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité | `FCT-107` `FCT-108` `FCT-109` `FCT-110` `FCT-111` `FCT-112` `SEC-01` | ✅ Validé | `docs/RECETTE.md` § 3.H — `src/lib/__tests__/user-management.test.ts` (11) · `user-audit.test.ts` (11) · `user-guards.test.ts` (13) · `user-validation.test.ts` (15) · `auth-credentials.test.ts` (14) · `auth-session.test.ts` (9) |
 | **AC-16** | Permissions de rôle configurables : l'ADMIN ajoute/retire une permission à un rôle, le middleware l'applique, la modification est tracée | Sécurité | `FCT-114` `FCT-115` `FCT-116` `FCT-117` `FCT-118` `FCT-119` `SEC-01` | ✅ Validé | `docs/RECETTE.md` § 3.H — `src/lib/__tests__/role-permissions.test.ts` (14) · `auth-permissions.test.ts` (19) · `middleware-protocol.test.ts` (8) · `shell-navigation.test.ts` (27) |
 
@@ -108,16 +108,20 @@
 | **`NFR-02`** — persistance hors-ligne | **Confirmer 5 ventes hors-ligne** synchronisées sans perte sur poste réel (le seuil est déjà tenu côté serveur : `pushed = 5`, `synced = 5`, 0 perte) | Poste Android réel | 5 ventes complètes en mode hors-ligne, puis rétablissement du réseau | **Recette terrain** |
 | **`AC-01`** + **`AC-13`** — recette terrain | **Consigner** les relevés des deux campagnes ci-dessus au journal de recette (`CRITERES_ACCEPTATION.md` § 4) | Journal de recette | Relevés de temps et captures | **Recette terrain** |
 
-### 3.3 La réserve d'ergonomie `AN-P6.2BIS-1` (non bloquante)
+### 3.3 La réserve d'ergonomie `AN-P6.2BIS-1` — **levée** par `P7.2` (plus de réserve)
 
-| Élément | Contenu |
-| :--- | :--- |
-| **Constat** | L'écran `/debts` est un **écran de lecture** : il rend la vue dettes (liste triable, jauge du plafond, relance WhatsApp, lien « Fiche client »), mais **pas** le bouton d'encaissement d'un remboursement, qui reste porté par le carnet `/customers` |
-| **Cause technique (prouvée)** | L'action de remboursement vit dans le module d'actions partagé par `/customers` et `/debts` ; l'importer dans un composant client partagé fait **sortir le manifeste d'actions** du bundle de `/customers` (Next.js extrait le module dans un chunk commun) et rougit les preuves HTTP correspondantes |
-| **Conformité CDC** | `FCT-703` n'exige de la vue dettes que la **liste triable** et la **jauge** : le critère est **conforme**. `FCT-704` est livrée et prouvée au carnet |
-| **Gravité** | **Moyenne** — ergonomie, **non-conformité** |
-| **Action de levée nommée** | Isoler l'action de remboursement dans un module `"use server"` dédié, l'importer **directement** dans la page `/debts`, durcir les preuves HTTP tolérantes à l'extraction en chunk commun, et mettre à jour l'inventaire anti-fraude |
-| **Propriétaire** | `p4-client` + `p6-recette` — sous-lot à ouvrir au choix du chef de projet (**non bloquant**) |
+> Ce dossier ne porte que les réserves **ouvertes**. La réserve d'ergonomie
+> `AN-P6.2BIS-1` — l'écran `/debts` ne proposait que la lecture des dettes —
+> a été **levée** par le sous-lot **`P7.2`** : l'écran `/debts` propose
+> désormais l'**encaissement d'un remboursement** (un bouton par dette non
+> soldée), par la **même** action que `/customers` (module `"use server"`
+> dédié `src/server/customers/debt-payment-actions.ts`, injecté par la
+> page) ; la **cause racine** — le chunk d'actions commun aux deux écrans —
+> est **supprimée** ; la preuve `P72` est **6/6**
+> (`src/lib/__tests__/p72-http-proof.test.ts`, `P72_HTTP_PROOF=1`).
+> **Aucun** verdict d'`AC` ni d'exigence n'est modifié par cette levée, et
+> **aucune** action n'est demandée au receveur. Trace complète :
+> `docs/RECETTE.md` § 4.3.
 
 ---
 
@@ -131,7 +135,7 @@
 | **Exigences couvertes** | **133 / 133** — **aucun angle mort** | `docs/COUVERTURE.md` § 4 |
 | **Répartition** | ✅ **128** · ⚠️ **5** · ❌ **0** | `docs/COUVERTURE.md` § 4 |
 | **Répartition par phase** | P1 **32** · P2 **19** · P3 **50** · P4 **22** · P5 **10** | `docs/COUVERTURE.md` § 4 |
-| **Preuves citées** | **181** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
+| **Preuves citées** | **183** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
 | **Anomalies de couverture** | **0** | `npm run quality:coverage` |
 
 Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
@@ -161,7 +165,7 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | :--- | :---: |
 | Server Actions du code livré | **59** — **39** en écriture, **20** en lecture |
 | Actions sensibles inventoriées | **41** — **38 ✅**, **3 ⚠️**, **0 ❌** |
-| Sites d'écriture du journal d'audit | **49** — **44** actions d'audit distinctes |
+| Sites d'écriture du journal d'audit | **50** — **45** actions d'audit distinctes |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update` / `delete` / `upsert`) | **0** |
 
@@ -211,12 +215,16 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 > **Compteurs re-mesurés le 2026-11-30 et corrigés.** Le dossier
 > `docs/ACCESSIBILITE.md` annonçait **283** cibles relevées et **276**
 > conformes ; la mesure rejouée donne **284** / **277**. L'écart (+1 cible)
-> provient des corrections de code de `P6.3` (commit `62fa238`), **pas** du
-> sous-lot `P6.4`, dont les apports (`docs/`, `scripts/`, `README.md`) ne sont
-> pas mesurés par ce garde-fou. Les **compteurs** du dossier ont été **mis à
-> jour** (sous-lot `P6.4`) ; les **verdicts** sont **inchangés** : **0**
-> cible sous 48 px, **22/22** contrastes ≥ AA, **3** réserves de largeur,
-> structure « une main » préservée.
+> porte sur le seul panneau `customer-debts-panel.tsx` (3 → 4 cibles) : le
+> bouton « Fiche client » y a été ajouté par `P6.2 bis` (commit `9f2656e`) ;
+> `P6.3` (commit `62fa238`) n'a modifié qu'une ré-exportation inutilisée
+> (`ui/dialog.tsx`, `ui/select.tsx`), **aucun** élément interactif. Les
+> **compteurs** du dossier ont été **mis à jour** ; les **verdicts** sont
+> **inchangés** : **0** cible sous 48 px, **22/22** contrastes ≥ AA, **3**
+> réserves de largeur, structure « une main » préservée. Le relevé de l'écran
+> `/debts` a été **aligné** sur la même mesure (**4** cibles : tri, bouton
+> « Fiche client », bouton « Encaisser un remboursement » rendu atteignable
+> par `P7.2`).
 
 ---
 

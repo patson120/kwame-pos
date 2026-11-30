@@ -361,8 +361,8 @@ Deux écrans portent la vue dettes :
 
 | Écran | Contenu |
 | :--- | :--- |
-| `/debts` | **Écran de lecture** : liste triable, jauge du plafond, relance WhatsApp, lien « Fiche client » |
-| `/customers` | La même vue **plus** le bouton d'encaissement d'un remboursement |
+| `/debts` | La vue dettes **avec** l'**encaissement d'un remboursement** : liste triable, jauge du plafond, relance WhatsApp, lien « Fiche client », **un bouton « Encaisser un remboursement » par dette non soldée** |
+| `/customers` | La **même** vue — **y compris** le bouton d'encaissement d'un remboursement |
 
 - La liste est triable : « Urgentes en tête (plus de 30 jours) », « Par
   statut », « Par montant », « Par échéance », « Par client »
@@ -375,16 +375,20 @@ Deux écrans portent la vue dettes :
   « Consommé {consumed} sur {limit} » (`customers.gauge.detail`).
 - Un client sans plafond affiche « Aucun plafond » (`customers.gauge.noLimit`).
 
-> **Réserve nommée `AN-P6.2BIS-1` — ergonomie, non-conformité.** Depuis
-> l'onglet « Dettes », l'**encaissement d'un remboursement** n'est pas
-> disponible : il se fait depuis le **carnet** `/customers` (bouton « Encaisser
-> un remboursement », `customers.refund.action`). La cause est technique et
-> prouvée : l'action de remboursement partageait son module d'actions avec le
-> carnet, ce qui faisait sortir le manifeste d'actions du bundle de
-> `/customers`. La levée nommée consiste à **isoler l'action dans un module
-> `"use server"` dédié** et à l'importer directement dans la page `/debts`,
-> puis à durcir les preuves HTTP correspondantes. Le carnet `/customers` et la
-> fiche `/customers/[id]` sont, eux, en **lecture**.
+> **Encaissement d'un remboursement — sur les deux écrans.** Depuis l'onglet
+> « Dettes » (`/debts`) comme depuis le carnet (`/customers`), un bouton
+> « Encaisser un remboursement » (`customers.refund.action`) permet
+> d'encaisser un remboursement de dette client (`FCT-704`) : le bouton est
+> proposé **une fois par dette non soldée**. L'action est **la même** des deux
+> côtés : elle est portée par un module `"use server"` **dédié**
+> (`src/server/customers/debt-payment-actions.ts`), importé par les **pages**
+> (composants serveur) et injecté dans le carnet — **aucun** composant client
+> n'importe un module `"use server"`, ce qui évite l'extraction du manifeste
+> d'actions dans un chunk partagé. La permission requise reste **`debts`**,
+> celle qui protège déjà `/debts` : l'accès n'est **pas élargi**. Le service
+> revérifie côté serveur l'auteur, la caisse ouverte, le mode de paiement, le
+> motif et le **bornage** du montant au solde restant dû (`NFR-03`). La fiche
+> `/customers/[id]`, elle, reste **en lecture**.
 
 ### 6.3 La relance WhatsApp
 
@@ -722,7 +726,6 @@ npm run start
 | `AC-13` / `FCT-901` — **installation PWA** et lancement hors-ligne | Installer sur Android et vérifier le repli hors-ligne | Poste Android | Recette terrain |
 | `CTX-08` / `NFR-01` — **60 FPS** sur smartphone d'entrée de gamme | Mesurer le FPS pendant une vente | Poste Android | Recette terrain |
 | `FCT-902` / `NFR-02` — **coupure brutale** du réseau | Couper le réseau, vendre, rétablir | Poste Android | Recette terrain |
-| `AN-P6.2BIS-1` — `/debts` en **lecture seule** | Isoler l'action de remboursement dans un module `"use server"` dédié | `src/server/customers/` | `p4-client` + `p6-recette` |
 | `next@14.2.35` — **2 vulnérabilités** assumées | Migration vers `next@16.4.6` (hors pile CDC) après le sign-off | `package.json` | Chef de projet |
 
 Le détail chiffré de chaque réserve, et le **risque résiduel accepté**, sont

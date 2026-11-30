@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
 | **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.27 — §16.9 (matrice de couverture) |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.28 — §16.9 (matrice de couverture) |
 | **Périmètre** | **133 exigences** (univers extrait du CDC) |
 | **Date de recette** | 2026-11-26 |
 | **Recetteur** | Agent `p6-recette` |
@@ -29,8 +29,10 @@
    `npm run db:verify` a été relancé **après chacune** : **137/137** à chaque
    fois (≈ 60 exécutions, 0 écart).
 3. **Preuves unitaires** — les 1 374 tests de `npm test` ont été rejoués
-   (96 fichiers passés, 35 fichiers de preuve HTTP volontairement ignorés
-   faute de variable d'environnement).
+   (96 fichiers passés, **37** fichiers de preuve volontairement ignorés —
+   **35** preuves HTTP et **2** mesures opt-in (`p38c-sale-timing`,
+   `pos-performance`) — faute de variable d'environnement ; **230** tests
+   ignorés).
 4. **Statut binaire** — `✅` couvert · `⚠️` couvert **avec réserve nommée** ·
    `❌` non couvert (**0 attendu**).
 
@@ -121,7 +123,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `UI-02` | P1 | `src/lib/__tests__/design-system.test.ts` — visuels WebP pré-rendus, aucun moteur 3D temps réel | `public/visuals/clay-orb-emerald.webp` | ✅ | — |
 | `UI-03` | P1 | `src/lib/__tests__/design-system.test.ts` — palette `#059669` / `#F59E0B` / `#09090B` | `tailwind.config.ts` | ✅ | — |
 | `UI-04` | P1 | `src/lib/__tests__/design-system.test.ts` — Inter + chiffres tabulaires pour les montants | `src/app/fonts/Inter-Variable-latin.woff2` | ✅ | — |
-| `I18N-01` | P1 | `src/lib/__tests__/i18n.test.ts` — 26 cas : **2 081 clés FR = 2 081 clés EN**, français par défaut | `src/i18n/config.ts` | ✅ | — |
+| `I18N-01` | P1 | `src/lib/__tests__/i18n.test.ts` — 26 cas : **2 083 clés FR = 2 083 clés EN**, français par défaut | `src/i18n/config.ts` | ✅ | — |
 | `I18N-02` | P1 | `src/lib/__tests__/i18n-action.test.ts` — 3 cas : cookie `KWAME_LOCALE` écrit **côté serveur**, `revalidatePath`, puis `router.refresh()` (aucun rechargement plein écran) | `src/components/i18n/language-switcher.tsx` | ✅ | — |
 | `I18N-04` | P1 | `src/lib/__tests__/i18n.test.ts` — catégories `nameFr`/`nameEn`, nom produit rendu tel que stocké | `src/lib/category.ts` | ✅ | — |
 | `SEC-05` | P1 | `src/lib/__tests__/middleware-protocol.test.ts` — 8 cas : middleware de protection par rôle ; `docs/DURCISSEMENT.md` § 3 — l'octroi ou le retrait d'une permission est tracé (`ROLE_PERMISSION_UPDATE`) | `src/middleware.ts` | ✅ | — |
@@ -197,7 +199,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-408` | P3 | `src/lib/__tests__/p38c-http-proof.test.ts` — cas (c) (d) : remboursement validé par un responsable, stock réintégré, statut `REFUNDED`, audit | `src/app/(pos)/pos/refunds/page.tsx` | ✅ | — |
 | `NFR-01` | P3 | `src/lib/__tests__/pos-performance.test.ts` — 5 cas : recherche sur **1 000 produits**, médiane **11,31 ms** (code-barres 1,48 ms) < 200 ms ; `src/lib/__tests__/pos-cart.test.ts` — ajout au panier < 100 ms ; `src/lib/__tests__/p38c-sale-timing.test.ts` — cycle serveur complet médiane **188,7 ms** ; `docs/PERFORMANCE.md` § 2 et § 3 — mesures rejouées : panier médiane **0,004 ms** (max **1,078 ms**), recherche médiane **9,45 ms** (max **15,42 ms**) sur 1 000 produits, cycle serveur médiane **165,3 ms** | `src/components/pos/pos-terminal.tsx` | ⚠️ | **Réserve** : deux tiers du budget sont **mesurés** (recherche < 200 ms sur 1 000 produits, ajout < 100 ms, cycle serveur 188,7 ms de médiane) ; le troisième — **60 FPS sur smartphone d'entrée de gamme** — n'est **pas mesurable** ici (aucun navigateur piloté, `D17` de `P5.1`). **Action** : mesurer le FPS sur un poste Android réel — recette terrain, sous-lot **P6.2** (durcissement performance). |
 | `NFR-03` | P3 | `src/lib/__tests__/p38a-service.test.ts` — 14 cas : vente + stock + paiement dans **une seule transaction** (`$transaction`) | `src/server/sales/sale-service.ts` | ✅ | — |
-| `NFR-06` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) : chaque action sensible est tracée (utilisateur, horodatage, motif) ; `docs/DURCISSEMENT.md` § 3 — chaque action sensible : utilisateur + horodatage + motif, **49/49** sites d'écriture en transaction | `src/components/audit/audit-log-table.tsx` | ✅ | — |
+| `NFR-06` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) : chaque action sensible est tracée (utilisateur, horodatage, motif) ; `docs/DURCISSEMENT.md` § 3 — chaque action sensible : utilisateur + horodatage + motif, **50/50** sites d'écriture en transaction | `src/components/audit/audit-log-table.tsx` | ✅ | — |
 | `UI-05` | P3 | `src/lib/__tests__/pos-feedback.test.ts` — 7 cas : vibration 50 ms à l'ajout, double vibration sur erreur | `src/lib/pos-feedback.ts` | ✅ | — |
 | `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
 | `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
@@ -227,8 +229,8 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `RG-030` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (d) : dettes fournisseurs distinguées des dettes clients | `src/components/analytics/debts-card.tsx` | ✅ | — |
 | `FCT-701` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (a) (b) (d) (e) : CRUD clients, jauge du plafond | `src/app/(admin)/customers/page.tsx` | ✅ | — |
 | `FCT-702` | P4 | `src/lib/__tests__/p41bis-http-proof.test.ts` — 5 cas : règle de fidélité paramétrable, conversion en remise à la caisse | `src/components/pos/loyalty-conversion.tsx` | ✅ | — |
-| `FCT-703` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (b) (c) : carnet triable 🟢 / 🟡 / 🔴 + jauge du plafond consommé | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
-| `FCT-704` | P4 | `src/lib/__tests__/p42a-http-proof.test.ts` — 5 cas : remboursement échelonné avec mode de paiement et reçu | `src/components/customers/debt-refund-dialog.tsx` | ✅ | — |
+| `FCT-703` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` — cas (b) (c) : carnet triable 🟢 / 🟡 / 🔴 + jauge du plafond consommé ; `src/lib/__tests__/p72-http-proof.test.ts` — cas (a) : la vue dettes rend la **liste**, la **jauge** et le **total** depuis `/debts` | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
+| `FCT-704` | P4 | `src/lib/__tests__/p42a-http-proof.test.ts` — 5 cas : remboursement échelonné avec mode de paiement et reçu ; `src/lib/__tests__/p72-http-proof.test.ts` — cas (b) à (e) : encaissement **depuis `/debts`**, **atomicité** de l'écriture (paiement + flottant + trace d'un seul tenant), **permission** requise (`debts`) | `src/components/customers/debt-refund-dialog.tsx` · `src/app/(admin)/debts/page.tsx` | ✅ | — |
 | `FCT-705` | P4 | `src/lib/__tests__/p42b-http-proof.test.ts` — 6 cas : lien `wa.me` **pré-rempli**, rédigé dans la langue du client | `src/components/customers/debt-whatsapp-reminder.tsx` | ✅ | — |
 | `FCT-706` | P4 | `src/lib/__tests__/p42c-http-proof.test.ts` — 6 cas : historique complet (achats, dettes, remboursements, points) | `src/components/customers/customer-history-view.tsx` | ✅ | — |
 | `FCT-801` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (e) : dépense saisie → charges du mois et seuil | `src/app/(admin)/admin/expenses/page.tsx` | ✅ | — |
@@ -236,7 +238,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-803` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (e) : les 3 graphiques et leurs données | `src/components/analytics/charts-section.tsx` | ✅ | — |
 | `FCT-804` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (f) ; `src/lib/__tests__/p44-domain.test.ts` — 22 cas : export CSV conforme aux filtres | `src/components/analytics/dashboard-export-button.tsx` | ✅ | — |
 | `FCT-805` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (a) (b) (c) : journal filtrable par utilisateur / action / date, export CSV | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
-| `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) ; `docs/DURCISSEMENT.md` § 5 — **44** actions d'audit écrites, **49/49** sites en transaction | `src/components/audit/anomaly-report.tsx` | ✅ | — |
+| `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) ; `docs/DURCISSEMENT.md` § 5 — **45** actions d'audit écrites, **50/50** sites en transaction | `src/components/audit/anomaly-report.tsx` | ✅ | — |
 | `CTX-04` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` + `src/lib/__tests__/p42b-http-proof.test.ts` — carnet de dettes avec plafonds et relances WhatsApp | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
 
 ---
@@ -272,7 +274,7 @@ quality:coverage — matrice de couverture des exigences
   §16.9 détail         : 133 exigences énumérées par phase
   docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
   Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 182 cités, 182 présents, 0 introuvables
+  Fichiers de preuve   : 183 cités, 183 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 

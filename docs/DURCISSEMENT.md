@@ -9,7 +9,7 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:security` → `scripts/check-security.ts` |
 | **Compléments** | `docs/PERFORMANCE.md` (6.4) · `docs/ACCESSIBILITE.md` (6.5) |
-| **Mise à jour** | sous-lot **`P7.1`** — traçabilité des **réceptions de stock** (action d'audit `STOCK_IN`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) |
+| **Mise à jour** | sous-lot **`P7.2`** — encaissement d'un remboursement de dette depuis **`/debts`** : l'action `recordDebtPaymentAction` quitte le module `src/server/customers/actions.ts` (*anciennement*) pour le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (*aujourd'hui*), et l'inventaire (§ 3) est ré-épinglé sur ce module ; la réserve **`AN-P6.2BIS-1`** est **levée** (§ 7). Mise à jour antérieure : sous-lot **`P7.1`** — traçabilité des **réceptions de stock** (action d'audit `STOCK_IN`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) |
 
 ---
 
@@ -24,7 +24,8 @@ encore.
 La méthode appliquée est donc **statique et rejouable** :
 
 1. **Parcours des Server Actions** — les **59** Server Actions du code livré
-   (`grep -rln '"use server"' src/` → 29 fichiers) sont relevées ;
+   (`grep -rln '"use server"' src/` → **37** fichiers, dont **33** hors tests)
+   sont relevées ;
 2. **Détection des écritures** — une Server Action est dite **en écriture**
    lorsque la **clôture transitive** de son graphe d'appels contient une
    opération Prisma d'écriture (`create`, `createMany`, `update`,
@@ -53,6 +54,7 @@ La méthode appliquée est donc **statique et rejouable** :
 | Actions sensibles **non couvertes** (❌) | **0** |
 | Sites d'écriture du journal d'audit | **50** |
 | Actions d'audit distinctes écrites | **45** |
+| Actions d'audit **déclarées** dans l'inventaire (§ 3) | **45** — les **45** écrites, **sans reste** (mesuré par `npm run quality:security`) |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update`/`delete`/`upsert`/…) | **0** |
 
@@ -105,7 +107,7 @@ dernière colonne.
 | `src/server/customers/actions.ts#createCustomerAction` | `src/components/customers/customers-manager.tsx` · `/customers` | non — création d'un client : action administrative, permission `debts` | `CUSTOMER_CREATE` | `src/lib/__tests__/p41-http-proof.test.ts` | ✅ | — |
 | `src/server/customers/actions.ts#updateCustomerAction` | `src/components/customers/customers-manager.tsx` · `/customers` | non — modification d'un client : action administrative | `CUSTOMER_UPDATE` | `src/lib/__tests__/p41-http-proof.test.ts` | ✅ | — |
 | `src/server/customers/actions.ts#deleteCustomerAction` | `src/components/customers/customers-manager.tsx` · `/customers` | non — suppression d'un client **sans** historique ; le **refus** de suppression (vente ou dette existante) est lui-même tracé | `CUSTOMER_DELETE` | `src/lib/__tests__/p41-http-proof.test.ts` | ✅ | — |
-| `src/server/customers/actions.ts#recordDebtPaymentAction` | `src/components/customers/customer-debts-panel.tsx` · `/customers` | non — remboursement d'une dette client : `FCT-704` impose le **motif**, la caisse ouverte et le mode de paiement, pas le PIN Manager | `DEBT_PAYMENT_RECORDED` | `src/lib/__tests__/p42a-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p42a-service.test.ts` | ✅ | — |
+| `src/server/customers/debt-payment-actions.ts#recordDebtPaymentAction` | `src/components/customers/customer-debts-panel.tsx` · `/customers` · `/debts` | non — remboursement d'une dette client : `FCT-704` impose le **motif**, la caisse ouverte et le mode de paiement, pas le PIN Manager | `DEBT_PAYMENT_RECORDED` | `src/lib/__tests__/p72-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p42a-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p42a-service.test.ts` | ✅ | — |
 | `src/server/expenses/actions.ts#recordExpenseAction` | `src/components/expenses/expense-form.tsx` · `/admin/expenses` | non — saisie d'une dépense : c'est la **contre-passation** (correction) qui est l'action sensible, pas la saisie | `EXPENSE_RECORDED` | `src/lib/__tests__/p43-http-proof.test.ts` | ✅ | — |
 | `src/server/expenses/actions.ts#counterpassExpenseAction` | `src/components/expenses/expense-counterpass.tsx` · `/admin/expenses` | non — contre-passation : **écriture d'annulation append-only** portant un **motif** et un **auteur figé** ; elle exige la permission `management` (CDC v2.25) | `EXPENSE_COUNTERPASSED` | `src/lib/__tests__/p43bis-http-proof.test.ts` — cas (b) ; `src/lib/__tests__/p43bis-service.test.ts` | ✅ | — |
 | `src/server/users/actions.ts#createUserAction` | `src/components/admin/users/users-manager.tsx` · `/admin/users` | non — création d'un compte : action **administrative** réservée à l'`ADMIN` (`FCT-112`) ; `SEC-01` impose la **trace** | `USER_CREATE` | `src/lib/__tests__/user-management.test.ts` ; `src/lib/__tests__/user-audit.test.ts` | ✅ | — |
@@ -222,6 +224,7 @@ npm run quality:security
 | `AN-P6.2-2` | `downloadOfflineCatalogAction` est détectée comme **en écriture** à cause d'un `upsert` **technique** et idempotent de la ligne de paramètres (`getShopSettings`, `src/server/settings/service.ts:58`). Ce n'est pas une action sensible, mais elle rend le contrôle d'exhaustivité moins lisible. | **Faible** | `p6-recette` (documenté) — ou `p1-socle` pour isoler l'`upsert` | Isoler l'`upsert` dans une fonction dédiée `ensureShopSettings()` : l'action de téléchargement redeviendrait **purement en lecture**. |
 | `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** `/debts` n'existe dans `src/app/**` : la cible « Dettes » du geste de vente ne mène nulle part. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | ✅ **Corrigée — sous-lot `P6.2 bis`** : `src/app/(admin)/debts/page.tsx` a été créée ; `GET /debts` répond **200** (mesuré sur le serveur de production, session `CASHIER`) ; l'écran rend la vue dettes `FCT-703` (liste triable 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche client ») ; preuve `src/lib/__tests__/p62bis-http-proof.test.ts` **6/6** (`P62BIS_HTTP_PROOF=1`). La correction a été **créer la page**, et non re-pointer la navigation vers `/customers` : `/debts` est une route **contractuelle** (`FCT-105`, §16.11) et `/customers` est l'écran du carnet clients (CDC v2.20). |
 | `AN-P6.2-4` | Les mouvements de stock qui ne sont pas des **entrées de valeur** — la **décomposition de carton** (`PACK_BREAKDOWN`) — ne sont pas dans le journal d'audit : ils ne sont donc pas consultables dans l'écran `/admin/audit` (le CDC `NFR-06` reste **satisfait** : `StockMovement` porte l'utilisateur, l'horodatage et le motif). **Volet résolu par `P7.1`** : la **réception** de stock écrit désormais une entrée `AuditLog` `STOCK_IN` **consultable** dans `/admin/audit` (preuve `src/lib/__tests__/p71-stock-in-proof.test.ts`, cas (b)) ; les **sorties par perte** y sont déjà tracées (`STOCK_ADJUST`). | **Faible** | `p4-client` (journal d'audit) | Étendre le journal `/admin/audit` aux mouvements de stock (décomposition de carton), ou documenter explicitement la limite. |
+| `AN-P6.2BIS-1` | **Inventaire anti-fraude épinglé sur l'ancien module** — l'action d'encaissement `recordDebtPaymentAction` a quitté le module `src/server/customers/actions.ts` (*anciennement*) pour le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (*aujourd'hui*) — sous-lot `P7.2`. La ligne d'inventaire (§ 3) pointait encore vers l'ancien module : le garde-fou `npm run quality:security` échouait alors sur **3** anomalies — « action introuvable » (fonction non exportée par l'ancien module), « action sensible hors inventaire » et « action d'audit non déclarée (`DEBT_PAYMENT_RECORDED`) ». **Cause unique** : l'inventaire était **périmé**, non le code — aucune modification de code de production n'était nécessaire. | **Moyenne** | **`P7.2`** — encaissement d'un remboursement depuis `/debts` (agent `p4-client`) · correction documentaire par `p6-recette` | ✅ **Corrigée — sous-lot `P7.2`** : la ligne d'inventaire est ré-épinglée sur `src/server/customers/debt-payment-actions.ts#recordDebtPaymentAction`, avec les **deux** écrans (`/customers` **et** `/debts`) en colonne « Écran » et la preuve `src/lib/__tests__/p72-http-proof.test.ts` (cas (b)) en colonne « Preuve ». `npm run quality:security` → **0 anomalie** ; inventaire **41 lignes · 45 actions d'audit déclarées** (§ 2). La levée de la réserve elle-même est consignée dans `docs/RECETTE.md` § 4.3. |
 
 **Aucune anomalie `❌`** : aucune action sensible n'est dépourvue de trace.
 
@@ -231,7 +234,7 @@ npm run quality:security
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:security` | **0 anomalie** — 59 Server Actions · 39 en écriture · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire |
+| `npm run quality:security` | **0 anomalie** — 59 Server Actions · 39 en écriture · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire (**45** actions d'audit déclarées) |
 | Mutations contrôlées | **3** introduites, **3** échecs constatés, **3** retirées |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
 

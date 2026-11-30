@@ -1,10 +1,16 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { CustomerDebtsPanelWithRefund } from "@/components/customers/customer-debts-panel-refund";
+import { CustomerDebtsPanel } from "@/components/customers/customer-debts-panel";
 import { CustomersManager } from "@/components/customers/customers-manager";
 import { parseCustomersQuery } from "@/lib/customers-query";
 import { auth } from "@/server/auth/config";
+import {
+  createCustomerAction,
+  deleteCustomerAction,
+  updateCustomerAction,
+} from "@/server/customers/actions";
+import { recordDebtPaymentAction } from "@/server/customers/debt-payment-actions";
 import {
   canManageCustomers,
   canRecordDebtPayment,
@@ -47,6 +53,12 @@ import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
  *
  * La page ne fait **que lire**. Toute écriture passe par une Server Action
  * (`NFR-03`), dont les permissions sont revérifiées **côté serveur**.
+ *
+ * L'encaissement d'un remboursement de dette est **injecté** ici : la page
+ * est un **composant serveur**, elle importe le module `"use server"` dédié
+ * (`src/server/customers/debt-payment-actions.ts`) et passe l'action au
+ * carnet par la prop `onRefund`. **Aucun composant client n'importe un
+ * module `"use server"`** (sous-lot `P7.2`, `AN-P6.2BIS-1`).
  *
  * ## Le filtrage et le tri sont faits par le serveur (`D12`)
  *
@@ -129,21 +141,25 @@ export default async function CustomersPage({
         pageCount={customers.pageCount}
         state={state}
         canManage={canManage}
+        onCreate={createCustomerAction}
+        onUpdate={updateCustomerAction}
+        onDelete={deleteCustomerAction}
       />
 
       {/*
        * Le carnet propose l'encaissement d'un remboursement : la Server
-       * Action est **injectée** par le composant qui l'importe (sous-lot
-       * `P6.2 bis`) — le carnet lui-même reste **partagé** avec la vue
-       * `/debts`, qui est un écran de lecture (`D5`).
+       * Action est **injectée par la page** (sous-lot `P7.2`) — le carnet
+       * lui-même reste **partagé** avec la vue `/debts`, et **aucun
+       * composant client n'importe un module `"use server"`.
        */}
-      <CustomerDebtsPanelWithRefund
+      <CustomerDebtsPanel
         debts={debts.debts}
         total={debts.total}
         totalOutstanding={debts.totalOutstanding}
         state={state}
         canRefund={canRefund}
         reminders={reminders}
+        onRefund={recordDebtPaymentAction}
       />
     </section>
   );

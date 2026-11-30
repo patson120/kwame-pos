@@ -33,11 +33,6 @@ import {
   CUSTOMER_LANGUAGE_LABEL_KEYS,
   type CustomerListItem,
 } from "@/lib/customers-types";
-import {
-  createCustomerAction,
-  deleteCustomerAction,
-  updateCustomerAction,
-} from "@/server/customers/actions";
 
 /**
  * **Liste des clients** — `FCT-701`, `FCT-703`, décisions `D2` et `D12` de
@@ -55,6 +50,15 @@ import {
  * Le panneau n'accède **jamais** à la base : il déclenche les Server Actions
  * du module clients (permissions **revérifiées côté serveur**), puis
  * rafraîchit l'affichage pour refléter l'état réel en base.
+ *
+ * ## Les actions sont **injectées** par l'écran (`D2`, sous-lot `P7.2`)
+ *
+ * Le panneau **n'importe aucun module `"use server"`** : les trois actions
+ * du carnet lui sont **injectées** par la page `/customers` (composant
+ * serveur). Un composant client qui importe un module `"use server"` force
+ * Next.js à extraire le manifeste d'actions dans un **chunk commun** aux
+ * écrans qui partagent ce composant — c'est ce chunk qui avait fait échouer
+ * les preuves `P41` et `P42A` (`AN-P6.2BIS-1`).
  *
  * ## Les points de fidélité sont **en lecture seule** (`D2`)
  *
@@ -80,6 +84,21 @@ export interface CustomersManagerProps {
   readonly state: CustomersQueryState;
   /** `true` si la session peut créer, modifier et supprimer un client. */
   readonly canManage: boolean;
+  /**
+   * Création d'un client — action **injectée** par l'écran (`D2`).
+   *
+   * Le panneau **n'importe aucun module `"use server"`** : c'est la page
+   * `/customers` (composant serveur) qui porte la référence.
+   */
+  readonly onCreate: (formData: FormData) => Promise<CustomerActionResult>;
+  /**
+   * Modification d'un client — action **injectée** par l'écran (`D2`).
+   */
+  readonly onUpdate: (formData: FormData) => Promise<CustomerActionResult>;
+  /**
+   * Suppression d'un client — action **injectée** par l'écran (`D2`).
+   */
+  readonly onDelete: (formData: FormData) => Promise<CustomerActionResult>;
 }
 
 /**
@@ -95,6 +114,9 @@ export function CustomersManager({
   pageCount,
   state,
   canManage,
+  onCreate,
+  onUpdate,
+  onDelete,
 }: CustomersManagerProps) {
   const t = useTranslations("customers");
   const router = useRouter();
@@ -169,7 +191,7 @@ export function CustomersManager({
    * @returns Le résultat de la Server Action.
    */
   async function handleSubmit(formData: FormData): Promise<CustomerActionResult> {
-    const action = mode === "create" ? createCustomerAction : updateCustomerAction;
+    const action = mode === "create" ? onCreate : onUpdate;
 
     const result = await callServerAction(
       () => action(formData),
@@ -193,7 +215,7 @@ export function CustomersManager({
     formData: FormData,
   ): Promise<CustomerActionResult> {
     const result = await callServerAction(
-      () => deleteCustomerAction(formData),
+      () => onDelete(formData),
       { ok: false, code: "access-denied", targetId: null },
     );
 

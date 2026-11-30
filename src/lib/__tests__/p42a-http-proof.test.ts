@@ -1,13 +1,11 @@
 import "dotenv/config";
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
 import { CUSTOMER_AUDIT_ACTIONS } from "@/lib/customers-messages";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot `P4.2a` — `FCT-704`, `RG-017`,
@@ -165,39 +163,6 @@ async function login(pin: string): Promise<Session> {
   });
 
   return session;
-}
-
-/**
- * Lit l'identifiant d'une Server Action dans le **build** de production.
- *
- * @param actionName Nom exporté de l'action.
- * @param bundlePath Chemin du bundle qui porte l'action.
- * @returns L'identifiant de l'action.
- */
-function readActionId(actionName: string, bundlePath: string): string {
-  const bundle = readFileSync(resolve(process.cwd(), bundlePath), "utf8");
-
-  const marker = `.then(e=>e.${actionName})`;
-  const index = bundle.indexOf(marker);
-
-  if (index < 0) {
-    throw new Error(`action ${actionName} introuvable dans le build`);
-  }
-
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let match: RegExpExecArray | null = idPattern.exec(bundle.slice(0, index));
-
-  while (match !== null) {
-    actionId = match[1] ?? match[2] ?? null;
-    match = idPattern.exec(bundle.slice(0, index));
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant de l'action ${actionName} introuvable`);
-  }
-
-  return actionId;
 }
 
 /**

@@ -49,6 +49,16 @@ import type { WhatsAppReminderMap } from "@/lib/customers-whatsapp";
  * consommé est **conditionnelle** (`showGauge`) — `/customers` garde son
  * rendu actuel, la vue dettes porte la jauge exigée par `FCT-703`.
  *
+ * ## Les **deux** écrans encaissent, par la **même** action (`D4`, `P7.2`)
+ *
+ * Le composant **n'importe aucun module `"use server"`** : l'action
+ * d'encaissement est **injectée par la page** qui porte le carnet
+ * (`onRefund`), et l'habilitation est calculée **côté serveur**
+ * (`canRefund`). Les deux écrans `/customers` et `/debts` encaissent donc par
+ * la **même** action — le module `"use server"` **dédié**
+ * `src/server/customers/debt-payment-actions.ts` — et l'accès n'est **pas
+ * élargi** : la permission requise reste `debts` (`D3`).
+ *
  * ## Les statuts sont **calculés** par le serveur
  *
  * 🟢 en cours · 🟡 échéance proche · 🔴 en retard : le composant ne
@@ -92,7 +102,9 @@ export interface CustomerDebtsPanelProps {
    * (permission `debts`, `D3`).
    *
    * Elle ne suffit pas : le gestionnaire (`onRefund`) doit être fourni par
-   * l'écran — un écran de lecture n'en propose pas (`D5`).
+   * l'écran. Les deux écrans `/customers` et `/debts` le fournissent (sous-lot
+   * `P7.2`, `D4`) ; un écran qui ne le fournit pas reste un **écran de
+   * lecture** : ni bouton ni dialogue de remboursement ne sont rendus.
    */
   readonly canRefund?: boolean;
   /**
@@ -108,8 +120,8 @@ export interface CustomerDebtsPanelProps {
    *
    * Il est **injecté par l'écran** qui porte le carnet, et non importé par le
    * composant : le panneau est ainsi **partagé** par `/customers` et `/debts`
-   * sans que les deux écrans n'atteignent le même module `"use server"`
-   * (sous-lot `P6.2 bis`, `D5`).
+   * sans qu'aucun composant client n'atteigne un module `"use server"`
+   * (sous-lot `P7.2`, `D2`, `AN-P6.2BIS-1`).
    *
    * `undefined` ⇒ l'écran est un **écran de lecture** : ni bouton ni
    * dialogue de remboursement ne sont rendus.
@@ -347,12 +359,12 @@ export function CustomerDebtsPanel({
 
                     {/*
                      * L'action de remboursement est portée par **chaque dette
-                     * non soldée** (`D1`) : elle est un composant de
-                     * `/customers`, et non une nouvelle route.
+                     * non soldée** (`D1`) : elle est un **composant** de
+                     * l'écran, et non une nouvelle route.
                      *
                      * Elle n'est rendue que si l'écran a **injecté** le
-                     * gestionnaire (`onRefund`) : un écran de lecture n'en
-                     * propose pas (`D5`).
+                     * gestionnaire (`onRefund`) : les écrans `/customers` et
+                     * `/debts` le font tous les deux (sous-lot `P7.2`).
                      */}
                     {canRefund && onRefund !== undefined ? (
                       <div>
@@ -393,8 +405,9 @@ export function CustomerDebtsPanel({
        * clients (`D1`) : il n'ouvre aucune route et ne transporte aucun
        * secret dans l'URL (`D15`).
        *
-       * Il n'est rendu que si l'écran a **injecté** le gestionnaire : un
-       * écran de lecture n'en propose pas (`D5`).
+       * Il n'est rendu que si l'écran a **injecté** le gestionnaire : les
+       * écrans `/customers` et `/debts` le font tous les deux (sous-lot
+       * `P7.2`).
        */}
       {onRefund === undefined ? null : (
         <DebtRefundDialog

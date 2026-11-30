@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { CustomerDebtsPanel } from "@/components/customers/customer-debts-panel";
 import { parseCustomersQuery, DEBTS_BASE_PATH } from "@/lib/customers-query";
 import { auth } from "@/server/auth/config";
-import { canViewCustomers } from "@/server/customers/guards";
+import { recordDebtPaymentAction } from "@/server/customers/debt-payment-actions";
+import {
+  canRecordDebtPayment,
+  canViewCustomers,
+} from "@/server/customers/guards";
 import { listCustomerDebts } from "@/server/customers/service";
 import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
 
@@ -23,7 +27,7 @@ import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
  * existante — il ne crée **aucune** permission, **aucune** route nouvelle et
  * **aucune** Server Action.
  *
- * ## Le métier est **composé**, pas réécrit (`D1`)
+ * ## La page **compose** le métier, sans le réécrire (`D1`)
  *
  * L'écran **réutilise** le métier déjà livré et prouvé par `P4.1`/`P4.2` :
  * `listCustomerDebts` (statuts 🟢🟡🔴, tri, total des restes dus), la
@@ -38,14 +42,23 @@ import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
  * **403** (`/unauthorized`). Le contrôle ci-dessous est une **défense en
  * profondeur** : il ne remplace pas le middleware et ne le contourne pas.
  *
- * ## La page ne fait que **lire** (`NFR-03`, `D5`)
+ * ## L'encaissement d'un remboursement est **proposé ici** (`P7.2`)
  *
- * Aucune Server Action n'est créée par cet écran : l'encaissement d'un
- * remboursement reste porté par l'action **existante**
- * `recordDebtPaymentAction` (`P4.2a`), injectée par le carnet `/customers`,
- * et dont les permissions sont revérifiées côté serveur. L'écran `/debts`
- * est donc un **écran de lecture** — le CDC (`FCT-703`) n'exige de la vue
- * dettes que la **liste triable** et la **jauge**.
+ * L'écran `/debts` n'est plus un **écran de lecture** : le carnet propose
+ * l'encaissement d'un remboursement (`FCT-704`), par la **même** action que
+ * `/customers` — le module `"use server"` **dédié**
+ * `src/server/customers/debt-payment-actions.ts`, importé **par la page**
+ * (composant serveur) et **injecté** dans le carnet par la prop `onRefund`.
+ * **Aucun composant client n'importe un module `"use server"`** : c'est ce
+ * qui évite le chunk d'actions commun qui avait cassé les preuves `P41` et
+ * `P42A` (`AN-P6.2BIS-1`).
+ *
+ * ## L'accès n'est **pas élargi** (`D3`)
+ *
+ * La permission requise pour encaisser reste **`debts`** — exactement celle
+ * qui garde déjà `/debts` : l'interface ne fait que refléter la règle, que le
+ * service `recordDebtPayment` revérifie **avant** toute écriture
+ * (`NFR-03`). Aucune nouvelle capability, aucune nouvelle permission.
  *
  * ## Le tri vit dans l'**URL** (`D1`, `D12`)
  *
@@ -87,16 +100,18 @@ export default async function DebtsPage({ searchParams }: DebtsPageProps) {
   }
 
   /*
+   * L'encaissement d'un remboursement exige la permission `debts` (`D3`) :
+   * c'est **exactement** celle qui garde `/debts` — l'accès n'est donc
+   * **pas élargi**. Le serveur la revérifie de toute façon, avant toute
+   * écriture (`NFR-03`).
+   */
+  const canRefund = canRecordDebtPayment(user.capabilities);
+
+  /*
    * L'état de tri est interprété **par le module déjà livré** (`P4.1`) : la
    * vue dettes ne réécrit **pas** la lecture de l'URL. Seule la clé de tri
    * est retenue : la recherche et la pagination appartiennent au carnet
    * `/customers`.
-   *
-   * L'écran est un **écran de lecture** (`D5`) : il ne propose pas
-   * d'encaissement de remboursement. L'écriture reste possible depuis le
-   * carnet `/customers`, qui injecte la Server Action existante
-   * `recordDebtPaymentAction` (`P4.2a`) — dont les permissions sont
-   * revérifiées côté serveur (`NFR-03`).
    */
   const state = parseCustomersQuery(searchParams);
 
@@ -125,6 +140,8 @@ export default async function DebtsPage({ searchParams }: DebtsPageProps) {
         totalOutstanding={debts.totalOutstanding}
         state={{ ...state, search: "", page: 1 }}
         reminders={reminders}
+        canRefund={canRefund}
+        onRefund={recordDebtPaymentAction}
         basePath={DEBTS_BASE_PATH}
         showHeading={false}
         showGauge

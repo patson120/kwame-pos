@@ -303,7 +303,7 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
 | `/suppliers` | Fournisseurs, bons de commande, dettes | `purchases` |
 | `/customers` | Carnet clients et dettes | `debts` |
 | `/customers/[id]` | Historique client (lecture) | `debts` |
-| `/debts` | Vue dettes (lecture) | `debts` |
+| `/debts` | Vue dettes + encaissement d'un remboursement | `debts` |
 | `/admin/users` | Comptes et employés | `management` (écriture : `users`) |
 | `/admin/roles` | Matrice des permissions | `users` |
 | `/admin/expenses` | Dépenses et contre-passation | `management` |
@@ -367,12 +367,16 @@ un poste réel**.
 > **60 FPS**, lui, ne s'observe que dans un moteur de rendu réel — aucun
 > chiffre n'est avancé à ce sujet.
 
-### 8.2 La réserve d'ergonomie `AN-P6.2BIS-1`
+### 8.2 La réserve d'ergonomie `AN-P6.2BIS-1` — **levée**
 
-L'écran `/debts` est un **écran de lecture** : l'encaissement d'un
-remboursement de dette se fait depuis le carnet `/customers`. La cause est
-technique et prouvée ; l'action de levée nommée consiste à isoler l'action
-dans un module `"use server"` dédié. Détail dans
+L'écran `/debts` **n'est plus** un écran de lecture : l'encaissement d'un
+remboursement de dette s'y fait **sans quitter l'écran**, par la **même** action
+que le carnet `/customers` (module `"use server"` dédié
+`src/server/customers/debt-payment-actions.ts`, **injecté par la page**). La
+cause racine — un composant client qui importait le module d'actions, d'où le
+chunk d'actions commun entre les deux écrans — est **supprimée** ; l'accès
+n'est pas élargi (la permission `debts` reste celle qui garde l'écran).
+Réserve **levée** par le sous-lot `P7.2` (preuve `P72` **6/6**). Détail dans
 [le guide de l'administrateur](docs/GUIDE_ADMIN.md) et dans
 [le journal de recette](docs/RECETTE.md).
 

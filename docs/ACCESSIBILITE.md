@@ -44,13 +44,16 @@
 > **Compteurs re-mesurés le 2026-11-30** (sous-lot `P6.4`, après arbitrage de
 > l'architecte) : `npm run quality:a11y` mesure **284** cibles relevées et
 > **277** conformes, là où ce dossier annonçait **283** / **276**. L'écart de
-> **+1** cible vient des corrections de code de `P6.3` (commit `62fa238`) —
-> **pas** du sous-lot `P6.4`, dont les apports (`docs/`, `scripts/`,
-> `README.md`) ne sont pas mesurés par ce garde-fou. **Les verdicts sont
-> inchangés** : **0** cible sous 48 px, **22/22** couples de contraste ≥ AA,
-> **3** réserves de largeur, structure « une main » préservée. Seuls les
-> **compteurs** ont été mis à jour ; aucune mesure, aucun écart et aucune
-> conclusion de ce dossier n'ont été modifiés.
+> **+1** cible porte sur le seul panneau `customer-debts-panel.tsx`
+> (**3 → 4** cibles) : le bouton « Fiche client » y a été ajouté par
+> `P6.2 bis` (commit `9f2656e`) ; `P6.3` (commit `62fa238`) n'a modifié qu'une
+> ré-exportation inutilisée (`ui/dialog.tsx`, `ui/select.tsx`), **aucun**
+> élément interactif ; `P7.1`/`P7.2` n'en ont pas ajouté non plus (le
+> passe-plat client supprimé par `P7.2` ne portait **aucun** élément
+> interactif). **Les verdicts sont inchangés** : **0** cible sous 48 px,
+> **22/22** couples de contraste ≥ AA, **3** réserves de largeur, structure
+> « une main » préservée. Seuls les **compteurs** ont été mis à jour ; aucune
+> mesure, aucun écart et aucune conclusion de ce dossier n'ont été modifiés.
 
 ---
 
@@ -78,7 +81,7 @@
 | `/inventory` — réception de lot · `src/components/inventory/batch-receipt-panel.tsx` | **liste vide** (8 cibles) | idem | quantité, numéro de lot, péremption | ✅ |
 | `/inventory` — décomposition de carton · `src/components/inventory/pack-breakdown-panel.tsx` | **liste vide** (1 cible) | idem | quantité et motif | ✅ |
 | `/customers` — carnet clients · `src/components/customers/customers-manager.tsx` | **liste vide** (7 cibles) | idem | liste, filtres, actions | ✅ |
-| `/debts` — dettes clients · `src/components/customers/customer-debts-panel.tsx` | **liste vide** (3 cibles) | idem | jauge du plafond consommé, relance WhatsApp, lien « Fiche client » | ✅ |
+| `/debts` — dettes clients · `src/components/customers/customer-debts-panel.tsx` | **liste vide** (4 cibles) | idem | tri de la liste, bouton « Fiche client », **bouton « Encaisser un remboursement »** (par dette non soldée) ; jauge du plafond consommé, relance WhatsApp | ✅ |
 | barre basse (tous écrans) · `src/components/shell/bottom-nav.tsx` | **liste vide** (1 cible) | idem | navigation **au bas** de l'écran, `min-h-touch` | ✅ |
 | barre latérale (bureau) · `src/components/shell/sidebar-nav.tsx` | **liste vide** (1 cible) | idem | navigation latérale, `min-h-touch` | ✅ |
 
@@ -86,6 +89,18 @@
 > tactiles **≥ 48 px** et contrastes **AA**. La réserve `AN-P6.2-3` (route
 > `/debts` **sans page**, `GET /debts` → **404**) est **levée** par le
 > sous-lot `P6.2 bis` : la page existe désormais — voir § 5.
+>
+> **Relevé de `/debts` re-mesuré le 2026-11-30 (sous-lot `P7.2`).** La ligne
+> ci-dessus annonçait **3** cibles : la mesure du jour donne **4** — le
+> sélecteur de tri (`SelectTrigger` + `SelectItem`), le bouton « Fiche
+> client » et le **bouton « Encaisser un remboursement »** (un par dette non
+> soldée), rendu **atteignable** depuis `/debts` par `P7.2` (il existait
+> dans le panneau depuis `P6.2 bis`, mais l'écran ne l'injectait pas). Les
+> **4** cibles sont des primitives du design system (`Button`,
+> `SelectTrigger`) : garantie **≥ 48 px** héritée, **0** réserve de largeur,
+> **0** cible sous 48 px. Les **compteurs globaux** sont **inchangés**
+> (**284** relevées / **277** conformes) : seul le relevé de cet écran
+> était périmé.
 
 ---
 
@@ -192,7 +207,7 @@ de sortie **0** (conforme) ou **1** (anomalie).
 
 | # | Anomalie | Gravité | Sous-lot / agent proposé | Correction minimale proposée |
 | :--- | :--- | :--- | :--- | :--- |
-| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré sur le serveur de production, session caissier authentifiée). L'entrée « Dettes » du geste de vente — une cible de **48 px**, conforme — **ne mène nulle part**. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | ✅ **Corrigée — sous-lot `P6.2 bis`** : `src/app/(admin)/debts/page.tsx` a été créée ; `GET /debts` répond **200** (mesuré par l'architecte sur le serveur de production, session `CASHIER`), l'écran rend la vue dettes (`FCT-703`) — liste triable 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche client » ; preuve `src/lib/__tests__/p62bis-http-proof.test.ts` (**6/6**, `P62BIS_HTTP_PROOF=1`). Les écrans `/debts` et `/customers` sont désormais **entièrement conformes** (§ 3). |
+| `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré sur le serveur de production, session caissier authentifiée). L'entrée « Dettes » du geste de vente — une cible de **48 px**, conforme — **ne mène nulle part**. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | ✅ **Corrigée — sous-lot `P6.2 bis`** : `src/app/(admin)/debts/page.tsx` a été créée ; `GET /debts` répond **200** (mesuré par l'architecte sur le serveur de production, session `CASHIER`), l'écran rend la vue dettes (`FCT-703`) — liste triable 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche client » ; **depuis `P7.2`**, l'**encaissement d'un remboursement** y est également proposé (bouton **≥ 48 px**, § 3) ; preuve `src/lib/__tests__/p62bis-http-proof.test.ts` (**6/6**, `P62BIS_HTTP_PROOF=1`). Les écrans `/debts` et `/customers` sont désormais **entièrement conformes** (§ 3). |
 | `AN-P6.2-8` | Les **3** cibles de la § 6 ont une hauteur garantie mais une **largeur** non prouvable statiquement. | **Faible** | `p3-caisse` (composants de caisse) | Ajouter `min-w-touch` aux deux pastilles de catégorie (`src/components/pos/category-filter.tsx:75` et `:97`) et remplacer `min-w-0` par `min-w-touch` sur les dénominations rapides (`src/components/pos/quick-denominations.tsx:57`) — la correction ferait passer la largeur de « non prouvable » à « prouvée » et **supprimerait** les 3 réserves. |
 | `AN-P6.2-9` | Le **texte des liens en ligne** (par exemple « Retour » dans l'historique client) est **exempté** de la règle des 48 px : c'est l'exception « cible en ligne » de WCAG 2.5.8, mais elle **n'est pas** prouvée par le garde-fou (elle repose sur le style d=inline de l'élément). | **Faible** | `p4-client` / `p3-caisse` (composants concernés) | Si un lien en ligne devait devenir une action tactile, lui appliquer `min-h-touch min-w-touch`. **Aucune action requise** à ce stade : les liens en ligne sont des liens de navigation textuelle, pas des gestes de vente. |
 
@@ -206,6 +221,7 @@ AA.
 | Contrôle | Résultat |
 | :--- | :--- |
 | `npm run quality:a11y` | **0 anomalie** — 284 cibles relevées · 277 conformes · 4 exemptées · 3 réserves de largeur · 22 couples de contraste tous ≥ AA |
+| Relevé de l'écran `/debts` | **4** cibles — sélecteur de tri, bouton « Fiche client », bouton « Encaisser un remboursement » (`P7.2`) — **0** sous 48 px, **0** réserve de largeur |
 | Contrôles structurels « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager + clavier PIN 80 px ✅ · modale d'encaissement superposée ✅ |
 | Mutations contrôlées | **2** introduites, **2** échecs constatés, **2** retirées |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |

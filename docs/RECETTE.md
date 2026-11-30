@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Document** | Journal de recette des **16 critères d'acceptation** (`AC-01` → `AC-16`) |
 | **Sous-lot** | `P6.1` — Revue de couverture & recette (livrable CDC **6.2**) |
-| **Source de vérité** | `CRITERES_ACCEPTATION.md` §1 (règles), §2 (vue d'ensemble), §3 (checklist) — CDC **v2.27** |
+| **Source de vérité** | `CRITERES_ACCEPTATION.md` §1 (règles), §2 (vue d'ensemble), §3 (checklist) — CDC **v2.28** |
 | **Date de recette** | 2026-11-26 |
 | **Recetteur** | Agent `p6-recette` |
 | **Matrice de couverture** | `docs/COUVERTURE.md` — **133 exigences** |
@@ -62,9 +62,9 @@
 | **Base** | PostgreSQL 16 embarqué (`.pg/`) — `npm run db:verify` : **137/137** avant et après **chacune** des **36** preuves rejouées |
 | **Serveur** | Build de production (`npm run build` → succès) puis `npm run start` (`.opencode/serve.sh`, HTTP 200 sur `/login`) |
 | **Preuves HTTP rejouées** | **36** fichiers de preuve rejoués **une par une** : les **21** du brief + **14** supplémentaires (scénarios, performance, timing, réconciliation) + **1** preuve complémentaire `P6.1` — `npm run db:verify` relancé après **chacune** (**137/137** à chaque fois). **Passe de correction** : **4** preuves rejouées (`P35`, `P32`, `P21`, `P61`), **9 exécutions** au total (mutations comprises), `db:verify` **137/137** après **chacune** |
-| **Tests unitaires** | `npm test` → **1 374 réussis / 1 374** (96 fichiers passés, 36 fichiers de preuve HTTP ignorés faute de variable d'environnement, 224 tests ignorés) |
+| **Tests unitaires** | `npm test` → **1 374 réussis / 1 374** (96 fichiers passés, **37** fichiers de preuve volontairement ignorés — **35** preuves HTTP + **2** mesures opt-in — faute de variable d'environnement, **230** tests ignorés) |
 | **Qualité** | `npx tsc --noEmit` **0 erreur** · `npm run lint` **0 erreur / 0 avertissement** · `npm run build` **succès** · `npx prisma validate` **schéma valide** · `npm run quality:todos` **0 occurrence** · `npm run quality:coverage` **0 anomalie** |
-| **i18n** | **2 081 clés FR = 2 081 clés EN** |
+| **i18n** | **2 083 clés FR = 2 083 clés EN** |
 
 ---
 
@@ -109,7 +109,7 @@
 
 | ID | Critère | Exigences | Statut | Preuve rejouée | Constat chiffré | Réserve |
 | :--- | :--- | :---: | :---: | :--- | :--- | :--- |
-| `AC-10` | Bascule FR/EN instantanée sur tout l'écran de caisse | `I18N-01` `I18N-02` `I18N-03` | ✅ | `src/lib/__tests__/i18n-action.test.ts` (**3/3**) ; `src/lib/__tests__/i18n.test.ts` (**26/26**) ; `src/lib/__tests__/i18n-coverage.test.ts` (**5/5**) ; `src/lib/__tests__/p32-http-proof.test.ts` cas (e) ; `src/lib/__tests__/p24-http-proof.test.ts` cas (d) ; `src/lib/__tests__/p38b-http-proof.test.ts` cas (c) ; `src/lib/__tests__/p42b-http-proof.test.ts` cas (d) | **Parité : 2 081 clés FR = 2 081 clés EN**. Bascule **côté serveur** : Server Action `setLocaleAction` → cookie **`KWAME_LOCALE`** écrit (`httpOnly`, `maxAge`, `path=/`, `sameSite=lax`) → `revalidatePath("/", "layout")` → **`router.refresh()`** (`src/components/i18n/language-switcher.tsx`) : **aucun rechargement plein écran**. Sélecteur 🇫🇷/🇬🇧 présent en permanence (layout). **Écran de caisse** rendu en FR et EN (cas (e) de `P32`, cas (d) de `P24`) ; **reçus** (cas (c) de `P38B`) et **messages WhatsApp** (cas (d) de `P42B`) dans les deux langues ; **0** littéral utilisateur non internationalisé dans le code livré (`i18n-coverage`, 5/5) | — |
+| `AC-10` | Bascule FR/EN instantanée sur tout l'écran de caisse | `I18N-01` `I18N-02` `I18N-03` | ✅ | `src/lib/__tests__/i18n-action.test.ts` (**3/3**) ; `src/lib/__tests__/i18n.test.ts` (**26/26**) ; `src/lib/__tests__/i18n-coverage.test.ts` (**5/5**) ; `src/lib/__tests__/p32-http-proof.test.ts` cas (e) ; `src/lib/__tests__/p24-http-proof.test.ts` cas (d) ; `src/lib/__tests__/p38b-http-proof.test.ts` cas (c) ; `src/lib/__tests__/p42b-http-proof.test.ts` cas (d) | **Parité : 2 083 clés FR = 2 083 clés EN**. Bascule **côté serveur** : Server Action `setLocaleAction` → cookie **`KWAME_LOCALE`** écrit (`httpOnly`, `maxAge`, `path=/`, `sameSite=lax`) → `revalidatePath("/", "layout")` → **`router.refresh()`** (`src/components/i18n/language-switcher.tsx`) : **aucun rechargement plein écran**. Sélecteur 🇫🇷/🇬🇧 présent en permanence (layout). **Écran de caisse** rendu en FR et EN (cas (e) de `P32`, cas (d) de `P24`) ; **reçus** (cas (c) de `P38B`) et **messages WhatsApp** (cas (d) de `P42B`) dans les deux langues ; **0** littéral utilisateur non internationalisé dans le code livré (`i18n-coverage`, 5/5) | — |
 
 ### F. Offline, PWA & réseau
 
@@ -123,7 +123,7 @@
 | ID | Critère | Exigences | Statut | Preuve rejouée | Constat chiffré | Réserve |
 | :--- | :--- | :--- | :---: | :--- | :--- | :--- |
 | `AC-12` | Marge nette du dashboard cohérente avec une vente test connue | `RG-026` `RG-027` `RG-028` `FCT-802` | ✅ | `src/lib/__tests__/p43-http-proof.test.ts` — `P43_HTTP_PROOF=1 npx vitest run src/lib/__tests__/p43-http-proof.test.ts` (**7/7**) ; `src/lib/__tests__/p43-domain.test.ts` (29 cas) | Vente témoin : CA encaissé **11 500 FCFA**, coût de revient **10 250 FCFA** → marge brute **11 500 − 10 250 = 1 650 FCFA** ; remise de ticket **400** → **marge nette = 1 250 FCFA**. Le dashboard affiche **1 650** et **1 250** (cas (a)). Cas (b) : pertes déduites du bénéfice net. Cas (c) : seuil = 65 500 ÷ (1 650 ÷ 11 500) = **456 515 FCFA**. Cas (d) : dettes clients et fournisseurs distinctes. Cas (e) : dépense saisie répercutée dans les charges et le seuil. `unitCost` **figé** au moment de la vente (29 cas unitaires). **7/7** | — |
-| `AC-14` | Aucun marqueur de chantier (`TO`+`DO`, `FIX`+`ME`, `place`+`holder`) dans le code livré | `NFR-05` | ✅ | `npm run quality:todos` (script `src/lib/quality/check-todos.ts`) ; `npx tsc --noEmit` ; `npm run lint` ; `npm run build` | `npm run quality:todos` → « **quality:todos — 0 occurrence (code livré propre)** » : le script parcourt le dépôt complet (code applicatif `src/`, `prisma/`, `public/`, configurations racine) et exclut les `*.md` contractuels. `npx tsc --noEmit` → **0 erreur** (TypeScript strict, `noUncheckedIndexedAccess`). `npm run lint` → **0 erreur, 0 avertissement**. `npm run build` → **succès** (build de production, 22 routes générées). `npx prisma validate` → « The schema at `prisma/schema.prisma` is valid » | — |
+| `AC-14` | Aucun marqueur de chantier (`TO`+`DO`, `FIX`+`ME`, `place`+`holder`) dans le code livré | `NFR-05` | ✅ | `npm run quality:todos` (script `src/lib/quality/check-todos.ts`) ; `npx tsc --noEmit` ; `npm run lint` ; `npm run build` | `npm run quality:todos` → « **quality:todos — 0 occurrence (code livré propre)** » : le script parcourt le dépôt complet (code applicatif `src/`, `prisma/`, `public/`, configurations racine) et exclut les `*.md` contractuels. `npx tsc --noEmit` → **0 erreur** (TypeScript strict, `noUncheckedIndexedAccess`). `npm run lint` → **0 erreur, 0 avertissement**. `npm run build` → **succès** (build de production, **26** routes servies). `npx prisma validate` → « The schema at `prisma/schema.prisma` is valid » | — |
 
 ### H. Sécurité — gestion des comptes & permissions de rôle
 
@@ -267,15 +267,17 @@
 > transaction, **0** opération de mutation du journal.
 
 
-### 4.3 Réserve du sous-lot `P6.2 bis` — écran `/debts`
+### 4.3 Réserve du sous-lot `P6.2 bis` — écran `/debts` — **levée par `P7.2`**
 
-> **Ajout de `P6.2 bis`** (lot de correction d'`AN-P6.2-3`). **Aucun verdict**
-> de la checklist des **16 `AC`** ni des **133 exigences** n'est modifié : la
-> réserve ci-dessous est **nommée**, elle n'invalide aucun `✅`.
+> **Réserve `AN-P6.2BIS-1` — levée.** Le sous-lot **`P7.2`**
+> (encaissement d'un remboursement de dette depuis `/debts`) a livré le
+> correctif nommé ci-dessous. **Aucun verdict** de la checklist des **16
+> `AC`** ni des **133 exigences** n'est modifié : la réserve était **nommée**,
+> elle n'invalide aucun `✅` — et sa levée n'en modifie aucun non plus.
 
 | # | Réserve constatée | Gravité | Propriétaire | Action de levée nommée |
 | :--- | :--- | :--- | :--- | :--- |
-| `AN-P6.2BIS-1` | L'écran **`/debts`** est un **écran de lecture** : il rend la vue dettes (`FCT-703`) — liste triable 🟢🟡🔴, jauge du plafond consommé, relance WhatsApp, lien « Fiche client » — mais **pas** le bouton d'encaissement d'un remboursement (`FCT-704`), qui reste porté par le carnet `/customers`. **Cause** : la Server Action `recordDebtPaymentAction` vit dans le module `"use server"` `src/server/customers/actions.ts` ; l'importer dans un composant client **partagé** par `/customers` et `/debts` fait **sortir le manifeste d'actions** du bundle de `/customers` (Next.js extrait le module partagé dans un chunk commun) et **rougit** les preuves `P41` et `P42A`. Le correctif livré est l'**injection** de l'action par un composant dédié (`CustomerDebtsPanelWithRefund`), qui laisse `/debts` en lecture. **Conséquence d'usage** : depuis l'onglet « Dettes », l'encaissement d'un remboursement suppose de rejoindre le carnet `/customers` — la fiche client (`/customers/<id>`) étant elle-même **en lecture** (`P4.2c`). **Conformité CDC** : `FCT-703` n'exige de la vue dettes que la **liste triable** et la **jauge** ; `FCT-704` est livrée et prouvée au carnet (`P42A` **5/5**). | **Moyenne** — **ergonomie**, non conformité | `p4-client` + `p6-recette` | **Découpage du module d'actions** : isoler `recordDebtPaymentAction` dans un module `"use server"` dédié (`src/server/customers/debt-refund-action.ts`), l'importer **directement dans la page** `/debts` (et non dans le composant client partagé), et **durcir les preuves `P41` / `P42A`** pour tolérer l'extraction en chunk commun (même démarche que `AN-06` / `AN-07`) — puis **mettre à jour l'inventaire anti-fraude** (`docs/DURCISSEMENT.md` § 3), qui épingle aujourd'hui `src/server/customers/actions.ts#recordDebtPaymentAction`. **Sous-lot à ouvrir au choix du chef de projet** (non bloquant). |
+| `AN-P6.2BIS-1` | ✅ **Levée — sous-lot `P7.2`.** L'écran **`/debts`** n'est **plus** un écran de lecture : l'**encaissement d'un remboursement** (`FCT-704`) y est possible, par la **même** action que `/customers` — le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (l'action vivait *anciennement* dans `src/server/customers/actions.ts` ; elle vit *aujourd'hui* dans `debt-payment-actions.ts`), **injecté par la page** `src/app/(admin)/debts/page.tsx` dans le carnet, via la prop `onRefund`. **Cause racine supprimée** : le passe-plat client `customer-debts-panel-refund.tsx` (composant `CustomerDebtsPanelWithRefund`) **n'existe plus** — il est *supprimé* ; **aucun** composant client du dépôt clients n'importe un module `"use server"` ; le chunk d'actions commun aux deux écrans **n'existe plus**. Les preuves `P41` et `P42A` ont été **durcies** : la lecture de l'identifiant d'action (`readActionId`, `src/lib/__tests__/action-id-reader.ts`) suit désormais la chaîne **bundle de la route → chunks référencés → tous les chunks serveur → tout le build**, et **échoue franchement** si l'action reste introuvable (jamais de comparaison à vide) ; leurs **verdicts sont inchangés** — `P41` **6/6**, `P42A` **5/5**. La preuve nouvelle `src/lib/__tests__/p72-http-proof.test.ts` est **6/6** (`P72_HTTP_PROOF=1`) : cas (a) la liste + la jauge + le total + un bouton d'encaissement par dette non soldée **depuis `/debts`**, cas (b) l'encaissement **depuis `/debts`** avec reçu et solde restant dû figé, cas (c) l'atomicité de l'écriture, cas (d) les **deux** refus, cas (e) la permission, cas (f) la non-régression et l'**identité** de l'identifiant d'action dans les deux bundles. **L'accès n'est pas élargi** : la permission requise pour encaisser reste **`debts`** — exactement celle qui garde déjà `/debts` ; aucune nouvelle capability, aucune nouvelle permission, aucun contournement côté serveur (`NFR-03`). | **Moyenne** — **ergonomie**, non conformité | `p4-client` + `p6-recette` | **Action de levée nommée, puis exécutée** : *découper le module d'actions* — isoler `recordDebtPaymentAction` dans un module `"use server"` dédié, l'importer **directement dans la page** `/debts` (et non dans un composant client partagé) ; *durcir les preuves `P41` / `P42A`* pour tolérer l'extraction en chunk commun (même démarche que `AN-06` / `AN-07`) ; puis *mettre à jour l'inventaire anti-fraude* (`docs/DURCISSEMENT.md` § 3). **Réalisé par `P7.2`** (agent `p4-client`) : module `src/server/customers/debt-payment-actions.ts` **créé**, composant `customer-debts-panel-refund.tsx` **supprimé**, pages `/customers` **et** `/debts` réinjectant la **même** action. **Inventaire anti-fraude ré-épinglé** par `p6-recette` sur `src/server/customers/debt-payment-actions.ts#recordDebtPaymentAction` (§ 3 de `docs/DURCISSEMENT.md`) → `npm run quality:security` **0 anomalie** (inventaire **41 lignes · 45 actions d'audit déclarées**). Preuve : `src/lib/__tests__/p72-http-proof.test.ts` — **6/6**. |
 
 ---
 
@@ -285,17 +287,21 @@
 | :--- | :--- | :--- |
 | `npx tsc --noEmit` | ✅ | **0 erreur** |
 | `npm run lint` | ✅ | **0 erreur, 0 avertissement** |
-| `npm run build` | ✅ | build de production réussi (23 routes générées) |
+| `npm run build` | ✅ | build de production réussi — **26** routes servies (sortie du build : **25** routes App Router ; `/sw.js` servi par Serwist ; `npm run quality:docs` : **26** routes servies, **26** documentées) |
 | `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
-| `npm test` | ✅ | **1 374 réussis / 1 374** — 96 fichiers passés, 36 ignorés (preuves HTTP opt-in), 224 tests ignorés |
+| `npm test` | ✅ | **1 374 réussis / 1 374** — 96 fichiers passés, 37 ignorés (preuves HTTP et mesures opt-in), 230 tests ignorés |
 | `npm run quality:todos` | ✅ | `quality:todos — 0 occurrence (code livré propre)` |
 | `npm run db:verify` | ✅ | **137/137** — relancé après **chacune** des **36** preuves rejouées (≈ 60 exécutions, 0 écart) |
-| `npm run quality:coverage` | ✅ | `0 anomalie : couverture complète et vérifiable` — 133 exigences, ✅ **128** · ⚠️ **5** · ❌ **0**, 182 fichiers de preuve vérifiés |
+| `npm run quality:coverage` | ✅ | `0 anomalie : couverture complète et vérifiable` — 133 exigences, ✅ **128** · ⚠️ **5** · ❌ **0**, 183 fichiers de preuve vérifiés |
+| `npm run quality:security` | ✅ | `0 anomalie : journal append-only, traces transactionnelles, inventaire exhaustif` — **59** Server Actions (**39** en écriture) · **50** sites d'écriture d'audit · **45** actions d'audit distinctes · inventaire **41** lignes · **5** opérations de mutation du journal contrôlées |
+| `npm run quality:a11y` | ✅ | `0 anomalie : cibles ≥ 48 px, contrastes AA, structure « une main » préservée` — **284** cibles relevées · **277** conformes · **4** exemptées · **3** réserves de largeur · **22** couples de contraste |
+| `npm run quality:docs` | ✅ | `0 anomalie : la documentation décrit le code livré` — **26** routes servies, **26** documentées · **188** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **49** liens vérifiés |
+| `npm run quality:all` | ✅ | **0 anomalie** sur les **7** garde-fous (`todos`, `coverage`, `security`, `a11y`, `code`, `deadcode`, `docs`) |
 | `P61_RECETTE_HTTP=1 npx vitest run --config tests/vitest.config.ts` | ✅ | **3/3** (preuve complémentaire de recette) |
 | 21 preuves HTTP du brief | ✅ | **21/21 entièrement vertes** (dont `P35` à **6/6** après durcissement — voir `AN-01`) |
 | 14 preuves HTTP supplémentaires | ✅ | **14/14 entièrement vertes** (dont `P21` et `P32` à **6/6** après durcissement — voir `AN-03` et `AN-02`) ; 14/14 rejouées |
 | Mutations contrôlées (dents des preuves durcies) | ✅ | **6 mutations distinctes** (**7 exécutions** : `AN-02` et `AN-03` rejouées dans cette passe) produisent un échec de preuve — **1 cas en échec** chacune ; **6/6** mutations retirées, preuves **rejouées** à **6/6**. Détail : `AN-01` (d) · `AN-01` (e) · `AN-02` · `AN-03` · **`AN-06`** · **`AN-07`** |
-| Parité i18n | ✅ | **2 081 clés FR = 2 081 clés EN** |
+| Parité i18n | ✅ | **2 083 clés FR = 2 083 clés EN** |
 
 ### Preuves HTTP rejouées (une par une, `db:verify` après chacune)
 
