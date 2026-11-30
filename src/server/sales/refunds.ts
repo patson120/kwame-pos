@@ -184,7 +184,7 @@ export async function getRefundShift(
     };
   }
 
-  const any = await prisma.shift.findFirst({
+  const openShift = await prisma.shift.findFirst({
     where: { closedAt: null },
     orderBy: { openedAt: "desc" },
     select: {
@@ -194,13 +194,13 @@ export async function getRefundShift(
     },
   });
 
-  if (any === null) {
+  if (openShift === null) {
     return null;
   }
 
   return {
-    id: any.id,
-    registerName: any.register.name,
-    openedAt: any.openedAt.toISOString(),
+    id: openShift.id,
+    registerName: openShift.register.name,
+    openedAt: openShift.openedAt.toISOString(),
   };
 }

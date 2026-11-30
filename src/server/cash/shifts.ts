@@ -1,5 +1,4 @@
 import { Prisma, TicketStatus } from "@prisma/client";
-import type { PaymentMethod } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import {
@@ -379,50 +378,4 @@ export async function sumShiftCashMovements(shiftId: string): Promise<{
     );
 
   return { payInTotal, payOutTotal, refundTotal };
-}
-
-/**
- * Liste les **ventes payées** d'un shift, avec leur détail de paiement —
- * `FCT-204` (blocs 2 et 3 du Rapport Z).
- *
- * @param shiftId Identifiant du shift.
- * @returns Les ventes lues.
- */
-export async function listShiftSales(shiftId: string): Promise<
-  readonly {
-    readonly id: string;
-    readonly invoiceNo: string;
-    readonly totalAmount: Prisma.Decimal;
-    readonly discountAmount: Prisma.Decimal;
-    readonly subTotal: Prisma.Decimal;
-    /**
-     * Mode de paiement — **nullable** (`CDC v2.9`) : un ticket suspendu
-     * (`OPEN`) n'est pas encaissé et n'en porte aucun.
-     */
-    readonly paymentMethod: PaymentMethod | null;
-    readonly status: TicketStatus;
-    readonly createdAt: Date;
-    readonly payments: readonly {
-      readonly method: PaymentMethod;
-      readonly amount: Prisma.Decimal;
-    }[];
-  }[]
-> {
-  const sales = await prisma.sale.findMany({
-    where: { shiftId },
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      invoiceNo: true,
-      totalAmount: true,
-      discountAmount: true,
-      subTotal: true,
-      paymentMethod: true,
-      status: true,
-      createdAt: true,
-      payments: { select: { method: true, amount: true } },
-    },
-  });
-
-  return sales;
 }

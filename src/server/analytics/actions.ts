@@ -30,15 +30,13 @@ import { buildAnalyticsDashboard } from "./service";
 /**
  * Exporte le **rapport du tableau de bord** en CSV — `FCT-804`, `D9`, `D15`.
  *
- * @param formData Données du formulaire (inutilisées : le rapport porte sur
+ * @param _formData Données du formulaire (inutilisées : le rapport porte sur
  *                  les périodes du tableau de bord).
  * @returns Le fichier CSV produit.
  */
 export async function exportDashboardReportCsvAction(
-  formData: FormData,
+  _formData: FormData,
 ): Promise<CsvExportResult> {
-  void formData;
-
   const session = await auth();
   const user = session?.user;
 

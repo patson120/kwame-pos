@@ -214,20 +214,3 @@ export function OfflineSyncProvider({ children }: { readonly children: ReactNode
 export function useOptionalOfflineSync(): OfflineSyncContextValue | null {
   return useContext(OfflineSyncContext);
 }
-
-/**
- * Accède au contexte de synchronisation hors-ligne — `FCT-903`.
- *
- * @returns Le contexte de synchronisation.
- */
-export function useOfflineSync(): OfflineSyncContextValue {
-  const context = useContext(OfflineSyncContext);
-
-  if (context === null) {
-    throw new Error(
-      "useOfflineSync doit être utilisé à l'intérieur d'un OfflineSyncProvider.",
-    );
-  }
-
-  return context;
-}

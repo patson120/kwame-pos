@@ -157,7 +157,7 @@ export function extractAuditTargetName(details: string): string | null {
       typeof parsed === "object" &&
       parsed !== null &&
       "targetName" in parsed &&
-      typeof (parsed as { targetName: unknown }).targetName === "string"
+      typeof (parsed).targetName === "string"
     ) {
       return (parsed as { targetName: string }).targetName;
     }

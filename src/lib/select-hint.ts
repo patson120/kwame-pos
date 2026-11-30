@@ -35,5 +35,5 @@ export type SelectValueProps = ComponentProps<typeof SelectValue>;
  * @returns Les propriétés à étendre sur l'élément de valeur.
  */
 export function selectHint(text: string): SelectValueProps {
-  return { [HINT_ATTRIBUTE]: text } as unknown as SelectValueProps;
+  return { [HINT_ATTRIBUTE]: text };
 }

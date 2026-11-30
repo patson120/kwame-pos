@@ -184,7 +184,7 @@ export async function readSalesAggregate(
     if (sale.payments.length > 0) {
       for (const payment of sale.payments) {
         addPayment(
-          payment.method as AnalyticsPaymentMethod,
+          payment.method,
           decimalToCents(payment.amount),
         );
       }
@@ -198,7 +198,7 @@ export async function readSalesAggregate(
      */
     if (sale.paymentMethod !== null) {
       addPayment(
-        sale.paymentMethod as AnalyticsPaymentMethod,
+        sale.paymentMethod,
         decimalToCents(sale.totalAmount),
       );
     }

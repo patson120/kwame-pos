@@ -22,9 +22,9 @@ import {
  *    absent**, afin de ne jamais écraser un choix explicite déjà posé.
  *
  * Les deux écrivent donc **exactement les mêmes attributs** : ce module
- * factoringise l'écriture (`writeLocaleCookie`) et la lecture
- * (`readLocaleCookie` / `hasLocaleCookie`) afin qu'aucune des deux voies ne
- * diverge sur le nom, la durée de vie, le `path` ou les drapeaux de sécurité.
+ * factorise l'écriture (`writeLocaleCookie`) et la lecture
+ * (`hasLocaleCookie`) afin qu'aucune des deux voies ne diverge sur le nom,
+ * la durée de vie, le `path` ou les drapeaux de sécurité.
  *
  * Module **serveur uniquement** : il dépend de `next/headers`.
  */
@@ -36,15 +36,6 @@ import {
  */
 export function hasLocaleCookie(): boolean {
   return cookies().get(LOCALE_COOKIE_NAME) !== undefined;
-}
-
-/**
- * Lit la valeur brute du cookie de langue.
- *
- * @returns La valeur du cookie, ou `null` si le cookie est absent.
- */
-export function readLocaleCookie(): string | null {
-  return cookies().get(LOCALE_COOKIE_NAME)?.value ?? null;
 }
 
 /**

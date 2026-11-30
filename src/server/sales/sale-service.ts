@@ -1719,7 +1719,7 @@ async function readValidatedSale(
     changeGiven: sale.changeGiven.toFixed(2),
     paymentMethod: (sale.paymentMethod ??
       fallbackPaymentMethod ??
-      "CASH") as SalePaymentMethod,
+      "CASH"),
     loyaltyPointsEarned: sale.loyaltyPointsEarned,
     loyaltyPointsRedeemed: sale.loyaltyPointsRedeemed,
     loyaltyConversionAmount,

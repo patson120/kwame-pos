@@ -43,10 +43,6 @@ export const REFUND_AUDIT_ACTIONS = {
   REFUNDED: "SALE_REFUNDED",
 } as const;
 
-/** Action de journalisation du remboursement. */
-export type RefundAuditAction =
-  (typeof REFUND_AUDIT_ACTIONS)[keyof typeof REFUND_AUDIT_ACTIONS];
-
 /**
  * Codes d'erreur du **remboursement**.
  *

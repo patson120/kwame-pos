@@ -108,15 +108,13 @@ export async function exportAuditJournalCsvAction(
 /**
  * Exporte le **rapport d'anomalies** en CSV — `SEC-04`, `D9`, `D13`.
  *
- * @param formData Données du formulaire (inutilisées : le rapport porte sur
+ * @param _formData Données du formulaire (inutilisées : le rapport porte sur
  *                  la fenêtre glissante de sept jours).
  * @returns Le fichier CSV produit.
  */
 export async function exportAnomalyReportCsvAction(
-  formData: FormData,
+  _formData: FormData,
 ): Promise<CsvExportResult> {
-  void formData;
-
   const actor = await resolveAuditActor();
 
   if (actor === null) {

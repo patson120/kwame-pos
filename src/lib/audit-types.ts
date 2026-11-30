@@ -69,14 +69,6 @@ export interface AuditFilters {
   readonly to: string | null;
 }
 
-/** Filtres **vides** — le journal reste consultable sans filtre (`D6`). */
-export const EMPTY_AUDIT_FILTERS: AuditFilters = {
-  userId: null,
-  action: null,
-  from: null,
-  to: null,
-};
-
 /** Entrée de journal affichée à l'écran. */
 export interface AuditEntryView {
   /** Identifiant de l'entrée (`AuditLog.id`). */
@@ -119,13 +111,6 @@ export interface AuditUserOption {
   /** Nom affiché, **tel que stocké** (`I18N-04`). */
   readonly name: string;
 }
-
-/**
- * Famille d'anomalie du rapport hebdomadaire — `SEC-04`, `D8`.
- *
- * Les trois familles sont **exhaustives** : le rapport n'en cache aucune.
- */
-export type AuditAnomalyFamily = "cashDifference" | "cancellation" | "discount";
 
 /** Écart de caisse constaté sur la période — `SEC-04`, `D8`. */
 export interface CashDifferenceAnomaly {

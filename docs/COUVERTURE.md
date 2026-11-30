@@ -28,8 +28,8 @@
    performance, timing, réconciliation) et la **preuve complémentaire `P6.1`**.
    `npm run db:verify` a été relancé **après chacune** : **137/137** à chaque
    fois (≈ 60 exécutions, 0 écart).
-3. **Preuves unitaires** — les 1 373 tests de `npm test` ont été rejoués
-   (95 fichiers passés, 35 fichiers de preuve HTTP volontairement ignorés
+3. **Preuves unitaires** — les 1 374 tests de `npm test` ont été rejoués
+   (96 fichiers passés, 35 fichiers de preuve HTTP volontairement ignorés
    faute de variable d'environnement).
 4. **Statut binaire** — `✅` couvert · `⚠️` couvert **avec réserve nommée** ·
    `❌` non couvert (**0 attendu**).
@@ -115,8 +115,8 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-118` | P1 | `src/lib/__tests__/role-permissions.test.ts` — action `ROLE_PERMISSION_UPDATE` tracée (rôle, permission, nouvel état) | `src/server/auth/role-permission-audit.ts` | ✅ | — |
 | `FCT-119` | P1 | `src/lib/__tests__/role-permissions.test.ts` + `src/lib/__tests__/auth-permissions.test.ts` — écran `/admin/roles`, 403 sans la permission `users` | `src/app/admin/roles/page.tsx` | ✅ | — |
 | `NFR-04` | P1 | `src/lib/__tests__/auth-session.test.ts` — PIN et mot de passe hashés (bcrypt), session JWT signée | `src/server/auth/credentials.ts` | ✅ | — |
-| `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** | `src/lib/quality/check-todos.ts` | ✅ | — |
-| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `docs/ACCESSIBILITE.md` § 3 et § 4 ; `npm run quality:a11y` — **283** cibles relevées, **0** sous 48 px, **22/22** couples ≥ AA | `src/app/globals.css` | ✅ | — |
+| `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** ; `npm run quality:code` → **0 anomalie** (**7** contrôles) ; `npm run quality:deadcode` → **0** code mort ; `npm run quality:all` → **0** anomalie ; `docs/QUALITE.md` | `src/lib/quality/check-todos.ts` | ✅ | — |
+| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `docs/ACCESSIBILITE.md` § 3 et § 4 ; `npm run quality:a11y` — **284** cibles relevées, **0** sous 48 px, **22/22** couples ≥ AA | `src/app/globals.css` | ✅ | — |
 | `UI-01` | P1 | `src/lib/__tests__/design-system.test.ts` + `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : style claymorphic | `src/app/globals.css` | ✅ | — |
 | `UI-02` | P1 | `src/lib/__tests__/design-system.test.ts` — visuels WebP pré-rendus, aucun moteur 3D temps réel | `public/visuals/clay-orb-emerald.webp` | ✅ | — |
 | `UI-03` | P1 | `src/lib/__tests__/design-system.test.ts` — palette `#059669` / `#F59E0B` / `#09090B` | `tailwind.config.ts` | ✅ | — |
@@ -299,7 +299,7 @@ npm run quality:a11y
 | Garde-fou | Ce qu'il contrôle | Sortie attendue (2026-11-27) |
 | :--- | :--- | :--- |
 | `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · 39 en écriture · 49 sites d'audit · 44 actions distinctes · 41 lignes d'inventaire |
-| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 283 cibles relevées · 276 conformes · 3 réserves de largeur · 22/22 couples ≥ AA |
+| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 284 cibles relevées · 276 conformes · 3 réserves de largeur · 22/22 couples ≥ AA |
 
 > Les **dents** de ces deux garde-fous sont **prouvées** par mutation contrôlée
 > (`D4`) : voir `docs/DURCISSEMENT.md` § 6.1 (3 mutations) et

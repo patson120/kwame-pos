@@ -25,7 +25,11 @@
     "quality:todos": "tsx src/lib/quality/check-todos.ts",
     "quality:coverage": "tsx scripts/check-coverage.ts",
     "quality:security": "tsx scripts/check-security.ts",
-    "quality:a11y": "tsx scripts/check-a11y.ts"
+    "quality:a11y": "tsx scripts/check-a11y.ts",
+    "quality:code": "tsx scripts/check-code-quality.ts",
+    "quality:deadcode": "tsx scripts/check-dead-code.ts",
+    "quality:all": "npm run quality:todos && npm run quality:coverage && npm run quality:security && npm run quality:a11y && npm run quality:code",
+    "test:quality": "vitest run --config tests/vitest.config.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -58,18 +62,18 @@
     "@eslint/js": "9.18.0",
     "@serwist/next": "9.5.15",
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "22.10.7",
+    "@types/node": "22.20.7",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "autoprefixer": "10.4.20",
-    "eslint": "9.18.0",
-    "postcss": "8.4.49",
+    "eslint": "9.39.5",
+    "postcss": "8.5.34",
     "prisma": "5.22.0",
     "serwist": "9.5.15",
     "tailwindcss": "3.4.19",
-    "tsx": "4.19.2",
+    "tsx": "4.23.15",
     "typescript": "5.7.3",
-    "typescript-eslint": "8.21.0",
-    "vitest": "3.2.7"
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12"
   }
 }

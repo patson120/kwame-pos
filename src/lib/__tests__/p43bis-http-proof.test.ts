@@ -530,7 +530,7 @@ describe.skipIf(!enabled)(
       });
 
       expectedLossesCents = lossRows.reduce(
-        (total, row) => total + cents(row.unitCost) * Number(row.quantity),
+        (total, row) => total + cents(row.unitCost) * row.quantity,
         0,
       );
     });

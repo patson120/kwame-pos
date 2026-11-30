@@ -170,32 +170,6 @@ export function buildCustomerAuditDetails(details: CustomerAuditDetails): string
 }
 
 /**
- * Extrait le nom de la cible d'une entrée de journal.
- *
- * @param details Contenu brut de l'entrée.
- * @returns Le nom de la cible, ou `null` si l'entrée est illisible.
- */
-export function extractCustomerAuditTargetName(details: string): string | null {
-  try {
-    const parsed: unknown = JSON.parse(details);
-
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      "targetName" in parsed &&
-      typeof (parsed as { targetName: unknown }).targetName === "string"
-    ) {
-      return (parsed as { targetName: string }).targetName;
-    }
-  } catch {
-    // Une entrée au format inattendu reste affichable : seule l'extraction du
-    // nom de la cible échoue.
-  }
-
-  return null;
-}
-
-/**
  * Ajoute une entrée au journal — **append-only** (`SEC-01`).
  *
  * L'écriture passe par le client de transaction fourni par l'appelant :

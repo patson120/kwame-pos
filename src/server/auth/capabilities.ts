@@ -125,20 +125,6 @@ export function defaultCapabilitiesFor(
 }
 
 /**
- * Indique si un ensemble de permissions contient une permission donnée.
- *
- * @param capabilities Permissions détenues.
- * @param capability Permission recherchée.
- * @returns `true` si la permission est détenue.
- */
-export function hasCapability(
-  capabilities: readonly Capability[],
-  capability: Capability,
-): boolean {
-  return capabilities.includes(capability);
-}
-
-/**
  * Lit la claim `capabilities` d'un jeton de session — `FCT-116`.
  *
  * Les valeurs inconnues du catalogue sont **ignorées** : une claim forgée

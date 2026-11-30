@@ -101,7 +101,7 @@ const RIZ: CartProductInput = {
 
 /** Construit un magasin mémoire utilisable par le module. */
 function memoryStorage(): Storage {
-  return new MemoryStorage() as unknown as Storage;
+  return new MemoryStorage();
 }
 
 describe("panier — persistance (AD-01)", () => {

@@ -1,0 +1,856 @@
+# Dossier de qualité — KWAMÉ POS Super-App
+
+> **Sous-lot** `P6.3` — contrôle qualité (0 marqueur de chantier, code sans code mort) ·
+> **Livrables CDC** 6.6 (contrôle qualité) et 6.7 (recette qualité) ·
+> **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
+> **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
+>
+> **Révision 3** — établie **après** la **passe de correction finale**
+> diligentuée par l'architecte (`.opencode/p63-corrections.md`) :
+> (1) le **renommage du 2ᵉ identifiant** `any` par `p3-caisse`
+> (`src/server/sales/refund-service.ts` : `const any` → `const openShift`, 2
+> lignes, aucun changement de comportement) ; (2) l'**arbitrage de
+> l'architecte** sur `Q-04` (périmètre de `C5`), `Q-08` et `Q-09`
+> (arithmétique et qualification des **12** écarts de lint) et `Q-03`
+> (vulnérabilités résiduelles sur `next@14.2.35` — risque **assumé**) ;
+> (3) la **neutralisation du JSDoc** du contrôle `C4` dans
+> `scripts/check-code-quality.ts` (autorisation explicite de l'architecte) :
+> le renvoi **périmé** à un chemin de fichier et l'orthographe littérale du nom
+> du type interdit ont été retirés — **aucune** modification de logique
+> (§ 2.1).
+> **Toutes les mesures de ce dossier ont été rejouées** à cette occasion :
+> chaîne de contrôle complète (§7) **et** rejeu **intégral** des **35**
+> fichiers de preuve opt-in contre le serveur de production démarré.
+> Aucun chiffre n'est repris d'une version antérieure.
+>
+> **Révision 2** — établie après deux actions de l'architecte :
+> (1) la **montée des dépendances** de développement (`postcss`, `eslint`,
+> `typescript-eslint`, `tsx`, `@types/node`, `vitest`) et (2) la **suppression
+> des 12 exports morts** par leurs propriétaires respectifs.
+
+Ce dossier est le **document de clôture de la recette qualité**. Il dit ce qui a
+été mesuré, comment, avec quels chiffres, et ce qui reste à faire. Aucun
+chiffre n'y est estimé : tout nombre provient d'une exécution rapportée ici.
+
+---
+
+## 1. Périmètre
+
+### 1.1 Ce qui est analysé
+
+| Périmètre | Élément | Volume mesuré |
+| :--- | :--- | :---: |
+| Garde-fou `quality:code` | fichiers parcourus dans le dépôt livrable | **593** fichiers |
+| Garde-fou `quality:code` | fichiers porteurs de code (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) | **560** fichiers |
+| Audit `quality:deadcode` | modules du programme TypeScript (`tsconfig.json`) | **551** modules |
+| Audit `quality:deadcode` | exports examinés | **1 906** exports |
+| Garde-fou `quality:coverage` | exigences du CDC (§16.9) | **133** exigences |
+| Garde-fou `quality:security` | modules applicatifs analysés | **409** modules |
+| Audit `npm ls --all` | entrées de l'arbre de dépendances | **870** lignes |
+| Audit `npm audit` | dépendances inspectées | **482** (220 production · 227 développement · 90 optionnelles · 1 pair) |
+
+### 1.2 Ce qui est exclu, et pourquoi
+
+| Exclusion | Raison |
+| :--- | :--- |
+| `*.md` (documents contractuels et guides) | un document **énonce** la règle sans contenir de code : `CAHIER_DES_CHARGES.md`, `CRITERES_ACCEPTATION.md`, `MASTER_PROMPT.md`, `TEMPLATE_RECU.md` et ce dossier sont exclus du comptage des marqueurs. **Ce sont les mêmes exclusions que celles de `quality:todos`** : deux garde-fous ne peuvent pas avoir deux périmètres. |
+| `node_modules/`, `.git/` | dépendances installées et dépôt Git : hors livrable. |
+| `.next/` | artefacts de build générés. |
+| `.pg/`, `.pgdata/` | PostgreSQL embarqué (binaires et cluster). |
+| `coverage/` | rapports de couverture de test générés. |
+| `.opencode/` | dépôt de l'architecte (briefs, journaux, outillage de recette). |
+
+> Le périmètre est **identique** pour `quality:todos` et `quality:code` : le
+> premier reste la référence, le second ne s'y soustrait pas.
+
+### 1.3 Ce que ce dossier **ne** contrôle pas
+
+- La **conformité fonctionnelle** du CDC : elle relève de `P6.1` (recette des
+  16 `AC`) et des preuves de chaque sous-lot fonctionnel.
+- L'**accessibilité** au sens large : elle relève de `quality:a11y` (`NFR-07`),
+  dont le compte rendu figure dans `docs/ACCESSIBILITE.md`.
+- La **sécurité** fonctionnelle : elle relève de `quality:security` (`SEC-01`…`SEC-05`),
+  dont le compte rendu figure dans `docs/DURCISSEMENT.md`.
+
+Ce dossier **ajoute** trois choses : le contrôle qualité élargi (marqueurs au-delà
+des trois, code mort, hygiène), la **preuve que les garde-fous ont des dents**,
+et l'**état chiffré** de l'hygiène des dépendances.
+
+---
+
+## 2. Méthode
+
+### 2.1 Le garde-fou `quality:code` — sept contrôles
+
+| # | Contrôle | Méthode | Zone d'exception (explicite) |
+| :--- | :--- | :--- | :--- |
+| `C1` | marqueurs de chantier | **délégué** : `scripts/check-code-quality.ts` appelle `src/lib/quality/check-todos.ts` en sous-processus (`child_process.spawnSync`) et **agrège son code de sortie**. La logique n'est **pas** dupliquée. | — |
+| `C2` | instruction d'arrêt de débogage | motif `\bdebugger\b` appliqué au **code neutralisé** | — |
+| `C3` | suppression de vérification de type | recherche des deux directives (`@ts-ignore`, `@ts-expect-error`) dans le **texte brut** (elles vivent dans un commentaire) | — |
+| `C4` | type dynamique explicite | **quatre** motifs aimed at la **position de type** : annotation (`valeur: <type>` suivi d'un terminateur), tableau (`<type>[]`), conversion (`as <type>`), argument générique (`<… <type> …>`). Le **mot** seul n'est jamais recherché. | — |
+| `C5` | journalisation de débogage dans le code applicatif | recherche de `console.log` / `console.debug` sur le code neutralisé | `src/lib/__tests__/**`, `tests/**`, `scripts/**`, `src/lib/quality/**`, `src/lib/pwa/**`, `prisma/seed.ts` |
+| `C6` | désactivation de règle ESLint | une directive est admise **uniquement** si elle porte une justification : commentaire de fin de ligne, **ou** dernière unité de commentaire immédiatement au-dessus, comportant au moins **5 mots significatifs** | — |
+| `C7` | fichier vide ou vide de code | fichier de **0 octet**, ou fichier dont le code neutralisé est vide | — |
+
+**La neutralisation.** Un scanner à passage unique remplace, par des espaces, le
+contenu des chaînes, des gabarits, des commentaires et des expressions
+régulières — la longueur du texte est conservée, donc **la numérotation des
+lignes reste exacte**. Ce scanner distingue une apostrophe de citation d'une
+apostrophe de texte français, un `//` cité d'un vrai commentaire, et une
+division d'une expression régulière. Conséquence : un motif cité **dans une
+chaîne** n'est pas signalé, et la ligne signalée porte le **vrai** numéro de
+ligne.
+
+**Le non-auto-déclenchement.** Tous les motifs sont **assemblés à l'exécution**
+à partir de fragments (`["debug", "ger"].join("")`, `["@ts-", "ignore"].join("")`,
+`["an", "y"].join("")`, `["eslint-", "disable"].join("")`, `["console", ".", "log"].join("")`) :
+ni `scripts/check-code-quality.ts`, ni les messages qu'il imprime, ne contiennent
+littéralement les chaînes recherchées. Le garde-fou ne peut donc pas se signaler
+lui-même — ce qui est vérifié par le contrôle `C7` et par le fait que
+`quality:code` sort en **0** sur le dépôt qui le contient.
+
+> **Revalidé le 2026-11-30.** L'affirmation ci-dessus était **inexacte** en
+> révision 3 : le JSDoc du contrôle `C4` citait **littéralement** le nom du
+> type dynamique interdit, à deux endroits (la ligne de règle du tableau de
+> tête et la section « `C4` — le *type*, pas le *mot* »), qui citait en outre un
+> **chemin de fichier** devenu historique. Le renommage de l'identifiant par
+> `p3-caisse` (`Q-05`) avait rendu ce renvoi **périmé**.
+>
+> Les deux mentions ont été **neutralisées** le **2026-11-30** (autorisation
+> explicite de l'architecte) : le JSDoc énonce désormais la règle **sans**
+> orthographier le nom du type et **sans** chemin de fichier — « *un
+> identifiant portant le nom du type dynamique interdit n'est **pas**
+> signalé* », plus la précision que le contrôle couvre la **position de
+> type** et non la **lisibilité** d'un nom de variable, correction qui relève
+> de la **lecture** et non d'un garde-fou mécanique.
+>
+> **Aucune modification de logique** : les constantes de motifs
+> (`DYNAMIC_TYPE_NAME`, `DYNAMIC_TYPE_PATTERNS`, `DEBUGGER_TOKEN`,
+> `TS_SUPPRESSION_TOKENS`, `ESLINT_OFF_TOKEN`, `DEBUG_LOG_METHOD`) sont
+> **inchangées**, et leur **assemblage à l'exécution** est préservé. La
+> recherche sur le fichier lui-même ne trouve désormais **plus aucune**
+> occurrence littérale d'une chaîne recherchée (hors `console.log`, qui est
+> dans la **zone d'exception** `C5` de `scripts/**`) : l'affirmation de
+> non-auto-déclenchement est redevenue **exacte**. Contrôle : `quality:code`
+> → **0** anomalie, `test:quality` → **25** verts, `tsc` → **0**, `lint` →
+> **0/0**.
+
+**Le contrat de sortie.** `quality:code` imprime un résumé chiffré (fichiers
+parcourus, fichiers de code, nombre de contrôles, anomalies **par contrôle**) et
+sort en **0** si aucune anomalie, en **1** sinon (la liste des anomalies est
+alors imprimée, avec le contrôle, le fichier, la ligne et l'extrait).
+
+### 2.2 L'audit du code mort — la méthode
+
+1. **Programme TypeScript** construit depuis `tsconfig.json` (exactement les
+   mêmes fichiers que `npx tsc --noEmit`) ; les **symboles** sont lus par le
+   *checker* officiel de TypeScript — aucune expression régulière ne devine ce
+   qu'est un export.
+2. **Exports de chaque module** : `getExportsOfModule` retourne les exports
+   **locaux** *et* les **ré-exports** (`export { x } from './y'`,
+   `export * from './y'`). Un ré-export est donc bien une publication du module
+   cible.
+3. **Consommateurs** : chaque `import` du dépôt est résolu vers son fichier cible
+   (`resolveModuleName`, alias `@/*` compris) ; on en déduit, par module, les
+   noms importés, les imports **par défaut** et les imports **espace de noms**.
+4. **Barillets** : un ré-export n'est **pas** compté comme un consommateur. Le
+   module ré-exporté n'est « vivant » que si le barillet qui le ré-exporte est
+   lui-même consommé : la vivacité est donc calculée **récursivement**, avec
+   mémoïsation et garde anti-récursion.
+5. **Entrées de framework** : les exports consommés par Next.js (`default`,
+   `metadata`, `generateMetadata`, `generateStaticParams`, les gestionnaires
+   `GET`/`POST`/…, `middleware`, `config`) **ne sont pas** des exports morts :
+   ils sont publiés vers le framework, pas vers un `import`. Les fichiers
+   d'entrée sont l'arborescence `src/app/**`, `src/middleware.ts`, les
+   configurations (`*.config.ts`) et les fichiers **référencés par la
+   configuration du build** (`next.config.mjs` → `src/i18n/request.ts`,
+   `src/app/serwist.json` → `src/app/sw.ts`) — ces chemins sont **extraits** de
+   la configuration, pas recopiés à la main.
+6. **Usage interne** : un export non importé ailleurs peut rester **utilisé dans
+   son propre fichier**. L'audit distingue donc **code mort** (le symbole n'est
+   utilisé nulle part) de **export superflu** (le symbole est utilisé en interne,
+   mais publié à personne) et de **type exporté par convention** (type publié
+   jamais importé — usage React/TypeScript courant, `export interface XProps`).
+
+### 2.3 Les commandes qui rejouent tout
+
+```bash
+npm run quality:todos      # 3 marqueurs de chantier — délégué par quality:code
+npm run quality:coverage   # 133 exigences, 181 preuves
+npm run quality:security   # journal append-only, inventaire d'audit
+npm run quality:a11y       # cibles tactiles, contrastes AA
+npm run quality:code       # garde-fou élargi (7 contrôles)
+npm run quality:all        # enchaîne les cinq ci-dessus — sort en 0 si tous sont à 0
+npm run quality:deadcode   # audit du code mort (551 modules, 1 906 exports)
+npm run test:quality       # preuves unitaires des règles de quality:code
+```
+
+Le **rejeu des preuves opt-in** (§7.2) est distinct : il exige un **serveur
+de production démarré** et l'activation des **35** variables `*_PROOF`.
+
+---
+
+## 3. Résultats chiffrés
+
+### 3.1 Chaque contrôle, avec son nombre
+
+| Contrôle | Commande | Résultat mesuré | Anomalie |
+| :--- | :--- | :--- | :---: |
+| `C1` marqueurs de chantier | `quality:todos` | **0** occurrence | **0** |
+| `C2` arrêt de débogage | `quality:code` | **0** instruction | **0** |
+| `C3` suppression de vérification de type | `quality:code` | **0** directive | **0** |
+| `C4` type dynamique explicite | `quality:code` | **0** occurrence en **position de type** — **0** identifiant nommé `any` dans le code applicatif ; les **16** occurrences brutes du mot sont **13 littéraux** et **3 commentaires** | **0** |
+| `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
+| `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
+| `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
+| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **181** preuves vérifiées | **0** |
+| Sécurité | `quality:security` | **409** modules · **59** Server Actions (**39** en écriture · **20** en lecture) · **49** sites d'écriture d'audit | **0** |
+| Accessibilité | `quality:a11y` | **284** cibles interactives relevées · **22/22** couples de couleur ≥ AA | **0** |
+| Code mort | `quality:deadcode` | **551** modules · **1 906** exports · **483** exports sans consommateur | **0** |
+
+### 3.2 Vérification des quatre anomalies connues du brief
+
+| # | Observation de l'architecte | Vérification | Verdict |
+| :--- | :--- | :--- | :--- |
+| `A1` | `console.log` : **63** occurrences, toutes dans `src/lib/__tests__/**` | **mesuré** : **83** occurrences au total, dont **24** dans `src/lib/__tests__/**`, **53** dans `scripts/**`, **4** dans `prisma/seed.ts`, **1** dans `src/lib/quality/`, **1** dans `src/lib/pwa/`. Le chiffre **63** de la révision 2 correspondait au total *hors* `prisma/seed.ts` (63 = 24 + 37 + 1 + 1) : l'attribution « toutes dans les tests » était **inexacte**. L'écart de **+16** par rapport à la révision 2 vient des **deux** scripts livrés par ce sous-lot (`scripts/check-code-quality.ts` : **6** · `scripts/check-dead-code.ts` : **10**) ; le total *hors* `prisma/seed.ts` est aujourd'hui **79**. | **corrigé** — la règle porte sur la **zone**, pas sur le compteur ; le périmètre d'exception est explicite (§2.1) et testé (`tests/quality-code.test.ts`). |
+| `A2` | `eslint-disable` : **3** occurrences, chacune justifiée | **mesuré** : **3** occurrences — `no-control-regex` ×2 (`src/lib/pos-receipt.ts:497`, `src/lib/__tests__/p38b-receipt-width.test.ts:59`), `require-await` ×1 (`src/i18n/actions.ts:49`) ; chacune porte un bloc de justification | **confirmé** — et la règle est **durcie** : la justification doit être la **dernière unité de commentaire** avant la directive (une documentation voisine ne vaut pas justification), et une mutation sans justification fait désormais **échouer** le garde-fou (§3.3). |
+| `A3` | `const any = …` dans `src/server/sales/refunds.ts` | **mesuré** : le contrôle `C4` vise la **position de type** (`annotation`, `tableau`, `conversion`, `argument générique`), **pas** le mot — un identifiant portant ce nom n'est **pas** signalé : c'est exactement le **faux positif** que la révision 1 voulait éviter. Il y avait **deux** cas : `src/server/sales/refunds.ts` (`getRefundShift`, lignes 187-204) **et** `src/server/sales/refund-service.ts` (`findRefundShift`, lignes 713-719). **Les deux ont été renommés** par `p3-caisse` en `const openShift` — **aucun changement de comportement** (`git diff` ne montre que le renommage). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif : sur les **560** fichiers de code, les **16** occurrences brutes du mot se répartissent en **13 littéraux** (`"any"` : attribut `step` d'un `<input>`, valeurs `orientation`/`purpose` du manifeste PWA, union `IconPurpose`, nom de la règle ESLint `no-explicit-any`) et **3 commentaires** (JSDoc) — **0** occurrence en position de code, **0** en position de type. | **confirmé, aucun faux positif** — `Q-05` est **RÉSOLUE** (§5) ; la correction relève de la **lecture**, pas d'un garde-fou (§5). Le JSDoc du contrôle `C4` dans `scripts/check-code-quality.ts` énonce désormais cette distinction **sans** chemin de fichier (§ 2.1). |
+| `A4` | `console.warn` : **4** occurrences en production | **mesuré** : **4** occurrences — `src/server/sales/tickets.ts:1386`, `src/server/sales/tickets.ts:1676`, `src/server/sales/sale-service.ts:2730`, `src/components/pos/pos-tickets-provider.tsx:450` | **confirmé** — `console.warn` et `console.error` sont **autorisés partout** (diagnostic serveur) ; seuls `console.log` et `console.debug` sont interdits hors zones d'exception. La règle est écrite dans le code du garde-fou et prouvée par un test. |
+
+### 3.3 Les dents des garde-fous (mutations contrôlées)
+
+Chaque garde-fou créé par ce sous-lot a été **mis en défaut** : une régression a
+été introduite **temporairement**, l'échec a été constaté, la mutation a été
+**retirée**, et le contrôle a été rejoué. **Aucune mutation de cette campagne
+ne subsiste** dans l'arbre : `git status --porcelain` ne liste plus que les
+apports de `P6.3` **et** les actions de l'architecte décrites au §4.2 (nettoyage
+du code mort) et au §6.3 (corrections de lint) — **aucune** trace des
+mutations temporaires de ce tableau.
+
+| Mutation introduite (temporairement) | Fichier | Garde-fou | Constat | Après retrait |
+| :--- | :--- | :--- | :--- | :--- |
+| `console.log("sonde")` | `src/lib/format.ts` | `C5` | sortie **1** — `[C5] src/lib/format.ts:232` | sortie **0** — 0 anomalie |
+| `const probeTyped: any = 1` | `src/lib/format.ts` | `C4` | sortie **1** — `[C4] src/lib/format.ts:231` | sortie **0** — 0 anomalie |
+| `// @ts-ignore` | `src/lib/format.ts` | `C3` | sortie **1** — `[C3] src/lib/format.ts:231` | sortie **0** — 0 anomalie |
+| `debugger;` | `src/lib/format.ts` | `C2` | sortie **1** — `[C2] src/lib/format.ts:232` | sortie **0** — 0 anomalie |
+| marqueur de chantier en commentaire (`TO`+`DO`, sonde du garde-fou) | `src/lib/format.ts` | `C1` (délégué) | sortie **1** — `[C1] src/lib/quality/check-todos.ts` | sortie **0** — 0 anomalie |
+| suppression du bloc de justification | `src/lib/pos-receipt.ts:493` | `C6` | sortie **1** — `[C6] src/lib/pos-receipt.ts:493` | sortie **0** — 0 anomalie |
+
+> Les six mutations ont porté sur des fichiers des dépôts `p1-socle` et
+> `p5-offline` : c'était **inévitable** (les zones d'exception de `C5` sont
+> les tests, les scripts et les outils, un code applicatif était donc requis).
+> Chaque fichier a été **sauvegardé puis restauré octet pour octet** — l'état
+> final est vérifié par `git status --porcelain` et par `git diff` (aucune
+> différence sur `src/**`).
+
+**Règle testée.** Les 25 preuves unitaires de `tests/quality-code.test.ts`
+(testées par `npm run test:quality`) encodent le comportement des sept
+contrôles, y compris les trois pièges : un **identifiant** nommé comme le type
+interdit n'est pas signalé, une **chaîne** qui contient le motif n'est pas
+signalée, la journalisation de débogage est **tolérée** dans les tests, les
+scripts et les outils et **refusée** dans le code applicatif.
+
+---
+
+## 4. Code mort
+
+### 4.1 Lecture du tableau
+
+Chaque ligne porte une **décision** :
+
+- **mort** → le symbole n'est utilisé **nulle part** (ni importé, ni utilisé
+  dans son fichier) : il doit être **supprimé** ;
+- **vivant** → le symbole est utilisé dans son propre fichier ; seul le mot-clé
+  `export` est **superflu** (correction **facultative**, sans risque) ;
+- **convention** → le symbole est un **type** exporté et jamais importé : c'est
+  l'usage React/TypeScript courant (`export interface XProps`) ; **aucune**
+  correction n'est proposée.
+
+> **État de la révision 2.** La catégorie **mort** est désormais **vide**
+> (§4.2) : les **12** symboles qui la composaient ont été supprimés par leurs
+> propriétaires. Les catégories **vivant** (§4.3) et **convention** (§4.4)
+> sont inchangées — la dernière a perdu **1** type en cascade (§4.2.2).
+
+### 4.2 Code mort — **12** exports, **TOUS supprimés**
+
+> **État mesuré** : `npm run quality:deadcode` affiche désormais
+> **`code mort : 0`** pour l'ensemble du dépôt (§4.2.3). Les **12** exports
+> listés ci-dessous ont été **supprimés** par leurs **propriétaires**
+> (4 agents, en parallèle) ; les **14** suppressions au total s'expliquent par
+> la **cascade** de `src/lib/batch-reason.ts` (§4.2.2).
+
+| # | Fichier:ligne (avant suppression) | Export | Propriétaire | Décision finale |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `src/components/offline/offline-sync-provider.tsx:223` | `useOfflineSync` | **p5-offline** | **supprimé** — déclaration et export retirés |
+| 2 | `src/components/ui/dialog.tsx:21` | `DialogClose` | **p1-socle** | **supprimé** — déclaration et export retirés |
+| 3 | `src/components/ui/select.tsx:15` | `SelectGroup` | **p1-socle** | **supprimé** — alias `SelectPrimitive.Group` retiré de la liste d'exports |
+| 4 | `src/lib/audit-types.ts:73` | `EMPTY_AUDIT_FILTERS` | **p1-socle** | **supprimé** — constante retirée |
+| 5 | `src/lib/audit-types.ts:128` | `AuditAnomalyFamily` | **p1-socle** | **supprimé** — type retiré |
+| 6 | `src/lib/batch-reason.ts:49` | `batchReasonMessageKey` | **p1-socle** | **supprimé** — fonction retirée (**cascade**, §4.2.2) |
+| 7 | `src/lib/locale-cookie.ts:46` | `readLocaleCookie` | **p1-socle** | **supprimé** — fonction retirée |
+| 8 | `src/lib/pos-refund.ts:47` | `RefundAuditAction` | **p1-socle** | **supprimé** — type retiré |
+| 9 | `src/lib/purchase-messages.ts:211` | `SupplierAuditAction` | **p1-socle** | **supprimé** — type retiré |
+| 10 | `src/server/auth/capabilities.ts:134` | `hasCapability` | **p1-socle** | **supprimé** — fonction retirée |
+| 11 | `src/server/cash/shifts.ts:391` | `listShiftSales` | **p3-caisse** | **supprimé** — fonction et son import `PaymentMethod` retirés |
+| 12 | `src/server/customers/audit.ts:178` | `extractCustomerAuditTargetName` | **p4-client** | **supprimé** — fonction retirée |
+
+**Vérification d'absence (rejouée).** Les **12** identifiants ne sont plus
+présents **nulle part** dans `src/` :
+
+```bash
+rg -c "\buseOfflineSync\b|\bDialogClose\b|\bSelectGroup\b|\bEMPTY_AUDIT_FILTERS\b|\bAuditAnomalyFamily\b|\breadLocaleCookie\b|\bRefundAuditAction\b|\bSupplierAuditAction\b|\bhasCapability\b|\blistShiftSales\b|\bextractCustomerAuditTargetName\b" src/
+# → aucune sortie (0 occurrence)
+```
+
+#### 4.2.1 Répartition de la suppression par propriétaire
+
+| Propriétaire | Exports morts supprimés | Fichiers touchés |
+| :--- | ---: | ---: |
+| `p1-socle` | **9** | 9 |
+| `p3-caisse` | **1** | 1 |
+| `p4-client` | **1** | 1 |
+| `p5-offline` | **1** | 1 |
+| `p2-stock` | 0 | 0 |
+| `p6-recette` | 0 | 0 |
+| **Total** | **12** | **12** |
+
+#### 4.2.2 La cascade de `src/lib/batch-reason.ts` — **14** suppressions pour 12 anomalies
+
+La suppression de `batchReasonMessageKey` (cas n° 6) a rendu **morts en
+cascade** deux symboles du **même module**, qui n'étaient pas listés au §4.2
+initial parce qu'ils étaient alors **consommés** par la fonction supprimée :
+
+| Symbole | Position avant | Nature | Sortie |
+| :--- | :--- | :--- | :--- |
+| `batchReasonMessageKey` | `src/lib/batch-reason.ts:49` | fonction | supprimée (l'anomalie n° 6) |
+| `BATCH_REASON_MESSAGE_KEYS` | `src/lib/batch-reason.ts:34` | constante | supprimée (**cascade**) |
+| `BatchReasonMessageKey` | `src/lib/batch-reason.ts` | type | supprimé (**cascade**) |
+
+> **Équivalent vivant, non concerné.** Le besoin fonctionnel — *associer un
+> motif de mouvement stocké à une clé de traduction* — est couvert par
+> `src/lib/movement-types.ts` : `MOVEMENT_REASON_MESSAGE_KEYS` (ligne 111) et
+> `movementReasonMessageKey` (ligne 134), namespace `movements.reasons.*`
+> (`locales/fr.json` § `movements.reasons`, `locales/en.json` §
+> `movements.reasons`). Ces deux symboles sont **consommés** par
+> `src/components/inventory/movement-history.tsx` (lignes 14 et 116) et
+> **prouvés** par `src/lib/__tests__/movement-query.test.ts` (lignes 69-82 :
+> `BATCH_RECEIPT`, `PACK_BREAKDOWN`, `PURCHASE_ORDER`, motif inconnu → `null`).
+> **Aucune fonctionnalité n'a été perdue** par la cascade.
+
+#### 4.2.3 Résultat mesuré — `quality:deadcode`
+
+```bash
+npm run quality:deadcode
+```
+
+```
+quality:deadcode — audit du code mort (NFR-05)
+  Modules analysés          : 551
+  Exports examinés          : 1906
+  Exports sans consommateur : 483
+    code mort               : 0
+    export superflu (valeur): 126
+    type exporté par convention : 357
+  Répartition par propriétaire :
+    architecte (dépôt non attribué)...............   0 /   3 /  40
+    p1-socle......................................   0 /  78 / 152
+    p2-stock......................................   0 /  11 /  57
+    p3-caisse.....................................   0 /   9 /  81
+    p4-client.....................................   0 /   9 /   8
+    p5-offline....................................   0 /  16 /  19
+```
+
+**`code mort : 0`** — l'anomalie `Q-01` du §5 est **levée**. L'écart entre les
+**1 920** exports de la révision 1 et les **1 906** exports de la révision 2
+vaut exactement **14** (12 anomalies + 2 suppressions en cascade), de même que
+l'écart entre les **497** et les **483** exports « sans consommateur ».
+
+### 4.3 Exports superflus — **126** occurrences (correction facultative)
+
+> Le mot-clé `export` est **inutile** (le symbole est utilisé dans son propre
+> fichier) : ce n'est **pas** du code mort, la correction est **facultative**
+> et sans effet sur le comportement. Le décompte est passé de **127** à **126**
+> par la suppression de `BATCH_REASON_MESSAGE_KEYS` (§4.2.2). Deux numéros de
+> ligne ont glissé à la suite des suppressions du §4.2
+> (`src/components/ui/dialog.tsx:23` → `:22`,
+> `src/server/cash/shifts.ts:35` → `:34`).
+
+| # | Fichier:ligne | Export | Propriétaire | Décision |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `src/components/offline/offline-draft-sync.tsx:51` | `OFFLINE_DRAFT_MIRROR_KEY` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 2 | `src/components/offline/offline-sync-provider.tsx:52` | `OFFLINE_SYNC_INTERVAL_MS` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 3 | `src/components/pos/station-preferences.tsx:121` | `StationPreferencesDialog` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 4 | `src/components/ui/badge.tsx:12` | `badgeVariants` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 5 | `src/components/ui/button.tsx:15` | `buttonVariants` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 6 | `src/components/ui/card.tsx:55` | `CardFooter` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 7 | `src/components/ui/dialog.tsx:20` | `DialogPortal` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 8 | `src/components/ui/dialog.tsx:22` | `DialogOverlay` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 9 | `src/lib/analytics-money.ts:29` | `CENTS_PER_UNIT` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 10 | `src/lib/analytics-money.ts:38` | `MONEY_INTEGER_DIGITS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 11 | `src/lib/audit-anomalies.ts:43` | `ANOMALY_WINDOW_DAYS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 12 | `src/lib/audit-csv.ts:42` | `CSV_LINE_ENDING` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 13 | `src/lib/audit-csv.ts:94` | `buildCsvRow` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 14 | `src/lib/audit-query.ts:28` | `AUDIT_ACTION_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 15 | `src/lib/audit-query.ts:31` | `AUDIT_USER_ID_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 16 | `src/lib/audit-types.ts:25` | `CAMEROON_OFFSET_MINUTES` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 17 | `src/lib/batch-opening.ts:60` | `OPENING_BATCH_PREFIX` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 18 | `src/lib/customers-debts.ts:128` | `CIVIL_DATE_PATTERN` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 19 | `src/lib/customers-phone.ts:58` | `CAMEROUN_PHONE_PATTERN` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 20 | `src/lib/customers-phone.ts:63` | `CAMEROUN_PHONE_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 21 | `src/lib/customers-query.ts:25` | `CUSTOMER_SEARCH_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 22 | `src/lib/expenses-types.ts:55` | `FIXED_EXPENSE_CATEGORIES` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 23 | `src/lib/expenses-validation.ts:51` | `EXPENSE_TITLE_MIN_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 24 | `src/lib/expenses-validation.ts:54` | `EXPENSE_TITLE_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 25 | `src/lib/expenses-validation.ts:57` | `EXPENSE_DESCRIPTION_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 26 | `src/lib/expenses-validation.ts:60` | `EXPENSE_COUNTERPASS_REASON_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 27 | `src/lib/expiry-discount.ts:72` | `EXPIRY_DISCOUNT_SCALE` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 28 | `src/lib/manager-authorization.ts:281` | `MANAGER_AUTHORIZATION_REASON_MIN_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 29 | `src/lib/manager-authorization.ts:397` | `isManagerAuthorizationScope` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 30 | `src/lib/movement-types.ts:111` | `MOVEMENT_REASON_MESSAGE_KEYS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 31 | `src/lib/offline/offline-customers.ts:29` | `OFFLINE_CUSTOMER_SEARCH_MIN_LENGTH` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 32 | `src/lib/offline/offline-customers.ts:37` | `OFFLINE_CUSTOMER_SEARCH_LIMIT` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 33 | `src/lib/offline/offline-customers.ts:64` | `toPosCreditCustomer` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 34 | `src/lib/offline/offline-receipt.ts:53` | `buildOfflineReceiptInput` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 35 | `src/lib/offline/offline-sale.ts:81` | `OFFLINE_INVOICE_MARKER` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 36 | `src/lib/offline/offline-sale.ts:206` | `buildOfflineSaleLines` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 37 | `src/lib/offline/offline-stock.ts:33` | `OFFLINE_QUANTITY_SCALE` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 38 | `src/lib/offline/offline-stock.ts:75` | `computeOfflineAvailableMilli` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 39 | `src/lib/offline/offline-store.ts:149` | `readOfflineMeta` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 40 | `src/lib/offline/offline-store.ts:165` | `writeOfflineMeta` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 41 | `src/lib/offline/offline-sync-client.ts:47` | `pushOfflineSaleToServer` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 42 | `src/lib/offline/offline-sync-service.ts:168` | `recoverInterruptedOfflineSends` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 43 | `src/lib/offline/offline-sync-service.ts:198` | `applyOfflineStockLevels` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 44 | `src/lib/pack-reason.ts:36` | `PACK_REASON_MESSAGE_KEYS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 45 | `src/lib/pos-cart.ts:79` | `CART_QUANTITY_SCALE` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 46 | `src/lib/pos-cart.ts:82` | `CART_CENTS_PER_UNIT` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 47 | `src/lib/pos-cart.ts:99` | `CART_DISCOUNT_LIMIT_BASIS_POINTS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 48 | `src/lib/pos-cart.ts:721` | `priceCartLine` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 49 | `src/lib/pos-credit.ts:55` | `CREDIT_DUE_DATE_PATTERN` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 50 | `src/lib/pos-feedback.ts:66` | `POS_TONE_RECIPES` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 51 | `src/lib/pos-feedback.ts:123` | `POS_VIBRATION_PATTERNS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 52 | `src/lib/pos-feedback.ts:143` | `toVibrationPattern` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 53 | `src/lib/pos-feedback.ts:218` | `playPosTone` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 54 | `src/lib/pos-feedback.ts:268` | `vibratePos` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 55 | `src/lib/pos-payment.ts:101` | `POS_PAYMENT_METHODS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 56 | `src/lib/pos-payment.ts:118` | `POS_PLAN_METHODS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 57 | `src/lib/pos-payment.ts:136` | `PAYMENT_REFERENCE_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 58 | `src/lib/pos-payment.ts:148` | `PAYMENT_REFERENCE_PATTERN` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 59 | `src/lib/pos-receipt.ts:69` | `RECEIPT_THOUSANDS_SEPARATOR` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 60 | `src/lib/pos-receipt.ts:74` | `RECEIPT_CURRENCY` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 61 | `src/lib/pos-receipt.ts:80` | `RECEIPT_MIN_LEADER_DOTS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 62 | `src/lib/pos-receipt.ts:89` | `RECEIPT_MIN_MARKER_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 63 | `src/lib/pos-receipt.ts:100` | `RECEIPT_SHOP_UTC_OFFSET_MINUTES` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 64 | `src/lib/pos-receipt.ts:367` | `ESCPOS_INIT` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 65 | `src/lib/pos-receipt.ts:370` | `ESCPOS_BOLD_ON` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 66 | `src/lib/pos-receipt.ts:373` | `ESCPOS_BOLD_OFF` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 67 | `src/lib/pos-receipt.ts:376` | `ESCPOS_DOUBLE_SIZE` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 68 | `src/lib/pos-receipt.ts:379` | `ESCPOS_NORMAL_SIZE` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 69 | `src/lib/pos-receipt.ts:382` | `ESCPOS_CUT` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 70 | `src/lib/pos-scanner.ts:59` | `SCANNER_ENTER_INTERVAL_FACTOR` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 71 | `src/lib/pos-scanner.ts:117` | `SCANNER_TERMINATOR_KEY` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 72 | `src/lib/pos-shift.ts:51` | `SHIFT_AUDIT_ACTIONS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 73 | `src/lib/pos-shift.ts:149` | `CASH_REASON_MIN_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 74 | `src/lib/pos-shift.ts:625` | `CSV_SEPARATOR` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 75 | `src/lib/pos-ticket.ts:99` | `TICKET_QUANTITY_SCALE` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 76 | `src/lib/pos-ticket.ts:270` | `TICKET_AUDIT_ACTIONS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 77 | `src/lib/pos-wholesale.ts:58` | `WHOLESALE_QUANTITY_SCALE` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 78 | `src/lib/purchase-reference.ts:34` | `PURCHASE_ORDER_REFERENCE_PREFIX` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 79 | `src/lib/settings-validation.ts:44` | `SHOP_NAME_MIN_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 80 | `src/lib/settings-validation.ts:49` | `SHOP_NAME_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 81 | `src/lib/settings-validation.ts:54` | `SHOP_AREA_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 82 | `src/lib/settings-validation.ts:62` | `LOYALTY_POINT_VALUE_MIN` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 83 | `src/lib/settings-validation.ts:71` | `LOYALTY_POINT_VALUE_MAX` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 84 | `src/server/analytics/cash.ts:34` | `CASH_DIFFERENCE_LIMIT` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 85 | `src/server/analytics/sales.ts:58` | `TOP_PRODUCTS_LIMIT` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 86 | `src/server/audit/service.ts:143` | `AUDIT_EXPORT_LIMIT` | **architecte (dépôt non attribué)** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 87 | `src/server/auth/config.ts:70` | `SESSION_MAX_AGE_SECONDS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 88 | `src/server/auth/config.ts:73` | `SESSION_UPDATE_AGE_SECONDS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 89 | `src/server/auth/config.ts:194` | `authConfig` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 90 | `src/server/auth/credentials.ts:24` | `MIN_PASSWORD_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 91 | `src/server/auth/credentials.ts:27` | `PIN_PATTERN` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 92 | `src/server/auth/credentials.ts:30` | `EMAIL_PATTERN` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 93 | `src/server/auth/permissions.ts:130` | `PUBLIC_PATHS` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 94 | `src/server/auth/role-permission-guards.ts:55` | `PROTECTED_ADMIN_CAPABILITIES` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 95 | `src/server/auth/role-permissions.ts:184` | `getRoleCapabilityState` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 96 | `src/server/cash/audit.ts:80` | `buildShiftAuditDetails` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 97 | `src/server/cash/shifts.ts:34` | `SHIFT_HISTORY_LIMIT` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 98 | `src/server/customers/audit.ts:114` | `buildCustomerAuditDetails` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 99 | `src/server/customers/form.ts:22` | `readFormValue` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 100 | `src/server/customers/service.ts:77` | `CUSTOMER_PAGE_SIZE` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 101 | `src/server/customers/validation.ts:35` | `CUSTOMER_NAME_MIN_LENGTH` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 102 | `src/server/customers/validation.ts:40` | `CUSTOMER_NAME_MAX_LENGTH` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 103 | `src/server/customers/validation.ts:45` | `CUSTOMER_ADDRESS_MAX_LENGTH` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 104 | `src/server/customers/validation.ts:52` | `CREDIT_LIMIT_MAX_INTEGER_DIGITS` | **p4-client** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 105 | `src/server/expenses/service.ts:74` | `EXPENSE_LIST_LIMIT` | **architecte (dépôt non attribué)** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 106 | `src/server/offline/anomalies.ts:47` | `OFFLINE_SYNC_ANOMALY_LIMIT` | **p5-offline** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 107 | `src/server/sales/customers.ts:43` | `POS_CUSTOMER_SEARCH_LIMIT` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 108 | `src/server/sales/payments.ts:539` | `planFloatIncrements` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 109 | `src/server/sales/refunds.ts:29` | `REFUNDABLE_SALES_LIMIT` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 110 | `src/server/sales/refunds.ts:32` | `REFUNDABLE_SALES_WINDOW_DAYS` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 111 | `src/server/sales/sale-audit.ts:284` | `buildSaleAuditDetails` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 112 | `src/server/sales/ticket-audit.ts:139` | `buildTicketAuditDetails` | **p3-caisse** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 113 | `src/server/settings/form.ts:20` | `readFormValue` | **architecte (dépôt non attribué)** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 114 | `src/server/stock/availability.ts:110` | `consumeStock` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 115 | `src/server/stock/product-filter.ts:100` | `normalizeSearchTerm` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 116 | `src/server/stock/product-form.ts:21` | `readFormValue` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 117 | `src/server/stock/product-form.ts:34` | `readFormCheckbox` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 118 | `src/server/stock/product-validation.ts:109` | `PRODUCT_NAME_MIN_LENGTH` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 119 | `src/server/stock/product-validation.ts:112` | `PRODUCT_NAME_MAX_LENGTH` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 120 | `src/server/stock/product-validation.ts:115` | `PRODUCT_BARCODE_MIN_LENGTH` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 121 | `src/server/stock/product-validation.ts:118` | `PRODUCT_BARCODE_MAX_LENGTH` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 122 | `src/server/stock/product-validation.ts:193` | `parseWholesaleMinQty` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 123 | `src/server/stock/product-validation.ts:215` | `parseProductName` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 124 | `src/server/stock/product-validation.ts:236` | `parseProductBarcode` | **p2-stock** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 125 | `src/server/users/validation.ts:42` | `NAME_MAX_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+| 126 | `src/server/users/validation.ts:45` | `NAME_MIN_LENGTH` | **p1-socle** | **vivant** — utilisé dans son fichier ; le mot-clé `export` est superflu (correction facultative) |
+
+### 4.4 Types exportés par convention — **357** occurrences (aucune action)
+
+| Propriétaire | Types exportés par convention |
+| :--- | ---: |
+| p1-socle | 152 |
+| p2-stock | 57 |
+| p3-caisse | 81 |
+| p4-client | 8 |
+| p5-offline | 19 |
+| p6-recette | 0 |
+| architecte (dépôt non attribué) | 40 |
+
+> Le décompte est passé de **358** à **357** : le type `BatchReasonMessageKey`
+> a été supprimé en cascade avec `batchReasonMessageKey` (§4.2.2).
+
+### 4.5 Répartition par propriétaire
+
+| Propriétaire | Code mort | Export superflu | Type par convention |
+| :--- | ---: | ---: | ---: |
+| p1-socle | **0** | 78 | 152 |
+| p2-stock | 0 | 11 | 57 |
+| p3-caisse | **0** | 9 | 81 |
+| p4-client | **0** | 9 | 8 |
+| p5-offline | **0** | 16 | 19 |
+| p6-recette | **0** | **0** | **0** |
+| architecte (dépôt non attribué) | 0 | 3 | 40 |
+| **Total** | **0** | **126** | **357** |
+
+> **Le dépôt de l'agent recette (`scripts/**`, `tests/**`, `docs/**`) est à
+> zéro anomalie** : les exports de `scripts/check-code-quality.ts` sont
+> consommés par `tests/quality-code.test.ts`, et `scripts/check-dead-code.ts`
+> n'exporte rien. `quality:deadcode` sort désormais en **0** sur l'ensemble
+> du dépôt : les anomalies des autres dépôts ont été **corrigées** par leurs
+> propriétaires (§4.2), et non seulement consignées.
+
+---
+
+## 5. Anomalies
+
+| # | Anomalie | Gravité | Propriétaire | Correction proposée |
+| :--- | :--- | :--- | :--- | :--- |
+| `Q-01` | ~~**12 exports morts** (§4.2)~~ | **majeure** (`NFR-05` : zéro code mort) | `p1-socle` (9), `p3-caisse` (1), `p4-client` (1), `p5-offline` (1) | **RÉSOLUE** — les **12** exports ont été **supprimés** par leurs propriétaires (§4.2) ; `quality:deadcode` affiche désormais **`code mort : 0`** (§4.2.3). **Closed**. |
+| `Q-02` | ~~`npm ls --all` signale `invalid: @types/node@22.10.7`~~ | **mineure** | `architecte` (`package.json`) | **RÉSOLUE** — `@types/node` est passé de `22.10.7` à **`22.20.7`**, qui satisfait la plage `^20.19.0 \|\| >=22.12.0` de `vite@8.4.0`. `npm ls --all` sort désormais en **0**, sans `invalid` (§6.1). **Closed**. |
+| `Q-03` | ~~`npm audit` : **16 vulnérabilités**~~ → **2 vulnérabilités** résiduelles, toutes deux sur `next@14.2.35` — détail, analyse d'exposition et décision en §6.2 | **majeure** (1 critique, 1 haute) | `architecte` (`package.json`) | **ARBITRAGE DE L'ARCHITECTE — risque assumé** (et non point ouvert) : **résolue pour les dépendances de développement** (`vitest`, `tsx`, `eslint`, `typescript-eslint` : **0 vulnérabilité**). **Résiduelle sur `next`** : la majoration vers `16.4.6` est **hors pile CDC** (Next.js 14 App Router, § 2) ; le risque est **documenté et assumé** (§6.2.1) et un **sous-lot de migration sera proposé au chef de projet après le sign-off** (`P6.4`). **Closed** — sous réserve du sous-lot de migration. |
+| `Q-04` | **Périmètre de `C5`** : `prisma/seed.ts` (journal de progression de l'amorçage de base) utilise `console.log` **4 fois** (mesuré). Le périmètre écrit au brief ne cite pas ce fichier ; il est ici traité comme **outil d'amorçage** (zone d'exception), par cohérence avec `scripts/**` | **mineure** (écart de périmètre) | `architecte` (`prisma/**`) | **RATIFIÉ par l'architecte** — le seed est un **outil d'amorçage** de base, pas du code applicatif ; son périmètre est une **zone d'exception explicite**, au même titre que `scripts/**`. **Aucune modification de `prisma/seed.ts` n'est demandée.** **Closed**. |
+| `Q-05` | `src/server/sales/refunds.ts:202-204` : l'identifiant `any` (nom de variable) est une **confusion permanente** dans un fichier de production | **mineure** (lisibilité ; le contrôle `C4` ne le signale pas) | `p3-caisse` | **RÉSOLUE** — les **deux** identifiants ont été renommés en `openShift` : `src/server/sales/refunds.ts:187` (`getRefundShift`, renommé par `p3-caisse`) et `src/server/sales/refund-service.ts:713` (`findRefundShift`, renommé par `p3-caisse` — **2 lignes**, aucun changement de comportement). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif (§3.2, `A3`). **Closed**. |
+| `Q-06` | **126 exports superflus** (§4.3) : le mot-clé `export` est inutile (le symbole est utilisé dans son fichier) | **informationnelle** (ce n'est pas du code mort) | tous | correction facultative ; sans effet sur le comportement. |
+| `Q-07` | **357 types exportés par convention** (§4.4) | **informationnelle** | tous | aucune action : usage React/TypeScript courant (`export interface XProps`). |
+| `Q-08` | **Arithmétique de la répartition des 12 écarts de lint** (§6.3) : l'architecte annonce « **10** corrigées par `eslint --fix`, **2** à la main, **1** corrigée manuellement dans `p41bis-entry.test.ts` », soit **13** pour **12** écarts mesurés | **informationnelle** (écart de **comptage**, aucun défaut de code) | `architecte` | **RATIFIÉ par l'architecte** — la lecture réconciliée fait foi : les **12** écarts se répartissent en **9** réellement **auto-corrigées** + **3** **manuelles** (les **2** `void`/`formData`, dont l'auto-correction aurait laissé le paramètre inutilisé, et la **1** déclaration de type explicite de `p41bis-entry.test.ts`, dont l'auto-correction aurait supprimé l'assertion et **cassé le cas `null`** du test). Mesure rejouée : ESLint déclare lui-même **10** écarts « *potentially fixable* » et **2** non auto-corrigeables (les deux `no-unnecessary-type-conversion`) — cf. §6.3. **Closed**. |
+| `Q-09` | **Répartition « code de production » des 12 écarts de lint** : l'architecte les présente comme « **12 écarts de lint dans du code de production** » ; la mesure établit **8** en code de production et **4** en code de test | **informationnelle** (écart de **qualification**) | `architecte` | **RATIFIÉ par l'architecte** — la lecture réconciliée fait foi : **8** écarts en **code de production** et **4** en **code de test** (`p32-http-proof.test.ts`, `p43bis-http-proof.test.ts`, `pos-cart-storage.test.ts`, `p41bis-entry.test.ts`). Le détail fichier par fichier figure au §6.3. Aucun défaut fonctionnel dans les deux cas. **Closed**. |
+
+---
+
+## 6. Hygiene des dépendances
+
+### 6.1 Versions réelles après la montée, et état de l'arbre
+
+**Montée effectuée par l'architecte** (`package.json`, hors dépôt `p6-recette`) :
+
+| Paquet | Version avant | Version **installée** (mesurée) | Nature de la montée |
+| :--- | :--- | :--- | :--- |
+| `postcss` | 8.4.49 | **8.5.34** | mineure (8.4 → 8.5) — **hors** de la plage vulnérable (`<= 8.5.22`) |
+| `eslint` | 9.18.0 | **9.39.5** | mineure |
+| `typescript-eslint` | 8.21.0 | **8.74.0** | mineure |
+| `tsx` | 4.19.2 | **4.23.15** | mineure |
+| `@types/node` | 22.10.7 | **22.20.7** | patch — **corrige `Q-02`** (§6.1.1) |
+| `vitest` | 3.2.7 | **4.1.12** | **majeure** (Vite 8, transformation par `oxc`) |
+| `next` | 14.2.35 | **14.2.35** | **inchangé** — voir §6.2 |
+| `react` / `react-dom` | 18.3.1 | **18.3.1** | **inchangés** |
+
+> **Adaptation unique imposée par `vitest@4`.** Vite 8 transforme désormais par
+> **`oxc`** (et non plus par `esbuild`) : l'option se déclare dans `oxc.jsx`
+> (`{ runtime: "automatic" }`). Le `tsconfig.json` déclare `"jsx": "preserve"`
+> (exigence Next.js) et Vitest n'en hérite pas. **Le même réglage a été
+> ajouté à `tests/vitest.config.ts`** (`p6-recette`), afin que la suite de
+> preuves de qualité et la suite principale partagent le même réglage de
+> transformation.
+
+#### 6.1.1 État de l'arbre — `npm ls`
+
+| Mesure | Commande | Résultat mesuré |
+| :--- | :--- | :--- |
+| Dépendances directes | `npm ls` | **sortie 0** — **38** dépendances directes listées (**22** de production, **16** de développement) |
+| Arbre complet | `npm ls --all` | **sortie 0** — **0** `invalid`, **0** `missing` (hors dépendances optionnelles de plateforme), **0** `extraneous` — **870** lignes d'arbre |
+| Corrections de `Q-02` | `npm ls --all \| rg invalid` | **0** occurrence — `@types/node@22.20.7` satisfait désormais la plage `^20.19.0 \|\| >=22.12.0` de `vite@8.4.0` |
+
+> Les mentions `UNMET OPTIONAL DEPENDENCY` de `npm ls --all` concernent les
+> **binaires de plateforme** de `rolldown`/`sass`/`terser`/`yaml` : ce sont des
+> dépendances **optionnelles** non installées sur `linux-x64`, et npm les
+> signale sans transformer la sortie en erreur (**code de sortie 0**). Elles
+> ne constituent pas une anomalie de l'arbre.
+
+**Correction de `Q-02` — vérifiée.** La cause était `@types/node@22.10.7`,
+qui ne satisfait pas la plage `^20.19.0 || >=22.12.0` de `vite` (dépendance
+transitive de `vitest`). La version **`22.20.7`** satisfait cette plage :
+l'entrée `invalid` a disparu et `npm ls --all` sort en **0**. Le **type**
+compile par ailleurs sans erreur (`npx tsc --noEmit` → **0**).
+
+### 6.2 `npm audit` — chiffres réels, sans filtre
+
+**2 vulnérabilités** : **0** info · **0** faible · **0** modérée · **1** haute · **1** critique.
+
+> **Évolution mesurée : 16 → 2.** La révision 1 de ce dossier mesurait
+> **16 vulnérabilités** (3 critiques, 1 haute, 10 modérées, 2 faibles). Après
+> la montée de `postcss`, `eslint`, `typescript-eslint`, `tsx` et `vitest`,
+> **plus aucune vulnérabilité ne subsiste dans les dépendances de
+> développement** : `vitest`, `tsx`, `eslint` et `typescript-eslint` sont
+> **hors d'atteinte**. Les **2** vulnérabilités restantes portent **toutes
+> les deux** sur `next@14.2.35`.
+
+**Commande et relevé :**
+
+```bash
+npm audit
+# → 2 vulnerabilities (1 high, 1 critical)
+```
+
+**Relevé JSON (extrait mesuré) :**
+
+```
+metadata.vulnerabilities → { info: 0, low: 0, moderate: 0, high: 1, critical: 1, total: 2 }
+metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerOptional: 0, total: 482 }
+```
+
+| Paquet | Version installée | Gravité | Correctif proposé par npm | Nature | Exposition |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `next` | **14.2.35** | **critique** | `16.4.6` (**majeur**, hors pile CDC) | **26** avis directs (3 critiques · 9 hautes · 12 modérées · 2 faibles) + **1** entrée transitive (`postcss`) | **partiellement ouverte** — voir ci-dessous |
+| `postcss` (**embarqué dans `next`**) | **8.4.31** (`next > postcss`) | **haute** | `next@16.4.6` (**majeur**) | **4** avis (2 hautes · 2 modérées) : XSS dans la sérialisation CSS, lecture arbitraire de fichier via `sourceMappingURL`, traversée de chemin | **fermée** pour le `postcss` de premier niveau |
+
+> **Le `postcss` de premier niveau n'est plus vulnérable.** `npm ls postcss`
+> confirme : `postcss@8.5.34` (racine, `devDependencies`) est **dédupliqué** par
+> `autoprefixer`, `tailwindcss` et `vite@8.4.0`. La seule copie vulnérable est
+> **`next@14.2.35 > postcss@8.4.31`** (`<= 8.5.22`) : elle est **imbriquée**
+> dans `next` et **n'est pas** imputable à la dépendance `postcss` du projet.
+
+#### 6.2.1 Analyse d'exposition — `next@14.2.35`
+
+Les **26** avis couvrent la plage `<= 16.3.0-preview.10` : **aucune version
+14.x n'est corrigée**, le correctif exige la **majoration** vers `16.4.6`.
+L'analyse ci-dessous porte sur la configuration **réelle et mesurée** de ce
+projet.
+
+| Famille d'avis | Chemin d'atteinte dans ce projet | **Mesure** | Verdict |
+| :--- | :--- | :--- | :--- |
+| **RCE via l'optimiseur d'images** (AVIF — `GHSA-2xp9-vwfh-vxw4`, SVG — `GHSA-2464-fhr4-w9xw`) | exige un fichier **`.avif`** ou **`.svg`** servi par l'optimiseur | `find public -type f \| sed 's/.*\.//' \| sort \| uniq -c` → **`5` `.png`, `2` `.webp`, `1` `.js`**, **aucun `.avif`, aucun `.svg`** ; `rg -n "images\|dangerouslyAllowSVG\|remotePatterns\|avif" next.config.mjs` → **aucune sortie** : `next.config.mjs` ne définit **aucune** section `images`, donc `remotePatterns` est **vide** (URL distantes rejetées) et `dangerouslyAllowSVG` reste à **`false`** (défaut). L'optimiseur ne sert donc que des images **locales** en PNG/WebP. | **exposition fermée** |
+| **RCE non authentifiée sur serveur Windows** (`GHSA-p293-qw3h-jr36`) | cible une installation **Windows** | déploiement **Linux** (`scripts/db.sh`, PostgreSQL embarqué, `AGENTS.md` § 6) | **non applicable** |
+| **Déni de service non authentifié** — famille Server Components / Server Actions (`GHSA-h25m-26qc-wcjf`, `GHSA-q4gf-8mx6-v5v3`, `GHSA-8h8q-6873-q5fj`, `GHSA-m99w-x7hq-7vfj`, `GHSA-p3m5-59mp-jv5r`) | atteint le serveur Next sans authentification | `npm run quality:security` → **59** Server Actions (**39** en écriture, **20** en lecture seule) ; **24** routes servies par `npm run build` | **exposition ouverte — risque résiduel réel** |
+| **Payload Server Action non borné en runtime Edge** (`GHSA-4c39-4ccg-62r3`) | exige une route **Server Action** exécutée en **runtime Edge** | `rg -n "runtime\s*[:=]\s*['\"]edge['\"]" src/` → **aucune sortie** : **aucune** route ne déclare `runtime: "edge"`, donc **aucune Server Action ne s'exécute en Edge**. *(Précision : le **middleware** s'exécute bien en Edge Runtime — c'est le **défaut** de Next.js 14 pour `middleware.ts`, et il est documenté comme tel dans `src/middleware.ts:61,67-70` ; mais il ne porte **aucune** Server Action.)* | **exposition fermée** |
+| **Divulgation de points d'accès « Server Function »** (`GHSA-955p-x3mx-jcvp`) | fonctionnalité **Next 15+** | le projet est en **Next 14.2.35** | **non applicable** |
+
+**Le risque résiduel est donc circonscrit** à la **famille « déni de service
+non authentifié »** (Server Components / Server Actions), plus la
+divulgation/SSRF/empoisonnement de cache associés. Les **deux** chemins
+d'exécution de code à distance (optimiseur d'images AVIF/SVG, serveur
+Windows) sont **fermés** dans la configuration réelle de ce projet.
+
+**Le correctif sort de la pile imposée par le CDC.** `next@16.4.6` est **deux
+versions majeures** au-dessus de `next@14.2.35` : il emporte **React 19**,
+change le contrat de `next-intl`, de `next-auth` et de **Serwist**, et exige
+de reprendre les **24** routes, les **1 374** tests, le **middleware** et
+les **RSC**. Or le CDC impose la pile « **Next.js 14 App Router** » (§ 2 de la
+pile imposée ; le tableau des technologies mentionne « Next.js 14+ ») : la
+majoration est une **sortie de la pile imposée**, pas une mise à jour.
+
+**Décision de l'architecte (à acter).** Ne **pas** faire la majoration dans
+le cadre de `P6.3` ; **planifier un sous-lot de migration** **après** le
+sign-off (`P6.4`), avec **revalidation complète** (build, suite des
+**1 374** tests, preuves HTTP, `db:verify`) et **amendement du CDC** si la
+migration est retenue. Le risque résiduel est **documenté** et **assumé** :
+le POS est déployé **sur le poste du commerçant**, sur un **réseau local**,
+et n'est **pas exposé à Internet**.
+
+#### 6.2.2 Ce qui reste à traiter à court terme (hors majoration)
+
+| Levier | Effet | Contrainte |
+| :--- | :--- | :--- |
+| **Borner la taille des payloads de Server Action** (`serverActions.bodySizeLimit`) | réduit la surface du déni de service non authentifié | `next.config.mjs` — dépôt de l'architecte, **non modifié** par `P6.3` |
+| **Restreindre `bodySizeLimit` et la méthode** sur les routes `/api/pos/**` | idem, au plus près du terminal | dépôt `p3-caisse` |
+| **Documentation de l'exposition** | trace l'acceptation de risque | fait par ce dossier (§6.2.1) |
+
+### 6.3 Les **12** écarts de lint révélés par la montée d'ESLint
+
+La montée `eslint` 9.18.0 → **9.39.5** (et `typescript-eslint` 8.21.0 →
+**8.74.0**) a activé des règles plus récentes. Sur les **21** fichiers
+modifiés de l'arbre, **10** fichiers présentaient des écarts : **12** au
+total, tous **réels** au sens d'ESLint, et **tous sans effet fonctionnel**.
+
+**Méthode de mesure (rejouable, sans modifier l'arbre).** L'état *avant
+correction* des fichiers est relu depuis Git et injecté dans ESLint par
+l'entrée standard :
+
+```bash
+cd /home/patson/patson-dev/kwame
+git diff --name-only src/ | while read -r f; do
+  git show "HEAD:$f" | npx eslint --stdin --stdin-filename "$f"
+done
+```
+
+**Relevé mesuré — 12 écarts, dans 10 fichiers :**
+
+| Règle | Nb | Fichiers et lignes (avant correction) |
+| :--- | ---: | :--- |
+| `@typescript-eslint/no-unnecessary-type-assertion` | **8** | `src/lib/select-hint.ts:38` · `src/server/analytics/sales.ts:187` et `:201` · `src/server/users/audit.ts:160` · `src/server/customers/audit.ts:186` · `src/server/sales/sale-service.ts:1720` · `src/lib/__tests__/pos-cart-storage.test.ts:104` · `src/lib/__tests__/p41bis-entry.test.ts:46` |
+| `@typescript-eslint/no-unnecessary-type-conversion` | **2** | `src/lib/__tests__/p32-http-proof.test.ts:469` (`.toString()` sur une chaîne) · `src/lib/__tests__/p43bis-http-proof.test.ts:533` (`Number()` sur un nombre) |
+| `@typescript-eslint/no-meaningless-void-operator` | **2** | `src/server/analytics/actions.ts:40` · `src/server/audit/actions.ts:118` |
+
+| Nature du code | Fichiers | Nb |
+| :--- | :--- | ---: |
+| **Code de production** | `src/lib/select-hint.ts`, `src/server/analytics/sales.ts` (×2), `src/server/users/audit.ts`, `src/server/customers/audit.ts`, `src/server/sales/sale-service.ts`, `src/server/analytics/actions.ts`, `src/server/audit/actions.ts` | **8** |
+| **Code de test** | `src/lib/__tests__/p32-http-proof.test.ts`, `p43bis-http-proof.test.ts`, `pos-cart-storage.test.ts`, `p41bis-entry.test.ts` | **4** |
+| **Total** | **10** fichiers | **12** |
+
+**Aucun défaut fonctionnel.** Les **12** écarts sont, par construction, des
+**no-ops** : le message d'ESLint le dit lui-même — « *This assertion is
+unnecessary since it does not change the type of the expression* » pour les
+**8** assertions, « *Calling a string's `.toString()` method does not change
+the type or value* » et « *Passing a number to `Number()` does not change the
+type or value* » pour les **2** conversions, « *void operator is useless
+here* » pour les **2** opérateurs `void`. **Le type était déjà conforme** :
+supprimer l'assertion ne change **ni** le type **ni** la valeur à l'exécution.
+
+**Corrections appliquées (par l'architecte) — lecture réconciliée, ratifiée
+le 2026-11-30 (`Q-08`).**
+
+| Correction | Nb **retenu** | Détail |
+| :--- | ---: | :--- |
+| **automatiques** | **9** | **7** corrections produites par `eslint --fix` + **2** corrections mécaniques des conversions de type (`no-unnecessary-type-conversion`), que la règle d'ESLint ne déclare pas auto-corrigeables mais qui sont des **no-ops** de même nature |
+| **manuelles** — opérateur `void` + paramètre inutilisé | **2** | `src/server/analytics/actions.ts` et `src/server/audit/actions.ts` : `formData` → **`_formData`** (le paramètre est réellement inutilisé : le rapport porte sur les périodes du tableau de bord, resp. sur la fenêtre glissante de sept jours) et **suppression de l'expression `void formData;`** — l'auto-correction d'ESLint aurait supprimé l'opérateur `void` mais **laissé le paramètre inutilisé** |
+| **manuelle** — déclaration de type explicite | **1** | `src/lib/__tests__/p41bis-entry.test.ts` : l'assertion `1000 as number \| null` est signalée comme superflue, mais l'**auto-correction aurait supprimé l'assertion** et fait déduire `number` au lieu de `number \| null` — ce qui aurait **cassé le cas `null`** du test. Correction retenue : **déclaration explicite** du type `number \| null` par une interface `PaymentHarness` |
+| **Total retenu** | **12** | = **9** auto-corrigées + **3** manuelles → **12** écarts mesurés |
+
+> **Mesure rejouée (2026-11-30).** La commande du §6.3, rejouée sur l'état
+> *avant correction* relu depuis Git, redonne **12** écarts dans **10**
+> fichiers, dont **10** déclarés « *potentially fixable with the `--fix`
+> option* » par ESLint et **2** non auto-corrigeables (les deux
+> `no-unnecessary-type-conversion` de `p32-http-proof.test.ts:469` et
+> `p43bis-http-proof.test.ts:533`). La répartition **8** / **4** entre code de
+> production et code de test est **inchangée**. Les deux écarts de
+> comptabilité signalés par `Q-08` et `Q-09` sont donc **ratifiés** et
+> **clos** : aucun code n'en pâtit, le **verdict du §7** n'en dépend pas.
+
+**Suite complète rejouée après les corrections** (§7) : **1 374** tests verts
+(96 fichiers passés, 35 ignorés), build **succès** (**24** routes),
+`npx tsc --noEmit` → **0** erreur, `npm run lint` → **0** erreur et **0**
+avertissement, `npm run quality:all` → **0**.
+
+---
+
+## 7. Conclusion
+
+**Verdict du contrôle qualité : conforme.** Les deux anomalies qui
+conditionnaient ce verdict en révision 1 sont **levées** :
+
+- `Q-01` (**12** exports morts) → **résolue** : les **12** ont été supprimés
+  par leurs propriétaires, `quality:deadcode` affiche **`code mort : 0`**
+  (§4.2, §4.2.3) ;
+- `Q-03` (**16** vulnérabilités de dépendances) → **ramenée à 2** : plus
+  aucune vulnérabilité dans les dépendances de développement ; les **2**
+  résiduelles portent sur `next@14.2.35` et sont **analysées**, **bornées**
+  et **assumées** (§6.2) — **arbitrage de l'architecte**, pas un point ouvert.
+
+Les quatre points **arbitrés** par l'architecte lors de cette passe sont
+consignés au §5 et **clos** : `Q-03` (risque **assumé**, migration planifiée
+après le sign-off), `Q-04` (**ratifié** — `prisma/seed.ts` est une zone
+d'exception explicite), `Q-05` (**résolue** — les **deux** identifiants ont
+été renommés) et `Q-08`/`Q-09` (**ratifiés** — lecture réconciliée de
+l'architecte : **9** auto-corrigées + **3** manuelles ; **8** écarts en code
+de production, **4** en code de test). Restent consignés au §5 : `Q-06`/`Q-07`
+(informationnels, aucune action) et le **risque résiduel** de déni de service
+non authentifié sur `next@14.2.35`, dont la migration est **planifiée après**
+le sign-off.
+
+### 7.1 Tableau de rejeu — chiffres re-mesurés le 2026-11-30
+
+| Contrôle | Commande | Sortie | Anomalie |
+| :--- | :--- | :---: | ---: |
+| Typage | `npx tsc --noEmit` | **0** erreur | 0 |
+| Lint | `npm run lint` | **0** erreur, **0** avertissement | 0 |
+| Build | `npm run build` | **succès**, **24** routes | 0 |
+| Schéma | `npx prisma validate` | **valide** | 0 |
+| Tests | `npm test` | **1 374** tests verts (**96** fichiers passés, **35** ignorés — **131** fichiers) | 0 |
+| Preuves de qualité | `npm run test:quality` | **25** tests verts (**3** ignorés — **28** tests) | 0 |
+| Marqueurs de chantier | `npm run quality:todos` | **0** occurrence | 0 |
+| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **181** preuves | 0 |
+| Sécurité | `npm run quality:security` | **409** modules · **59** Server Actions (**39** en écriture · **20** en lecture) · **49** sites d'écriture d'audit | 0 |
+| Accessibilité | `npm run quality:a11y` | **284** cibles interactives · **22/22** couples de couleur ≥ AA | 0 |
+| Qualité élargie | `npm run quality:code` | **593** fichiers parcourus · **560** fichiers de code · **7** contrôles | 0 |
+| Chaîne complète | `npm run quality:all` | **0** | 0 |
+| Code mort | `npm run quality:deadcode` | **551** modules · **1 906** exports · **483** sans consommateur · **code mort : 0** | **0** |
+| Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`) | 0 |
+| Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **0** `extraneous` · **870** lignes d'arbre | **0** |
+| Vulnérabilités | `npm audit` | **2** (1 critique `next`, 1 haute `postcss` embarqué dans `next`) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) |
+
+### 7.2 Rejeu des **35** fichiers de preuve opt-in
+
+Les **35** fichiers de preuve HTTP et de performance sont **ignorés par
+défaut** (ils exigent une variable d'environnement `*_PROOF=1`). Ils ont été
+**rejoués en une seule invocation**, sans parallélisme entre fichiers, contre
+le **serveur de production démarré** (`npm run build` puis
+`bash .opencode/serve.sh` — `GET /login` → **200**).
+
+```bash
+env $(grep -rhno "process\.env\[\"[A-Z0-9_]*PROOF[A-Z0-9_]*\"\]" src/lib/__tests__/*.test.ts tests/*.test.ts \
+  | sed 's/.*env\["\([^"]*\)"\].*/\1/' | sort -u | sed 's/^/ /;s/$/=1/' | tr -d '\n') \
+  npx vitest run --no-file-parallelism
+```
+
+| Mesure | Résultat |
+| :--- | :--- |
+| Fichiers de preuve activés | **35** (35 variables `*_PROOF` distinctes) |
+| Fichiers de test exécutés | **131** (les 96 de la suite par défaut + les 35 de preuve) |
+| Tests passés | **1 593 / 1 593** |
+| Tests échoués | **0** |
+| Tests ignorés | **0** |
+| Durée | **133,57 s** |
+
+> Le total de **1 593** est **exactement** celui de `npm test` (**1 374** verts
+> + **219** ignorés) : l'activation des **35** fichiers de preuve n'ajoute
+> **aucun** test et n'en retire **aucun** — elle transforme les **219** tests
+> ignorés en tests **exécutés**, tous verts. **Aucun fichier de preuve n'est
+> en défaut.**
+>
+> **Preuve complémentaire `P6.1`** — le **36ᵉ** fichier opt-in
+> (`tests/p61-recette-http.test.ts`) n'est **pas** couvert par le motif
+> `*_PROOF` (il est activé par `P61_RECETTE_HTTP=1`) : il a été rejoué
+> séparément contre le même serveur → **28 / 28** tests verts (les **25** de
+> `tests/quality-code.test.ts` et les **3** de la preuve de recette `P6.1`).
+> **Aucun fichier de preuve n'est en défaut** — **36 / 36**.
+
+### 7.3 Commandes qui rejouent tout
+
+```bash
+npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
+  && npm test && npm run test:quality && npm run quality:all && npm run quality:deadcode \
+  && npm run db:verify && npm ls && npm ls --all && npm audit
+```
+
+Puis, contre le serveur de production redémarré :
+
+```bash
+bash .opencode/serve.sh
+env $(grep -rhno "process\.env\[\"[A-Z0-9_]*PROOF[A-Z0-9_]*\"\]" src/lib/__tests__/*.test.ts tests/*.test.ts \
+  | sed 's/.*env\["\([^"]*\)"\].*/\1/' | sort -u | sed 's/^/ /;s/$/=1/' | tr -d '\n') \
+  npx vitest run --no-file-parallelism
+P61_RECETTE_HTTP=1 npx vitest run --config tests/vitest.config.ts
+```
+
+> **Protocole** : après `npm run build`, redémarrer le serveur
+> (`bash .opencode/serve.sh`) ; après tout `npm run db:reset`, le redémarrer
+> également. La base doit être démarrée (`scripts/db.sh status`).

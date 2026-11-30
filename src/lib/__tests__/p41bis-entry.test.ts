@@ -37,13 +37,40 @@ import type { PosCreditCustomer } from "@/lib/pos-credit";
 
 /**
  * Contexte de paiement **simulé** — l'état que le composant consomme.
+ *
+ * Le type est **déclaré** et non déduit : la valeur du point de fidélité est
+ * **inconnue** (`null`) dans un cas de test, et l'initialiseur seul (`1000`)
+ * la déduirait comme `number` — ce qui refuserait ensuite `null`.
  */
-const harness = vi.hoisted(() => {
+interface PaymentHarness {
+  /** Client de la vente en cours (`null` si la vente n'est pas à crédit). */
+  customer: PosCreditCustomer | null;
+  /** Plan de crédit (`null` si la vente n'est pas à crédit). */
+  planCredit: { readonly customer: PosCreditCustomer } | null;
+  /** Valeur du point de fidélité (`null` si elle est **inconnue**). */
+  loyaltyPointValue: number | null;
+  /** La conversion en remise est-elle autorisée ? */
+  loyaltyConversionAllowed: boolean;
+  /** Points à convertir. */
+  loyaltyPointsToRedeem: number;
+  /** Remise obtenue, en centimes. */
+  loyaltyDiscountCents: number;
+  /** Points convertibles au maximum. */
+  maxLoyaltyPoints: number;
+  /** Total payable, en centimes. */
+  payableTotalCents: number;
+  /** Règle de fidélité (mise à jour). */
+  setLoyaltySettings: () => void;
+  /** Points à convertir (mise à jour). */
+  setLoyaltyPointsToRedeem: () => void;
+}
+
+const harness: { payment: PaymentHarness } = vi.hoisted(() => {
   return {
     payment: {
       customer: null as PosCreditCustomer | null,
       planCredit: null as { readonly customer: PosCreditCustomer } | null,
-      loyaltyPointValue: 1000 as number | null,
+      loyaltyPointValue: 1000,
       loyaltyConversionAllowed: true,
       loyaltyPointsToRedeem: 0,
       loyaltyDiscountCents: 0,

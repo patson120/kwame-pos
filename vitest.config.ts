@@ -32,6 +32,21 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  /*
+   * Le `tsconfig.json` du projet déclare `"jsx": "preserve"` — c'est
+   * l'exigence de Next.js (le JSX est transpilé par le compilateur de
+   * Next, pas par TypeScript). Vitest n'hérite pas de ce réglage : sans
+   * instruction explicite, le JSX des composants importés par les tests
+   * n'est pas transpilé et l'analyse d'import échoue.
+   *
+   * Le runner applique donc lui-même la transformation JSX — avec le
+   * runtime automatique, comme Next.js — pour les fichiers `.tsx` des
+   * composants. Vite 8 transformant par **oxc** (et non plus par esbuild),
+   * l'option se déclare dans `oxc.jsx`.
+   */
+  oxc: {
+    jsx: { runtime: "automatic" },
+  },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],

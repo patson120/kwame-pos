@@ -466,7 +466,7 @@ describe.skipIf(!enabled)("panier du terminal — preuve HTTP (P3.2)", () => {
       // --- Aucun montant de caisse n'est exposé (`RG-021`) ---
       // Le fond du shift de preuve ne doit apparaître ni en clair (valeur
       // décimale) ni formaté (séparateur de milliers insécable).
-      expect(html).not.toContain(PROOF_FUND.toString());
+      expect(html).not.toContain(PROOF_FUND);
       expect(html).not.toContain("1\u00A0234\u00A0567");
 
       // Les colonnes de clôture ne sont pas transportées non plus : ni

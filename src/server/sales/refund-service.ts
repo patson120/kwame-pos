@@ -710,11 +710,11 @@ async function findRefundShift(
     return own;
   }
 
-  const any = await prisma.shift.findFirst({
+  const openShift = await prisma.shift.findFirst({
     where: { closedAt: null },
     orderBy: { openedAt: "desc" },
     select: { id: true },
   });
 
-  return any;
+  return openShift;
 }

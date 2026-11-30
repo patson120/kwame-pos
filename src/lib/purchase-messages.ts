@@ -207,10 +207,6 @@ export const SUPPLIER_AUDIT_ACTIONS = {
   payment: "SUPPLIER_PAYMENT",
 } as const;
 
-/** Action d'audit du module achats. */
-export type SupplierAuditAction =
-  (typeof SUPPLIER_AUDIT_ACTIONS)[keyof typeof SUPPLIER_AUDIT_ACTIONS];
-
 /**
  * Résultat d'une Server Action du module achats.
  *
