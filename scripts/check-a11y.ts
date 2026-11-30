@@ -11,7 +11,7 @@
  * | # | Contrôle | Ce qui le fait échouer |
  * | :--- | :--- | :--- |
  * | 1 | **Primitives du design system** | une primitive interactive livrée ne garantit plus **48 px** |
- * | 2 | **Cibles tactiles livrées** | une cible interactive des écrans critiques porte une dimension **explicite** sous 48 px, ou une primitive voit sa garantie **réduite** par l'appelant |
+ * | 2 | **Cibles tactiles livrées** | une cible interactive des écrans critiques ne garantit pas **48 px** en **hauteur comme en largeur**, ou une primitive voit sa garantie **réduite** par l'appelant |
  * | 3 | **Contrastes AA** | un couple texte/fond du design system descend sous **AA** (4,5:1) ou sous **3:1** (composants) |
  * | 4 | **Structure « une main »** | la barre basse, le Bottom Sheet du panier, le clavier PIN ou la modale PIN Manager disparaissent |
  *
@@ -29,12 +29,20 @@
  *   relative) sur les jetons réellement servis par
  *   `src/app/globals.css`, dans les **deux** thèmes (clair et OLED).
  *
- * ## Ce que le script **ne** prétend pas mesurer
+ * ## Ce que le script exige — la **largeur** est **bloquante**
  *
- * Une cible dont la **largeur** est portée par son contenu (libellé d'une
- * pastille de catégorie, texte d'un lien en ligne) ne peut pas être prouvée
- * statiquement : elle est **comptée comme réserve**, pas comme conformité. Le
- * rapport `docs/ACCESSIBILITE.md` reprend ces réserves une par une.
+ * La largeur d'une cible tactile est une exigence **bloquante**, au même
+ * titre que sa hauteur (`NFR-07` : une cible utilisable « à une main » se
+ * rate aussi bien en largeur qu'en hauteur). Une cible dont la largeur n'est
+ * **pas** garantie est donc une **anomalie** — le script sort en **1** :
+ *
+ * - **absence** — ni `min-w-…` ≥ 48 px, ni `w-…` ≥ 48 px, ni largeur fluide,
+ *   ni garantie héritée d'une primitive ;
+ * - **annulation** — l'appelant porte `min-w-0` (ou `min-w-px`) : il
+ *   **supprime** la garantie de largeur de la primitive.
+ *
+ * Seule **exception** : un élément **à l'intérieur** d'une primitive du
+ * design system, qui garantit **les deux** dimensions, est compté conforme.
  *
  * ## Sortie
  *
@@ -134,18 +142,10 @@ interface Failure {
   readonly kind: string;
   /** Détail lisible. */
   readonly detail: string;
-}
-
-/** Réserve (non bloquante, mais consignée). */
-interface Reserve {
-  /** Fichier de l'écran. */
-  readonly file: string;
-  /** Numéro de ligne. */
-  readonly line: number;
-  /** Balise de l'élément. */
-  readonly tag: string;
-  /** Nature de la réserve. */
-  readonly reason: string;
+  /** Fichier du code livré concerné, lorsque l'anomalie y est localisée. */
+  readonly file?: string;
+  /** Numéro de ligne concerné, lorsque l'anomalie y est localisée. */
+  readonly line?: number;
 }
 
 /** Cible interactive relevée dans le JSX livré. */
@@ -830,7 +830,6 @@ function collectComponentFiles(directory: string): string[] {
  */
 function main(): void {
   const failures: Failure[] = [];
-  const reserves: Reserve[] = [];
   const css = readFileSync(GLOBAL_STYLES, "utf8");
 
   /* Contrôle 1 — l'échelle tactile déclarée et les primitives du design system. */
@@ -945,10 +944,18 @@ function main(): void {
         detail:
           `${target.file}:${String(target.line)} — <${target.tag}> garantit une hauteur de ` +
           heightLabel,
+        file: target.file,
+        line: target.line,
       });
       continue;
     }
 
+    /*
+     * Largeur effective : une classe `min-w-…` de l'appelant **prime** sur la
+     * garantie de la primitive (le `cn()` du design system fusionne les
+     * classes Tailwind, la dernière l'emportant) ; sinon la garantie de la
+     * primitive s'applique ; sinon la largeur demandée par l'élément.
+     */
     const effectiveWidth = target.unconstrainedWidth
       ? null
       : (target.explicitMinWidthPx ??
@@ -961,23 +968,39 @@ function main(): void {
         detail:
           `${target.file}:${String(target.line)} — <${target.tag}> garantit une largeur de ` +
           `${String(effectiveWidth)} px`,
+        file: target.file,
+        line: target.line,
       });
       continue;
     }
 
     if (effectiveWidth === null && target.insidePrimitive) {
+      /*
+       * L'élément est **à l'intérieur** d'une primitive du design system, qui
+       * garantit **les deux** dimensions : la cible est conforme. Cette
+       * exception est **conservée** — sans elle, des dizaines d'anomalies
+       * légitimes apparaîtraient dans les écrans des autres dépôts.
+       */
       compliant += 1;
       continue;
     }
 
     if (effectiveWidth === null) {
-      reserves.push({
+      /*
+       * La largeur n'est **pas** garantie : c'est une **anomalie**
+       * (sortie **1**), pas une simple réserve.
+       *
+       * - **annulation** — l'appelant porte `min-w-0` (ou `min-w-px`) : il
+       *   **supprime** la garantie de largeur de la primitive ;
+       * - **absence** — aucune classe de largeur ne garantit 48 px.
+       */
+      failures.push({
+        kind: "cible tactile sous 48 px",
+        detail: target.unconstrainedWidth
+          ? `${target.file}:${String(target.line)} — <${target.tag}> annule sa garantie de largeur (classe « min-w-0 » de l'appelant)`
+          : `${target.file}:${String(target.line)} — <${target.tag}> garantit une largeur de aucune`,
         file: target.file,
         line: target.line,
-        tag: target.tag,
-        reason: target.unconstrainedWidth
-          ? "largeur non garantie (classe « min-w-0 » de l'appelant) : la cible est bornée par sa grille, hauteur garantie à 48 px"
-          : "largeur portée par le contenu (libellé) : non prouvable statiquement, hauteur garantie à 48 px",
       });
       continue;
     }
@@ -1078,15 +1101,17 @@ function main(): void {
 
   for (const [file, label] of CRITICAL_SCREENS) {
     const scope = targets.filter((target) => target.file === file);
-    const scopeReserves = reserves.filter((reserve) => reserve.file === file);
+    const scopeFailures = failures.filter(
+      (failure) => failure.file === file,
+    ).length;
 
     console.log(
-      `    ${label.padEnd(46)} ${String(scope.length).padStart(3)} cibles · ${String(scopeReserves.length)} réserve(s)`,
+      `    ${label.padEnd(46)} ${String(scope.length).padStart(3)} cibles · ${String(scopeFailures)} anomalie(s)`,
     );
   }
 
   console.log(
-    `  Cibles conformes      : ${String(compliant)} · non-cibles / exemptées : ${String(exempt)} · réserves de largeur : ${String(reserves.length)}`,
+    `  Cibles conformes      : ${String(compliant)} · non-cibles / exemptées : ${String(exempt)} · réserves de largeur : 0 (largeur non garantie = anomalie bloquante)`,
   );
   console.log(
     `  Contrastes mesurés    : ${String(contrastChecked)} couples (${String(themes.length)} thèmes × ${String(CONTRAST_PAIRS.length)} paires)`,
@@ -1098,16 +1123,6 @@ function main(): void {
   console.log(
     `  Primitives contrôlées : ${String(primitives.length)} (garantie ≥ ${String(TOUCH_SCALE_PX)} px)`,
   );
-
-  if (reserves.length > 0) {
-    console.log("  Réserves (largeur portée par le contenu) :");
-
-    for (const reserve of reserves) {
-      console.log(
-        `    ${reserve.file}:${String(reserve.line)} — <${reserve.tag}> — ${reserve.reason}`,
-      );
-    }
-  }
 
   if (failures.length > 0) {
     console.error(`quality:a11y — ÉCHEC : ${String(failures.length)} anomalie(s) :`);
@@ -1121,7 +1136,7 @@ function main(): void {
   }
 
   console.log(
-    "quality:a11y — 0 anomalie : cibles ≥ 48 px, contrastes AA, structure « une main » préservée.",
+    "quality:a11y — 0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée.",
   );
 }
 

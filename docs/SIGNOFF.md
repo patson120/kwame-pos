@@ -13,6 +13,7 @@
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
 | **Date d'établissement** | 2026-11-30 |
+| **Mise à jour** | sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
 | **État de la recette** | **16** critères : **14 ✅** · **2 ⚠️** · **0 ❌** |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128 ✅** · **5 ⚠️** · **0 ❌** |
 
@@ -123,6 +124,27 @@
 > **aucune** action n'est demandée au receveur. Trace complète :
 > `docs/RECETTE.md` § 4.3.
 
+### 3.4 La réserve d'ergonomie `AN-P6.2-8` — **levée** par `P7.3` (plus de réserve)
+
+> Ce dossier ne porte que les réserves **ouvertes**. La réserve d'ergonomie
+> `AN-P6.2-8` — **3** cibles tactiles du geste de caisse (les **2** pastilles
+> de catégorie et le bouton de coupure rapide) avaient une **hauteur**
+> garantie à 48 px mais une **largeur non garantie** — a été **levée** par
+> le sous-lot **`P7.3`** : classe **`min-w-touch`** (3rem = 48 px) ajoutée aux
+> **2** pastilles de catégorie
+> (`src/components/pos/category-filter.tsx:78` et `:100`), classe
+> **`min-w-0`** **retirée** du bouton de coupure rapide
+> (`src/components/pos/quick-denominations.tsx:63`), qui conserve ainsi la
+> garantie de la primitive `Button` ; la correction est **bornée à la
+> largeur** (ni hauteur, ni design, ni libellé, ni mise en page) ; la preuve
+> `P73` est **8/8** (`src/lib/__tests__/p73-tactile-width.test.ts`,
+> `P73_HTTP_PROOF=1`). Le garde-fou `npm run quality:a11y` est **durci** en
+> conséquence : une largeur non garantie est désormais une **anomalie
+> bloquante** (sortie **1**) et non plus une simple réserve (§ 5.4).
+> **Aucun** verdict d'`AC` ni d'exigence n'est modifié par cette levée, et
+> **aucune** action n'est demandée au receveur. Trace complète :
+> `docs/RECETTE.md` § 4.4.
+
 ---
 
 ## 4. Couverture des exigences
@@ -206,25 +228,46 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 | Mesure | Valeur |
 | :--- | :---: |
-| Cibles interactives relevées | **284** — **277** conformes, **4** exemptées, **3** réserves de largeur |
-| **Cibles < 48 px** | **0** |
+| Cibles interactives relevées | **284** — **280** conformes, **4** exemptées, **0** réserve de largeur |
+| **Cibles < 48 px** | **0** — en hauteur comme en largeur |
 | Couples texte/fond mesurés (2 thèmes) | **22** — **0** sous AA |
 | Structure « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager superposée ✅ · clavier PIN 80 px ✅ |
-| Réserves de largeur | **3** cibles — hauteur garantie, largeur non prouvable statiquement |
+| Réserves de largeur | **0** — les **3** réserves de l'ancienne `AN-P6.2-8` sont **levées** par le sous-lot `P7.3` |
+| **Règle applicable** | La **largeur** d'une cible tactile est garantie **au même titre** que sa **hauteur** (≥ 48 px) : une largeur non garantie est une **anomalie bloquante** du garde-fou (`npm run quality:a11y`, sortie **1**) — et non plus une simple **réserve** |
+| **Origine de la règle** | Sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* — qui **lève** la réserve `AN-P6.2-8` ; **preuve** : `src/lib/__tests__/p73-tactile-width.test.ts` (**8/8**, `P73_HTTP_PROOF=1`) |
 
-> **Compteurs re-mesurés le 2026-11-30 et corrigés.** Le dossier
-> `docs/ACCESSIBILITE.md` annonçait **283** cibles relevées et **276**
-> conformes ; la mesure rejouée donne **284** / **277**. L'écart (+1 cible)
-> porte sur le seul panneau `customer-debts-panel.tsx` (3 → 4 cibles) : le
-> bouton « Fiche client » y a été ajouté par `P6.2 bis` (commit `9f2656e`) ;
-> `P6.3` (commit `62fa238`) n'a modifié qu'une ré-exportation inutilisée
-> (`ui/dialog.tsx`, `ui/select.tsx`), **aucun** élément interactif. Les
-> **compteurs** du dossier ont été **mis à jour** ; les **verdicts** sont
-> **inchangés** : **0** cible sous 48 px, **22/22** contrastes ≥ AA, **3**
-> réserves de largeur, structure « une main » préservée. Le relevé de l'écran
-> `/debts` a été **aligné** sur la même mesure (**4** cibles : tri, bouton
-> « Fiche client », bouton « Encaisser un remboursement » rendu atteignable
-> par `P7.2`).
+> **Compteurs re-mesurés le 2026-11-30 (sous-lot `P7.3`) et corrigés.**
+> `npm run quality:a11y` mesure **284** cibles relevées, **280** conformes,
+> **4** exemptées et **0** réserve de largeur ; **22** couples de contraste
+> mesurés (**2** thèmes × **11** paires), **0** sous AA.
+>
+> L'écart de **+3** conformes par rapport à la mesure de `P6.4` porte sur
+> les **3** cibles de l'ancienne réserve `AN-P6.2-8` (les **2** pastilles
+> de catégorie et le bouton de coupure rapide) : leur **largeur** est
+> désormais **garantie** (`min-w-touch`), donc elles sont comptées
+> conformes au lieu d'être des réserves. Le total de **284** cibles
+> relevées est, lui, **inchangé** : l'écart de **+1** cible constaté en
+> `P6.4` portait sur le seul panneau `customer-debts-panel.tsx`
+> (**3 → 4** cibles), le bouton « Fiche client » y ayant été ajouté par
+> `P6.2 bis` (commit `9f2656e`) ; `P6.3` (commit `62fa238`) n'a modifié
+> qu'une ré-exportation inutilisée (`ui/dialog.tsx`, `ui/select.tsx`),
+> **aucun** élément interactif.
+>
+> **La règle, désormais applicable.** La **largeur** d'une cible tactile est
+> garantie **au même titre** que sa **hauteur** (≥ 48 px) : une largeur non
+> garantie — **absence** de `min-w-…`/`w-…` ≥ 48 px, ou **annulation** par
+> `min-w-0` — est une **anomalie bloquante** du garde-fou
+> (`npm run quality:a11y`, sortie **1**), et non plus une simple **réserve**.
+> **Origine de la règle** : sous-lot **`P7.3`** — *ergonomie tactile : la
+> largeur garantie comme la hauteur* — qui **lève** la réserve
+> `AN-P6.2-8` ; **preuve** : `src/lib/__tests__/p73-tactile-width.test.ts`
+> (**8/8**, `P73_HTTP_PROOF=1`).
+>
+> **Aucun verdict n'est modifié** par cette mise à jour : **0** cible sous
+> 48 px en hauteur comme en largeur, **22/22** contrastes ≥ AA, structure
+> « une main » préservée. Le relevé de l'écran `/debts` reste **aligné** sur
+> la même mesure (**4** cibles : tri, bouton « Fiche client », bouton
+> « Encaisser un remboursement » rendu atteignable par `P7.2`).
 
 ---
 

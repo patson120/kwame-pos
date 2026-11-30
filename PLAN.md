@@ -219,11 +219,11 @@ avertissement, build réussi · [x] Performances **mesurées** conformes à `NFR
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `P7.1` | **Traçabilité des réceptions de stock** : la réception de lot (hors bon de commande) augmente le stock **sans** laisser de trace dans `AuditLog` — c'est le seul chemin d'**entrée de valeur** non tracé, et le vecteur classique du « stock fantôme ». Trace `STOCK_IN` écrite **dans la même transaction** que le mouvement, détails en **liste blanche**, réception **consultable** dans `/admin/audit` — **amendement CDC v2.28** (`SEC-01` complété, `FCT-505` complété) | `AN-P6.2-1` | `p2-stock` | `SEC-01` `FCT-505` `FCT-504` `RG-004` `NFR-03` | `P6.3` | ✅ |
 | `P7.2` | **Encaissement d'un remboursement de dette depuis `/debts`** : l'écran du carnet de dettes est en **lecture** — enregistrer un remboursement impose de rejoindre `/customers`, ce qui casse le geste du gérant. Découpage du module d'actions (`"use server"` dédié), import **direct** dans la page `/debts`, durcissement des preuves `P41`/`P42A`, mise à jour de l'inventaire anti-fraude | `AN-P6.2BIS-1` | `p4-client` | `FCT-703` `FCT-704` `RG-017` `SEC-01` | `P6.2 bis` | ✅ |
-| `P7.3` | **Ergonomie tactile** : **3** cibles ont une hauteur garantie à 48 px mais une **largeur non garantie** (pastilles de catégorie, dénominations rapides) — gant, doigt gras, soleil : la largeur doit être garantie comme la hauteur | `AN-P6.2-8` | `p3-caisse` | `NFR-07` `UI-07` | `P6.2` | ☐ |
+| `P7.3` | **Ergonomie tactile** : **3** cibles ont une hauteur garantie à 48 px mais une **largeur non garantie** (pastilles de catégorie, dénominations rapides) — gant, doigt gras, soleil : la largeur doit être garantie comme la hauteur | `AN-P6.2-8` | `p3-caisse` | `NFR-07` `UI-07` | `P6.2` | ✅ |
 | `P7.4` | **Propreté de l'inventaire anti-fraude** : `downloadOfflineCatalogAction` est classée « en écriture » à cause d'un `upsert` **technique** et idempotent des paramètres de boutique — un faux positif dans le rapport de sécurité ; l'`upsert` est isolé | `AN-P6.2-2` | `p1-socle` | `SEC-01` `SEC-04` | `P6.2` | ☐ |
 | `P7.5` | **Durcissement de la surface d'attaque locale** : `serverActions.bodySizeLimit` borné + restriction de méthode sur `/api/pos/**` — le POS tourne sur le **réseau local** de la boutique : un appareil malveillant du réseau doit trouver une surface minimale | `AN-P6.2` (risque résiduel `next@14.2.35`) | `p3-caisse` | `SEC-01` `NFR-01` | `P6.3` | ☐ |
 
-**Gate P7** — [~] **2/5** — [x] Toute **entrée de stock** est **tracée** et **consultable** dans `/admin/audit`
+**Gate P7** — [~] **3/5** — [x] Toute **entrée de stock** est **tracée** et **consultable** dans `/admin/audit`
 (*`P7.1` — action `STOCK_IN` écrite **dans la transaction** du mouvement `PURCHASE_IN`, détail en **liste
 blanche** de 12 champs ; preuve HTTP **5/5** — unicité · consultation dans `/admin/audit` (filtre **dérivé des
 données**) · **atomicité** (réception refusée ⇒ **ni** mouvement **ni** trace) · sortie **non** tracée ·
@@ -232,8 +232,10 @@ quitter l'écran (*`P7.2` — preuve HTTP **6/6** : bouton par dette non soldée
 (dette `PARTIAL`, solde **figé**, reçu `§13.4`) · **atomicité** (2 refus ⇒ **ni** paiement **ni** mouvement **ni**
 trace) · **permission** `debts` inchangée (403 + refus service) · **non-régression** ; la **cause racine** —
 module `"use server"` **dédié** + injection **serveur**, donc **0** chunk client ne porte le manifeste — est
-**supprimée* ) · [ ] **0** cible tactile dont la largeur n'est pas
-garantie (*`P7.3`*) · [ ] **0** faux positif dans l'inventaire anti-fraude (*`P7.4`*) · [ ] Surface
+**supprimée* ) · [x] **0** cible tactile dont la largeur n'est pas
+garantie (*`P7.3` — les **3** cibles corrigées : `min-w-touch` sur les **2** pastilles de catégorie, `min-w-0`
+retirée des coupures rapides ; **280** conformes (était **277**), **0** réserve (était **3**) ; le garde-fou
+`quality:a11y` traite désormais une largeur non garantie comme une **anomalie bloquante* ) · [ ] **0** faux positif dans l'inventaire anti-fraude (*`P7.4`*) · [ ] Surface
 d'attaque locale **bornée** et **documentée** (*`P7.5`*) · [ ] **0** régression : suite complète
 (**1 593** tests), **7** garde-fous à **0**, `db:verify` **137/137** · [ ] **1 593/1 593** tests et
 les **36** fichiers de preuve rejoués
@@ -257,7 +259,7 @@ les **36** fichiers de preuve rejoués
 | P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8c` | ✅ — **8/9** pleinement prouvés ; le critère « vente < 30 s » est établi sur le **budget machine** (180–225 ms), la part **humaine** restant à **chronométrer en recette terrain** (`P6.1`/`P6.2`) |
 | P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ✅ — **6/6** (plafond `P3.7` · `PARTIAL` `P4.2a` · WhatsApp `P4.2b` · marge nette `P4.3` · seuil `P4.3` · audit `P4.4`) |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ✅ — **4/5** (le 5ᵉ : lancement hors-ligne, réserve terrain) |
-| P7 | réception tracée · remboursement depuis `/debts` · largeur tactile garantie · inventaire anti-fraude propre · surface d'attaque bornée | `P7.5` | ✅ — **2/5** (`P7.1` : réception de stock tracée `STOCK_IN` — **amendement CDC v2.28** ratifié · `P7.2` : remboursement de dette encaissable **depuis `/debts`** — cause racine du chunk d'actions commun **supprimée** ; `P7.3`…`P7.5` ☐) |
+| P7 | réception tracée · remboursement depuis `/debts` · largeur tactile garantie · inventaire anti-fraude propre · surface d'attaque bornée | `P7.5` | ✅ — **3/5** (`P7.1` : réception de stock tracée `STOCK_IN` — **amendement CDC v2.28** ratifié · `P7.2` : remboursement de dette encaissable **depuis `/debts`** — cause racine du chunk d'actions commun **supprimée** · `P7.3` : largeur tactile **garantie** comme la hauteur — garde-fou **durci** ; `P7.4`…`P7.5` ☐) |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **5/5** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain · `P6.2` ✅ : **3** garde-fous automatisés, **1** défaut produit détecté et routé · `P6.2 bis` ✅ : route `/debts` **servie** (`AN-P6.2-3` close) · `P6.3` ✅ : `quality:code` **7 contrôles / 0 anomalie** · `quality:deadcode` **code mort : 0** · **1 593/1 593** tests (36 fichiers de preuve rejoués) · `P6.4` ✅ : documentation de livraison + **dossier de sign-off** `docs/SIGNOFF.md` · **7ᵉ garde-fou** `quality:docs` · **sign-off en attente de signature humaine**) |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)

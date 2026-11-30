@@ -30,7 +30,10 @@ import { cn } from "@/lib/utils";
  *
  * ## Accessibilité — `NFR-07`
  *
- * - chaque puce est un bouton de **48 × 48 px minimum** ;
+ * - chaque puce est un bouton de **48 × 48 px minimum** : la **hauteur**
+ *   (`min-h-touch`) comme la **largeur** (`min-w-touch`) sont garanties par
+ *   l'échelle tactile du design system — une pastille de 20 px de large se
+ *   rate en boutique ;
  * - l'état actif est porté par `aria-pressed` (et non par la seule couleur) ;
  * - la pastille de couleur est **décorative** (`aria-hidden`) : l'information
  *   est portée par le libellé textuel.
@@ -72,7 +75,7 @@ export function CategoryFilter({
           onSelect(null);
         }}
         className={cn(
-          "inline-flex min-h-touch shrink-0 items-center gap-2 rounded-2xl border px-4",
+          "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-2xl border px-4",
           "text-sm font-medium transition-colors duration-200 ease-clay",
           selectedId === null
             ? "border-transparent bg-primary text-primary-foreground shadow-clay-primary"
@@ -94,7 +97,7 @@ export function CategoryFilter({
               onSelect(isActive ? null : category.id);
             }}
             className={cn(
-              "inline-flex min-h-touch shrink-0 items-center gap-2 rounded-2xl border px-4",
+              "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-2xl border px-4",
               "text-sm font-medium transition-colors duration-200 ease-clay",
               isActive
                 ? "border-transparent bg-primary text-primary-foreground shadow-clay-primary"

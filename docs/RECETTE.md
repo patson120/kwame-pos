@@ -9,6 +9,7 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Matrice de couverture** | `docs/COUVERTURE.md` — **133 exigences** |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
+| **Mise à jour** | sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** (3 largeurs non garanties) est **levée** (§ 4.2 et § 4.4) ; le garde-fou `npm run quality:a11y` est **durci** (une largeur non garantie est désormais une **anomalie**, sortie **1** — `docs/ACCESSIBILITE.md` § 7.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). |
 
 > **Statut binaire** (`CRITERES_ACCEPTATION.md` §1) : chaque critère est
 > **conforme** ou **non conforme**. Aucun « conforme à 80 % ». Les **seuils
@@ -62,7 +63,7 @@
 | **Base** | PostgreSQL 16 embarqué (`.pg/`) — `npm run db:verify` : **137/137** avant et après **chacune** des **36** preuves rejouées |
 | **Serveur** | Build de production (`npm run build` → succès) puis `npm run start` (`.opencode/serve.sh`, HTTP 200 sur `/login`) |
 | **Preuves HTTP rejouées** | **36** fichiers de preuve rejoués **une par une** : les **21** du brief + **14** supplémentaires (scénarios, performance, timing, réconciliation) + **1** preuve complémentaire `P6.1` — `npm run db:verify` relancé après **chacune** (**137/137** à chaque fois). **Passe de correction** : **4** preuves rejouées (`P35`, `P32`, `P21`, `P61`), **9 exécutions** au total (mutations comprises), `db:verify` **137/137** après **chacune** |
-| **Tests unitaires** | `npm test` → **1 374 réussis / 1 374** (96 fichiers passés, **37** fichiers de preuve volontairement ignorés — **35** preuves HTTP + **2** mesures opt-in — faute de variable d'environnement, **230** tests ignorés) |
+| **Tests unitaires** | `npm test` → **1 380 réussis / 1 380** (97 fichiers passés, **37** fichiers de preuve volontairement ignorés — **35** preuves HTTP + **2** mesures opt-in — faute de variable d'environnement, **232** tests ignorés) |
 | **Qualité** | `npx tsc --noEmit` **0 erreur** · `npm run lint` **0 erreur / 0 avertissement** · `npm run build` **succès** · `npx prisma validate` **schéma valide** · `npm run quality:todos` **0 occurrence** · `npm run quality:coverage` **0 anomalie** |
 | **i18n** | **2 083 clés FR = 2 083 clés EN** |
 
@@ -258,7 +259,7 @@
 | `AN-P6.2-5` | Le **maximum** de la recherche HTTP servie (**157,4 ms**) laisse **42,6 ms** de marge sur le budget de 200 ms (médiane : 71,9 ms). Le seuil est **tenu**, y compris sur le pire cas. | **Faible** | `p3-caisse` — rendu de la grille | ⚠️ **Consignée** |
 | `AN-P6.2-6` | Le **scan** HTTP atteint **149,7 ms** sur une itération (médiane 27,5 ms) : première itération, mise en route du pool de connexions. | **Information** | — | ✅ **Comportement attendu** |
 | `AN-P6.2-7` | La mesure de l'ajout au panier porte sur la **fonction pure** du domaine, pas sur le **re-rendu** React (exige un navigateur). | **Moyenne** | Recette terrain (`P6.1`) | ⚠️ **Consignée** — réserve nommée dans `docs/PERFORMANCE.md` § 4 |
-| `AN-P6.2-8` | **3** cibles tactiles ont une hauteur garantie à 48 px mais une largeur **non prouvable** statiquement (2 pastilles de catégorie, 1 grille de dénominations rapides). | **Faible** | `p3-caisse` — ajouter `min-w-touch` | ⚠️ **Consignée** — réserve nommée dans `docs/ACCESSIBILITE.md` § 6 |
+| `AN-P6.2-8` | **3** cibles tactiles ont une hauteur garantie à 48 px mais une largeur **non prouvable** statiquement (2 pastilles de catégorie, 1 grille de dénominations rapides). | **Faible** | `p3-caisse` — ajouter `min-w-touch` | ✅ **Corrigée — sous-lot `P7.3`** : classe `min-w-touch` (3rem = 48 px) ajoutée aux **2** pastilles de catégorie (`src/components/pos/category-filter.tsx:78` et `:100`), classe `min-w-0` **retirée** du bouton de coupure rapide (`src/components/pos/quick-denominations.tsx:63`) qui conserve la garantie `min-w-touch` de la primitive `Button` ; la correction est **bornée à la largeur** (ni hauteur, ni design, ni libellé, ni mise en page). Les **3** réserves de largeur sont **supprimées** (**0** réserve, **280** cibles conformes). Preuve : `src/lib/__tests__/p73-tactile-width.test.ts` (**8/8**, `P73_HTTP_PROOF=1`). **Garde-fou durci** (`scripts/check-a11y.ts`) : une largeur non garantie est désormais une **anomalie** (sortie **1**) et non une réserve — dents prouvées par mutation contrôlée (`docs/ACCESSIBILITE.md` § 7.1, `M-A11Y-3` et `M-A11Y-4`). |
 | `AN-P6.2-9` | Les **liens en ligne** (exceptions WCAG 2.5.8) ne sont pas prouvés par le garde-fou d'accessibilité. | **Faible** | `p3-caisse` / `p4-client` | ⚠️ **Consignée** |
 
 > **Aucune anomalie bloquante** : aucun seuil chiffré n'est en défaut (30 s,
@@ -281,6 +282,22 @@
 
 ---
 
+### 4.4 Réserve du sous-lot `P6.2` — largeur tactile — **levée par `P7.3`**
+
+> **Réserve `AN-P6.2-8` — levée.** Le sous-lot **`P7.3`** (*ergonomie
+> tactile : la largeur garantie comme la hauteur*) a livré le correctif
+> nommé ci-dessous. **Aucun verdict** de la checklist des **16 `AC`** ni des
+> **133 exigences** n'est modifié : la réserve était **nommée**, elle
+> n'invalide aucun `✅` — et sa levée n'en modifie aucun non plus. Les
+> **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences
+> **128 ✅ / 5 ⚠️ / 0 ❌**.
+
+| # | Réserve constatée | Gravité | Propriétaire | Action de levée nommée |
+| :--- | :--- | :--- | :--- | :--- |
+| `AN-P6.2-8` | ✅ **Levée — sous-lot `P7.3`.** Les **3** cibles tactiles du geste de caisse (les **2** pastilles de catégorie de `src/components/pos/category-filter.tsx`, le bouton de coupure rapide de `src/components/pos/quick-denominations.tsx`) avaient une **hauteur** garantie à 48 px (`min-h-touch`) mais une **largeur** **non garantie** : les pastilles ne portaient **aucune** classe de largeur (le garde-fou ne pouvait que **constater** que la largeur venait du libellé) et le bouton de coupure rapide passait `min-w-0`, ce qui **annulait** la garantie `min-w-touch` de la primitive `Button`. En boutique (soleil, doigt gras, gant, petit écran), une cible de 20 px de large sur 48 px de haut **se rate**. **Correction livrée** : classe `min-w-touch` (**3rem = 48 px**) ajoutée aux **2** pastilles de catégorie (`src/components/pos/category-filter.tsx:78` et `:100`) ; classe `min-w-0` **retirée** du bouton de coupure rapide (`src/components/pos/quick-denominations.tsx:63`), qui conserve ainsi la garantie de la primitive. La correction est **bornée à la largeur** : ni hauteur, ni design, ni libellé, ni mise en page n'ont bougé. **Preuve** : `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`, serveur de production) : les **3** cibles déclarent une largeur garantie, la classe fusionnée par le design system porte bien `min-w-touch`, la hauteur reste garantie à 48 px, le gabarit de la grille des coupures rapides **n'a pas bougé**, et l'application **servie** rend les cibles avec la classe de garantie sur `/pos` et `/pos/shift`. **Garde-fou durci** (`scripts/check-a11y.ts`, dépôt `p6-recette`) : une largeur non garantie — **absence** ou **annulation** par `min-w-0` — n'est plus une **réserve** mais une **anomalie** (sortie **1**) ; les dents sont prouvées par **mutation contrôlée** (`docs/ACCESSIBILITE.md` § 7.1 : `M-A11Y-3` et `M-A11Y-4`). | **Faible** — **ergonomie**, non conformité | `p3-caisse` (correction) · `p6-recette` (durcissement du garde-fou et documentation) | ✅ **Résolue** : `0` réserve de largeur, **280** cibles conformes sur **284** relevées, garde-fou **applicable** (sortie **1** dès qu'une largeur n'est plus garantie) |
+
+---
+
 ## 5. Commandes exécutées et résultats
 
 | Commande | Résultat | Sortie |
@@ -289,15 +306,17 @@
 | `npm run lint` | ✅ | **0 erreur, 0 avertissement** |
 | `npm run build` | ✅ | build de production réussi — **26** routes servies (sortie du build : **25** routes App Router ; `/sw.js` servi par Serwist ; `npm run quality:docs` : **26** routes servies, **26** documentées) |
 | `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
-| `npm test` | ✅ | **1 374 réussis / 1 374** — 96 fichiers passés, 37 ignorés (preuves HTTP et mesures opt-in), 230 tests ignorés |
+| `npm test` | ✅ | **1 380 réussis / 1 380** — 97 fichiers passés, 37 ignorés (preuves HTTP et mesures opt-in), 232 tests ignorés |
 | `npm run quality:todos` | ✅ | `quality:todos — 0 occurrence (code livré propre)` |
 | `npm run db:verify` | ✅ | **137/137** — relancé après **chacune** des **36** preuves rejouées (≈ 60 exécutions, 0 écart) |
-| `npm run quality:coverage` | ✅ | `0 anomalie : couverture complète et vérifiable` — 133 exigences, ✅ **128** · ⚠️ **5** · ❌ **0**, 183 fichiers de preuve vérifiés |
+| `npm run quality:coverage` | ✅ | `0 anomalie : couverture complète et vérifiable` — 133 exigences, ✅ **128** · ⚠️ **5** · ❌ **0**, 184 fichiers de preuve vérifiés |
 | `npm run quality:security` | ✅ | `0 anomalie : journal append-only, traces transactionnelles, inventaire exhaustif` — **59** Server Actions (**39** en écriture) · **50** sites d'écriture d'audit · **45** actions d'audit distinctes · inventaire **41** lignes · **5** opérations de mutation du journal contrôlées |
-| `npm run quality:a11y` | ✅ | `0 anomalie : cibles ≥ 48 px, contrastes AA, structure « une main » préservée` — **284** cibles relevées · **277** conformes · **4** exemptées · **3** réserves de largeur · **22** couples de contraste |
-| `npm run quality:docs` | ✅ | `0 anomalie : la documentation décrit le code livré` — **26** routes servies, **26** documentées · **188** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **49** liens vérifiés |
+| `npm run quality:a11y` | ✅ | `0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée` — **284** cibles relevées · **280** conformes · **4** exemptées · **0** réserve de largeur · **22** couples de contraste |
+| `npm run quality:docs` | ✅ | `0 anomalie : la documentation décrit le code livré` — **26** routes servies, **26** documentées · **193** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **49** liens vérifiés |
 | `npm run quality:all` | ✅ | **0 anomalie** sur les **7** garde-fous (`todos`, `coverage`, `security`, `a11y`, `code`, `deadcode`, `docs`) |
 | `P61_RECETTE_HTTP=1 npx vitest run --config tests/vitest.config.ts` | ✅ | **3/3** (preuve complémentaire de recette) |
+| `P73_HTTP_PROOF=1 npx vitest run src/lib/__tests__/p73-tactile-width.test.ts` | ✅ | **8/8** (preuve de la largeur tactile — sous-lot `P7.3`, serveur de production) |
+| Dents du garde-fou d'accessibilité tactile (mutations contrôlées) | ✅ | **4** mutations introduites, **4** échecs constatés (dont `M-A11Y-3` : largeur **absente** ; `M-A11Y-4` : largeur **annulée** par `min-w-0` — le garde-fou sort désormais en **1**), **4** retirées — `docs/ACCESSIBILITE.md` § 7.1 |
 | 21 preuves HTTP du brief | ✅ | **21/21 entièrement vertes** (dont `P35` à **6/6** après durcissement — voir `AN-01`) |
 | 14 preuves HTTP supplémentaires | ✅ | **14/14 entièrement vertes** (dont `P21` et `P32` à **6/6** après durcissement — voir `AN-03` et `AN-02`) ; 14/14 rejouées |
 | Mutations contrôlées (dents des preuves durcies) | ✅ | **6 mutations distinctes** (**7 exécutions** : `AN-02` et `AN-03` rejouées dans cette passe) produisent un échec de preuve — **1 cas en échec** chacune ; **6/6** mutations retirées, preuves **rejouées** à **6/6**. Détail : `AN-01` (d) · `AN-01` (e) · `AN-02` · `AN-03` · **`AN-06`** · **`AN-07`** |
@@ -372,4 +391,5 @@
 - [x] Recherche automatisée : **0** occurrence de marqueur de chantier (`npm run quality:todos`).
 - [x] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi.
 - [x] Performances **mesurées** (`NFR-01`) : recherche **70,2 ms** de médiane sur 1 000 produits (< 200 ms), ajout au panier < 100 ms, cycle serveur complet **188,7 ms** de médiane.
+- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **280** cibles conformes sur **284** relevées, **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1).
 - [ ] **Sign-off signé** (Développeur / Recetteur / Administrateur) — `CRITERES_ACCEPTATION.md` §5 — **point de validation humaine**, hors périmètre de l'agent recette.

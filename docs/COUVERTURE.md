@@ -118,7 +118,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-119` | P1 | `src/lib/__tests__/role-permissions.test.ts` + `src/lib/__tests__/auth-permissions.test.ts` — écran `/admin/roles`, 403 sans la permission `users` | `src/app/admin/roles/page.tsx` | ✅ | — |
 | `NFR-04` | P1 | `src/lib/__tests__/auth-session.test.ts` — PIN et mot de passe hashés (bcrypt), session JWT signée | `src/server/auth/credentials.ts` | ✅ | — |
 | `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** ; `npm run quality:code` → **0 anomalie** (**7** contrôles) ; `npm run quality:deadcode` → **0** code mort ; `npm run quality:all` → **0** anomalie ; `docs/QUALITE.md` | `src/lib/quality/check-todos.ts` | ✅ | — |
-| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `docs/ACCESSIBILITE.md` § 3 et § 4 ; `npm run quality:a11y` — **284** cibles relevées, **0** sous 48 px, **22/22** couples ≥ AA | `src/app/globals.css` | ✅ | — |
+| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : **largeur** ≥ 48 px garantie au même titre que la hauteur sur les cibles du geste de caisse (pastilles de catégorie, coupures rapides) ; le garde-fou traite une largeur non garantie (absence ou `min-w-0`) comme une **anomalie bloquante** (sortie **1**) ; `docs/ACCESSIBILITE.md` § 3 et § 4 ; `npm run quality:a11y` — **284** cibles relevées, **280** conformes, **0** sous 48 px, **0** réserve de largeur, **22/22** couples ≥ AA | `src/app/globals.css` | ✅ | — |
 | `UI-01` | P1 | `src/lib/__tests__/design-system.test.ts` + `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : style claymorphic | `src/app/globals.css` | ✅ | — |
 | `UI-02` | P1 | `src/lib/__tests__/design-system.test.ts` — visuels WebP pré-rendus, aucun moteur 3D temps réel | `public/visuals/clay-orb-emerald.webp` | ✅ | — |
 | `UI-03` | P1 | `src/lib/__tests__/design-system.test.ts` — palette `#059669` / `#F59E0B` / `#09090B` | `tailwind.config.ts` | ✅ | — |
@@ -202,7 +202,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `NFR-06` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) : chaque action sensible est tracée (utilisateur, horodatage, motif) ; `docs/DURCISSEMENT.md` § 3 — chaque action sensible : utilisateur + horodatage + motif, **50/50** sites d'écriture en transaction | `src/components/audit/audit-log-table.tsx` | ✅ | — |
 | `UI-05` | P3 | `src/lib/__tests__/pos-feedback.test.ts` — 7 cas : vibration 50 ms à l'ajout, double vibration sur erreur | `src/lib/pos-feedback.ts` | ✅ | — |
 | `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
-| `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
+| `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : cibles du geste de caisse **≥ 48 px en hauteur comme en largeur** (classe `min-w-touch` rendue dans le HTML de `/pos` et `/pos/shift`) ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
 | `UI-08` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) : dual-panel tablette et desktop | `src/components/shell/dual-panel.tsx` | ✅ | — |
 | `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (45 actions d'audit déclarées), journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
 | `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action ; `docs/DURCISSEMENT.md` § 4 — **4** périmètres du PIN Manager, usage unique, motif signé | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
@@ -274,7 +274,7 @@ quality:coverage — matrice de couverture des exigences
   §16.9 détail         : 133 exigences énumérées par phase
   docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
   Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 183 cités, 183 présents, 0 introuvables
+  Fichiers de preuve   : 184 cités, 184 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 
@@ -300,8 +300,23 @@ npm run quality:a11y
 | Garde-fou | Ce qu'il contrôle | Sortie attendue |
 | :--- | :--- | :--- |
 | `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · 39 en écriture · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire |
-| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 284 cibles relevées · 277 conformes · 4 exemptées · 3 réserves de largeur · 22/22 couples ≥ AA |
+| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px **en hauteur comme en largeur**, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 284 cibles relevées · 280 conformes · 4 exemptées · **0** réserve de largeur · 22/22 couples ≥ AA |
 
 > Les **dents** de ces deux garde-fous sont **prouvées** par mutation contrôlée
 > (`D4`) : voir `docs/DURCISSEMENT.md` § 6.1 (3 mutations) et
-> `docs/ACCESSIBILITE.md` § 7.1 (2 mutations).
+> `docs/ACCESSIBILITE.md` § 7.1 (**4** mutations, dont `M-A11Y-3` et
+> `M-A11Y-4` — largeur non garantie et largeur annulée par `min-w-0`).
+
+---
+
+## 12. Preuve ajoutée par le sous-lot `P7.3`
+
+> Le sous-lot `P7.3` (*ergonomie tactile : la largeur garantie comme la
+> hauteur*) a ajouté une **preuve** aux exigences **`NFR-07`** et **`UI-07`**.
+> **Aucun statut** de la matrice n'a été modifié : `NFR-07` et `UI-07` étaient
+> déjà `✅` et le restent ; la preuve **complète** leur colonne « Preuve ».
+> La matrice reste à **128 ✅ / 5 ⚠️ / 0 ❌**.
+
+| Preuve | Cas | Ce qu'elle prouve | Exigences |
+| :--- | ---: | :--- | :--- |
+| `src/lib/__tests__/p73-tactile-width.test.ts` | **8/8** (`P73_HTTP_PROOF=1`) | les **3** cibles du geste de caisse (pastilles de catégorie, coupure rapide) garantissent **48 px en hauteur comme en largeur** ; aucune classe n'annule la garantie (`min-w-0`) ; la classe fusionnée par le design system porte bien `min-w-touch` ; la hauteur reste garantie ; le gabarit de la grille des coupures rapides n'a pas bougé ; l'application **servie** rend la garantie dans le HTML de `/pos` et `/pos/shift` | `NFR-07` · `UI-07` |

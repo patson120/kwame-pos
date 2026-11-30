@@ -20,6 +20,11 @@ import { QUICK_DENOMINATIONS, addDenomination } from "@/lib/pos-shift";
  *
  * Chaque coupure est un bouton de pleine largeur, d'une hauteur de 48 px au
  * minimum (`NFR-07`) : le geste reste fiable sur un poste de caisse.
+ *
+ * La **largeur** est garantie au même titre que la hauteur : la primitive
+ * `Button` porte `min-w-touch` (3rem = 48 px), et l'appelant **ne l'annule
+ * plus** (la classe `min-w-0` qui annulait cette garantie a été retirée). Une
+ * coupure de 20 px de large sur 48 px de haut se rate en boutique.
  */
 
 /** Propriétés du {@link QuickDenominations}. */
@@ -55,7 +60,7 @@ export function QuickDenominations({
         <Button
           key={denomination}
           variant="outline"
-          className="h-touch min-w-0 flex-col gap-0 py-1"
+          className="h-touch flex-col gap-0 py-1"
           disabled={disabled}
           onClick={() => {
             onChange(addDenomination(value, denomination));
