@@ -1,0 +1,745 @@
+# Guide de l'administrateur — KWAMÉ POS Super-App
+
+| Méta-information | Valeur |
+| :--- | :--- |
+| **Document** | Guide d'exploitation du **gérant / administrateur** : comptes, permissions, stock, fournisseurs, clients, dépenses, rapports, audit, exploitation |
+| **Version** | 1.0 — Version 1 du cahier des charges |
+| **Langues** | Français (le poste de caisse et l'interface sont bilingues FR/EN — voir le [guide du caissier](GUIDE_CAISSIER_FR.md)) |
+| **Écrans couverts** | les **22** pages servies par `src/app/**/page.tsx` ; ce guide en documente les **16** écrans d'administration et de gestion |
+| **Source des libellés** | `locales/fr.json` (interface française) |
+
+> **Ce guide décrit l'application telle qu'elle est livrée.** Les points
+> signalés « **réserve** » sont des limites **nommées et assumées** : ils sont
+> repris tels quels dans le [dossier de sign-off](SIGNOFF.md).
+
+---
+
+## 1. Périmètre et rôles
+
+### 1.1 Les trois rôles
+
+| Rôle | Libellé affiché | Ce qu'il peut faire |
+| :--- | :--- | :--- |
+| `ADMIN` | « Administrateur » (`users.roles.ADMIN`) | Tout, y compris la gestion des comptes et la matrice des permissions |
+| `MANAGER` | « Manager » (`users.roles.MANAGER`) | Validations, rapports, stock, achats ; **lecture seule** sur les comptes |
+| `CASHIER` | « Caissier » (`users.roles.CASHIER`) | Caisse et lecture du carnet de dettes |
+
+### 1.2 Les dix permissions
+
+La matrice **rôle × permissions** est pilotée par dix permissions nommées
+(`roles.capabilities.*`) :
+
+| Permission | Libellé affiché | Ce qu'elle ouvre |
+| :--- | :--- | :--- |
+| `checkout` | « Caisse » | Panier, encaissement des ventes et reçu — route `/pos` |
+| `debts` | « Dettes clients » | Carnet de dettes clients et relance — routes `/debts` et `/customers` |
+| `stock` | « Stock et inventaire » | Produits, lots, mouvements de stock et inventaire — route `/inventory` |
+| `purchases` | « Achats et fournisseurs » | Achats, fournisseurs et dettes fournisseurs — route `/suppliers` |
+| `discounts` | « Remises » | Remises commerciales, y compris au-delà de 10 % |
+| `cashClose` | « Ouverture et fermeture de caisse » | Ouverture et fermeture du tiroir, entrées et sorties — route `/pos/shift` |
+| `reports` | « Rapports » | Rapports, Rapport Z et historique — routes `/analytics` et `/reports/shifts` |
+| `management` | « Administration » | Accès à l'administration et validation des opérations — routes `/admin/*` |
+| `users` | « Gestion des utilisateurs » | Création, modification et désactivation des comptes |
+| `settings` | « Paramètres de la boutique » | Paramètres de la boutique et règle de fidélité — route `/admin/settings` |
+
+> **La permission est le seul critère d'accès.** Aucune liste de rôles n'entre
+> en ligne de compte : c'est la **matrice** qui décide. Retirer `debts` au
+> rôle `CASHIER` ferme `/debts` **et** `/customers` à ce rôle.
+
+### 1.3 Le rattachement des routes
+
+| Route | Permission requise |
+| :--- | :--- |
+| `/pos` | `checkout` |
+| `/pos/shift` | `cashClose` |
+| `/pos/refunds` | `checkout` |
+| `/debts` | `debts` |
+| `/customers` | `debts` |
+| `/inventory` | `stock` |
+| `/inventory/movements` | `stock` |
+| `/suppliers` | `purchases` |
+| `/reports/shifts` | `reports` |
+| `/analytics` | `reports` |
+| `/analytics/print` | `reports` |
+| `/admin/*` | `management` |
+| `/admin/settings` | `settings` |
+| `/admin/roles` | `users` |
+
+> `/admin/roles` est la seule route `/admin/*` qui exige `users` et non
+> `management` : elle est réservée à l'administrateur.
+
+### 1.4 Les pages publiques
+
+`/`, `/login` et `/unauthorized` sont accessibles **sans session**. La page
+`/unauthorized` affiche « Accès refusé » (`auth.unauthorizedTitle`) et « Votre
+rôle ({role}) ne permet pas d'accéder à cette page. »
+(`auth.unauthorizedHint`).
+
+---
+
+## 2. Utilisateurs & employés
+
+**Écran** : `/admin/users` — permission `management` pour **voir**, `users`
+pour **modifier**.
+
+- Titre « Utilisateurs / employés » (`users.title`), liste « Comptes »
+  (`users.listTitle`).
+- Le `MANAGER` voit la liste mais **aucun** bouton de modification :
+  « Accès en lecture seule : le rôle Manager ne peut modifier aucun compte. »
+  (`users.readOnlyNotice`).
+
+### 2.1 Créer un compte
+
+Bouton « Créer un compte » (`users.createUser`), puis « Créer le compte »
+(`users.actions.create`).
+
+| Champ | Libellé affiché | Clé i18n |
+| :--- | :--- | :--- |
+| Nom | « Nom complet » | `users.fields.name` |
+| E-mail | « Adresse e-mail » | `users.fields.email` |
+| Téléphone | « Téléphone » | `users.fields.phone` |
+| Rôle | « Rôle » | `users.fields.role` |
+| Langue | « Langue de l'interface » | `users.fields.language` |
+| Code PIN | « Code PIN » | `users.fields.pin` |
+| Mot de passe | « Mot de passe » | `users.fields.password` |
+
+Règles :
+
+- Le **code PIN est obligatoire** et compte **4 à 6 chiffres** ; il est
+  **stocké haché** et n'est jamais relu ni journalisé (« 4 à 6 chiffres —
+  stocké haché, jamais affiché ni journalisé. », `users.fields.pinHint`).
+- Le **mot de passe** est obligatoire pour les rôles **Administrateur** et
+  **Manager** (« Obligatoire : le rôle « Administrateur » ou « Manager »
+  exige un mot de passe pour la connexion par e-mail. »,
+  `users.fields.passwordRequiredHint`), 8 caractères minimum
+  (`users.fields.passwordHint`).
+- L'e-mail est **facultatif** mais doit être **unique**
+  (`users.fields.emailHint`).
+- Un changement de rôle ou de langue **ne prend effet qu'à la prochaine
+  connexion** de la personne concernée : « Un changement de rôle ou de langue
+  prend effet à la prochaine connexion de la personne concernée. »
+  (`users.dialogs.editDescription`).
+
+### 2.2 Modifier, réinitialiser, désactiver
+
+| Action | Libellé affiché | Clé i18n |
+| :--- | :--- | :--- |
+| Modifier | « Modifier le compte » | `users.actions.edit` |
+| Réinitialiser le PIN | « Réinitialiser le PIN » | `users.actions.resetPin` |
+| Réinitialiser le mot de passe | « Réinitialiser le mot de passe » | `users.actions.resetPassword` |
+| Désactiver | « Désactiver le compte » | `users.actions.deactivate` |
+| Réactiver | « Réactiver le compte » | `users.actions.reactivate` |
+
+- Le compte désactivé **ne peut plus se connecter** et **sa session en cours
+  est invalidée** : « La personne ne pourra plus se connecter et sa session en
+  cours sera invalidée. » (`users.dialogs.deactivateDescription`).
+- L'historique du compte est **conservé** : « Le compte conserve son
+  historique de ventes et de sessions de caisse. »
+  (`users.dialogs.deactivateWarning`).
+
+### 2.3 Les garde-fous d'auto-protection
+
+| Garde-fou | Message | Clé i18n |
+| :--- | :--- | :--- |
+| L'`ADMIN` ne peut pas désactiver son propre compte | « Vous ne pouvez pas désactiver votre propre compte. » | `users.errors.selfDeactivation` |
+| Le **dernier** `ADMIN` actif ne peut pas être rétrogradé | « Impossible : ce compte est le dernier administrateur actif. » | `users.errors.lastAdmin` |
+| L'e-mail doit être unique | « Cette adresse e-mail est déjà utilisée. » | `users.errors.duplicateEmail` |
+
+### 2.4 La traçabilité
+
+Chaque action sensible est écrite dans le journal d'audit : `USER_CREATE`,
+`USER_UPDATE`, `USER_DEACTIVATE`, `USER_REACTIVATE`, `USER_PIN_RESET`,
+`USER_PASSWORD_RESET` (`users.audit.actions.*`). Le journal affiché sous la
+liste est **append-only** : « Journal append-only : chaque action sensible y
+est tracée avec son auteur et son horodatage. Aucune entrée ne peut être
+modifiée ni supprimée. » (`users.audit.description`).
+
+---
+
+## 3. Matrice des permissions
+
+**Écran** : `/admin/roles` — permission `users`, donc **réservé à
+l'`ADMIN`**.
+
+- Titre « Permissions des rôles » (`roles.title`), tableau « Matrice rôle ×
+  permissions » (`roles.matrixTitle`).
+- Chaque case **accorde ou retire** un droit métier. La colonne « Routes
+  concernées » (`roles.columns.routes`) rappelle la route ouverte par la
+  permission ; une permission sans route dédiée affiche « Aucune route
+  dédiée » (`roles.noRoute`).
+- La modification est réservée à l'administrateur : « Lecture seule : la
+  modification de la matrice est réservée à l'administrateur. »
+  (`roles.readOnlyNotice`).
+
+### 3.1 Effet d'une modification
+
+« Une modification prend effet à la prochaine connexion des utilisateurs
+concernés : une session déjà ouverte conserve les permissions de sa
+connexion. » (`roles.nextLoginNotice`).
+
+Concrètement : après avoir retiré `debts` au rôle `CASHIER`, il faut **reconnecter**
+un caissier pour que l'accès à `/debts` soit refusé.
+
+### 3.2 L'auto-protection de l'Administrateur
+
+Le rôle `ADMIN` doit conserver les permissions **« Administration »** et
+**« Gestion des utilisateurs »**. Sinon la modification est refusée : « Refus :
+le rôle Administrateur doit conserver les permissions « Administration » et
+« Gestion des utilisateurs », sinon l'application deviendrait ingérable. »
+(`roles.errors.lastAdminPermission`).
+
+### 3.3 La traçabilité
+
+Chaque octroi ou retrait est inscrit au journal (`ROLE_PERMISSION_UPDATE`),
+avec l'auteur, le rôle, la permission et le nouvel état : « Accordée »
+(`roles.audit.granted`) ou « Retirée » (`roles.audit.revoked`). Le journal est
+append-only (`roles.audit.description`).
+
+---
+
+## 4. Stock et inventaire
+
+**Écrans** : `/inventory` (permission `stock`) et `/inventory/movements`.
+
+### 4.1 Le catalogue
+
+- Titre « Produits » (`products.title`), liste « Catalogue »
+  (`products.listTitle`).
+- Recherche par nom ou code-barres (`products.filters.searchHint`), filtre
+  par catégorie (`products.filters.category`), filtre d'état de stock
+  (« Stock faible », « En rupture » — `products.filters.lowStock`,
+  `products.filters.outOfStock`).
+- Chaque produit porte son prix d'achat (`products.columns.costPrice`), son
+  prix de vente (`products.columns.sellPrice`) et sa marge
+  (`products.columns.margin`).
+- Le **prix de gros** est signalé : « Gros : {price} à partir de {quantity} »
+  (`products.wholesale.indicator`).
+- Le **carton** est signalé : « Carton de {size} → {child} »
+  (`products.pack.indicator`).
+
+### 4.2 La décomposition carton → détail
+
+- Écran « Cartons et décomposition » (`packs.title`), bouton « Décomposer »
+  (`packs.action`).
+- Le dialogue annonce l'effet : « « {name} » sera décomposé en {size} unités
+  « {child} ». » (`packs.dialog.description`) et précise que l'opération est
+  **irréversible** : « Opération irréversible : le carton est consommé, les
+  unités sont ajoutées au stock du détail, et deux mouvements PACK_BREAKDOWN
+  sont enregistrés par carton. » (`packs.dialog.warning`).
+- La **décomposition automatique** au moment de la vente (quand le détail est
+  en rupture) est un mécanisme distinct : elle ne demande aucune confirmation.
+
+### 4.3 Les lots et la péremption (FEFO)
+
+- **Alertes de péremption (J-30)** (`batches.alerts.title`) : « Lots non
+  soldés dont la péremption tombe dans les 30 jours. La remise proposée est
+  indicative : elle n'est jamais appliquée automatiquement. »
+  (`batches.alerts.subtitle`).
+- Chaque lot affiche « J-{days} » (`batches.badge.days`), la quantité et la
+  date de péremption (`batches.alerts.expiration`).
+- La **remise conseillée** est chiffrée : « Remise conseillée : -{rate} % —
+  prix conseillé {price} » (`batches.alerts.discount`). Si le prix conseillé
+  passerait sous le prix d'achat, l'application le dit : « Remise non
+  rentable : le prix conseillé descendrait sous le prix d'achat. »
+  (`batches.alerts.notProfitable`).
+- Les **sorties de stock** consomment les lots **FEFO** (péremption la plus
+  proche d'abord) : « Produit suivi en lots : la sortie consomme les lots par
+  péremption la plus proche (FEFO). » (`batches.loss.batchesHint`).
+
+### 4.4 La réception de lot
+
+- Écran « Réception de lot » (`batches.receipt.title`) : produit, quantité
+  reçue, **numéro de lot** (`batches.receipt.batchNumber`), **date de
+  péremption** (`batches.receipt.expirationDate`) et motif facultatif
+  (`batches.receipt.reason`).
+- Si le produit a du stock mais **aucun lot**, un **lot d'ouverture** est
+  créé à la date saisie : « Ce produit a encore du stock et aucun lot : un
+  lot d'ouverture est créé avec cette date. » (`batches.receipt.openingExpirationHint`).
+
+### 4.5 Les pertes
+
+- Écran « Sorties par perte » (`batches.loss.title`) : produit, **type de
+  sortie** (`batches.loss.type`), quantité perdue et **motif obligatoire**
+  (« Le motif est obligatoire : il est enregistré dans le journal d'audit. »,
+  `batches.loss.reasonHint`).
+- Les types sont : « Péremption », « Abîmé (coupure ENEO) », « Vol »
+  (`batches.lossTypes.*`).
+- La perte est **valorisée au prix d'achat** et affichée : « Perte valorisée
+  au prix d'achat : {amount} » (`batches.loss.resultAmount`).
+- Le résultat confirme la trace : « Trace d'audit enregistrée (STOCK_ADJUST). »
+  (`batches.loss.resultAudit`).
+
+### 4.6 L'inventaire physique
+
+- Écran « Inventaire physique » (`stocktake.title`).
+- On saisit la **quantité réellement comptée** — « Saisissez la quantité
+  trouvée en rayon, et non l'écart : le calcul est fait par le serveur. »
+  (`stocktake.countedQuantityHint`).
+- Le **motif de l'écart est obligatoire** (`stocktake.reasonHint`).
+- Si le compté **dépasse** le stock en base, la **date de péremption du
+  surplus** est obligatoire : « Obligatoire si le compté dépasse le stock en
+  base : le surplus est versé dans un lot d'ouverture. »
+  (`stocktake.surplusExpirationDateHint`).
+- L'écart est **valorisé au prix d'achat** : « Valorisé au prix d'achat :
+  {amount} » (`stocktake.result.value`).
+
+### 4.7 L'historique des mouvements
+
+**Écran** : `/inventory/movements` — « Historique des mouvements »
+(`movements.title`) : « Toutes les entrées et sorties de stock, produit par
+produit : traçabilité complète du grand livre du stock. »
+(`movements.subtitle`).
+
+Les types de mouvement sont : « Entrée en stock », « Sortie (vente) », «
+Perte (péremption) », « Perte (casse) », « Perte (vol) », « Décomposition
+carton », « Ajustement d'inventaire » (`movements.types.*`).
+
+---
+
+## 5. Fournisseurs et achats
+
+**Écran** : `/suppliers` — permission `purchases`.
+
+### 5.1 Les fournisseurs
+
+- Titre « Fournisseurs » (`suppliers.suppliers.title`), bouton « Nouveau
+  fournisseur » (`suppliers.suppliers.create`).
+- Champs : nom, téléphone (**non unique** — `suppliers.suppliers.phoneHint`),
+  société, adresse.
+- Le **solde impayé** total est affiché (« Solde impayé »,
+  `suppliers.suppliers.balance`) ; la saisie l'ajuste, et l'écart est porté
+  par la **dette d'ouverture** : « Dette totale du fournisseur. La saisie
+  ajuste le solde impayé total : l'écart est porté par la dette d'ouverture,
+  les dettes de bons de commande ne sont jamais modifiées. »
+  (`suppliers.suppliers.balanceHint`).
+- La suppression est **refusée** si le fournisseur porte des bons de commande,
+  des produits ou une dette non soldée (`suppliers.suppliers.deleteDescription`).
+
+### 5.2 Les bons de commande
+
+- Écran « Bons de commande » (`suppliers.orders.title`) : « Création, réception
+  (stock et lots) et suivi payé/impayé. » (`suppliers.orders.subtitle`).
+- Chaque ligne porte produit, quantité et **coût unitaire**
+  (`suppliers.orders.unitCost`) ; le catalogue rappelle le prix d'achat
+  courant (« Prix d'achat du catalogue : {amount} »,
+  `suppliers.orders.catalogPrice`).
+- La **réception** demande, pour chaque ligne, le **numéro de lot** et la
+  **date de péremption** : « Saisissez le numéro de lot et la date de
+  péremption de chaque ligne du bon {reference}. »
+  (`suppliers.orders.receiveDescription`).
+- Les bons impayés sont comptés par fournisseur (« {count} bon impayé »,
+  `suppliers.suppliers.unpaidOrders`).
+
+---
+
+## 6. Clients, fidélité et dettes
+
+**Écrans** : `/customers` et `/customers/[id]` (carnet), `/debts` (vue
+dettes) — permission `debts`.
+
+### 6.1 Le carnet clients
+
+- « Carnet clients » (`customers.title`), recherche par nom ou téléphone
+  (`customers.search.hint`).
+- Bouton « Nouveau client » (`customers.list.create`) : nom, téléphone
+  (**unique**, format camerounais — `customers.form.phoneHint`), quartier,
+  **langue préférée** et **plafond de crédit** (`customers.form.creditLimit`).
+- La langue préférée est le **critère de choix de la langue des relances** :
+  « Langue du client : elle sert à la langue des relances WhatsApp, jamais à
+  celle de l'interface. » (`customers.form.preferredLangHint`).
+- Les points de fidélité **se gagnent par les ventes** et ne sont jamais
+  saisis : « Les points de fidélité se gagnent par les ventes et ne sont
+  jamais saisis. » (`customers.form.editDescription`).
+- La suppression est **refusée** si le client porte un historique : « Ce
+  client porte un historique (ventes ou dettes) : sa suppression sera refusée
+  et le refus sera tracé. » (`customers.list.delete` /
+  `customers.delete.historyWarning`).
+
+### 6.2 La vue dettes
+
+Deux écrans portent la vue dettes :
+
+| Écran | Contenu |
+| :--- | :--- |
+| `/debts` | **Écran de lecture** : liste triable, jauge du plafond, relance WhatsApp, lien « Fiche client » |
+| `/customers` | La même vue **plus** le bouton d'encaissement d'un remboursement |
+
+- La liste est triable : « Urgentes en tête (plus de 30 jours) », « Par
+  statut », « Par montant », « Par échéance », « Par client »
+  (`customers.debts.sort.*`).
+- Les niveaux de retard sont : « En cours », « Échéance proche », « En
+  retard » (`customers.debts.level.*`) ; l'urgence est marquée « Urgente »
+  (`customers.debts.urgent`).
+- La **jauge du plafond** indique « Plafond peu consommé », « Plafond presque
+  atteint », « Plafond atteint ou dépassé » (`customers.gauge.level.*`), et
+  « Consommé {consumed} sur {limit} » (`customers.gauge.detail`).
+- Un client sans plafond affiche « Aucun plafond » (`customers.gauge.noLimit`).
+
+> **Réserve nommée `AN-P6.2BIS-1` — ergonomie, non-conformité.** Depuis
+> l'onglet « Dettes », l'**encaissement d'un remboursement** n'est pas
+> disponible : il se fait depuis le **carnet** `/customers` (bouton « Encaisser
+> un remboursement », `customers.refund.action`). La cause est technique et
+> prouvée : l'action de remboursement partageait son module d'actions avec le
+> carnet, ce qui faisait sortir le manifeste d'actions du bundle de
+> `/customers`. La levée nommée consiste à **isoler l'action dans un module
+> `"use server"` dédié** et à l'importer directement dans la page `/debts`,
+> puis à durcir les preuves HTTP correspondantes. Le carnet `/customers` et la
+> fiche `/customers/[id]` sont, eux, en **lecture**.
+
+### 6.3 La relance WhatsApp
+
+- Bouton « Relancer par WhatsApp » (`customers.reminder.action`) : **un
+  clic**, le lien `wa.me` ouvre WhatsApp avec le message **déjà rempli** —
+  « Ce lien ouvre WhatsApp avec le message déjà rempli : rien n'est envoyé
+  automatiquement. » (`customers.reminder.hint`).
+- Le message est **en lecture seule** (« Message en lecture seule : c'est
+  exactement ce que le client lira. », `customers.reminder.readOnly`) et il
+  est rédigé **dans la langue du client** : « Message rédigé en {language} —
+  la langue du client. » (`customers.reminder.clientLanguage`).
+- Deux modèles existent : « Rappel » (`customers.reminder.kindReminder`) et
+  « Relance urgente » (`customers.reminder.kindUrgent`).
+- Si le téléphone est illisible, **aucun lien** n'est produit.
+
+### 6.4 L'encaissement d'un remboursement de dette
+
+Bouton « Encaisser un remboursement » (`customers.refund.action`) :
+
+| Élément | Libellé affiché | Clé i18n |
+| :--- | :--- | :--- |
+| Montant | « Montant remboursé » | `customers.refund.dialog.amount` |
+| Mode | « Mode de paiement » | `customers.refund.dialog.method` |
+| Référence | « Référence de transaction » | `customers.refund.dialog.reference` |
+| Action | « Encaisser » | `customers.refund.dialog.submit` |
+
+Règles :
+
+- Le montant est **borné au solde restant dû** : « Le montant dépasse le
+  solde restant dû : un surpaiement est refusé. »
+  (`customers.refund.errors.amountExceedsBalance`).
+- Un remboursement est un **mode unique** : « Espèces, MTN MoMo ou Orange
+  Money : un remboursement est un mode unique. Le crédit ne rembourse pas une
+  dette. » (`customers.refund.dialog.methodHint`).
+- Le **crédit ne rembourse pas** une dette : « Le crédit ne rembourse pas une
+  dette : une dette ne s'éteint pas en s'endettant. »
+  (`customers.refund.errors.creditNotAllowed`).
+- La **référence de transaction** est obligatoire pour MoMo et Orange Money
+  (`customers.refund.errors.referenceRequired`).
+- Une **caisse ouverte** est obligatoire (`customers.refund.errors.shiftClosed`).
+
+### 6.5 L'historique client
+
+**Écran** : `/customers/[id]` — en **lecture**.
+
+- « Historique client » (`customers.history.title`) : achats, dettes,
+  remboursements et points de fidélité.
+- La synthèse affiche le total des achats, le total remboursé, l'encours, le
+  remboursé par le client, les points gagnés, convertis et le solde de points
+  (`customers.history.summary.*`).
+- Les **tickets suspendus** et les **ventes annulées** ne sont pas comptés
+  dans l'historique (`customers.history.summary.excludedOpen`,
+  `customers.history.summary.excludedCancelled`).
+- Les ventes y portent leur badge de tarification : « Prix gros »
+  (`customers.history.sales.badgeWholesale`) ou « Prix détail sur dérogation »
+  (`customers.history.sales.badgeDetailPrice`).
+
+---
+
+## 7. Dépenses et contre-passation
+
+**Écran** : `/admin/expenses` — permission `management`.
+
+- Titre « Dépenses » (`expenses.title`) : « Charges de la boutique : loyer,
+  ENEO, Camwater, transport, ration, salaires, divers. »
+  (`expenses.subtitle`).
+- Saisie : titre, catégorie, montant, date, description facultative
+  (`expenses.form.*`).
+- Les **charges fixes** (loyer, ENEO, Camwater) **alimentent le seuil de
+  rentabilité mensuel** : « Les charges fixes (loyer, ENEO, Camwater)
+  alimentent le seuil de rentabilité mensuel. » (`expenses.form.categoryHint`).
+
+### 7.1 La contre-passation
+
+Une dépense **ne se modifie ni ne se supprime jamais**. Elle s'annule par une
+**écriture contraire**, qui reste visible dans le registre :
+
+- Bouton « Contre-passer » (`expenses.counterpass.action`), badge
+  « contre-passée » (`expenses.counterpass.badge`).
+- Le dialogue l'explique : « La dépense « {title} » ne sera ni modifiée ni
+  supprimée : elle sera annulée par une écriture qui reste visible dans le
+  registre. » (`expenses.counterpass.dialogDescription`).
+- Le **motif de l'annulation** est obligatoire : « Au moins 3 caractères : le
+  motif explique pourquoi la dépense est annulée. »
+  (`expenses.counterpass.reasonHint`).
+- L'écriture porte son auteur et sa date (`expenses.counterpass.entryAuthor`,
+  `expenses.counterpass.entryDate`).
+- Une dépense contre-passée est **exclue** des charges, du seuil de
+  rentabilité et du bénéfice net : « Dépense exclue des charges, du seuil de
+  rentabilité et du bénéfice net. » (`expenses.counterpass.excluded`).
+
+---
+
+## 8. Tableau de bord et exports
+
+**Écrans** : `/analytics` et `/analytics/print` — permission `reports`.
+
+### 8.1 Les indicateurs
+
+| Bloc | Libellé affiché | Clé i18n |
+| :--- | :--- | :--- |
+| Chiffre d'affaires | « Chiffre d'affaires » | `analytics.revenue.title` |
+| Marge brute | « Marge brute » | `analytics.revenue.grossMargin` |
+| Marge nette | « Marge nette » | `analytics.revenue.netMargin` |
+| Pertes par cause | « Pertes par cause » | `analytics.losses.title` |
+| Seuil de rentabilité | « Seuil de rentabilité mensuel » | `analytics.breakEven.title` |
+| Bénéfice net | « Bénéfice net du mois » | `analytics.netProfit.title` |
+| Dettes | « Dettes » | `analytics.debts.title` |
+| Écarts de caisse | « Écarts de caisse récents » | `analytics.cash.title` |
+| Top produits | « Top 5 produits par marge » | `analytics.topProducts.title` |
+
+### 8.2 La marge nette réelle
+
+- La formule affichée est explicite : « Marge nette = chiffre d'affaires −
+  coût de revient. » (`analytics.revenue.marginHint`).
+- Le bénéfice net du mois : « Bénéfice net = marge nette − pertes −
+  dépenses. » (`analytics.netProfit.hint`).
+- Les **remises de ticket** sont réparties au prorata des lignes
+  (`analytics.topProducts.hint`).
+- Le chiffre d'affaires **inclut les ventes à crédit** ; l'encaissement est
+  suivi par la caisse et le Rapport Z (« Le chiffre d'affaires inclut les
+  ventes à crédit ; l'encaissement est suivi par la caisse et le Rapport Z. »,
+  `analytics.revenue.creditNote`).
+- Les dettes clients et les dettes fournisseurs sont **comptées séparément**
+  (`analytics.debts.separate`) et les dettes clients **ne sont pas** de la
+  trésorerie disponible (`analytics.debts.hint`).
+
+### 8.3 Le seuil de rentabilité
+
+« Seuil = charges fixes ÷ taux de marge brute. » (`analytics.breakEven.hint`).
+Le seuil ne couvre que les charges fixes ; les charges variables sont
+déduites du bénéfice net (`analytics.breakEven.scopeHint`).
+
+### 8.4 Les exports
+
+- « Exporter en CSV » (`analytics.exports.csv`) et « Imprimer / Enregistrer en
+  PDF » (`analytics.exports.print`).
+- L'écran d'impression est `/analytics/print` : « Rapport du tableau de bord »
+  (`analytics.print.title`), arrêté au moment de l'impression
+  (`analytics.print.generatedAt`).
+- L'export est **non bloquant** : s'il échoue, « L'export n'a pas pu être
+  produit. » (`analytics.exports.failed`) — l'écran reste utilisable.
+
+---
+
+## 9. Rapports de caisse et Rapport Z
+
+**Écrans** : `/reports/shifts` et `/reports/shifts/[id]` — permission
+`reports`.
+
+### 9.1 L'historique des shifts
+
+- « Historique des shifts » (`pos.report.history.title`), filtres : caisse,
+  caissier, dates (`pos.report.history.filters.*`), export « Exporter en CSV »
+  (`pos.report.history.export`).
+- Colonnes : caisse, caissier, ouverture, clôture, ventes, CA, écart, statut,
+  actions (`pos.report.history.columns.*`).
+
+### 9.2 Le Rapport Z
+
+**Écran** : `/reports/shifts/[id]` — « Rapport Z » (`pos.report.z.title`),
+« Rapport de fin de shift — {shop} » (`pos.report.z.subtitle`).
+
+Les **sept blocs** du modèle de rapport Z sont rendus :
+
+| Bloc | Libellé affiché | Clé i18n |
+| :--- | :--- | :--- |
+| 1 | « 1. Identité » | `pos.report.z.blocks.identity` |
+| 2 | « 2. Chiffre d'affaires » | `pos.report.z.blocks.revenue` |
+| 3 | « 3. Encaissements par mode » | `pos.report.z.blocks.payments` |
+| 4 | « 4. Caisse » | `pos.report.z.blocks.cashbox` |
+| 5 | « 5. Mouvements de caisse » | `pos.report.z.blocks.movements` |
+| 6 | « 6. Dettes du shift » | `pos.report.z.blocks.debts` |
+| 7 | « 7. Alertes » | `pos.report.z.blocks.alerts` |
+
+Le bloc « Caisse » donne le **fond initial**, le **montant attendu**, le
+**montant compté** et l'**écart** (`pos.report.z.fields.*`) — c'est le seul
+endroit où le montant attendu est visible. Le Rapport Z s'exporte en CSV et
+s'imprime (`pos.report.z.export`, `pos.report.z.print`).
+
+### 9.3 Les alertes du Rapport Z
+
+Quatre familles d'alertes : « Écart de caisse », « Remise supérieure à 10 % »,
+« Vente annulée ou remboursée », « Action sensible tracée »
+(`pos.report.z.alerts.*`).
+
+---
+
+## 10. Journal d'audit
+
+**Écran** : `/admin/audit` — permission `management`.
+
+- « Journal d'audit » (`audit.title`) : « Consultation des actions tracées,
+  par utilisateur, par action et par période. » (`audit.subtitle`).
+- **Lecture seule** : « Consultation en lecture seule : le journal est
+  inaltérable (append-only). » (`audit.readOnly`).
+- Filtres : utilisateur, action, période (`audit.filters.*`) ; ils sont
+  appliqués **côté serveur**, l'URL reste partageable (`audit.filters.hint`).
+- Export : « Exporter le journal filtré (CSV) »
+  (`audit.exports.journalCsv`) et « Exporter le rapport d'anomalies (CSV) »
+  (`audit.exports.anomalyCsv`).
+
+### 10.1 Le rapport hebdomadaire d'anomalies
+
+- « Rapport hebdomadaire des anomalies » (`audit.anomalies.title`), sur une
+  fenêtre glissante de 7 jours (`audit.anomalies.period`).
+- Trois sections : « Écarts de caisse » (`audit.anomalies.cashTitle`), «
+  Annulations par caissier » (`audit.anomalies.cancellationsTitle`), « Remises
+  excessives par caissier » (`audit.anomalies.discountsTitle`).
+- Un **seuil d'alerte** est affiché (« Seuil d'alerte : {count} occurrences
+  sur 7 jours. », `audit.anomalies.threshold`) ; au-delà, le bloc affiche
+  « Seuil d'alerte atteint » (`audit.anomalies.frequent`).
+
+> **Le journal n'a aucune route d'écriture ni de suppression.** Toute écriture
+> passe par les Server Actions des écrans métier, dans la **même transaction**
+> que l'opération métier. C'est une propriété vérifiée automatiquement —
+> voir `docs/DURCISSEMENT.md`.
+
+---
+
+## 11. Paramètres de la boutique
+
+**Écran** : `/admin/settings` — permission `settings`.
+
+- « Paramètres de la boutique » (`settings.title`) : nom, quartier, téléphone
+  de la boutique et valeur du point de fidélité (`settings.subtitle`).
+- Le **téléphone de la boutique** sert au lien WhatsApp du reçu ; la valeur
+  masquée `6XX XXX XXX` est acceptée et signifie « non configuré » : elle ne
+  produit aucun lien WhatsApp (`settings.form.shopPhoneHint`).
+- La **valeur d'un point de fidélité** est un entier en FCFA, 1 000 FCFA par
+  défaut : « Montant en FCFA par point (1 000 FCFA = 1 point par défaut). La
+  valeur s'applique aux ventes à venir : les points déjà gagnés restent
+  figés. » (`settings.form.loyaltyPointValueHint`).
+- Action « Enregistrer » (`settings.form.save`) ; confirmation « Paramètres
+  enregistrés. » (`settings.form.saved`).
+
+---
+
+## 12. Exploitation de l'application
+
+### 12.1 Installer la PWA
+
+L'application est une **PWA installable** :
+
+1. Ouvrir l'application dans le navigateur du poste (`/pos`).
+2. Utiliser la commande d'installation du navigateur (« Installer l'app » /
+   « Add to Home screen »).
+3. L'icône et l'écran de démarrage sont générés à partir du manifeste
+   `/manifest.webmanifest` : icônes **PNG** 192 et 512 px, plus une icône
+   `maskable`, `display: standalone`, `start_url: /pos`.
+
+> **Réserve `AC-13` / `FCT-901`** : l'**installation réelle** sur un appareil
+> Android et le **lancement hors-ligne** ne sont pas observables par une
+> requête HTTP — l'outillage du projet ne comporte aucun navigateur piloté.
+> Ils sont à confirmer sur un **poste Android réel** (recette terrain).
+
+### 12.2 Le mode hors-ligne
+
+- Le Service Worker est enregistré automatiquement (`/sw.js`) ; il ne sert que
+  la **coquille** de l'application. Les **données métier** ne passent jamais
+  par lui : elles vivent dans la base locale du poste (Dexie / IndexedDB).
+- Les écritures (POST) ne sont **jamais** mises en cache ni rejouées
+  automatiquement : aucun double encaissement n'est possible.
+- Hors-ligne, seuls les **espèces** sont acceptés (voir le
+  [guide du caissier](GUIDE_CAISSIER_FR.md), section 14).
+
+### 12.3 La sauvegarde de la base
+
+La base est un **PostgreSQL 16 embarqué** dans le dépôt (binaires dans `.pg/`,
+cluster dans `.pgdata/`). Sauvegarder la boutique, c'est sauvegarder le
+répertoire `.pgdata/` :
+
+```bash
+# 1. arrêter proprement le serveur PostgreSQL
+scripts/db.sh stop
+
+# 2. copier le cluster
+cp -a .pgdata/ /chemin/vers/sauvegarde/kwame-pgdata-$(date +%F)
+
+# 3. redémarrer
+scripts/db.sh start
+```
+
+> `.pg/` et `.pgdata/` sont **ignorés par Git** : ils ne sont pas dans le
+> dépôt. Une sauvegarde du dépôt **ne suffit pas** : le cluster PostgreSQL
+> doit être sauvegardé **séparément**.
+
+### 12.4 Redémarrer les services
+
+```bash
+scripts/db.sh status   # état du serveur PostgreSQL
+scripts/db.sh start    # démarrer PostgreSQL
+scripts/db.sh stop     # arrêter PostgreSQL
+npm run start          # démarrer l'application (build de production)
+```
+
+En développement : `npm run dev`.
+
+### 12.5 Mettre à jour l'application
+
+```bash
+npm install
+npm run build
+npm run start
+```
+
+> Le **build** change l'identifiant de build de Next.js, donc le nom des
+> caches du Service Worker : l'ancien cache est purgé automatiquement à
+> l'activation du nouveau Service Worker. Il n'y a donc **pas** de cache
+> périmé à purger manuellement.
+
+---
+
+## 13. Ce qu'il ne faut **pas** faire
+
+| Interdit | Pourquoi |
+| :--- | :--- |
+| **Écrire directement en SQL** dans la base | Les écritures passent exclusivement par les Server Actions et les API : c'est le seul chemin qui applique les règles métier, les permissions et la trace d'audit. Une écriture directe échappe à la traçabilité **et** casse l'invariant « Σ lots = stock » |
+| **Modifier ou supprimer une entrée de `AuditLog`** | Le journal est **append-only** : aucune route d'écriture ni de suppression n'existe, et le serveur refuse toute mutation. Une correction passe par une **contre-passation** (dépenses) ou une **écriture opposée** |
+| **Désactiver le dernier `ADMIN` actif** | L'application deviendrait ingérable : le garde-fou refuse l'opération (« Impossible : ce compte est le dernier administrateur actif. ») |
+| **Retirer `management` et `users` au rôle `ADMIN`** | Même garde-fou : le rôle Administrateur doit conserver ces deux permissions |
+| **Changer une permission sans prévenir les utilisateurs** | La modification ne s'applique qu'**à la prochaine connexion** : une session déjà ouverte conserve ses anciennes permissions |
+| **Imprimer un reçu avant la validation de la vente** | L'impression est **non bloquante** et **postérieure** à l'encaissement : un reçu imprimé avant validation correspond à une vente qui n'existe pas |
+| **Compter la caisse par-dessus l'épaule du caissier** | La clôture est **à l'aveugle** : le montant attendu n'est jamais affiché au caissier. Un contrôle a posteriori se fait dans le **Rapport Z** |
+| **Utiliser une commande `npm run` qui n'existe pas** | Le garde-fou `npm run quality:docs` échoue si la documentation cite une commande absente de `package.json` |
+| **Réécrire un prix d'achat après coup** | Le **coût de revient est figé au moment de la vente** : le modifier fausserait la marge nette et le seuil de rentabilité |
+
+---
+
+## 14. Limites connues et réserves
+
+| Réserve | Ce qui reste | Où | Qui |
+| :--- | :--- | :--- | :--- |
+| `AC-01` — **geste humain** de la vente (< 30 s) | Chronométrer 3 ventes complètes sur un poste réel | Poste de caisse | Recette terrain |
+| `AC-13` / `FCT-901` — **installation PWA** et lancement hors-ligne | Installer sur Android et vérifier le repli hors-ligne | Poste Android | Recette terrain |
+| `CTX-08` / `NFR-01` — **60 FPS** sur smartphone d'entrée de gamme | Mesurer le FPS pendant une vente | Poste Android | Recette terrain |
+| `FCT-902` / `NFR-02` — **coupure brutale** du réseau | Couper le réseau, vendre, rétablir | Poste Android | Recette terrain |
+| `AN-P6.2BIS-1` — `/debts` en **lecture seule** | Isoler l'action de remboursement dans un module `"use server"` dédié | `src/server/customers/` | `p4-client` + `p6-recette` |
+| `next@14.2.35` — **2 vulnérabilités** assumées | Migration vers `next@16.4.6` (hors pile CDC) après le sign-off | `package.json` | Chef de projet |
+
+Le détail chiffré de chaque réserve, et le **risque résiduel accepté**, sont
+dans le [dossier de sign-off](SIGNOFF.md).
+
+---
+
+## Annexe — Documents de référence
+
+| Question | Document |
+| :--- | :--- |
+| Gestes du caissier | [Guide du caissier (FR)](GUIDE_CAISSIER_FR.md) · [Guide du caissier (EN)](GUIDE_CAISSIER_EN.md) |
+| État de la recette et preuves | [Journal de recette](RECETTE.md) |
+| Couverture des 133 exigences | [Matrice de couverture](COUVERTURE.md) |
+| Actions sensibles et journal append-only | [Durcissement](DURCISSEMENT.md) |
+| Mesures de performance | [Performance](PERFORMANCE.md) |
+| Cibles tactiles et contrastes | [Accessibilité](ACCESSIBILITE.md) |
+| Contrôles automatisés et code mort | [Qualité](QUALITE.md) |
+| Installation, commandes, architecture | [README du projet](../README.md) |
+| Dossier de sign-off | [Sign-off](SIGNOFF.md) |

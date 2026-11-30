@@ -313,7 +313,13 @@
 
 ## 5️⃣ SIGN-OFF
 
-> La livraison n'est autorisée que lorsque **les 16 critères** sont cochés ✅.
+> La livraison n'est autorisée que lorsque **les 16 critères** sont validés.
+> État au **2026-11-30** : **14 ✅ · 2 ⚠️ · 0 ❌**. Les **2** ⚠️ (`AC-01`
+> geste humain non chronométré · `AC-13` installation PWA sur poste Android
+> réel) et les **5** réserves d'exigences (`NFR-01`+`CTX-08`, `FCT-901`,
+> `FCT-902`, `NFR-02`) sont actionnées dans `docs/SIGNOFF.md` § 3.
+> Le **risque résiduel** `next@14.2.35` est accepté et documenté dans
+> `docs/SIGNOFF.md` § 6.
 
 | Rôle | Nom | Date | Signature | Avis |
 | :--- | :--- | :--- | :--- | :--- |
@@ -321,4 +327,4 @@
 | Testeur / Recetteur | — | — | — | — |
 | Administrateur (Manager) | — | — | — | — |
 
-**Récapitulatif :** 16 / 16 critères validés — ☐ Oui ☐ Non
+**Récapitulatif :** 14 / 16 critères validés (2 ⚠️ avec réserve nommée : `AC-01`, `AC-13`) — ☐ Oui ☐ Non

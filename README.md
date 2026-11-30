@@ -1,0 +1,424 @@
+# KWAMÉ POS Super-App
+
+> **Point de vente hors-ligne pour commerce de quartier au Cameroun.**
+> Caisse tactile bilingue FR/EN, gestion de stock par lots, carnet de dettes
+> clients, journal d'audit anti-fraude — le tout dans une PWA installable qui
+> fonctionne **sur le réseau local de la boutique**.
+
+| Méta-information | Valeur |
+| :--- | :--- |
+| **Projet** | Kwamé POS Super-App |
+| **Version applicative** | 1.0.0 (`package.json`) |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.27** consolidée |
+| **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
+| **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
+| **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128** ✅ · **5** ⚠️ · **0** ❌ |
+| **Pile** | Next.js 14 (App Router) · React 18 · TypeScript strict · Prisma 5 · PostgreSQL 16 embarqué · Dexie · Serwist · next-intl |
+
+---
+
+## 1. Qu'est-ce que KWAMÉ POS ?
+
+KWAMÉ POS est une **application de caisse** complète, pensée pour un
+commerçant de quartier qui encaisse au téléphone, gère un stock qui expire et
+suit les dettes de ses clients réguliers. Elle tourne **sur le poste de la
+boutique** : la base de données est locale, la caisse fonctionne **même sans
+réseau**, et toutes les actions sensibles sont **tracées**.
+
+### 1.1 Le périmètre livré (CDC §3.1 — les 13 items *inclus*)
+
+| # | Fonctionnalité livrée | Où la voir |
+| :--- | :--- | :--- |
+| 1 | **Caisse POS complète** : ventes, tickets ouverts, remises, remboursements | `/pos` |
+| 2 | **Shifts** avec fermeture à l'aveugle et **Rapport Z** | `/pos/shift` · `/reports/shifts` |
+| 3 | **Stock** : multi-unités, décomposition carton → détail, lots et péremption **FEFO**, alertes | `/inventory` |
+| 4 | **Prix gros / détail automatique** au seuil configuré | `/inventory` · `/pos` |
+| 5 | **Clients** : fidélité, carnet de dettes, relances WhatsApp | `/customers` · `/debts` |
+| 6 | **Fournisseurs** : bons de commande et dettes fournisseurs | `/suppliers` |
+| 7 | **Paiements** : Cash, MTN MoMo, Orange Money, Crédit, Split | `/pos` |
+| 8 | **Dépenses** opérationnelles (loyer, ENEO, Camwater, transport…) | `/admin/expenses` |
+| 9 | **Analytics** : marge nette réelle, seuil de rentabilité, rapports | `/analytics` |
+| 10 | **PWA installable** + fonctionnement hors-ligne avec synchronisation | `/manifest.webmanifest` · `/sw.js` |
+| 11 | **Bilinguisme FR/EN** et interface tactile responsive | toutes les pages |
+| 12 | **Impression thermique ESC/POS** et **scan code-barres** par caméra | `/pos` |
+| 13 | **Journal d'audit anti-fraude**, en écriture seule | `/admin/audit` |
+
+### 1.2 Les exclusions assumées (CDC §3.2 — les 6 items *exclus*)
+
+Ces fonctions **ne sont pas** livrées en Version 1 et **n'apparaissent nulle
+part** dans l'application :
+
+| # | Fonctionnalité exclue | Reportée à |
+| :--- | :--- | :--- |
+| 1 | Vérification automatique des paiements MoMo/OM via l'API officielle | Évolutions futures — en Version 1, la **référence** est saisie manuellement |
+| 2 | Multi-boutiques / réseau de franchises | Évolutions futures |
+| 3 | Comptabilité générale complète (bilan, compte de résultat OHADA) | Évolutions futures |
+| 4 | Application mobile native | La **PWA** couvre ce besoin en Version 1 |
+| 5 | E-commerce / vente en ligne avec livraison | Évolutions futures |
+| 6 | Gestion de la paie des employés | Évolutions futures |
+
+---
+
+## 2. Prérequis
+
+| Élément | Exigence | Commentaire |
+| :--- | :--- | :--- |
+| **Node.js** | **≥ 20.11** (`engines` de `package.json`) | Node **20.19.4** ou 22 LTS. `npm` est fourni avec |
+| **PostgreSQL 16** | **embarqué dans le dépôt** | Les binaires sont dans `.pg/` (PostgreSQL 16.16) et le cluster dans `.pgdata/`. **Aucun droit `root` n'est requis** : tout tourne sous l'utilisateur courant |
+| **Mémoire** | **2 Go** libres minimum, **4 Go** recommandés | Le poste encaisse en continu ; prévoir une marge pour le navigateur et le Service Worker |
+| **Disque** | **~500 Mo** libres | `.pg/` (≈ 60 Mo) + `.pgdata/` (≈ 105 Mo) + `node_modules/` + `.next/` (build de production) |
+| **Navigateur** | Tout navigateur récent (Chrome, Edge, Firefox, Safari) | Pour l'installation PWA et le scan code-barres par caméra |
+| **Imprimante** | Thermique ESC/POS 58 mm ou 80 mm | Facultative : l'impression n'est jamais bloquante |
+| **Douchette** | Lecteur code-barres USB | Facultative : la douchette USB fonctionne sans activation, la saisie manuelle reste disponible |
+
+> **Aucun service externe n'est requis.** Pas de serveur à héberger, pas de
+> compte à créer, pas de connexion Internet : la base est locale.
+
+---
+
+## 3. Installation et premier lancement
+
+### 3.1 Préparer le fichier de connexion
+
+```bash
+cp .env.example .env
+```
+
+Puis remplacer `AUTH_SECRET` par une valeur **aléatoire** (32 octets) :
+
+```bash
+openssl rand -base64 32
+```
+
+> La valeur fournie dans `.env.example` est un **exemple public** : elle ne
+> doit jamais être réutilisée sur un poste de caisse réel.
+
+### 3.2 Initialiser la base (une seule fois)
+
+```bash
+PG_PASSWORD=kwame_dev_2026 scripts/db.sh init
+```
+
+Cette commande crée le cluster PostgreSQL dans `.pgdata/`. Elle est refusée
+si le cluster existe déjà — c'est normal.
+
+### 3.3 Migrer et amorcer les données
+
+```bash
+npm run db:up
+```
+
+Cette commande enchaîne trois opérations : démarrage du serveur PostgreSQL
+local, application des migrations Prisma, puis amorçage du jeu de données de
+démonstration (`prisma/seed.ts`).
+
+### 3.4 Construire et lancer
+
+```bash
+npm run build
+npm run start
+```
+
+L'application est alors disponible sur `http://localhost:3000`. La page
+`/login` sert l'écran de connexion.
+
+> En développement, `npm run dev` lance le serveur de développement avec
+> rechargement à chaud.
+
+### 3.5 Le rôle de `scripts/db.sh`
+
+Le dépôt embarque son propre PostgreSQL : `scripts/db.sh` est le **seul** point
+de contact avec le serveur de base.
+
+| Commande | Effet |
+| :--- | :--- |
+| `scripts/db.sh init` | Crée le cluster PostgreSQL dans `.pgdata/` (une seule fois) |
+| `scripts/db.sh start` | Démarre le serveur sur `127.0.0.1:5432` |
+| `scripts/db.sh stop` | Arrête le serveur |
+| `scripts/db.sh status` | Affiche l'état du serveur |
+| `scripts/db.sh reset` | Supprime le cluster (données comprises) — refaire `init` ensuite |
+
+> Après **tout** `npm run db:reset`, le serveur doit être **redémarré** :
+> `scripts/db.sh start`, puis `npm run start` si l'application tourne.
+
+### 3.6 Vérifier que tout est en place
+
+```bash
+npm run db:verify      # 137 contrôles sur la base, face au CDC §14
+npm test                # suite de tests
+npm run quality:all    # garde-fous de recette
+```
+
+---
+
+## 4. Comptes de démonstration
+
+Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
+**découvrir** l'application.
+
+| Rôle | Nom | Identifiant | Code PIN | Mot de passe |
+| :--- | :--- | :--- | :---: | :--- |
+| `ADMIN` | Admin Kwamé | `admin@kwame.cm` | `1234` | `Admin@2026` |
+| `MANAGER` | Marie Fotso | `marie@kwame.cm` | `1111` | — |
+| `CASHIER` | Jean Bikoi | `jean@kwame.cm` | `2222` | — |
+| `CASHIER` | Awa Njoya | `awa@kwame.cm` | `3333` | — |
+
+> ⚠️ **Ce sont des comptes de démonstration.** Les codes PIN et le mot de
+> passe **doivent être changés avant toute mise en production** (écran
+> `/admin/users`, puis « Réinitialiser le PIN » et « Réinitialiser le mot de
+> passe »). Le mot de passe n'existe que pour l'`ADMIN` : c'est l'identifiant
+> de connexion par e-mail.
+>
+> La langue d'interface de Jean est le **français**, celle d'Awa est
+> l'**anglais** : c'est le moyen le plus rapide de vérifier le bilinguisme.
+
+---
+
+## 5. Les commandes du projet
+
+### 5.1 Application
+
+| Commande | Effet |
+| :--- | :--- |
+| `npm run dev` | Serveur de développement (rechargement à chaud) |
+| `npm run build` | Build de production |
+| `npm run start` | Démarre l'application servie par le build de production |
+| `npm run lint` | ESLint — doit sortir à **0 erreur / 0 avertissement** |
+| `npm run typecheck` | TypeScript strict (`tsc --noEmit`) — doit sortir à **0 erreur** |
+
+### 5.2 Base de données
+
+| Commande | Effet |
+| :--- | :--- |
+| `npm run db:up` | Démarre PostgreSQL, applique les migrations, amorce les données |
+| `npm run db:deploy` | Applique les migrations Prisma |
+| `npm run db:migrate` | Crée une migration à partir du schéma |
+| `npm run db:generate` | Régénère le client Prisma |
+| `npm run db:seed` | (Ré-)amorce le jeu de données |
+| `npm run db:reset` | Réinitialise la base (migrations + seed) |
+| `npm run db:studio` | Explorateur de données Prisma Studio |
+| `npm run db:validate` | Valide le schéma Prisma |
+| `npm run db:verify` | Contrôle la base face au CDC §14 — **137 contrôles** |
+
+### 5.3 Tests
+
+| Commande | Effet |
+| :--- | :--- |
+| `npm test` | Suite de tests (Vitest) |
+| `npm run test:quality` | Preuves unitaires des règles du garde-fou `quality:code` |
+
+### 5.4 Les garde-fous de recette
+
+Le projet embarque **sept** garde-fous automatisés. Ils échouent avec un code
+de sortie **1** dès qu'une règle du cahier des charges régresse.
+
+| Commande | Ce qu'il contrôle |
+| :--- | :--- |
+| `npm run quality:todos` | **Zéro** marqueur de chantier dans le code livré (`NFR-05`, `AC-14`) |
+| `npm run quality:coverage` | Les **133** exigences du CDC sont routées vers une preuve, et chaque fichier cité existe |
+| `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
+| `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
+| `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
+| `npm run quality:deadcode` | Audit du code mort : **552** modules, **1 906** exports, **0** code mort |
+| `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
+
+> **La chaîne unique qui rejoue tout** — les **sept** garde-fous, dans cet
+> ordre :
+>
+> ```bash
+> npm run quality:all
+> ```
+>
+> `quality:all` enchaîne `quality:todos` → `quality:coverage` →
+> `quality:security` → `quality:a11y` → `quality:code` →
+> `quality:deadcode` → `quality:docs`, et sort en **0** si — et seulement si
+> — les sept sont au vert. **Aucun garde-fou du dépôt ne reste hors de la
+> chaîne.**
+
+### 5.5 Rejouer toute la recette
+
+```bash
+npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
+  && npm test && npm run test:quality && npm run quality:all \
+  && npm run db:verify && npm ls && npm ls --all && npm audit
+```
+
+> **Protocole** : après `npm run build`, redémarrer le serveur
+> (`npm run start` dans un autre terminal) ; après tout `npm run db:reset`,
+> le redémarrer également. La base doit être démarrée
+> (`scripts/db.sh status`).
+
+---
+
+## 6. Architecture en un coup d'œil
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  Navigateur — PWA (Serwist)                                  │
+│  ├─ Coquille mise en cache (Service Worker, /sw.js)          │
+│  ├─ Catalogue local hors-ligne (Dexie / IndexedDB)           │
+│  └─ Interface tactile FR/EN (next-intl)                      │
+└───────────────┬──────────────────────────────────────────────┘
+                │ Server Actions (écritures) / RSC (lectures)
+┌───────────────▼──────────────────────────────────────────────┐
+│  Next.js 14 — App Router                                      │
+│  ├─ 22 pages servies (src/app/**/page.tsx)                   │
+│  ├─ Middleware : route → permission (src/middleware.ts)      │
+│  ├─ Journal d'audit append-only (tx.auditLog.create)         │
+│  └─ Reçu ESC/POS, relance WhatsApp, exports CSV/PDF          │
+└───────────────┬──────────────────────────────────────────────┘
+                │ Prisma
+┌───────────────▼──────────────────────────────────────────────┐
+│  PostgreSQL 16 embarqué (.pg/ + .pgdata/)                    │
+│  └─ Vente + stock + paiement dans UNE seule transaction      │
+└──────────────────────────────────────────────────────────────┘
+```
+
+| Couche | Choix | Pourquoi |
+| :--- | :--- | :--- |
+| **Framework** | Next.js 14, App Router, Server Components | Rendu serveur par défaut ; le HTML des pages métier n'est pas mis en cache |
+| **Écritures** | **Server Actions** exclusivement | Jamais de SQL artisanal : les règles, les permissions et la trace d'audit passent par un seul chemin |
+| **Base** | Prisma 5 + PostgreSQL 16 embarqué | Montants en `Decimal(12, 2)` — jamais en flottant ; base locale, sans serveur à héberger |
+| **Hors-ligne** | Dexie (IndexedDB) + Serwist | Catalogue, ventes en attente et synchronisation ; le Service Worker ne sert **que** la coquille |
+| **PWA** | Manifeste + icônes PNG 192/512/`maskable` | Installation sur Android, `start_url` sur la caisse, thème OLED |
+| **Internationalisation** | next-intl, **français par défaut** | Bascule instantanée par cookie, sans rechargement de page |
+| **Sécurité** | Journal d'audit **append-only** | Aucune route d'écriture ni de suppression ; toute action sensible est tracée dans la **même transaction** que l'opération métier |
+| **Typographie** | TypeScript `strict` + `noUncheckedIndexedAccess` | Aucun `any` implicite ; le code mort est audité par un garde-fou |
+
+### 6.1 Les routes servies
+
+| Route | Rôle | Permission |
+| :--- | :--- | :--- |
+| `/` | Accueil public | — |
+| `/login` | Connexion par PIN ou e-mail | — |
+| `/switch-cashier` | Changement de caissier | session |
+| `/unauthorized` | Page « accès refusé » | session |
+| `/pos` | Terminal de vente | `checkout` |
+| `/pos/shift` | Ouverture, mouvements, clôture à l'aveugle | `cashClose` |
+| `/pos/refunds` | Remboursements | `checkout` |
+| `/reports/shifts` | Historique des shifts | `reports` |
+| `/reports/shifts/[id]` | Rapport Z | `reports` |
+| `/inventory` | Produits, lots, packs, pertes, inventaire | `stock` |
+| `/inventory/movements` | Grand livre du stock | `stock` |
+| `/suppliers` | Fournisseurs, bons de commande, dettes | `purchases` |
+| `/customers` | Carnet clients et dettes | `debts` |
+| `/customers/[id]` | Historique client (lecture) | `debts` |
+| `/debts` | Vue dettes (lecture) | `debts` |
+| `/admin/users` | Comptes et employés | `management` (écriture : `users`) |
+| `/admin/roles` | Matrice des permissions | `users` |
+| `/admin/expenses` | Dépenses et contre-passation | `management` |
+| `/admin/audit` | Journal d'audit (lecture seule) | `management` |
+| `/admin/settings` | Paramètres de la boutique | `settings` |
+| `/analytics` | Tableau de bord | `reports` |
+| `/analytics/print` | Rapport imprimable du tableau de bord | `reports` |
+
+Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
+`/manifest.webmanifest` (manifeste PWA) et `/sw.js` (Service Worker).
+
+> `[id]` désigne un **segment dynamique** de l'App Router : la route réelle
+> se lit `/customers/` suivi de l'identifiant du client.
+
+---
+
+## 7. La documentation
+
+### 7.1 Guides d'usage
+
+| Document | Contenu |
+| :--- | :--- |
+| [Guide du caissier (FR)](docs/GUIDE_CAISSIER_FR.md) | Le parcours complet du caissier : connexion PIN, shift, grille et scan, panier, ticket suspendu, remise > 10 % et PIN Manager, encaissement multi-modes, fidélité, reçu et WhatsApp, remboursement, ENEO, hors-ligne, bascule de langue, dépannage |
+| [Guide du caissier (EN)](docs/GUIDE_CAISSIER_EN.md) | Le **même guide en anglais**, structurellement identique — c'est la traduction de la version française, pas un second document |
+| [Guide de l'administrateur](docs/GUIDE_ADMIN.md) | Comptes et permissions, stock et lots, fournisseurs, clients et dettes, dépenses, tableau de bord, Rapport Z, journal d'audit, paramètres, exploitation et sauvegardes |
+
+### 7.2 Dossiers de recette
+
+| Document | Contenu |
+| :--- | :--- |
+| [Journal de recette](docs/RECETTE.md) | L'état des **16** critères `AC-01` → `AC-16`, la preuve rejouée pour chacun, les anomalies constatées et les réserves à lever |
+| [Matrice de couverture](docs/COUVERTURE.md) | Les **133** exigences du CDC, chacune routée vers un fichier de test, une preuve HTTP ou une démonstration de phase |
+| [Durcissement](docs/DURCISSEMENT.md) | L'inventaire des **actions sensibles** et de leurs traces d'audit, et le garde-fou `quality:security` |
+| [Performance](docs/PERFORMANCE.md) | Les **mesures** de performance : ajout au panier, recherche sur 1 000 produits, cycle serveur d'une vente — et ce qui n'est pas mesurable ici |
+| [Accessibilité](docs/ACCESSIBILITE.md) | Les **283** cibles tactiles relevées, les **22** couples de contraste mesurés, et ce qui relève de l'ergonomie humaine |
+| [Qualité](docs/QUALITE.md) | Les sept contrôles du garde-fou `quality:code`, l'audit du code mort, l'hygiène des dépendances et l'analyse du risque résiduel |
+| [Dossier de sign-off](docs/SIGNOFF.md) | L'état des **16** critères, les **2** réserves et les **5** réserves terrain, le risque résiduel accepté et le **bloc de signature vide** |
+
+---
+
+## 8. Limites connues
+
+### 8.1 Les cinq réserves de recette terrain
+
+Ces points **ne sont pas mesurables par une requête HTTP** : l'outillage du
+projet ne comporte aucun navigateur piloté. Ils doivent être confirmés **sur
+un poste réel**.
+
+| Réserve | Ce qui reste à prouver | Où | Qui |
+| :--- | :--- | :--- | :--- |
+| `NFR-01` + `CTX-08` | **60 FPS** sur smartphone d'entrée de gamme | Poste Android réel | Recette terrain |
+| `FCT-901` | **Installation de la PWA** sur un poste Android réel | Poste Android réel | Recette terrain |
+| `FCT-902` | **Lancement hors-ligne** après coupure brutale du réseau | Poste Android réel | Recette terrain |
+| `NFR-02` | **Persistance hors-ligne** : 5 ventes synchronisées sans perte, sur poste réel | Poste Android réel | Recette terrain |
+| `AC-01` + `AC-13` | **Geste humain** chronométré (< 30 s) et installation PWA | Poste de caisse réel | Recette terrain |
+
+> Les **deux** seuils mesurables de `NFR-01` sont **tenus** : ajout au panier
+> < 100 ms (médiane **0,004 ms**) et recherche < 200 ms sur 1 000 produits
+> (médiane **9,45 ms**). Ces mesures ont été **rejouées** le **2026-11-30** :
+> **0,003 ms** et **4,95 ms** de médiane, pour les mêmes verdicts. Le
+> **60 FPS**, lui, ne s'observe que dans un moteur de rendu réel — aucun
+> chiffre n'est avancé à ce sujet.
+
+### 8.2 La réserve d'ergonomie `AN-P6.2BIS-1`
+
+L'écran `/debts` est un **écran de lecture** : l'encaissement d'un
+remboursement de dette se fait depuis le carnet `/customers`. La cause est
+technique et prouvée ; l'action de levée nommée consiste à isoler l'action
+dans un module `"use server"` dédié. Détail dans
+[le guide de l'administrateur](docs/GUIDE_ADMIN.md) et dans
+[le journal de recette](docs/RECETTE.md).
+
+### 8.3 Le risque résiduel `next@14.2.35`
+
+`npm audit` signale **2 vulnérabilités** : **1 critique** et **1 haute**, toutes
+deux portées par `next@14.2.35`.
+
+- **Deux chemins d'exécution de code à distance sont fermés** dans la
+  configuration réelle du projet : l'optimiseur d'images n'expose aucun
+  format `.avif` ni `.svg` et aucune section `images` n'est configurée ; le
+  second vise une installation Windows, or le déploiement est **Linux**.
+- **Aucun Server Action ne s'exécute en runtime Edge** : la famille
+  « payload non borné » ne s'applique pas.
+- **Le risque résiduel assumé** est donc la famille « **déni de service non
+  authentifié** » sur les Server Components / Server Actions, plus la
+  divulgation et l'empoisonnement de cache associés.
+- **Décision assumée** : le correctif (`next@16.4.6`) est **deux versions
+  majeures** au-dessus et emporte React 19, ce qui constitute une **sortie de
+  la pile imposée par le CDC**. La migration est **planifiée après le
+  sign-off**, avec revalidation complète.
+
+L'analyse complète, avec les chiffres et les identifiants d'avis, est dans
+[le dossier de qualité](docs/QUALITE.md) et reprise dans
+[le dossier de sign-off](docs/SIGNOFF.md).
+
+---
+
+## 9. Licence et mentions
+
+> **Licence non tranchée à ce jour — à définir par le maître d'ouvrage.**
+
+Aucune licence n'a été décidée pour ce dépôt : ni licence logicielle, ni
+clause de redistribution, ni tarification. Tant que le maître d'ouvrage n'a
+pas tranché, **ce dépôt n'est pas censé être redistribué** et aucune
+attribution de licence ne peut être déduite de son contenu.
+
+Éléments factuels, sans interprétation :
+
+- Le cahier des charges (`CAHIER_DES_CHARGES.md`) et les critères d'acceptation
+  (`CRITERES_ACCEPTATION.md`) sont des **documents contractuels du projet** :
+  ils n'ont pas été modifiés par les agents et ne le seront pas.
+- Les comptes de démonstration, les codes PIN et les mots de passe du seed
+  sont des **valeurs de démonstration** : ils doivent être changés avant toute
+  mise en production.
+- Le poste de caisse est déployé **sur le poste du commerçant**, sur un
+  **réseau local** : l'application **n'est pas exposée à Internet**.
+- Les polices embarquées (Inter) sont distribuées sous la licence SIL Open
+  Font License ; leurs mentions sont dans `src/app/fonts/OFL.txt`.

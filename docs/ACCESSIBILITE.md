@@ -31,8 +31,8 @@
 | :--- | ---: |
 | Répertoires d'écrans critiques contrôlés | **5** |
 | Écrans critiques du geste de vente couverts | **23** |
-| Cibles interactives relevées | **283** |
-| Cibles **conformes** (≥ 48 px garantis) | **276** |
+| Cibles interactives relevées | **284** |
+| Cibles **conformes** (≥ 48 px garantis) | **277** |
 | Cibles **non-cibles / exemptées** (champ caché, classe dynamique, case à cocher dont la cible est le `<label>`) | **4** |
 | **Réserves** (largeur portée par le contenu, non prouvable statiquement) | **3** |
 | **Cibles < 48 px** | **0** |
@@ -40,6 +40,17 @@
 | Couples sous **AA** | **0** |
 
 **Répartition exacte : 0 ❌** (aucune cible sous 48 px, aucun contraste sous AA).
+
+> **Compteurs re-mesurés le 2026-11-30** (sous-lot `P6.4`, après arbitrage de
+> l'architecte) : `npm run quality:a11y` mesure **284** cibles relevées et
+> **277** conformes, là où ce dossier annonçait **283** / **276**. L'écart de
+> **+1** cible vient des corrections de code de `P6.3` (commit `62fa238`) —
+> **pas** du sous-lot `P6.4`, dont les apports (`docs/`, `scripts/`,
+> `README.md`) ne sont pas mesurés par ce garde-fou. **Les verdicts sont
+> inchangés** : **0** cible sous 48 px, **22/22** couples de contraste ≥ AA,
+> **3** réserves de largeur, structure « une main » préservée. Seuls les
+> **compteurs** ont été mis à jour ; aucune mesure, aucun écart et aucune
+> conclusion de ce dossier n'ont été modifiés.
 
 ---
 
@@ -113,7 +124,7 @@ graphiques (WCAG 1.4.11).
 
 | Garantie | Preuve |
 | :--- | :--- |
-| **Cibles ≥ 48 px** sur toute cible interactive livrée | `npm run quality:a11y` → **283** cibles relevées, **0** sous 48 px ; garde-fou `scripts/check-a11y.ts` |
+| **Cibles ≥ 48 px** sur toute cible interactive livrée | `npm run quality:a11y` → **284** cibles relevées, **0** sous 48 px ; garde-fou `scripts/check-a11y.ts` |
 | **Échelle tactile déclarée** à 3rem = 48 px (`spacing`, `minHeight`, `minWidth`) | `tailwind.config.ts` — contrôlé par le garde-fou |
 | **Navigation au bas** de l'écran (barre basse) sur mobile, cibles `min-h-touch` | `src/components/shell/bottom-nav.tsx` — contrôle structurel du garde-fou |
 | **Panier en feuille basse** sur mobile : le panier s'ouvre **sans quitter** l'écran de caisse | `src/components/pos/cart-bottom-sheet.tsx` (`h-[75vh]`) — contrôle structurel du garde-fou |
@@ -194,7 +205,7 @@ AA.
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:a11y` | **0 anomalie** — 283 cibles relevées · 276 conformes · 4 exemptées · 3 réserves de largeur · 22 couples de contraste tous ≥ AA |
+| `npm run quality:a11y` | **0 anomalie** — 284 cibles relevées · 277 conformes · 4 exemptées · 3 réserves de largeur · 22 couples de contraste tous ≥ AA |
 | Contrôles structurels « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager + clavier PIN 80 px ✅ · modale d'encaissement superposée ✅ |
 | Mutations contrôlées | **2** introduites, **2** échecs constatés, **2** retirées |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |

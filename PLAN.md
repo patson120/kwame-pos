@@ -194,7 +194,7 @@ comporte **aucun navigateur piloté** : **réserve assumée**, renvoyée à la *
 | `P6.2` | Durcissement anti-fraude, **performance mesurée**, accessibilité tactile | 6.3, 6.4, 6.5 | `SEC-01`…`SEC-05` `NFR-06` `NFR-01` `CTX-08` `NFR-07` `UI-07` | `P6.1` | ✅ |
 | `P6.2 bis` | **Écran `/debts`** — route contractuelle **sans page** (`GET /debts` → **404**) : création de `src/app/(admin)/debts/page.tsx` rendant la vue dettes (liste triable 🟢🟡🔴 + jauge de plafond) en réutilisant le composant de dettes existant — **corrige `AN-P6.2-3`** (`FCT-105` `FCT-703` `UI-07` `SEC-04`) — **agent `p4-client`** (dépôt phase 4 : `src/app/(admin)/**` + `src/server/customers/**`) | 4.3, 1.6 | `FCT-105` `FCT-703` `UI-07` | `P6.2` | ✅ |
 | `P6.3` | Contrôle qualité : **0 TODO/FIXME/placeholder**, `tsc`/lint/build au vert | 6.6, 6.7 | `NFR-05` `AC-14` | `P6.2` | ✅ |
-| `P6.4` | Documentation (guide caissier FR/EN, guide admin, README) + dossier de sign-off | 6.8, 6.9 | `§3.1` `CRITERES_ACCEPTATION.md` §5 | `P6.3` | ☐ |
+| `P6.4` | Documentation (guide caissier FR/EN, guide admin, README) + dossier de sign-off | 6.8, 6.9 | `§3.1` `CRITERES_ACCEPTATION.md` §5 | `P6.3` | ▶ |
 
 **Gate P6** — [~] Les **16** `AC-01`→`AC-16` validés dans `CRITERES_ACCEPTATION.md` — **14 ✅ / 2 ⚠️ / 0 ❌** · [x] Journal de recette sans anomalie bloquante (`❌`) — `docs/RECETTE.md` · [x] Recherche automatisée : **0**
 occurrence de `TODO`, `FIXME`, `placeholder` · [x] TypeScript strict compile, lint sans

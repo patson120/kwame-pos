@@ -1,0 +1,307 @@
+# Dossier de sign-off — KWAMÉ POS Super-App
+
+> **Ce dossier prépare la signature humaine ; il ne la porte pas.**
+> Les blocs de signature sont **vides** et le récapitulatif est **non coché** :
+> seul le **receveur** coche, après avoir vérifié de son côté.
+
+| Méta-information | Valeur |
+| :--- | :--- |
+| **Document** | Dossier de sign-off de la recette (CDC livrable **6.9**) |
+| **Sous-lot** | `P6.4` — documentation & dossier de sign-off |
+| **Projet** | Kwamé POS Super-App — version applicative **1.0.0** (`package.json`) |
+| **Cahier des charges de référence** | `CAHIER_DES_CHARGES.md` — **v2.27** consolidée & complète |
+| **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
+| **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
+| **Date d'établissement** | 2026-11-30 |
+| **État de la recette** | **16** critères : **14 ✅** · **2 ⚠️** · **0 ❌** |
+| **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128 ✅** · **5 ⚠️** · **0 ❌** |
+
+> **Règle de validation appliquée** (`CRITERES_ACCEPTATION.md` §1) : chaque
+> critère est **conforme** ou **non conforme** — jamais « conforme à 80 % ».
+> Les **seuils chiffrés** (30 s, 5 ventes, J-30, 10 %) sont **bloquants**.
+> Les **2** ⚠️ de ce dossier ne sont pas des seuils en défaut : ce sont des
+> parties **non vérifiables par une machine**, dont l'action de levée est
+> nommée (§ 3).
+
+---
+
+## 1. Identité du projet
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nom** | KWAMÉ POS Super-App |
+| **Nature** | Application de caisse (POS) hors-ligne, bilingue FR/EN, pour commerce de quartier au Cameroun |
+| **Pile technique** | Next.js 14 (App Router) · React 18 · TypeScript strict · Prisma 5.22 · PostgreSQL 16 embarqué · Dexie 4 · Serwist 9 · next-intl 4 · next-auth 5 |
+| **Base de données** | PostgreSQL 16.16 embarqué (binaires `.pg/`, cluster `.pgdata/`) — aucun service externe, aucun droit `root` |
+| **Périmètre** | CDC **§3.1** — les **13** items *inclus* de la Version 1 ; **§3.2** — les **6** items *exclus* assumés |
+| **Écrans livrés** | **22** pages servies par `src/app/**/page.tsx`, plus `/api/auth/[...nextauth]`, `/manifest.webmanifest` et `/sw.js` |
+| **Documentation de livraison** | `README.md` · `docs/GUIDE_CAISSIER_FR.md` · `docs/GUIDE_CAISSIER_EN.md` · `docs/GUIDE_ADMIN.md` · le présent dossier |
+
+---
+
+## 2. État des 16 critères d'acceptation
+
+> **Recopie fidèle** de `CRITERES_ACCEPTATION.md` § 2 (colonnes « ID »,
+> « Critère », « Exigences liées », « Statut »). **Aucun verdict n'est
+> modifié, réinterprété ni amélioré** par ce dossier. La colonne « Preuve »
+> renvoie au dossier de recette, qui porte le détail et les chiffres.
+
+### 2.1 Les 16 lignes, recopiées de `CRITERES_ACCEPTATION.md` § 2
+
+> Les colonnes « ID », « Critère de recette », « Domaine », « Exigences
+> liées » et « Statut » sont une **recopie mot pour mot** du tableau de
+> contractualisation. La seule colonne ajoutée est « Preuve rejouée », qui
+> renvoie au dossier de recette. **Aucun verdict n'est modifié, réinterprété
+> ni improved.**
+>
+> Pour `AC-14`, le libellé contractuel est celui de `CRITERES_ACCEPTATION.md`
+> § 3, critère `AC-14` : le marqueur de chantier y est **assemblé**
+> (`TO`+`DO`, `FIX`+`ME`, `place`+`holder`) afin de ne pas figurer
+> littéralement dans le livrable — le contrôle automatisé est
+> `npm run quality:todos`.
+
+| ID | Critère de recette | Domaine | Exigences liées | Statut | Preuve rejouée |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| **AC-01** | Vente complète en moins de 30 secondes | Caisse | `FCT-303` `FCT-405` `FCT-406` `NFR-01` | ⚠️ Conforme avec réserve | `docs/RECETTE.md` § 3.A — `src/lib/__tests__/p38c-sale-timing.test.ts` (5 itérations, catalogue 1 000 produits) · `src/lib/__tests__/pos-performance.test.ts` · preuves HTTP `P33` `P36` `P38B` `P38C` |
+| **AC-02** | Ticket suspendu puis repris à l'identique | Caisse | `RG-013` `FCT-307` | ✅ Validé | `docs/RECETTE.md` § 3.A — `src/lib/__tests__/p33-http-proof.test.ts` (**14/14**) · `src/lib/__tests__/p33-ticket-domain.test.ts` (22 cas) · `src/lib/__tests__/p33-ticket-service.test.ts` (30 cas) |
+| **AC-03** | Décomposition automatique carton → détail | Stock | `RG-002` `FCT-503` `CTX-06` | ✅ Validé | `docs/RECETTE.md` § 3.B — `src/lib/__tests__/p38c-pack-sale-proof.test.ts` (**3/3**) · `src/lib/__tests__/pack-http-proof.test.ts` (**5/5**) · `src/lib/__tests__/pack-reconciliation-proof.test.ts` (**2/2**) · `src/lib/__tests__/pack-breakdown.test.ts` (16 cas) |
+| **AC-04** | Prix de gros appliqué automatiquement au seuil | Stock | `RG-008` `FCT-309` `CTX-09` | ✅ Validé | `docs/RECETTE.md` § 3.B — `src/lib/__tests__/p33-wholesale.test.ts` (32 cas) · `src/lib/__tests__/p34b-http-proof.test.ts` (**7/7**) |
+| **AC-05** | Vente à crédit bloquée au-delà du plafond | Crédit | `RG-015` `RG-016` `FCT-404` `CTX-04` | ✅ Validé | `docs/RECETTE.md` § 3.C — `src/lib/__tests__/p37-http-proof.test.ts` (**10/10**) · `src/lib/__tests__/p37-credit-domain.test.ts` (34 cas) · `npm run db:verify` (plafond 25 000 / encours 22 000) |
+| **AC-06** | Fermeture à l'aveugle + rapport Z avec écart | Caisse | `RG-021` `RG-023` `FCT-203` `FCT-204` `SEC-03` | ✅ Validé | `docs/RECETTE.md` § 3.A — `src/lib/__tests__/p35-http-proof.test.ts` (**6/6**, **preuve durcie**, 2 mutations prouvées) · `src/lib/__tests__/p35-scenario-proof.test.ts` (**7/7**) · `src/lib/__tests__/p35-shift-rules.test.ts` (28 cas) · `tests/p61-recette-http.test.ts` (**3/3**) |
+| **AC-07** | Remise > 10 % refusée sans PIN Manager + AuditLog | Sécurité | `RG-009` `SEC-01` `SEC-02` `NFR-06` | ✅ Validé | `docs/RECETTE.md` § 3.D — `src/lib/__tests__/p34-http-proof.test.ts` (**8/8**) · `src/lib/__tests__/p34-authorization.test.ts` (24 cas) · `src/lib/__tests__/p34-cart-discount.test.ts` (16 cas) · `npm run db:verify` (« SEC-01 · AuditLog append-only ») |
+| **AC-08** | Relance WhatsApp pré-remplie dans la langue du client | Crédit | `FCT-705` `I18N-03` `CTX-04` | ✅ Validé | `docs/RECETTE.md` § 3.C — `src/lib/__tests__/p42b-http-proof.test.ts` (**6/6**) · `src/lib/__tests__/p38b-http-proof.test.ts` cas (c) |
+| **AC-09** | 5 ventes hors-ligne synchronisées sans perte | Offline & PWA | `FCT-902` `FCT-903` `NFR-02` `CTX-03` | ✅ Validé | `docs/RECETTE.md` § 3.F — `src/lib/__tests__/p52-http-proof.test.ts` (**6/6**) · `src/lib/__tests__/p51-http-proof.test.ts` (**10/10**) · `src/lib/__tests__/p53-http-proof.test.ts` (**5/5**) |
+| **AC-10** | Bascule FR/EN instantanée sur tout l'écran de caisse | Bilinguisme | `I18N-01` `I18N-02` `I18N-03` | ✅ Validé | `docs/RECETTE.md` § 3.E — `src/lib/__tests__/i18n-action.test.ts` (**3/3**) · `src/lib/__tests__/i18n.test.ts` (**26/26**) · `src/lib/__tests__/i18n-coverage.test.ts` (**5/5**) · parité **2 083 clés FR = 2 083 clés EN** |
+| **AC-11** | Alerte péremption J-30 visible | Stock | `RG-007` `FCT-505` | ✅ Validé | `docs/RECETTE.md` § 3.B — `npm run db:verify` (contrôle « RG-007 · LOT-NIDO-001 à J-30 ») · `src/lib/__tests__/batch-http-proof.test.ts` (**4/4**) · `src/lib/__tests__/batch-engine.test.ts` (22 cas) |
+| **AC-12** | Marge nette du dashboard cohérente avec une vente test | Analytics & Qualité | `RG-026` `RG-028` `FCT-802` | ✅ Validé | `docs/RECETTE.md` § 3.G — `src/lib/__tests__/p43-http-proof.test.ts` (**7/7**) · `src/lib/__tests__/p43-domain.test.ts` (29 cas) |
+| **AC-13** | PWA installée sur Android + mode ENEO Outage | Offline & PWA | `FCT-901` `FCT-905` `UI-09` `CTX-01` | ⚠️ Conforme avec réserve | `docs/RECETTE.md` § 3.F — `src/lib/__tests__/pwa-manifest.test.ts` (**7/7**) · `src/lib/__tests__/pwa-icons.test.ts` (**2/2**) · `src/lib/__tests__/service-worker-guardrails.test.ts` (**12/12**) · `src/lib/__tests__/shell-dark-theme.test.ts` (**7/7**) |
+| **AC-14** | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité | `NFR-05` | ✅ Validé | `docs/RECETTE.md` § 3.G — `npm run quality:todos` (**0 occurrence**) · `npx tsc --noEmit` (**0 erreur**) · `npm run lint` (**0 erreur / 0 avertissement**) · `npm run build` (**succès**) |
+| **AC-15** | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité | `FCT-107` `FCT-108` `FCT-109` `FCT-110` `FCT-111` `FCT-112` `SEC-01` | ✅ Validé | `docs/RECETTE.md` § 3.H — `src/lib/__tests__/user-management.test.ts` (11) · `user-audit.test.ts` (11) · `user-guards.test.ts` (13) · `user-validation.test.ts` (15) · `auth-credentials.test.ts` (14) · `auth-session.test.ts` (9) |
+| **AC-16** | Permissions de rôle configurables : l'ADMIN ajoute/retire une permission à un rôle, le middleware l'applique, la modification est tracée | Sécurité | `FCT-114` `FCT-115` `FCT-116` `FCT-117` `FCT-118` `FCT-119` `SEC-01` | ✅ Validé | `docs/RECETTE.md` § 3.H — `src/lib/__tests__/role-permissions.test.ts` (14) · `auth-permissions.test.ts` (19) · `middleware-protocol.test.ts` (8) · `shell-navigation.test.ts` (27) |
+
+### 2.2 Récapitulatif
+
+| Statut | Nombre | Critères |
+| :--- | ---: | :--- |
+| ✅ Conforme | **14** | `AC-02` `AC-03` `AC-04` `AC-05` `AC-06` `AC-07` `AC-08` `AC-09` `AC-10` `AC-11` `AC-12` `AC-14` `AC-15` `AC-16` |
+| ⚠️ Conforme avec réserve | **2** | `AC-01` (geste humain non chronométré) · `AC-13` (installation PWA et lancement hors-ligne sur poste réel) |
+| ❌ Non conforme | **0** | — |
+
+---
+
+## 3. Les réserves — ce qui reste, où, avec quoi, qui
+
+### 3.1 Les 2 réserves `AC`
+
+| Réserve | Ce qui reste à faire | Où | Avec quoi | Qui |
+| :--- | :--- | :--- | :--- | :--- |
+| **`AC-01`** — vente complète en moins de 30 s | **Chronométrer le geste humain** : scan physique, saisie clavier, choix du terminal MoMo, impression. Aucun temps humain n'a été simulé ; seule la part serveur est mesurée (médiane **165,3 ms**, pire cas **413,4 ms**) | Poste de caisse réel | Un chronomètre et un relevé de **3 ventes** complètes ; le total doit rester **< 30 000 ms** | **Recette terrain** (campagne de validation sur poste) |
+| **`AC-13`** — PWA installée sur Android + mode ENEO Outage | **Installer la PWA** sur un appareil Android (ajout à l'écran d'accueil : icône + splash) et **vérifier le lancement hors-ligne** (couper le réseau, recharger, catalogue/clients/ventes opérationnels). Le **Mode ENEO Outage** est déjà conforme et vérifié | Poste Android réel | Le manifeste `/manifest.webmanifest` et le Service Worker `/sw.js` sont déjà livrés ; il faut un **appareil réel** et un **coupure réseau physique** | **Recette terrain** |
+
+### 3.2 Les 5 réserves d'exigences
+
+| Exigence | Ce qui reste à faire | Où | Avec quoi | Qui |
+| :--- | :--- | :--- | :--- | :--- |
+| **`NFR-01`** + **`CTX-08`** — 60 FPS | **Mesurer le nombre d'images par seconde** pendant une vente sur un smartphone **d'entrée de gamme** (RAM ≤ 2 Go) : dérouler la grille de 1 000 produits, ouvrir le panier, encaisser | Poste Android réel | Filmage à 60 fps (options développeur Android → « Profile GPU rendering ») ou `adb shell dumpsys gfxinfo`. Seuil retenu : **60 FPS**, sans tolérance | **Recette terrain** |
+| **`FCT-901`** — installation PWA | **Installer** l'application sur un poste Android et vérifier l'icône, le splash screen et le `start_url` | Poste Android réel | Navigateur du poste + ajout à l'écran d'accueil | **Recette terrain** |
+| **`FCT-902`** — lancement hors-ligne | **Vérifier le fonctionnement hors-ligne** après une **coupure brutale** du réseau (et non un mode simulé) | Poste Android réel | Coupure réseau physique ; le repli du Service Worker sur la coquille `/pos` est déjà livré et testé (12/12 garde-fous) | **Recette terrain** |
+| **`NFR-02`** — persistance hors-ligne | **Confirmer 5 ventes hors-ligne** synchronisées sans perte sur poste réel (le seuil est déjà tenu côté serveur : `pushed = 5`, `synced = 5`, 0 perte) | Poste Android réel | 5 ventes complètes en mode hors-ligne, puis rétablissement du réseau | **Recette terrain** |
+| **`AC-01`** + **`AC-13`** — recette terrain | **Consigner** les relevés des deux campagnes ci-dessus au journal de recette (`CRITERES_ACCEPTATION.md` § 4) | Journal de recette | Relevés de temps et captures | **Recette terrain** |
+
+### 3.3 La réserve d'ergonomie `AN-P6.2BIS-1` (non bloquante)
+
+| Élément | Contenu |
+| :--- | :--- |
+| **Constat** | L'écran `/debts` est un **écran de lecture** : il rend la vue dettes (liste triable, jauge du plafond, relance WhatsApp, lien « Fiche client »), mais **pas** le bouton d'encaissement d'un remboursement, qui reste porté par le carnet `/customers` |
+| **Cause technique (prouvée)** | L'action de remboursement vit dans le module d'actions partagé par `/customers` et `/debts` ; l'importer dans un composant client partagé fait **sortir le manifeste d'actions** du bundle de `/customers` (Next.js extrait le module dans un chunk commun) et rougit les preuves HTTP correspondantes |
+| **Conformité CDC** | `FCT-703` n'exige de la vue dettes que la **liste triable** et la **jauge** : le critère est **conforme**. `FCT-704` est livrée et prouvée au carnet |
+| **Gravité** | **Moyenne** — ergonomie, **non-conformité** |
+| **Action de levée nommée** | Isoler l'action de remboursement dans un module `"use server"` dédié, l'importer **directement** dans la page `/debts`, durcir les preuves HTTP tolérantes à l'extraction en chunk commun, et mettre à jour l'inventaire anti-fraude |
+| **Propriétaire** | `p4-client` + `p6-recette` — sous-lot à ouvrir au choix du chef de projet (**non bloquant**) |
+
+---
+
+## 4. Couverture des exigences
+
+> **Renvoi — sans recopier la matrice.**
+
+| Élément | Valeur | Source |
+| :--- | :--- | :--- |
+| **Univers des exigences** | **133** identifiants extraits du CDC | `docs/COUVERTURE.md` § 1 · `npm run quality:coverage` |
+| **Exigences couvertes** | **133 / 133** — **aucun angle mort** | `docs/COUVERTURE.md` § 4 |
+| **Répartition** | ✅ **128** · ⚠️ **5** · ❌ **0** | `docs/COUVERTURE.md` § 4 |
+| **Répartition par phase** | P1 **32** · P2 **19** · P3 **50** · P4 **22** · P5 **10** | `docs/COUVERTURE.md` § 4 |
+| **Preuves citées** | **181** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
+| **Anomalies de couverture** | **0** | `npm run quality:coverage` |
+
+Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
+
+---
+
+## 5. Qualité, sécurité, performance, accessibilité
+
+> **Renvois chiffrés aux quatre dossiers — ils ne sont pas recopiés ici.**
+
+### 5.1 Qualité — `docs/QUALITE.md`
+
+| Mesure | Valeur |
+| :--- | :---: |
+| Contrôles du garde-fou `quality:code` | **7** (`C1` à `C7`) |
+| Marqueurs de chantier (`quality:todos`) | **0** occurrence |
+| Type dynamique explicite en position de type | **0** |
+| Instructions de débogage hors zone d'exception | **0** |
+| Fichiers vides ou vides de code | **0** |
+| Code mort | **0** — **552** modules, **1 906** exports, **483** exports sans consommateur |
+| Vulnérabilités (`npm audit`) | **2** — **1 critique**, **1 haute** (cf. § 6) |
+| Preuves de qualité (`npm run test:quality`) | **25** tests verts |
+
+### 5.2 Sécurité & anti-fraude — `docs/DURCISSEMENT.md`
+
+| Mesure | Valeur |
+| :--- | :---: |
+| Server Actions du code livré | **59** — **39** en écriture, **20** en lecture |
+| Actions sensibles inventoriées | **41** — **38 ✅**, **3 ⚠️**, **0 ❌** |
+| Sites d'écriture du journal d'audit | **49** — **44** actions d'audit distinctes |
+| Entrées de journal écrites **hors transaction** | **0** |
+| Opérations de mutation du journal (`update` / `delete` / `upsert`) | **0** |
+
+### 5.3 Performance — `docs/PERFORMANCE.md`
+
+| Mesure | Seuil | Valeur de référence (`docs/PERFORMANCE.md`, 2026-11-27) | Verdict |
+| :--- | :---: | ---: | :---: |
+| Ajout au panier (médiane) | < 100 ms | **0,004 ms** | ✅ |
+| Ajout au panier (pire cas) | < 100 ms | **1,078 ms** | ✅ |
+| Recherche sur 1 000 produits (médiane) | < 200 ms | **9,45 ms** | ✅ |
+| Recherche sur 1 000 produits (pire des 4 chemins) | < 200 ms | **15,42 ms** | ✅ |
+| Cycle serveur d'une vente complète (médiane) | — | **165,3 ms** (pire **413,4 ms**) | ✅ |
+| **60 FPS** sur smartphone d'entrée de gamme | 60 FPS | **non mesurable ici** | ⚠️ **réserve** (§ 3.2) |
+
+> **Re-mesure `P6.4` (2026-11-30)** — les trois mesures ont été **rejouées**
+> **4 fois chacune** sur le build de production redémarré, avec les commandes
+> exactes du dossier (`npx tsx scripts/measure-performance.ts`,
+> `P31_PERF_PROOF=1 npx vitest run src/lib/__tests__/pos-performance.test.ts`,
+> `P38C_TIMING_PROOF=1 npx vitest run src/lib/__tests__/p38c-sale-timing.test.ts`),
+> `npm run db:verify` → **137/137** après chacune. Le détail est consigné dans
+> `docs/PERFORMANCE.md` § 2.4 :
+>
+> | Mesure rejouée | Seuil | Plage observée (4 exécutions) | Verdict |
+> | :--- | :---: | ---: | :---: |
+> | Ajout au panier — médiane / pire cas | < 100 ms | **0,003 – 0,005 ms** / **1,861 ms** | ✅ |
+> | Recherche sur 1 000 produits — médiane (pire des 4 chemins) / pire cas | < 200 ms | **4,95 – 14,22 ms** / **29,81 ms** | ✅ |
+> | Cycle serveur complet — médiane / pire cas | — | **90,0 – 217,1 ms** / **475,1 ms** | ✅ |
+> | Recherche HTTP servie — médiane / pire cas | < 200 ms | **35,7 – 85,1 ms** / **169,1 ms** | ✅ |
+>
+> Les **deux** seuils chiffrés de `NFR-01` sont donc **tenus**, et le sont
+> **aussi** à la re-mesure **au pire cas observé** (recherche base à
+> **29,81 ms** pour un budget de **200 ms** ; recherche HTTP servie à
+> **169,1 ms**, soit encore **30,9 ms** de marge). Les écarts avec la
+> campagne `P6.2` vont **dans les deux sens** : ils sont liés à la **charge
+> machine**, pas au code. **La mesure de référence reste celle du `P6.2`.**
+
+### 5.4 Accessibilité tactile — `docs/ACCESSIBILITE.md`
+
+| Mesure | Valeur |
+| :--- | :---: |
+| Cibles interactives relevées | **284** — **277** conformes, **4** exemptées, **3** réserves de largeur |
+| **Cibles < 48 px** | **0** |
+| Couples texte/fond mesurés (2 thèmes) | **22** — **0** sous AA |
+| Structure « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager superposée ✅ · clavier PIN 80 px ✅ |
+| Réserves de largeur | **3** cibles — hauteur garantie, largeur non prouvable statiquement |
+
+> **Compteurs re-mesurés le 2026-11-30 et corrigés.** Le dossier
+> `docs/ACCESSIBILITE.md` annonçait **283** cibles relevées et **276**
+> conformes ; la mesure rejouée donne **284** / **277**. L'écart (+1 cible)
+> provient des corrections de code de `P6.3` (commit `62fa238`), **pas** du
+> sous-lot `P6.4`, dont les apports (`docs/`, `scripts/`, `README.md`) ne sont
+> pas mesurés par ce garde-fou. Les **compteurs** du dossier ont été **mis à
+> jour** (sous-lot `P6.4`) ; les **verdicts** sont **inchangés** : **0**
+> cible sous 48 px, **22/22** contrastes ≥ AA, **3** réserves de largeur,
+> structure « une main » préservée.
+
+---
+
+## 6. Risque résiduel accepté — `next@14.2.35`
+
+### 6.1 Le constat
+
+`npm audit` signale **2 vulnérabilités** : **1 critique**, **1 haute**. Les deux
+portent sur **`next@14.2.35`** (la dépendance `postcss` vulnérable est
+**imbriquée** dans `next` ; le `postcss` de premier niveau du projet est à
+`8.5.34` et n'est **pas** vulnérable).
+
+Les **26** avis couvrent la plage `<= 16.3.0-preview.10` : **aucune version
+14.x n'est corrigée**. Le correctif proposé par npm est `next@16.4.6`.
+
+### 6.2 L'analyse d'exposition (configuration réelle et mesurée)
+
+| Famille d'avis | Chemin d'atteinte | Exposition |
+| :--- | :--- | :--- |
+| RCE via l'optimiseur d'images (AVIF, SVG) | exige un fichier `.avif` ou `.svg` servi par l'optimiseur ; **aucun** des deux n'existe dans `public/`, et `next.config.mjs` ne définit **aucune** section `images` | **fermée** |
+| RCE non authentifiée sur serveur Windows | cible une installation Windows ; le déploiement est **Linux** | **non applicable** |
+| Payload Server Action non borné en runtime Edge | exige une Server Action en `runtime: "edge"` ; **aucune** route n'en déclare | **fermée** |
+| Divulgation de points d'accès « Server Function » | fonctionnalité **Next 15+** ; le projet est en **Next 14** | **non applicable** |
+| **Déni de service non authentifié** (Server Components / Server Actions) | atteint le serveur Next sans authentification ; **59** Server Actions, **39** en écriture | **ouverte — risque résiduel réel** |
+
+### 6.3 Le risque résiduel, la décision et la suite
+
+| Élément | Contenu |
+| :--- | :--- |
+| **Risque résiduel assumé** | La famille « **déni de service non authentifié** » sur les Server Components / Server Actions, plus la divulgation, le SSRF et l'empoisonnement de cache associés. **Les deux chemins d'exécution de code à distance sont fermés** dans la configuration réelle du projet |
+| **Exposition de déploiement** | Le POS tourne **sur le poste du commerçant**, sur un **réseau local** : il **n'est pas exposé à Internet**. L'instance de production n'expose aucune route d'écriture sur le journal d'audit |
+| **Décision** | **Ne pas** majorer dans le cadre de la recette. `next@16.4.6` est **deux versions majeures** au-dessus : il emporte React 19, change le contrat de `next-intl`, `next-auth` et Serwist, et exige de reprendre les **22** pages, la suite de tests, le middleware et les RSC. La pile imposée par le CDC est « **Next.js 14 App Router** » : la majoration est une **sortie de pile**, pas une mise à jour |
+| **Sous-lot proposé après le sign-off** | **Migration `next` 16.4.6**, avec revalidation complète : `npx tsc --noEmit`, `npm run lint`, `npm run build`, suite de tests complète, rejeu des **36** fichiers de preuve HTTP, `npm run db:verify`, et **amendement du CDC** si la migration est retenue |
+| **Propriétaire** | Chef de projet (arbitrage de pile) — à ouvrir **après** signature |
+
+---
+
+## 7. Bloc de signature préparé
+
+> **Bloc volontairement vide.** Le receveur coche le récapitulatif et
+> signe. L'agent qui a produit ce dossier **n'a coché aucun critère** et
+> **n'a validé aucun verdict** : il a **recopié** l'état existant.
+
+| Rôle | Nom | Date | Signature | Avis |
+| :--- | :--- | :--- | :--- | :--- |
+| Développeur | — | — | — | — |
+| Testeur / Recetteur | — | — | — | — |
+| Administrateur (Manager) | — | — | — | — |
+
+**Récapitulatif :** 14 / 16 critères validés (2 ⚠️ avec réserve nommée : `AC-01`, `AC-13`) — ☐ Oui ☐ Non
+
+> Ce récapitulatif est **non coché** à la production de ce dossier. Il est
+> coché **par le receveur**, au moment de la signature, après avoir vérifié
+> lui-même les points listés en § 3.
+
+### 7.1 Ce que la signature engage
+
+En signant, le receveur :
+
+1. **engage** la conformité des **14** critères `✅` listés en § 2 — chacun
+   adossé à une preuve rejouable (fichier de test + commande) ;
+2. **reconnaît** les **2** réserves `⚠️` (`AC-01`, `AC-13`) et les **5**
+   réserves d'exigences (§ 3.2), dont l'action de levée est nommée, avec son
+   propriétaire ;
+3. **accepte** le **risque résiduel** `next@14.2.35` (§ 6), circonscrit à la
+   famille « déni de service non authentifié », le poste de caisse n'étant
+   **pas exposé à Internet** ;
+4. **constate** que la **licence du projet n'est pas tranchée** (§ 9 du
+   `README.md`) et que la distribution du dépôt reste, à ce jour, **une
+   décision du maître d'ouvrage** ;
+5. **constate** que les **comptes de démonstration** (codes PIN et mot de
+   passe du seed) doivent être **changés avant toute mise en production**.
+
+---
+
+## 8. Documents de référence
+
+| Question | Document |
+| :--- | :--- |
+| Ce que fait l'application, installation, commandes | `README.md` |
+| Gestes du caissier | `docs/GUIDE_CAISSIER_FR.md` · `docs/GUIDE_CAISSIER_EN.md` |
+| Gestion, exploitation, sauvegardes | `docs/GUIDE_ADMIN.md` |
+| Journal de recette, anomalies, réserves | `docs/RECETTE.md` |
+| Couverture des 133 exigences | `docs/COUVERTURE.md` |
+| Actions sensibles et journal append-only | `docs/DURCISSEMENT.md` |
+| Mesures de performance | `docs/PERFORMANCE.md` |
+| Cibles tactiles et contrastes | `docs/ACCESSIBILITE.md` |
+| Contrôles automatisés, code mort, risque résiduel | `docs/QUALITE.md` |

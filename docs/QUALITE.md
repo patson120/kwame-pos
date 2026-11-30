@@ -5,6 +5,23 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 4** — établie par le sous-lot `P6.4` (documentation & sign-off),
+> **après arbitrage de l'architecte** : (1) `quality:all` est devenue la
+> **chaîne unique** et enchaîne désormais les **sept** garde-fous du dépôt
+> (`todos` → `coverage` → `security` → `a11y` → `code` → `deadcode` →
+> `docs`), le garde-fou `quality:docs` — livré par `P6.4` — y étant
+> intégré ; (2) les **compteurs de périmètre** ont été **re-mesurés** puis
+> mis à jour : **593 → 594** fichiers parcourus, **560 → 561** fichiers de
+> code, **551 → 552** modules analysés — l'écart de **+1** sur chacun
+> étant la conséquence mécanique de l'ajout de `scripts/check-docs.ts` ;
+> (3) le § 2.3 et le § 7 ont été réécrits pour refléter la chaîne à
+> **sept** garde-fous. **Aucun verdict de ce dossier n'est modifié** : les
+> **7** garde-fous restent à **0 anomalie**, le **code mort reste à 0**, la
+> **couverture reste à 133/133**, les **2** vulnérabilités restent **assumées**
+> (§ 6.2). Les chiffres de performance, de sécurité et d'accessibilité sont
+> inchangés : leurs ré-mesures sont consignées dans leurs propres dossiers
+> (`docs/PERFORMANCE.md`, `docs/ACCESSIBILITE.md`).
+>
 > **Révision 3** — établie **après** la **passe de correction finale**
 > diligentuée par l'architecte (`.opencode/p63-corrections.md`) :
 > (1) le **renommage du 2ᵉ identifiant** `any` par `p3-caisse`
@@ -40,9 +57,9 @@ chiffre n'y est estimé : tout nombre provient d'une exécution rapportée ici.
 
 | Périmètre | Élément | Volume mesuré |
 | :--- | :--- | :---: |
-| Garde-fou `quality:code` | fichiers parcourus dans le dépôt livrable | **593** fichiers |
-| Garde-fou `quality:code` | fichiers porteurs de code (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) | **560** fichiers |
-| Audit `quality:deadcode` | modules du programme TypeScript (`tsconfig.json`) | **551** modules |
+| Garde-fou `quality:code` | fichiers parcourus dans le dépôt livrable | **594** fichiers |
+| Garde-fou `quality:code` | fichiers porteurs de code (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) | **561** fichiers |
+| Audit `quality:deadcode` | modules du programme TypeScript (`tsconfig.json`) | **552** modules |
 | Audit `quality:deadcode` | exports examinés | **1 906** exports |
 | Garde-fou `quality:coverage` | exigences du CDC (§16.9) | **133** exigences |
 | Garde-fou `quality:security` | modules applicatifs analysés | **409** modules |
@@ -180,10 +197,19 @@ npm run quality:coverage   # 133 exigences, 181 preuves
 npm run quality:security   # journal append-only, inventaire d'audit
 npm run quality:a11y       # cibles tactiles, contrastes AA
 npm run quality:code       # garde-fou élargi (7 contrôles)
-npm run quality:all        # enchaîne les cinq ci-dessus — sort en 0 si tous sont à 0
-npm run quality:deadcode   # audit du code mort (551 modules, 1 906 exports)
+npm run quality:deadcode   # audit du code mort (552 modules, 1 906 exports)
+npm run quality:docs       # cohérence documentation ↔ code (6 contrôles)
+npm run quality:all        # enchaîne les sept ci-dessus — sort en 0 si tous sont à 0
 npm run test:quality       # preuves unitaires des règles de quality:code
 ```
+
+> **`quality:all` est la chaîne unique.** Elle enchaîne les **sept**
+> garde-fous du dépôt, dans cet ordre : `quality:todos` → `quality:coverage`
+> → `quality:security` → `quality:a11y` → `quality:code` → `quality:deadcode`
+> → `quality:docs`. Elle sort en **0** si — et seulement si — les sept sont à
+> **0**. Le principe retenu (`D8` de `P6.3`) est que « la suite de contrôle
+> doit être **rejouable en une commande** » : aucun garde-fou du dépôt ne
+> reste hors de la chaîne.
 
 Le **rejeu des preuves opt-in** (§7.2) est distinct : il exige un **serveur
 de production démarré** et l'activation des **35** variables `*_PROOF`.
@@ -206,7 +232,9 @@ de production démarré** et l'activation des **35** variables `*_PROOF`.
 | Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **181** preuves vérifiées | **0** |
 | Sécurité | `quality:security` | **409** modules · **59** Server Actions (**39** en écriture · **20** en lecture) · **49** sites d'écriture d'audit | **0** |
 | Accessibilité | `quality:a11y` | **284** cibles interactives relevées · **22/22** couples de couleur ≥ AA | **0** |
-| Code mort | `quality:deadcode` | **551** modules · **1 906** exports · **483** exports sans consommateur | **0** |
+| Qualité élargie | `quality:code` | **594** fichiers parcourus · **561** fichiers de code · **7** contrôles | **0** |
+| Code mort | `quality:deadcode` | **552** modules · **1 906** exports · **483** exports sans consommateur | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **11** documents analysés · **26** routes servies · **6** contrôles | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
 
@@ -214,7 +242,7 @@ de production démarré** et l'activation des **35** variables `*_PROOF`.
 | :--- | :--- | :--- | :--- |
 | `A1` | `console.log` : **63** occurrences, toutes dans `src/lib/__tests__/**` | **mesuré** : **83** occurrences au total, dont **24** dans `src/lib/__tests__/**`, **53** dans `scripts/**`, **4** dans `prisma/seed.ts`, **1** dans `src/lib/quality/`, **1** dans `src/lib/pwa/`. Le chiffre **63** de la révision 2 correspondait au total *hors* `prisma/seed.ts` (63 = 24 + 37 + 1 + 1) : l'attribution « toutes dans les tests » était **inexacte**. L'écart de **+16** par rapport à la révision 2 vient des **deux** scripts livrés par ce sous-lot (`scripts/check-code-quality.ts` : **6** · `scripts/check-dead-code.ts` : **10**) ; le total *hors* `prisma/seed.ts` est aujourd'hui **79**. | **corrigé** — la règle porte sur la **zone**, pas sur le compteur ; le périmètre d'exception est explicite (§2.1) et testé (`tests/quality-code.test.ts`). |
 | `A2` | `eslint-disable` : **3** occurrences, chacune justifiée | **mesuré** : **3** occurrences — `no-control-regex` ×2 (`src/lib/pos-receipt.ts:497`, `src/lib/__tests__/p38b-receipt-width.test.ts:59`), `require-await` ×1 (`src/i18n/actions.ts:49`) ; chacune porte un bloc de justification | **confirmé** — et la règle est **durcie** : la justification doit être la **dernière unité de commentaire** avant la directive (une documentation voisine ne vaut pas justification), et une mutation sans justification fait désormais **échouer** le garde-fou (§3.3). |
-| `A3` | `const any = …` dans `src/server/sales/refunds.ts` | **mesuré** : le contrôle `C4` vise la **position de type** (`annotation`, `tableau`, `conversion`, `argument générique`), **pas** le mot — un identifiant portant ce nom n'est **pas** signalé : c'est exactement le **faux positif** que la révision 1 voulait éviter. Il y avait **deux** cas : `src/server/sales/refunds.ts` (`getRefundShift`, lignes 187-204) **et** `src/server/sales/refund-service.ts` (`findRefundShift`, lignes 713-719). **Les deux ont été renommés** par `p3-caisse` en `const openShift` — **aucun changement de comportement** (`git diff` ne montre que le renommage). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif : sur les **560** fichiers de code, les **16** occurrences brutes du mot se répartissent en **13 littéraux** (`"any"` : attribut `step` d'un `<input>`, valeurs `orientation`/`purpose` du manifeste PWA, union `IconPurpose`, nom de la règle ESLint `no-explicit-any`) et **3 commentaires** (JSDoc) — **0** occurrence en position de code, **0** en position de type. | **confirmé, aucun faux positif** — `Q-05` est **RÉSOLUE** (§5) ; la correction relève de la **lecture**, pas d'un garde-fou (§5). Le JSDoc du contrôle `C4` dans `scripts/check-code-quality.ts` énonce désormais cette distinction **sans** chemin de fichier (§ 2.1). |
+| `A3` | `const any = …` dans `src/server/sales/refunds.ts` | **mesuré** : le contrôle `C4` vise la **position de type** (`annotation`, `tableau`, `conversion`, `argument générique`), **pas** le mot — un identifiant portant ce nom n'est **pas** signalé : c'est exactement le **faux positif** que la révision 1 voulait éviter. Il y avait **deux** cas : `src/server/sales/refunds.ts` (`getRefundShift`, lignes 187-204) **et** `src/server/sales/refund-service.ts` (`findRefundShift`, lignes 713-719). **Les deux ont été renommés** par `p3-caisse` en `const openShift` — **aucun changement de comportement** (`git diff` ne montre que le renommage). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif : sur les **561** fichiers de code, les **16** occurrences brutes du mot se répartissent en **13 littéraux** (`"any"` : attribut `step` d'un `<input>`, valeurs `orientation`/`purpose` du manifeste PWA, union `IconPurpose`, nom de la règle ESLint `no-explicit-any`) et **3 commentaires** (JSDoc) — **0** occurrence en position de code, **0** en position de type. | **confirmé, aucun faux positif** — `Q-05` est **RÉSOLUE** (§5) ; la correction relève de la **lecture**, pas d'un garde-fou (§5). Le JSDoc du contrôle `C4` dans `scripts/check-code-quality.ts` énonce désormais cette distinction **sans** chemin de fichier (§ 2.1). |
 | `A4` | `console.warn` : **4** occurrences en production | **mesuré** : **4** occurrences — `src/server/sales/tickets.ts:1386`, `src/server/sales/tickets.ts:1676`, `src/server/sales/sale-service.ts:2730`, `src/components/pos/pos-tickets-provider.tsx:450` | **confirmé** — `console.warn` et `console.error` sont **autorisés partout** (diagnostic serveur) ; seuls `console.log` et `console.debug` sont interdits hors zones d'exception. La règle est écrite dans le code du garde-fou et prouvée par un test. |
 
 ### 3.3 Les dents des garde-fous (mutations contrôlées)
@@ -345,7 +373,7 @@ npm run quality:deadcode
 
 ```
 quality:deadcode — audit du code mort (NFR-05)
-  Modules analysés          : 551
+  Modules analysés          : 552
   Exports examinés          : 1906
   Exports sans consommateur : 483
     code mort               : 0
@@ -790,9 +818,10 @@ le sign-off.
 | Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **181** preuves | 0 |
 | Sécurité | `npm run quality:security` | **409** modules · **59** Server Actions (**39** en écriture · **20** en lecture) · **49** sites d'écriture d'audit | 0 |
 | Accessibilité | `npm run quality:a11y` | **284** cibles interactives · **22/22** couples de couleur ≥ AA | 0 |
-| Qualité élargie | `npm run quality:code` | **593** fichiers parcourus · **560** fichiers de code · **7** contrôles | 0 |
-| Chaîne complète | `npm run quality:all` | **0** | 0 |
-| Code mort | `npm run quality:deadcode` | **551** modules · **1 906** exports · **483** sans consommateur · **code mort : 0** | **0** |
+| Qualité élargie | `npm run quality:code` | **594** fichiers parcourus · **561** fichiers de code · **7** contrôles | 0 |
+| Chaîne complète | `npm run quality:all` | **0** — les **sept** garde-fous enchaînés | 0 |
+| Code mort | `npm run quality:deadcode` | **552** modules · **1 906** exports · **483** sans consommateur · **code mort : 0** | **0** |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 11 documents analysés · 26 routes servies · 24 routes citées · 179 commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · 49 liens vérifiés | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **0** `extraneous` · **870** lignes d'arbre | **0** |
 | Vulnérabilités | `npm audit` | **2** (1 critique `next`, 1 haute `postcss` embarqué dans `next`) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) |
@@ -837,9 +866,13 @@ env $(grep -rhno "process\.env\[\"[A-Z0-9_]*PROOF[A-Z0-9_]*\"\]" src/lib/__tests
 
 ```bash
 npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
-  && npm test && npm run test:quality && npm run quality:all && npm run quality:deadcode \
+  && npm test && npm run test:quality && npm run quality:all \
   && npm run db:verify && npm ls && npm ls --all && npm audit
 ```
+
+> `npm run quality:all` enchaîne désormais les **sept** garde-fous
+> (`todos`, `coverage`, `security`, `a11y`, `code`, `deadcode`, `docs`) :
+> `npm run quality:deadcode` n'a plus à être appelé séparément.
 
 Puis, contre le serveur de production redémarré :
 

@@ -5,7 +5,8 @@
 | **Document** | Mesures de performance du terminal de vente |
 | **Sous-lot** | `P6.2` — Durcissement anti-fraude, performance mesurée, accessibilité tactile |
 | **Livrable CDC** | **6.4** — Performance (`NFR-01`, `CTX-08`) |
-| **Date de mesure** | 2026-11-27 |
+| **Date de mesure** | 2026-11-27 (mesure de référence — `P6.2`) |
+| **Re-mesure** | 2026-11-30 (`P6.4`) — 4 exécutions par mesure, **§ 2.4** ; la mesure de référence reste celle du `P6.2` |
 | **Recetteur** | Agent `p6-recette` |
 | **Règle appliquée** | **Mesuré, pas estimé** (`D2`) : un chiffre non mesuré est un chiffre inventé |
 
@@ -80,6 +81,52 @@ mesure en fin de test : `npm run db:verify` → **137/137** après la preuve.
 > Le **panier** n'apparaît **pas** dans ce cycle : c'est un état **client**
 > (`AD-01`). Sa mesure est faite par `M1`.
 
+### 2.4 Re-mesure `P6.4` du **2026-11-30** — même machine, charge variable
+
+> Les mesures du § 2 (campagne `P6.2`, **2026-11-27**) **restent la mesure de
+> référence** : elles ne sont **ni réécrites ni remplacées**. On consigne ici
+> une **re-mesure** faite dans le sous-lot `P6.4`, sur la **même machine**,
+> afin de vérifier que les seuils tiennent **en dehors** de la campagne
+> d'origine. La re-mesure a été exécutée **4 fois** pour chaque mesure
+> (`M1` : 4 exécutions · `M2` : 4 exécutions · `M3` : 4 exécutions), sur un
+> poste dont la **charge machine** variait d'une exécution à l'autre.
+
+| Mesure | Budget | Référence `P6.2` (2026-11-27) | Re-mesure `P6.4` (2026-11-30) — plage observée | Verdict |
+| :--- | :---: | ---: | ---: | :---: |
+| Ajout au panier — médiane | < 100 ms | **0,004 ms** | **0,003 – 0,005 ms** | ✅ |
+| Ajout au panier — pire cas | < 100 ms | **1,078 ms** | **1,861 ms** | ✅ |
+| Recherche sur 1 000 produits — médiane (pire des 4 chemins) | < 200 ms | **9,45 ms** | **4,95 – 14,22 ms** | ✅ |
+| Recherche sur 1 000 produits — pire cas | < 200 ms | **15,42 ms** | **29,81 ms** | ✅ |
+| Cycle serveur complet — médiane | — | **165,3 ms** | **90,0 – 217,1 ms** | ✅ |
+| Cycle serveur complet — pire cas | — | **413,4 ms** | **475,1 ms** | ✅ |
+| Recherche HTTP servie — médiane | < 200 ms | **66,3 ms** | **35,7 – 85,1 ms** | ✅ |
+| Recherche HTTP servie — pire cas | < 200 ms | **140,9 ms** | **169,1 ms** | ✅ |
+
+**Meilleure exécution observée** de la campagne `P6.4` : panier **0,003 ms**
+· recherche **4,95 ms** (pire cas **7,15 ms**) · cycle serveur **117,7 ms**
+(pire cas **278,8 ms**) · recherche HTTP servie **47,1 ms**.
+
+> **Lecture des écarts.** Les écarts entre la référence `P6.2` et la
+> re-mesure `P6.4` — dans les deux sens, la re-mesure étant parfois **plus
+> rapide** et parfois **plus lente** — sont liés à la **charge machine**, pas
+> au code : les trois mesures s'exécutent sur la même machine (i7-1185G7,
+> 15,3 Gio, Node v20.19.4), mais sous des charges différentes d'une exécution
+> à l'autre. La **variabilité intra-campagne** est d'ailleurs du même ordre
+> que l'écart entre les deux campagnes (jusqu'à × 3 sur la recherche
+> base, × 2,4 sur le cycle serveur).
+>
+> **Ce que la re-mesure établit** : les **budgets `NFR-01` restent tenus**,
+> y compris **au pire cas observé** — recherche sur 1 000 produits à
+> **29,81 ms** pour un budget de **200 ms**, et **169,1 ms** pour la
+> recherche HTTP servie, soit encore **30,9 ms** de marge sur le pire cas.
+> L'ajout au panier reste **trois ordres de grandeur** sous son budget de
+> **100 ms**. Le seuil `AC-01` de **30 000 ms** conserve **29 524,9 ms** de
+> marge sur le pire cas mesuré.
+>
+> **Ce qu'elle n'établit pas** : elle ne remplace pas la référence. La
+> **mesure de référence du dossier reste celle du `P6.2`** (§ 2.1 à § 2.3,
+> tableau du § 3), dont les valeurs sont conservées telles quelles.
+
 ---
 
 ## 3. Comparaison aux seuils `NFR-01`
@@ -153,3 +200,4 @@ npm run db:verify        # → 137/137
 | `P38C_TIMING_PROOF=1` (1 cas) | **1/1** vert · cycle serveur : médiane **165,3 ms**, max **413,4 ms** ; recherche HTTP médiane **66,3 ms** → budget 200 ms **TENU** |
 | `npm run db:verify` après chaque preuve | **137/137** |
 | `CTX-08` (60 FPS) | **réserve explicite** — non mesurable ici, action de levée nommée (§ 4) |
+| Re-mesure `P6.4` (2026-11-30, 4 exécutions par mesure) | panier **0,003 – 0,005 ms** (pire cas **1,861 ms**) · recherche **4,95 – 14,22 ms** (pire cas **29,81 ms**) · cycle serveur **90,0 – 217,1 ms** (pire cas **475,1 ms**) · recherche HTTP **35,7 – 85,1 ms** (pire cas **169,1 ms**) → **budgets `NFR-01` tenus au pire cas** ; la **mesure de référence reste celle du `P6.2`** (§ 2.4) |
