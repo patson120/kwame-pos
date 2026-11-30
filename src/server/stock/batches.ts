@@ -25,6 +25,11 @@ import {
   daysUntil,
   type FefoAllocation,
 } from "./fefo";
+import {
+  appendStockInAuditEntry,
+  buildStockInAuditDetails,
+  STOCK_IN_AUDIT_ACTION,
+} from "./stock-in-audit";
 
 /**
  * Service des **lots** : réception, sorties par perte et ajustements —
@@ -56,7 +61,26 @@ import {
  *   (`RG-014`) ;
  * - les sorties par perte sont **tracées deux fois** : un `StockMovement`
  *   (grand livre du stock) **et** une entrée `AuditLog` `STOCK_ADJUST`
- *   (`SEC-01`).
+ *   (`SEC-01`) ;
+ * - les **entrées** de stock sont **tracées deux fois** également : un
+ *   `StockMovement` `PURCHASE_IN` **et** une entrée `AuditLog` `STOCK_IN`
+ *   (`SEC-01`, `FCT-505`).
+ *
+ * ## Où la trace d'entrée est écrite
+ *
+ * La trace `STOCK_IN` est écrite par le **service** `receiveBatchStock` — donc
+ * **dans la transaction qui écrit le lot, l'incrément de stock et le
+ * mouvement** — et **pas** par le cœur `receiveBatch` :
+ *
+ * | Chemin | Entrées d'audit | Nombre |
+ * | :--- | :--- | :---: |
+ * | réception **manuelle** (`receiveBatchStock`) | `STOCK_IN` | **1** |
+ * | réception d'un **bon de commande** (`receivePurchaseOrder`) | `PURCHASE_ORDER_RECEIVE` | **1** |
+ *
+ * La règle est **une réception = une entrée d'audit** : la réception d'un bon
+ * de commande converge vers le même cœur transactionnel, mais elle écrit sa
+ * **propre** trace, au niveau du bon — elle n'est donc **pas** tracée une
+ * seconde fois, ligne par ligne.
  */
 
 /**
@@ -164,6 +188,13 @@ export interface StockWriteInput {
  * 2. **incrémente** le stock du produit ;
  * 3. écrit un mouvement `PURCHASE_IN` **valorisé au prix d'achat** (`costPrice`
  *    figé au moment du mouvement, `RG-026`).
+ *
+ * ## Le cœur n'écrit **pas** la trace d'audit
+ *
+ * Ce cœur est **réutilisable** : la réception d'un bon de commande l'appelle
+ * dans **sa** transaction. La trace d'entrée `STOCK_IN` (`SEC-01`) est donc
+ * écrite par le **service** `receiveBatchStock`, **dans la transaction de la
+ * réception** : une réception = **une** entrée d'audit, jamais deux.
  *
  * ## Le lot d'ouverture
  *
@@ -573,7 +604,21 @@ export async function recordStockWrite(
 }
 
 /**
- * Reçoit un lot — **service** (transaction propre) — `RG-005`, `FCT-505`.
+ * Reçoit un lot — **service** (transaction propre) — `RG-005`, `FCT-505`,
+ * `SEC-01`.
+ *
+ * ## Ce que fait l'opération — **une seule transaction**
+ *
+ * 1. le lot est créé, le stock est incrémenté et le mouvement `PURCHASE_IN`
+ *    est écrit (`receiveBatch`) ;
+ * 2. une entrée `AuditLog` `STOCK_IN` est écrite, en **liste blanche**
+ *    (`SEC-01`) : produit, n° de lot, quantité, coût unitaire, coût total,
+ *    péremption, bon de commande le cas échéant, stock avant/après, motif et
+ *    auteur.
+ *
+ * L'entrée d'audit et le mouvement de stock sont écrits dans **la même**
+ * transaction : si l'une échoue, **les deux** sont annulées (`RG-001`,
+ * `NFR-03`). Une réception refusée ne laisse **ni** mouvement **ni** trace.
  *
  * @param actor Auteur de l'action (résolu depuis la session).
  * @param input Données de la réception.
@@ -584,9 +629,39 @@ export async function receiveBatchStock(
   input: Omit<BatchReceiptInput, "actorId">,
 ): Promise<BatchActionResult> {
   try {
-    const outcome = await prisma.$transaction((tx) =>
-      receiveBatch(tx, { ...input, actorId: actor.id }),
-    );
+    const outcome = await prisma.$transaction(async (tx) => {
+      const received = await receiveBatch(tx, { ...input, actorId: actor.id });
+
+      // La trace d'entrée est écrite dans **la même** transaction que le lot,
+      // l'incrément de stock et le mouvement `PURCHASE_IN` : si l'une des
+      // écritures échoue, **toutes** sont annulées (`RG-001`, `NFR-03`). Une
+      // réception refusée ne laisse donc **ni** mouvement **ni** trace.
+      //
+      // Le détail reprend les **valeurs réelles** du bilan de la réception :
+      // jamais de valeur inventée, jamais de montant passé par un `Float`
+      // (`RG-014`).
+      await appendStockInAuditEntry(
+        tx,
+        actor.id,
+        STOCK_IN_AUDIT_ACTION,
+        buildStockInAuditDetails({
+          productId: received.productId,
+          productName: received.productName,
+          batchNumber: received.batchNumber,
+          quantity: received.quantity,
+          unitCost: received.unitCost,
+          totalCost: received.totalCost,
+          expirationDate: received.expirationDate,
+          purchaseOrderId: input.purchaseOrderId ?? null,
+          stockBefore: received.stockBefore,
+          stockAfter: received.stockAfter,
+          reason: received.reason,
+          actorId: actor.id,
+        }),
+      );
+
+      return received;
+    });
 
     return { ok: true, code: null, outcome };
   } catch (error) {

@@ -144,7 +144,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-502` | P2 | `src/lib/__tests__/product-http-proof.test.ts` — 6 cas : création, modification, suppression refusée puis acceptée ; `src/lib/__tests__/product-validation.test.ts` — 19 cas | `src/components/inventory/product-form-dialog.tsx` | ✅ | — |
 | `FCT-503` | P2 | `src/lib/__tests__/pack-http-proof.test.ts` — 5 cas ; `src/lib/__tests__/pack-reconciliation-proof.test.ts` — 2 cas : `packSize = 24` | `src/components/inventory/pack-breakdown-panel.tsx` | ✅ | — |
 | `FCT-504` | P2 | `src/lib/__tests__/batch-engine.test.ts` — ajustements de stock typés avec motif obligatoire | `src/components/inventory/movement-history.tsx` | ✅ | — |
-| `FCT-505` | P2 | `src/lib/__tests__/batch-engine.test.ts` + `src/lib/__tests__/batch-http-proof.test.ts` — lots FEFO, réception, alerte J-30 | `src/components/inventory/expiry-badge.tsx` | ✅ | — |
+| `FCT-505` | P2 | `src/lib/__tests__/batch-engine.test.ts` + `src/lib/__tests__/batch-http-proof.test.ts` — lots FEFO, réception, alerte J-30 ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : trace `STOCK_IN` en liste blanche, consultabilité dans `/admin/audit`, atomicité de la réception (CDC **v2.28**) | `src/components/inventory/expiry-badge.tsx` | ✅ | — |
 | `FCT-506` | P2 | `src/lib/__tests__/movement-query.test.ts` — 6 cas ; `src/lib/__tests__/p24-http-proof.test.ts` — historique des mouvements | `src/app/(inventory)/inventory/movements/page.tsx` | ✅ | — |
 | `FCT-507` | P2 | `src/lib/__tests__/stocktake.test.ts` — 9 cas : écarts d'inventaire générés en `ADJUSTMENT` | `src/components/inventory/stocktake-panel.tsx` | ✅ | — |
 | `FCT-601` | P2 | `src/lib/__tests__/purchase-orders.test.ts` — 14 cas ; `src/lib/__tests__/p24-http-proof.test.ts` — CRUD fournisseurs | `src/app/(inventory)/suppliers/page.tsx` | ✅ | — |
@@ -202,7 +202,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
 | `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
 | `UI-08` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) : dual-panel tablette et desktop | `src/components/shell/dual-panel.tsx` | ✅ | — |
-| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 ; `npm run quality:security` — inventaire anti-fraude **41 actions**, journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (45 actions d'audit déclarées), journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
 | `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action ; `docs/DURCISSEMENT.md` § 4 — **4** périmètres du PIN Manager, usage unique, motif signé | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
 | `SEC-03` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**, mutation **prouvée**) : aucune valeur de clôture ne transite vers le caissier ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas ; `docs/DURCISSEMENT.md` § 3 — clôture à l'aveugle tracée (`SHIFT_CLOSE`, `CASH_DIFFERENCE`) | `src/components/pos/blind-close-form.tsx` | ✅ | — |
 | `CTX-05` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — MTN MoMo + Orange Money natifs, référence de transaction obligatoire | `src/components/pos/payment-panel.tsx` | ✅ | — |
@@ -264,16 +264,15 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 npm run quality:coverage
 ```
 
-Sortie attendue (état au 2026-11-26) :
+Sortie attendue :
 
 ```text
 quality:coverage — matrice de couverture des exigences
   CDC (§16.9)          : 133 exigences
-  §16.9 détail         : 120 exigences énumérées par phase
+  §16.9 détail         : 133 exigences énumérées par phase
   docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
   Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 175 cités, 175 présents, 0 introuvables
-  Anomalie CDC          : 13 exigences du CDC ne sont pas énumérées dans le détail du §16.9 : FCT-107 …
+  Fichiers de preuve   : 182 cités, 182 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 
@@ -296,10 +295,10 @@ npm run quality:security
 npm run quality:a11y
 ```
 
-| Garde-fou | Ce qu'il contrôle | Sortie attendue (2026-11-27) |
+| Garde-fou | Ce qu'il contrôle | Sortie attendue |
 | :--- | :--- | :--- |
-| `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · 39 en écriture · 49 sites d'audit · 44 actions distinctes · 41 lignes d'inventaire |
-| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 284 cibles relevées · 276 conformes · 3 réserves de largeur · 22/22 couples ≥ AA |
+| `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · 39 en écriture · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire |
+| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px, contrastes AA dans les deux thèmes, structure « une main » | **0 anomalie** — 284 cibles relevées · 277 conformes · 4 exemptées · 3 réserves de largeur · 22/22 couples ≥ AA |
 
 > Les **dents** de ces deux garde-fous sont **prouvées** par mutation contrôlée
 > (`D4`) : voir `docs/DURCISSEMENT.md` § 6.1 (3 mutations) et

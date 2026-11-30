@@ -1,7 +1,10 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.25 (`CAHIER_DES_CHARGES.md` §16). **38 sous-lots** répartis
-> sur 6 phases, chacun validé explicitement avant de passer au suivant.
+> Plan d'exécution derived du CDC v2.25 (`CAHIER_DES_CHARGES.md` §16). **43 sous-lots** répartis
+> sur 7 phases, chacun validé explicitement avant de passer au suivant.
+> La **phase 7** (« Durcissement métier & ergonomie de terrain ») a été ouverte le **30/11/2026**
+> sur mandat du chef de projet : elle traite les anomalies **réserves** relevées en recette,
+> triées par **impact d'exploitation** réel pour une boutique.
 > L'avancement opérationnel est tenu dans `SUIVI.md` (propriété de l'architecte).
 
 ---
@@ -204,6 +207,43 @@ avertissement, build réussi · [x] Performances **mesurées** conformes à `NFR
 
 ---
 
+### Phase 7 — Durcissement métier & ergonomie de terrain (réserves de recette) · à partir de `p2-stock`
+
+> **Ouverte le 30/11/2026 sur mandat du chef de projet** (« fais les modifications nécessaires
+> en tant qu'expert du domaine »). Cette phase ne crée **aucune fonctionnalité nouvelle** : elle
+> ferme les **réserves** relevées en recette (`docs/RECETTE.md` § 4) et les **amendements CDC**
+> qu'elles impliquent. **Tri métier** : ne sont retenues que les corrections dont l'absence
+> coûte réellement de l'argent ou du temps en boutique.
+
+| ID | Intitulé | Anomalie levée | Agent | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `P7.1` | **Traçabilité des réceptions de stock** : la réception de lot (hors bon de commande) augmente le stock **sans** laisser de trace dans `AuditLog` — c'est le seul chemin d'**entrée de valeur** non tracé, et le vecteur classique du « stock fantôme ». Trace `STOCK_IN` écrite **dans la même transaction** que le mouvement, détails en **liste blanche**, réception **consultable** dans `/admin/audit` — **amendement CDC v2.28** (`SEC-01` complété, `FCT-505` complété) | `AN-P6.2-1` | `p2-stock` | `SEC-01` `FCT-505` `FCT-504` `RG-004` `NFR-03` | `P6.3` | ✅ |
+| `P7.2` | **Encaissement d'un remboursement de dette depuis `/debts`** : l'écran du carnet de dettes est en **lecture** — enregistrer un remboursement impose de rejoindre `/customers`, ce qui casse le geste du gérant. Découpage du module d'actions (`"use server"` dédié), import **direct** dans la page `/debts`, durcissement des preuves `P41`/`P42A`, mise à jour de l'inventaire anti-fraude | `AN-P6.2BIS-1` | `p4-client` | `FCT-703` `FCT-704` `RG-017` `SEC-01` | `P6.2 bis` | ☐ |
+| `P7.3` | **Ergonomie tactile** : **3** cibles ont une hauteur garantie à 48 px mais une **largeur non garantie** (pastilles de catégorie, dénominations rapides) — gant, doigt gras, soleil : la largeur doit être garantie comme la hauteur | `AN-P6.2-8` | `p3-caisse` | `NFR-07` `UI-07` | `P6.2` | ☐ |
+| `P7.4` | **Propreté de l'inventaire anti-fraude** : `downloadOfflineCatalogAction` est classée « en écriture » à cause d'un `upsert` **technique** et idempotent des paramètres de boutique — un faux positif dans le rapport de sécurité ; l'`upsert` est isolé | `AN-P6.2-2` | `p1-socle` | `SEC-01` `SEC-04` | `P6.2` | ☐ |
+| `P7.5` | **Durcissement de la surface d'attaque locale** : `serverActions.bodySizeLimit` borné + restriction de méthode sur `/api/pos/**` — le POS tourne sur le **réseau local** de la boutique : un appareil malveillant du réseau doit trouver une surface minimale | `AN-P6.2` (risque résiduel `next@14.2.35`) | `p3-caisse` | `SEC-01` `NFR-01` | `P6.3` | ☐ |
+
+**Gate P7** — [~] **1/5** — [x] Toute **entrée de stock** est **tracée** et **consultable** dans `/admin/audit`
+(*`P7.1` — action `STOCK_IN` écrite **dans la transaction** du mouvement `PURCHASE_IN`, détail en **liste
+blanche** de 12 champs ; preuve HTTP **5/5** — unicité · consultation dans `/admin/audit` (filtre **dérivé des
+données**) · **atomicité** (réception refusée ⇒ **ni** mouvement **ni** trace) · sortie **non** tracée ·
+bon de commande **sans doublon** ; dents prouvées par **2 mutations contrôlées*) · [ ] Un remboursement de dette est **encaissable depuis `/debts`**, sans
+quitter l'écran (*`P7.2` — preuve HTTP*) · [ ] **0** cible tactile dont la largeur n'est pas
+garantie (*`P7.3`*) · [ ] **0** faux positif dans l'inventaire anti-fraude (*`P7.4`*) · [ ] Surface
+d'attaque locale **bornée** et **documentée** (*`P7.5`*) · [ ] **0** régression : suite complète
+(**1 593** tests), **7** garde-fous à **0**, `db:verify` **137/137** · [ ] **1 593/1 593** tests et
+les **36** fichiers de preuve rejoués
+
+> **Non retenus en phase 7** (décision de l'architecte, motivée) : **migration `next` 16.4.6**
+> (sortie de la pile imposée par le CDC § 2 : React 19, rupture `next-intl`/`next-auth`/Serwist —
+> **à planifier après** le sign-off, avec revalidation complète) · **`AN-P6.2-5`** (marge de la
+> recherche HTTP : seuil **tenu**, et le **code-barres** — le geste réel du caissier — est en
+> O(1) à ~1,4 ms) · **`AN-P6.2-9`** (liens en ligne : hors périmètre du garde-fou d'accessibilité) ·
+> **`AN-05`** (langue non portée par l'URL : `I18N-01`…`I18N-04` sont satisfaits, et la langue suit
+> le caissier connecté) · **tranchement de la licence** (décision du maître d'ouvrage).
+
+---
+
 ## 5. Points de validation — récapitulatif
 
 | Gate | Critères cumulés | Sous-lot de clôture | Statut |
@@ -213,6 +253,7 @@ avertissement, build réussi · [x] Performances **mesurées** conformes à `NFR
 | P3 | vente < 30 s · ticket repris à l'identique · prix de gros + badge · remise > 10 % refusée + auditée · Blind Close + Rapport Z · écart noté + alerte · crédit plafonné bloqué · reçu conforme | `P3.8c` | ✅ — **8/9** pleinement prouvés ; le critère « vente < 30 s » est établi sur le **budget machine** (180–225 ms), la part **humaine** restant à **chronométrer en recette terrain** (`P6.1`/`P6.2`) |
 | P4 | plafond bloqué · `PARTIAL` hors trésorerie · WhatsApp FR/EN · marge nette 1 250 · seuil de rentabilité · audit non modifiable | `P4.4` | ✅ — **6/6** (plafond `P3.7` · `PARTIAL` `P4.2a` · WhatsApp `P4.2b` · marge nette `P4.3` · seuil `P4.3` · audit `P4.4`) |
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ✅ — **4/5** (le 5ᵉ : lancement hors-ligne, réserve terrain) |
+| P7 | réception tracée · remboursement depuis `/debts` · largeur tactile garantie · inventaire anti-fraude propre · surface d'attaque bornée | `P7.5` | ✅ — **1/5** (`P7.1` : réception de stock tracée `STOCK_IN` — **amendement CDC v2.28** ratifié ; `P7.2`…`P7.5` ☐) |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **5/5** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain · `P6.2` ✅ : **3** garde-fous automatisés, **1** défaut produit détecté et routé · `P6.2 bis` ✅ : route `/debts` **servie** (`AN-P6.2-3` close) · `P6.3` ✅ : `quality:code` **7 contrôles / 0 anomalie** · `quality:deadcode` **code mort : 0** · **1 593/1 593** tests (36 fichiers de preuve rejoués) · `P6.4` ✅ : documentation de livraison + **dossier de sign-off** `docs/SIGNOFF.md` · **7ᵉ garde-fou** `quality:docs` · **sign-off en attente de signature humaine**) |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)

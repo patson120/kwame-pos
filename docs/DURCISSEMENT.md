@@ -9,15 +9,17 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:security` → `scripts/check-security.ts` |
 | **Compléments** | `docs/PERFORMANCE.md` (6.4) · `docs/ACCESSIBILITE.md` (6.5) |
+| **Mise à jour** | sous-lot **`P7.1`** — traçabilité des **réceptions de stock** (action d'audit `STOCK_IN`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) |
 
 ---
 
 ## 1. Méthode — l'inventaire est **dérivé du code**, pas recopié du CDC
 
 Le CDC (`SEC-01`) donne une **liste de départ** des actions sensibles. Elle n'est
-pas la vérité du code livré : les phases 4 et 5 y ont ajouté d'autres actions
+pas la vérité du code livré : les phases 4, 5 et 7 y ont ajouté d'autres actions
 (utilisateurs, permissions de rôle, contre-passation de dépense, vente
-hors-ligne partielle), et le code livré en contient d'autres encore.
+hors-ligne partielle, réception de stock), et le code livré en contient d'autres
+encore.
 
 La méthode appliquée est donc **statique et rejouable** :
 
@@ -27,7 +29,7 @@ La méthode appliquée est donc **statique et rejouable** :
    lorsque la **clôture transitive** de son graphe d'appels contient une
    opération Prisma d'écriture (`create`, `createMany`, `update`,
    `updateMany`, `upsert`, `delete`, `deleteMany`) ;
-3. **Relevé des traces** — les **49** sites d'écriture du journal d'audit sont
+3. **Relevé des traces** — les **50** sites d'écriture du journal d'audit sont
    repérés (`tx.auditLog.create(…)` et `append…AuditEntry(…)`), et l'action
    d'audit écrite est **résolue jusqu'à sa valeur littérale** (table des
    constantes d'audit du code livré) ;
@@ -46,17 +48,17 @@ La méthode appliquée est donc **statique et rejouable** :
 | Server Actions du code livré | **59** |
 | Server Actions **en écriture** | **39** |
 | Actions sensibles inventoriées | **41** (39 en écriture + 2 gated PIN) |
-| Actions sensibles **couvertes** (✅) | **38** |
-| Actions sensibles **avec réserve nommée** (⚠️) | **3** |
+| Actions sensibles **couvertes** (✅) | **39** |
+| Actions sensibles **avec réserve nommée** (⚠️) | **2** |
 | Actions sensibles **non couvertes** (❌) | **0** |
-| Sites d'écriture du journal d'audit | **49** |
-| Actions d'audit distinctes écrites | **44** |
+| Sites d'écriture du journal d'audit | **50** |
+| Actions d'audit distinctes écrites | **45** |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update`/`delete`/`upsert`/…) | **0** |
 
-**Répartition exacte : 38 ✅ · 3 ⚠️ · 0 ❌.**
+**Répartition exacte : 39 ✅ · 2 ⚠️ · 0 ❌.**
 
-Les **3** ⚠️ ne sont pas des actions sensibles **non tracées** : ce sont des
+Les **2** ⚠️ ne sont pas des actions sensibles **non tracées** : ce sont des
 écritures dont la **traçabilité** repose sur `StockMovement` (utilisateur +
 horodatage + motif) ou sur un `upsert` **technique** et idempotent, et non sur
 une entrée `AuditLog`. La réserve nommée de chacune est écrite dans la
@@ -89,7 +91,7 @@ dernière colonne.
 | `src/server/stock/actions.ts#createProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — création d'un produit : `SEC-01` range la **modification de prix** et l'**ajustement de stock** parmi les actions sensibles, pas la création | `PRODUCT_CREATE` | `src/lib/__tests__/product-catalog.test.ts` ; `src/lib/__tests__/product-http-proof.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#updateProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — la modification de prix est **tracée** (`PRICE_CHANGE`) et réservée à la permission `stock` ; le CDC n'exige le PIN Manager que pour les remises de vente | `PRODUCT_UPDATE` `PRICE_CHANGE` | `src/lib/__tests__/product-catalog.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#deleteProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — suppression **refusée** si le produit a un historique ; le refus et la suppression sont tracés | `PRODUCT_DELETE` | `src/lib/__tests__/product-catalog.test.ts` | ✅ | — |
-| `src/server/stock/actions.ts#receiveBatchAction` | `src/components/inventory/batch-receipt-panel.tsx` · `/inventory` | non — réception de lot : **entrée** de stock, pas un ajustement ; le motif est obligatoire (`FCT-505`) | — | `src/lib/__tests__/batch-engine.test.ts` ; `src/lib/__tests__/batch-http-proof.test.ts` | ⚠️ | **Réserve** : aucune entrée `AuditLog`. La traçabilité repose sur le mouvement `PURCHASE_IN` (`StockMovement.userId`, `createdAt`, `reason`) et sur le lot créé (`ProductBatch`). `SEC-01` ne range pas la réception parmi les actions sensibles — **à confirmer par l'architecte** (sous-lot `P6.2`). |
+| `src/server/stock/actions.ts#receiveBatchAction` | `src/components/inventory/batch-receipt-panel.tsx` · `/inventory` | non — réception de lot : **entrée** de stock, tracée par l'action `STOCK_IN` écrite **dans la transaction** du mouvement `PURCHASE_IN` (`RG-001`) ; le motif reste obligatoire (`FCT-505`) | `STOCK_IN` | `src/lib/__tests__/batch-engine.test.ts` ; `src/lib/__tests__/batch-http-proof.test.ts` ; `src/lib/__tests__/p71-stock-in-proof.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#recordLossAction` | `src/components/inventory/loss-panel.tsx` · `/inventory` | non — sortie par perte : **motif obligatoire** (`RG-004`), action tracée | `STOCK_ADJUST` | `src/lib/__tests__/batch-engine.test.ts` ; `src/lib/__tests__/stocktake.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#recordStocktakeAction` | `src/components/inventory/stocktake-panel.tsx` · `/inventory` | non — inventaire physique : **motif obligatoire** (`FCT-507`), écart tracé | `STOCK_ADJUST` | `src/lib/__tests__/stocktake.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#breakdownPackAction` | `src/components/inventory/pack-breakdown-panel.tsx` · `/inventory` | non — décomposition d'un carton parent : opération **technique** de stock, motivée et tracée par les mouvements | — | `src/lib/__tests__/pack-breakdown.test.ts` ; `src/lib/__tests__/pack-http-proof.test.ts` | ⚠️ | **Réserve** : aucune entrée `AuditLog`. La traçabilité repose sur les deux mouvements `PACK_BREAKDOWN` (`StockMovement.userId`, `createdAt`, `reason`). `SEC-01` ne range pas la décomposition parmi les actions sensibles — **à confirmer par l'architecte** (sous-lot `P6.2`). |
@@ -147,7 +149,7 @@ Propriétés **garanties** par le code livré :
 
 ## 5. Les actions d'audit écrites par le code livré
 
-**44** actions d'audit distinctes, écrites sur **49** sites, **tous** dans une
+**45** actions d'audit distinctes, écrites sur **50** sites, **tous** dans une
 transaction métier :
 
 | Famille | Actions |
@@ -156,7 +158,7 @@ transaction métier :
 | `TICKET_*` (tickets) | `TICKET_SUSPEND` `TICKET_RESUME` `TICKET_MERGE` `TICKET_DELETE` `TICKET_DISCOUNT_APPLIED` `TICKET_ITEM_CANCELLED` |
 | `LINE_*` (dérogations) | `LINE_DISCOUNT_AUTHORIZED` `LINE_DETAIL_PRICE_AUTHORIZED` |
 | `SALE_*` (vente) | `SALE_VALIDATED` `SALE_REFUNDED` `LOYALTY_CONVERSION_APPLIED` `OFFLINE_SALE_PARTIAL` |
-| `STOCK_*` / `PRICE_*` | `STOCK_ADJUST` `PRICE_CHANGE` |
+| `STOCK_*` / `PRICE_*` | `STOCK_ADJUST` `STOCK_IN` `PRICE_CHANGE` |
 | `PRODUCT_*` | `PRODUCT_CREATE` `PRODUCT_UPDATE` `PRODUCT_DELETE` |
 | `USER_*` (comptes) | `USER_CREATE` `USER_UPDATE` `USER_DEACTIVATE` `USER_REACTIVATE` `USER_PIN_RESET` `USER_PASSWORD_RESET` |
 | `ROLE_PERMISSION_*` | `ROLE_PERMISSION_UPDATE` `ROLE_PERMISSION_UPDATE_REJECTED` |
@@ -215,10 +217,11 @@ npm run quality:security
 
 | # | Anomalie | Gravité | Sous-lot / agent proposé | Correction minimale proposée |
 | :--- | :--- | :--- | :--- | :--- |
-| `AN-P6.2-1` | **Réception de lot** (`receiveBatchAction`) et **décomposition de carton** (`breakdownPackAction`) n'écrivent **aucune** entrée `AuditLog` : leur traçabilité repose sur `StockMovement` (`userId`, `createdAt`, `reason`). `SEC-01` ne range pas ces deux opérations parmi les actions sensibles — mais la réception **augmente** le stock, ce qui est un vecteur de fraude classique. | **Moyenne** | `P6.2` / à trancher par l'architecte (CDC §16.1 règle 5) | Soit confirmer que `SEC-01` ne vise pas ces deux opérations (mise à jour de l'inventaire en `✅`), soit ajouter une action d'audit `STOCK_IN` dans le module stock (`src/server/stock/batches.ts`, `src/server/stock/packs.ts`). |
+| `AN-P6.2-1` | **Réception de lot** (`receiveBatchAction`) — **volet résolu**. L'action n'écrivait **aucune** entrée `AuditLog` : sa traçabilité reposait sur le seul mouvement `PURCHASE_IN` (`StockMovement.userId`, `createdAt`, `reason`), alors que la réception **augmente** le stock et crée de la valeur — vecteur de fraude classique (« stock fantôme »). | **Moyenne** | **`P7.1`** — traçabilité des réceptions de stock (agent `p2-stock`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) | ✅ **Corrigée — sous-lot `P7.1`** : une entrée `AuditLog` d'action **`STOCK_IN`** est écrite **dans la transaction** qui crée le lot, incrémente le stock et écrit le mouvement `PURCHASE_IN` (`RG-001`, `NFR-03`), avec un détail en **liste blanche** de **12** champs (`productId`, `productName`, `batchNumber`, `quantity`, `unitCost`, `totalCost`, `expirationDate`, `purchaseOrderId`, `stockBefore`, `stockAfter`, `reason`, `actorId`) ; la réception est **consultable** dans le journal d'audit (`FCT-805`). Preuve : `src/lib/__tests__/p71-stock-in-proof.test.ts` (**5** cas, `P71_HTTP_PROOF=1`). La ligne d'inventaire `src/server/stock/actions.ts#receiveBatchAction` passe de ⚠️ à **✅** (§ 3) ; l'action `STOCK_IN` rejoint la famille `STOCK_*` (§ 5). |
+| `AN-P6.2-1b` | **Décomposition de carton** (`breakdownPackAction`) — **réserve maintenue**. L'action n'écrit **aucune** entrée `AuditLog` : sa traçabilité repose sur les deux mouvements `PACK_BREAKDOWN` (`StockMovement.userId`, `createdAt`, `reason`). **Périmètre clarifié par le CDC v2.28** : la décomposition n'est **pas** une **entrée de valeur** (elle ne modifie pas la valeur totale du stock) — elle n'appelle donc **pas** d'entrée `STOCK_IN` ; c'est la **réception** qui est désormais tracée (`STOCK_IN`, sous-lot `P7.1`). | **Moyenne** | `P6.2` / à trancher par l'architecte (CDC §16.1 règle 5) | **Action de levée inchangée** : soit clore la réserve au vu de la précision de périmètre du CDC **v2.28** (la décomposition reste tracée par ses deux mouvements `PACK_BREAKDOWN`), soit demander une **action d'audit dédiée** à la décomposition de carton (`src/server/stock/packs.ts`) — **pas** une entrée `STOCK_IN`, que le CDC exclut pour `PACK_BREAKDOWN`. |
 | `AN-P6.2-2` | `downloadOfflineCatalogAction` est détectée comme **en écriture** à cause d'un `upsert` **technique** et idempotent de la ligne de paramètres (`getShopSettings`, `src/server/settings/service.ts:58`). Ce n'est pas une action sensible, mais elle rend le contrôle d'exhaustivité moins lisible. | **Faible** | `p6-recette` (documenté) — ou `p1-socle` pour isoler l'`upsert` | Isoler l'`upsert` dans une fonction dédiée `ensureShopSettings()` : l'action de téléchargement redeviendrait **purement en lecture**. |
 | `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** `/debts` n'existe dans `src/app/**` : la cible « Dettes » du geste de vente ne mène nulle part. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | ✅ **Corrigée — sous-lot `P6.2 bis`** : `src/app/(admin)/debts/page.tsx` a été créée ; `GET /debts` répond **200** (mesuré sur le serveur de production, session `CASHIER`) ; l'écran rend la vue dettes `FCT-703` (liste triable 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche client ») ; preuve `src/lib/__tests__/p62bis-http-proof.test.ts` **6/6** (`P62BIS_HTTP_PROOF=1`). La correction a été **créer la page**, et non re-pointer la navigation vers `/customers` : `/debts` est une route **contractuelle** (`FCT-105`, §16.11) et `/customers` est l'écran du carnet clients (CDC v2.20). |
-| `AN-P6.2-4` | `StockMovement` est la **seule** trace des entrées de stock (réception, décomposition) et des sorties par perte ; le CDC `NFR-06` exige « utilisateur + horodatage + motif » pour toute action sensible — c'est **satisfait**, mais ces mouvements ne sont pas dans le journal d'audit, donc ils ne sont pas consultables dans l'écran `/admin/audit`. | **Faible** | `p4-client` (journal d'audit) | Étendre le journal `/admin/audit` aux mouvements de stock, ou documenter explicitement la limite. |
+| `AN-P6.2-4` | Les mouvements de stock qui ne sont pas des **entrées de valeur** — la **décomposition de carton** (`PACK_BREAKDOWN`) — ne sont pas dans le journal d'audit : ils ne sont donc pas consultables dans l'écran `/admin/audit` (le CDC `NFR-06` reste **satisfait** : `StockMovement` porte l'utilisateur, l'horodatage et le motif). **Volet résolu par `P7.1`** : la **réception** de stock écrit désormais une entrée `AuditLog` `STOCK_IN` **consultable** dans `/admin/audit` (preuve `src/lib/__tests__/p71-stock-in-proof.test.ts`, cas (b)) ; les **sorties par perte** y sont déjà tracées (`STOCK_ADJUST`). | **Faible** | `p4-client` (journal d'audit) | Étendre le journal `/admin/audit` aux mouvements de stock (décomposition de carton), ou documenter explicitement la limite. |
 
 **Aucune anomalie `❌`** : aucune action sensible n'est dépourvue de trace.
 
@@ -228,7 +231,7 @@ npm run quality:security
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:security` | **0 anomalie** — 59 Server Actions · 39 en écriture · 49 sites d'audit · 44 actions distinctes · 41 lignes d'inventaire |
+| `npm run quality:security` | **0 anomalie** — 59 Server Actions · 39 en écriture · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire |
 | Mutations contrôlées | **3** introduites, **3** échecs constatés, **3** retirées |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
 
