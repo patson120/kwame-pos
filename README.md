@@ -335,10 +335,11 @@ Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
 | Document | Contenu |
 | :--- | :--- |
 | [Journal de recette](docs/RECETTE.md) | L'état des **16** critères `AC-01` → `AC-16`, la preuve rejouée pour chacun, les anomalies constatées et les réserves à lever |
+| [Protocole de recette terrain](docs/RECETTE_TERRAIN.md) | La grille **exécutable** à faire remplir sur un poste réel pour produire la preuve des **2** réserves de terrain (`AC-01` geste humain d'une vente · `AC-13` installation PWA et lancement hors-ligne sur Android) |
 | [Matrice de couverture](docs/COUVERTURE.md) | Les **133** exigences du CDC, chacune routée vers un fichier de test, une preuve HTTP ou une démonstration de phase |
 | [Durcissement](docs/DURCISSEMENT.md) | L'inventaire des **actions sensibles** et de leurs traces d'audit, et le garde-fou `quality:security` |
 | [Performance](docs/PERFORMANCE.md) | Les **mesures** de performance : ajout au panier, recherche sur 1 000 produits, cycle serveur d'une vente — et ce qui n'est pas mesurable ici |
-| [Accessibilité](docs/ACCESSIBILITE.md) | Les **283** cibles tactiles relevées, les **22** couples de contraste mesurés, et ce qui relève de l'ergonomie humaine |
+| [Accessibilité](docs/ACCESSIBILITE.md) | Les **284** cibles tactiles relevées, les **22** couples de contraste mesurés, et ce qui relève de l'ergonomie humaine |
 | [Qualité](docs/QUALITE.md) | Les sept contrôles du garde-fou `quality:code`, l'audit du code mort, l'hygiène des dépendances et l'analyse du risque résiduel |
 | [Dossier de sign-off](docs/SIGNOFF.md) | L'état des **16** critères, les **2** réserves et les **5** réserves terrain, le risque résiduel accepté et le **bloc de signature vide** |
 

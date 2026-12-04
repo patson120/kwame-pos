@@ -7,13 +7,13 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Dossier de sign-off de la recette (CDC livrable **6.9**) |
-| **Sous-lot** | `P6.4` — documentation & dossier de sign-off |
+| **Sous-lot** | `P6.4` — documentation & dossier de sign-off · **mis à jour par `P8.1`** — protocole de recette terrain |
 | **Projet** | Kwamé POS Super-App — version applicative **1.0.0** (`package.json`) |
 | **Cahier des charges de référence** | `CAHIER_DES_CHARGES.md` — **v2.28** consolidée & complète |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
-| **Date d'établissement** | 2026-11-30 |
-| **Mise à jour** | sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
+| **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-03** (sous-lot `P8.1`) |
+| **Mise à jour** | sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
 | **État de la recette** | **16** critères : **14 ✅** · **2 ⚠️** · **0 ❌** |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128 ✅** · **5 ⚠️** · **0 ❌** |
 
@@ -145,6 +145,52 @@
 > **aucune** action n'est demandée au receveur. Trace complète :
 > `docs/RECETTE.md` § 4.4.
 
+### 3.5 Les réserves de terrain — un **protocole** exécutable
+
+> Les **2** réserves `AC` (`AC-01`, `AC-13`) et les **5** réserves d'exigences
+> (§ 3.2) ne peuvent pas être levées par une **machine** : elles demandent un
+> **geste humain** et un **appareil réel**. Le sous-lot **`P8.1`** (phase 8 —
+> « Fiabilisation & closure », ouverte le **2026-12-03**) a produit le
+> **protocole** qui rend ces réserves **exécutables** par un tiers, sur un poste
+> réel : **`docs/RECETTE_TERRAIN.md`**.
+
+| Ce que le protocole apporte | Contenu |
+| :--- | :--- |
+| **Les préalables** | Une liste de **10** prérequis, chacun avec la manière de le vérifier **en une minute** — et la mention explicite de ce qui est **déjà vérifié dans le projet** et de ce qui **ne peut être vérifié que par le gérant** |
+| **La recette `AC-01`** | Le pas-à-pas de la **vente complète** (scan → 2ᵉ article → quantité → paiement fractionné **Espèces + MTN MoMo** avec référence → validation → impression), la **grille de chronométrage à 6 lignes** (une par geste, heure de départ et heure d'arrivée à chaque étape), le critère de réussite (**total < 30 s**, seuil **bloquant**, **médiane** de **3** mesures) et ce qu'il faut noter en cas d'échec |
+| **La recette `AC-13`** | Les **trois volets** — installation (avec les **captures attendues**), **lancement hors-ligne** (coupure réseau physique, vente hors-ligne, synchronisation au retour), **Mode ENEO Outage** en un clic — et la **démarche de contournement** si le navigateur refuse l'installation |
+| **La grille de saisie** | Un tableau **réutilisable tel quel**, à **3 lignes minimum** (date · poste · opérateur · résultat `AC-01` en secondes · installé ? hors-ligne ? ENEO ? · observations), aux **cellules vides** |
+| **La sortie de secours** | Ce qu'il faut relever (capture, message exact, versions, heure), **où** le consigner (journal de recette, § 4, nouvelle réserve nommée) et ce qu'il ne faut **pas** faire (rien corriger en boutique) |
+| **Les limites** | Ce que le protocole **ne peut pas** décider — et le rappel que `AC-01` et `AC-13` **restent en réserve** tant qu'il n'a pas été exécuté **et** renseigné |
+
+> **Ce que le protocole ne fait pas.** Il **ne lève aucune réserve** : il
+> **prépare** la preuve, il ne la constitue pas. `AC-01` et `AC-13` **restent
+> en réserve** (`⚠️`) tant que le protocole n'a pas été **exécuté sur un poste
+> réel** et **renseigné**, et que le relevé n'a pas été joint au dossier. La
+> levée est une **décision humaine**, prise au vu du relevé.
+
+#### 3.5.1 Les préalables vérifiés — le protocole est **exécutable**, pas une liste d'intentions
+
+| Prérequis du protocole | Ce qui est vérifié dans le dépôt | Comment |
+| :--- | :--- | :--- |
+| **3 produits à scanner** au minimum | **20** produits au catalogue d'amorçage, **tous** barcodés (`6134001234501` → `6134001234520`) | requête sur la base amorcée, **2026-12-03** |
+| **1 article « en gros »** (variante `RG-008`) | « Carton Nido (24 boîtes) » — prix de gros **6 900 F** à partir de **4** unités (détail **7 200 F**), **12** en stock | idem |
+| Les écrans **`/pos`** et **`/pos/shift`** | **servis** et **protégés** : sans session, `GET /pos` et `GET /pos/shift` répondent **307** vers la page de connexion (`GET /login` → **200**) | serveur de production, **2026-12-03** |
+| L'**impression du ticket** | bouton « Imprimer le reçu » → fenêtre d'impression du navigateur (`src/components/pos/receipt-panel.tsx`) | lecture du code livré |
+| Le **Mode ENEO « 1 clic »** | **bouton unique** dans l'en-tête — ni menu, ni confirmation, ni réglage en plusieurs étapes (`src/components/offline/eneo-mode-toggle.tsx`) | lecture du code livré · preuve `P5.3` |
+| L'**installation PWA** (manifeste, icônes) | `start_url: /pos`, `display: standalone`, thème `#09090B`, **3** icônes **PNG** (192×192, 512×512, 512×512 « maskable ») + une image de démarrage **1024×1024** ; `GET /manifest.webmanifest` et `GET /sw.js` → **200** | `src/lib/pwa/manifest.ts`, `public/icons/**`, serveur de production |
+| La **référence de transaction MoMo** | **obligatoire** pour MTN MoMo ; **1 à 64** caractères, commençant par une lettre ou un chiffre (`src/lib/pos-payment.ts`) | lecture du code livré |
+| Les **sessions `MANAGER` et `ADMIN`** | comptes d'amorçage : un `MANAGER` (**connexion par code PIN**) et un `ADMIN` (**e-mail + mot de passe**) | `prisma/seed.ts` · `README.md` § 4 |
+| Le **paiement hors-ligne en espèces seulement** | MTN MoMo, Orange Money et crédit **refusés** hors-ligne — **comportement attendu**, à ne pas compter comme un défaut | règle appliquée par le code livré |
+
+> **Ce qui n'est pas vérifiable ici** — et que le protocole écrit comme un
+> **prérequis à vérifier par le gérant**, jamais comme un fait acquis :
+> l'existence d'un **poste Android réel**, sa **version d'OS**, la **version du
+> navigateur**, l'**installation effective** de l'application, la **coupure
+> réseau physique** et le **déroulement d'un ticket sur imprimante**. Ces
+> points-là **n'ont jamais été constatés** : c'est précisément ce que la
+> campagne de terrain doit établir.
+
 ---
 
 ## 4. Couverture des exigences
@@ -161,6 +207,12 @@
 | **Anomalies de couverture** | **0** | `npm run quality:coverage` |
 
 Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
+
+> **Re-mesure `P8.1` (2026-12-03)** — `npm run quality:coverage` : **133**
+> exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **187** fichiers de preuve cités
+> et présents, **0** introuvable, **0** anomalie. Les compteurs de ce § 4 sont
+> donc **inchangés** : le sous-lot `P8.1` ne modifie **aucun** code de
+> production, **aucune** preuve et **aucun** statut d'exigence.
 
 ---
 
@@ -181,6 +233,15 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Vulnérabilités (`npm audit`) | **3** — **2 critiques**, **1 haute** (cf. § 6) |
 | Preuves de qualité (`npm run test:quality`) | **25** tests verts |
 
+> **Re-mesure `P8.1` (2026-12-03)** — `npm run quality:todos` → **0
+> occurrence** (code livré propre) ; `npm run quality:code` → **602** fichiers
+> parcourus, **569** fichiers de code, **7** contrôles, **0** anomalie ;
+> `npm run quality:deadcode` → **560** modules, **1 919** exports, **484**
+> exports sans consommateur, **code mort : 0** ; `npm run test:quality` →
+> **25** tests verts (**3** ignorés) ; `npm audit` → **3** vulnérabilités
+> (**2 critiques**, **1 haute**). **Tous les compteurs de ce § 5.1 sont
+> inchangés** : `P8.1` ne produit **aucun** code.
+
 ### 5.2 Sécurité & anti-fraude — `docs/DURCISSEMENT.md`
 
 | Mesure | Valeur |
@@ -190,6 +251,15 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Sites d'écriture du journal d'audit | **50** — **45** actions d'audit distinctes |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update` / `delete` / `upsert`) | **0** |
+
+> **Re-mesure `P8.1` (2026-12-03)** — `npm run quality:security` → **0**
+> anomalie : **59** Server Actions (**38** en écriture · **21** en lecture
+> seule), **50** sites d'écriture d'audit, **45** actions d'audit distinctes,
+> inventaire **41** lignes (**40 ✅** · **1 ⚠️** · **0 ❌**), **5** opérations
+> de mutation du journal contrôlées. **Tous les compteurs de ce § 5.2 sont
+> inchangés** : `P8.1` **ne touche à aucun code de production** — le journal
+> d'audit reste **append-only**, et aucune route d'écriture ou de suppression
+> sur ce journal n'a été ajoutée.
 
 ### 5.3 Performance — `docs/PERFORMANCE.md`
 
@@ -223,6 +293,27 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 > **169,1 ms**, soit encore **30,9 ms** de marge). Les écarts avec la
 > campagne `P6.2` vont **dans les deux sens** : ils sont liés à la **charge
 > machine**, pas au code. **La mesure de référence reste celle du `P6.2`.**
+>
+> **Re-mesure `P8.1` (2026-12-03)** — les trois mesures ont été **rejouées**
+> sur le build de production **redémarré** (`npx tsx scripts/measure-performance.ts`,
+> `P31_PERF_PROOF=1 npx vitest run src/lib/__tests__/pos-performance.test.ts`,
+> `P38C_TIMING_PROOF=1 npx vitest run src/lib/__tests__/p38c-sale-timing.test.ts`),
+> `npm run db:verify` → **137/137** après chacune :
+>
+> | Mesure rejouée | Seuil | Valeur mesurée le 2026-12-03 | Verdict |
+> | :--- | :---: | :---: | :---: |
+> | Ajout au panier — médiane / pire cas | < 100 ms | **0,005 ms** / **1,660 ms** | ✅ |
+> | Recherche sur 1 000 produits — médiane des 4 chemins | < 200 ms | **1,48 ms** (code-barres) · **10,34 ms** (préfixe) · **11,71 ms** (contient) · **10,76 ms** (catégorie) | ✅ |
+> | Cycle serveur d'une vente complète — médiane / pire cas | — | **238,4 ms** / **516,3 ms** (scan **31,4** · recherche **108,7** · encaissement **73,1** · reçu **29,4**) | ✅ |
+>
+> Les **deux** seuils chiffrés de `NFR-01` restent **tenus**, y compris au
+> **pire cas** observé (recherche HTTP : **179,0 ms** pour un budget de
+> **200 ms**). L'écart avec la campagne `P6.2` (médiane **165,3 ms**) va
+> **dans le sens défavorable** et porte sur la **charge machine** du poste de
+> mesure, **pas sur le code** : **la mesure de référence reste celle du
+> `P6.2`**. La réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste **entière** :
+> elle **n'est pas mesurable ici**, et le protocole de terrain ne la mesure pas
+> davantage.
 
 ### 5.4 Accessibilité tactile — `docs/ACCESSIBILITE.md`
 
@@ -310,6 +401,16 @@ l'architecte reste **`next@16.4.6`**, qui corrige la même plage.
 | **Sous-lot proposé après le sign-off** | **Migration `next` 16.4.6**, avec revalidation complète : `npx tsc --noEmit`, `npm run lint`, `npm run build`, suite de tests complète, rejeu des **40** fichiers de preuve HTTP, `npm run db:verify`, et **amendement du CDC** si la migration est retenue |
 | **Propriétaire** | Chef de projet (arbitrage de pile) — à ouvrir **après** signature |
 
+> **Re-mesure `P8.1` (2026-12-03)** — `npm audit` → **3** vulnérabilités
+> (**2 critiques**, **1 haute**) : `next@14.2.35` (**26** avis, plage
+> `<= 16.3.0-preview.10`, correctif proposé `next@16.5.0`), `postcss`
+> **imbriqué** dans `next` (**4** avis — le `postcss` de premier niveau du
+> projet est en **8.5.34** et **n'est pas** vulnérable) et `cross-spawn@7.0.6`
+> (dépendance de **développement**, avis visant **Windows**). **La décision du
+> § 6.3 est inchangée** : ne pas majorer dans le cadre de la recette,
+> migration **planifiée après le sign-off**. Le sous-lot `P8.1` **n'apporte
+> aucune** réduction du risque résiduel : il **ne produit aucun code**.
+
 ---
 
 ## 7. Bloc de signature préparé
@@ -358,6 +459,7 @@ En signant, le receveur :
 | Gestes du caissier | `docs/GUIDE_CAISSIER_FR.md` · `docs/GUIDE_CAISSIER_EN.md` |
 | Gestion, exploitation, sauvegardes | `docs/GUIDE_ADMIN.md` |
 | Journal de recette, anomalies, réserves | `docs/RECETTE.md` |
+| Protocole de recette **terrain** (`AC-01`, `AC-13`) | [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) |
 | Couverture des 133 exigences | `docs/COUVERTURE.md` |
 | Actions sensibles et journal append-only | `docs/DURCISSEMENT.md` |
 | Mesures de performance | `docs/PERFORMANCE.md` |

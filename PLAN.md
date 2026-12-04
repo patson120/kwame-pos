@@ -1,7 +1,12 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.28 (`CAHIER_DES_CHARGES.md` §16). **43 sous-lots** répartis
-> sur 7 phases, chacun validé explicitement avant de passer au suivant.
+> Plan d'exécution derived du CDC v2.28 (`CAHIER_DES_CHARGES.md` §16). **48 sous-lots** répartis
+> sur 8 phases, chacun validé explicitement avant de passer au suivant.
+> La **phase 8** (« Fiabilisation & closure ») a été ouverte le **03/12/2026** sur mandat du
+> chef de projet, après la **clôture de la gate P7** : le plan d'exécution produit étant
+> **entièrement livré (43/43)**, elle traite ce qui reste **hors périmètre d'un sous-lot
+> produit** — réserves de recette terrain, décision de migration de pile, fraîcheur de la
+> suite de tests, audit du risque transverse, dernier écart de l'inventaire anti-fraude.
 > La **phase 7** (« Durcissement métier & ergonomie de terrain ») a été ouverte le **30/11/2026**
 > sur mandat du chef de projet : elle traite les anomalies **réserves** relevées en recette,
 > triées par **impact d'exploitation** réel pour une boutique.
@@ -24,14 +29,14 @@
 
 | Agent | Rôle | Sous-lots | dont phase 7 | Exigences |
 | :--- | :--- | :---: | :---: | :---: |
-| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | **0** (les **43** sont livrés par les agents de phase) | — | 133 (transverse) |
+| `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | **0** (les **48** sont livrés par les agents de phase ; `P8.5` est **co-piloté**) | — | 133 (transverse) |
 | `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | **8** | `P7.4` | 32 |
-| `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | **5** | `P7.1` | 19 |
+| `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | **7** | `P7.1` · `P8.2` `P8.4` | 19 |
 | `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | **13** | `P7.3` `P7.5` | 50 |
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
-| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **5** | — | 120 (revue) |
-| **Total** | — | **43** | **5** | **133** |
+| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` | 120 (revue) |
+| **Total** | — | **48** | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -257,6 +262,44 @@ les **40** fichiers de preuve rejoués (**14** non-régressions vertes une par u
 
 ---
 
+### Phase 8 — Fiabilisation & closure (43 sous-lots livrés) · à partir de `p6-recette`
+
+> **Ouverte le 03/12/2026 sur mandat du chef de projet** (« reprends les activités avec toute
+> ton équipe »), après la **clôture de la gate P7** (**5/5**). Le plan d'exécution étant
+> **entièrement livré et validé (43/43)**, cette phase ne crée **aucune fonctionnalité** :
+> elle traite ce qui reste **hors du périmètre d'un sous-lot produit** — les **réserves de
+> recette terrain**, la **décision de migration de pile**, la **fraîcheur de la suite de
+> tests**, l'**audit du risque transverse** et le **dernier écart ouvert** de l'inventaire
+> anti-fraude.
+
+| ID | Intitulé | Réserve / écart traité | Agent | Exigences | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
+| `P8.1` | **Protocole de recette terrain** des **2** réserves (`AC-01` geste humain d'une vente complète · `AC-13` installation PWA + lancement hors-ligne sur Android réel) : grille **exécutable** sur poste réel (préalables, pas-à-pas, chronométrage, captures attendues, section de saisie), **dossier de sign-off** remis **prêt à signer** (valeurs du jour, bloc de signature inchangé) — `docs/RECETTE_TERRAIN.md` (**créé**) · `docs/SIGNOFF.md` § 3.5 + § 3.5.1 · `docs/RECETTE.md` § 4.7 | `AC-01` `AC-13` | `p6-recette` | `AC-01` `AC-13` `FCT-901` `FCT-905` `NFR-01` `UI-09` `CTX-01` | `P7.5` | ✅ |
+| `P8.2` | **Ancrage temporel des preuves** : la preuve `batch-scenario-proof.test.ts` asserte `daysRemaining === 30` alors que le **seed est relatif** (`inDays(30)`) ⇒ la suite devient **rouge par vieillissement**, pas par défaut produit. Assertions rendues **indépendantes du jour** (ancrage sur la **date de péremption stockée**) + **balayage** de tout le dépôt pour les autres assertions datées | fraîcheur de la suite | `p2-stock` | `RG-005` `NFR-05` `AC-14` | `P7.5` | ☐ |
+| `P8.3` | **Audit du manifeste d'actions partagé** : **34** composants clients importent un module `"use server"` (risque mesuré en `P7.2`, `E6`) — **mesure** du risque réel (fragments client concernés, surface exposed, routes à risque), **ordre de priorité**, et **décision argumentée** : refactor justifié, ou **clôture du sujet** | `E6` (différé en `P7.2`) | `p6-recette` | `SEC-01` `SEC-04` `NFR-05` | `P7.5` | ☐ |
+| `P8.4` | **Traçabilité de la décomposition de carton** (`STOCK_PACK_BREAKDOWN`) — dernier **⚠️** de l'inventaire anti-fraude : le mouvement de stock existe, la **trace d'audit** non — **amendement CDC v2.29** (documentation seule, symétrique de `P7.1`) | `AN-P6.2-1b` | `p2-stock` | `SEC-01` `FCT-503` `RG-002` `RG-001` `NFR-03` | `P8.2` | ☐ |
+| `P8.5` | **Dossier de décision « migration `next` 16.x »** : ce qui casse (React 19 · `next-intl` · `next-auth` · Serwist), coût de la revalidation (**43** sous-lots de preuve), calendrier, arbitrage **`16.4.6` vs `16.5.0`** — **décision du chef de projet**, **aucune** migration exécutée | `Q-03` (risque `next@14.2.35`) | **architecte** + `p6-recette` | `SEC-01` `NFR-01` | `P8.3` | ☐ |
+
+**Gate P8** — [~] **1/5** — [x] Les **2** réserves de recette terrain sont **exécutables** par un tiers, sur un poste réel
+(*`P8.1` — `docs/RECETTE_TERRAIN.md` (**347** lignes) : **10** préalables (chacun avec « où c'est vérifié »),
+grille de chronométrage **6 lignes** (seuil **30 s bloquant**, médiane de **3**), grille de saisie **vide**,
+captures attendues, **démarche de contournement** si le navigateur refuse l'installation, et **§ 7** qui
+énonce ce que le protocole **ne peut pas** décider (`NFR-01` 60 FPS · `NFR-02` 5 ventes) ; dossier de sign-off
+**§ 3.5** + **§ 3.5.1** (**9** préalables vérifiés), **bloc de signature intact** ; **aucun** verdict modifié*) ·
+[ ] Le dossier de sign-off est **prêt à signer** (valeurs du jour, aucun verdict modifié) — **la signature
+humaine** reste à faire (le § 7 est **prêt**, il n'est **pas** coché) · [ ] La suite de tests ne peut plus devenir rouge
+**par vieillissement** · [ ] Le risque du manifeste d'actions partagé est **mesuré** et **tranché** (refactor
+ou clôture) · [ ] L'inventaire anti-fraude est à **41 ✅ · 0 ⚠️ · 0 ❌** · [ ] Le dossier de décision `next` est
+**remis** au chef de projet · [ ] **0** régression : suite complète, **7** garde-fous à **0**, `db:verify` **137/137**
+
+> **Engagement de toute l'équipe** : `p2-stock` (`P8.2`, `P8.4`) · `p6-recette` (`P8.1`, `P8.3`, `P8.5`) ·
+> `p1-socle`, `p3-caisse`, `p4-client`, `p5-offline` — mobilisés **par `P8.3`** : si l'audit conclut que
+> le refactor « use server » est justifié, il se découpe **un sous-lot par dépôt** (les **34**
+> composants sont répartis entre eux) ; sinon l'audit **clôt le sujet** et leur contribution est
+> consignée « aucune action requise ». **Aucun sous-lot artificiel n'est créé.**
+
+---
+
 ## 5. Points de validation — récapitulatif
 
 | Gate | Critères cumulés | Sous-lot de clôture | Statut |
@@ -268,6 +311,7 @@ les **40** fichiers de preuve rejoués (**14** non-régressions vertes une par u
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ✅ — **4/5** (le 5ᵉ : lancement hors-ligne, réserve terrain) |
 | P7 | réception tracée · remboursement depuis `/debts` · largeur tactile garantie · inventaire anti-fraude propre · surface d'attaque bornée | `P7.5` | ✅ — **5/5** (`P7.1` : réception de stock tracée `STOCK_IN` — **amendement CDC v2.28** ratifié · `P7.2` : remboursement de dette encaissable **depuis `/debts`** — cause racine du chunk d'actions commun **supprimée** · `P7.3` : largeur tactile **garantie** comme la hauteur — garde-fou **durci** · `P7.4` : inventaire anti-fraude **propre** — la lecture des paramètres n'écrit plus · `P7.5` : surface d'attaque locale **bornée** — **2** bornes complémentaires (**256 Kio** traitement / **1 Mio** réception) + refus de méthode `405` ; risque **réduit, non supprimé** — migration `next` **planifiée après le sign-off**) |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **5/5** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain · `P6.2` ✅ : **3** garde-fous automatisés, **1** défaut produit détecté et routé · `P6.2 bis` ✅ : route `/debts` **servie** (`AN-P6.2-3` close) · `P6.3` ✅ : `quality:code` **7 contrôles / 0 anomalie** · `quality:deadcode` **code mort : 0** · **1 593/1 593** tests (36 fichiers de preuve rejoués) · `P6.4` ✅ : documentation de livraison + **dossier de sign-off** `docs/SIGNOFF.md` · **7ᵉ garde-fou** `quality:docs` · **sign-off en attente de signature humaine**) |
+| P8 | réserves terrain **exécutables** · sign-off **prêt à signer** · suite **fraîche** · risque transverse **tranché** · inventaire **0 ⚠️** · dossier `next` **remis** | `P8.5` | ▶ — phase ouverte le 03/12/2026 (après clôture de la gate P7) |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)
 

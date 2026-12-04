@@ -9,7 +9,7 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Matrice de couverture** | `docs/COUVERTURE.md` — **133 exigences** |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
-| **Mise à jour** | sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : la réserve **`AN-P6.2`** (surface d'attaque locale — un appareil **malveillant** du **réseau local** pouvait interroger le serveur sans session et charger un corps **volumineux** en mémoire) passe de « **ouverte** » à « **bornée — risque résiduel réduit, non supprimé** » (§ 4.6) : **deux bornes complémentaires** — traitement **256 Kio**, réception **1 Mio** — et un **refus de méthode** (`405` JSON + en-tête `Allow`) **avant** l'application ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌), la réserve des **60 FPS** (`NFR-01`, `CTX-08`) restant **entière**. Mise à jour antérieure : sous-lot **`P7.4`** — *propreté de l'inventaire anti-fraude* : la réserve **`AN-P6.2-2`** (le téléchargement du catalogue hors-ligne était classé « **en écriture** » à cause d'un `upsert` **technique** de la ligne de paramètres) est **levée** (§ 4.2 et § 4.5) — l'`upsert` **technique** a été **supprimé de la lecture** (`getShopSettings()` est **purement lecteur**) et la **création** de la ligne revient au **chemin qui écrit**, déjà sensible et déjà tracé ; l'inventaire anti-fraude passe de **39 ✅ / 2 ⚠️** à **40 ✅ / 1 ⚠️** (`docs/DURCISSEMENT.md` § 2 et § 3) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** (3 largeurs non garanties) est **levée** (§ 4.2 et § 4.4) ; le garde-fou `npm run quality:a11y` est **durci** (une largeur non garantie est désormais une **anomalie**, sortie **1** — `docs/ACCESSIBILITE.md` § 7.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). |
+| **Mise à jour** | sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) ne sont pas des **exigences de code** — ce sont des **décisions humaines** : le sous-lot produit le **protocole** (`docs/RECETTE_TERRAIN.md`) qui permet à un tiers de **produire la preuve** sur un poste réel (grille de chronométrage à 6 lignes, grille de saisie, captures attendues, diagnostic). Les **2** réserves sont **rendues exécutables**, **pas levées** : `AC-01` et `AC-13` **restent en réserve** jusqu'à l'**exécution et le renseignement** du protocole, et la décision de levée est **humaine** (§ 4.7). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌) ; § 5 **re-mesuré** le **2026-12-03** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137**). Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : la réserve **`AN-P6.2`** (surface d'attaque locale — un appareil **malveillant** du **réseau local** pouvait interroger le serveur sans session et charger un corps **volumineux** en mémoire) passe de « **ouverte** » à « **bornée — risque résiduel réduit, non supprimé** » (§ 4.6) : **deux bornes complémentaires** — traitement **256 Kio**, réception **1 Mio** — et un **refus de méthode** (`405` JSON + en-tête `Allow`) **avant** l'application ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌), la réserve des **60 FPS** (`NFR-01`, `CTX-08`) restant **entière**. Mise à jour antérieure : sous-lot **`P7.4`** — *propreté de l'inventaire anti-fraude* : la réserve **`AN-P6.2-2`** (le téléchargement du catalogue hors-ligne était classé « **en écriture** » à cause d'un `upsert` **technique** de la ligne de paramètres) est **levée** (§ 4.2 et § 4.5) — l'`upsert` **technique** a été **supprimé de la lecture** (`getShopSettings()` est **purement lecteur**) et la **création** de la ligne revient au **chemin qui écrit**, déjà sensible et déjà tracé ; l'inventaire anti-fraude passe de **39 ✅ / 2 ⚠️** à **40 ✅ / 1 ⚠️** (`docs/DURCISSEMENT.md` § 2 et § 3) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** (3 largeurs non garanties) est **levée** (§ 4.2 et § 4.4) ; le garde-fou `npm run quality:a11y` est **durci** (une largeur non garantie est désormais une **anomalie**, sortie **1** — `docs/ACCESSIBILITE.md` § 7.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). |
 
 > **Statut binaire** (`CRITERES_ACCEPTATION.md` §1) : chaque critère est
 > **conforme** ou **non conforme**. Aucun « conforme à 80 % ». Les **seuils
@@ -331,13 +331,68 @@
 
 ---
 
+### 4.7 Réserves de terrain — rendues **exécutables** par le sous-lot `P8.1`
+
+> **Les 2 réserves `AC` ne sont pas levées : elles sont rendues
+> **exécutables**.** `AC-01` (« vente complète en moins de 30 secondes ») et
+> `AC-13` (« PWA installée sur Android + Mode ENEO Outage ») portent sur des
+> faits qu'**aucune machine ne peut constater** : le **geste humain** d'une
+> vente (scan physique, saisie, terminal MoMo, impression) et les
+> **comportements du navigateur** sur un appareil réel (installation,
+> lancement hors-ligne). Le budget **machine** est établi ; la part
+> **humaine** ne l'est pas.
+>
+> Le sous-lot **`P8.1`** (phase 8 — « Fiabilisation & closure », ouverte le
+> **2026-12-03**) ne produit **aucun code** : il produit le **protocole**
+> **`docs/RECETTE_TERRAIN.md`**, exécutable par une personne qui **n'a pas
+> participé au développement**. Le dossier contenait des **critères**
+> (« scanner un code-barres… ») ; il contient désormais un **protocole**
+> (préalables vérifiés, pas-à-pas, grille de chronométrage, captures
+> attendues, grille de saisie, démarche de diagnostic, limites honnêtes).
+>
+> **Aucun verdict n'est modifié** : les **16** `AC` restent **14 ✅ / 2 ⚠️ /
+> 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**. Le protocole
+> **prépare** la preuve, il ne la constitue pas.
+
+| # | Fait métier | Livraison (`P8.1`) | Ce qui reste à faire | Où |
+| :--- | :--- | :--- | :--- | :--- |
+| `AC-01` | La **part humaine** d'une vente complète n'est **pas mesurable par une machine** : le budget machine est établi (cycle serveur, médiane **188,7 ms** au relevé `P6.1`), mais **aucun temps humain** n'a été simulé. | Le **protocole de recette terrain** : déroulé pas-à-pas de la vente complète (scan → 2ᵉ article → quantité → paiement fractionné **Espèces + MTN MoMo** avec référence → validation → impression), **grille de chronométrage à 6 lignes** (une par geste, heure de départ et heure d'arrivée à chaque étape), critère de réussite (**total < 30 s**, seuil **bloquant**, **médiane** de **3** mesures, écart toléré **entre** les mesures et **justifié**), et ce qu'il faut noter en cas d'échec. | **Exécuter** le protocole sur un poste de caisse réel, **remplir** la grille (3 lignes minimum) et **transmettre** le relevé au chef de projet. | [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) § 3 et § 5 |
+| `AC-13` | L'**installation** de la PWA et le **lancement hors-ligne** sont des **comportements du navigateur** : observables **uniquement** sur un poste Android réel. | Les **trois volets** du protocole — **installation** (captures **icône + écran de démarrage**), **coupure réseau physique** puis relance **depuis l'icône** (catalogue, panier, vente en espèces, synchronisation au retour du réseau), **Mode ENEO Outage en 1 clic** (capture du thème OLED) — plus la **démarche de contournement** et le relevé à consigner si le navigateur refuse l'installation. | **Exécuter** le protocole sur un téléphone Android réel, cocher les cases de la grille et joindre les captures. | [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) § 4 et § 5 |
+
+> **Préalables vérifiés dans le dépôt** — c'est ce qui distingue un protocole
+> **utilisable** d'une liste d'intentions : **20** produits au catalogue
+> d'amorçage, **tous** barcodés (`6134001234501` → `6134001234520`, relevé en
+> base le **2026-12-03**) ; « Carton Nido (24 boîtes) » comme article « en gros »
+> (prix de gros **6 900 F** à partir de **4** unités) ; `/pos` et `/pos/shift`
+> **servis et protégés** (`GET` → **307** vers la connexion, `GET /login` →
+> **200**) ; impression du ticket par la fenêtre d'impression du navigateur ;
+> Mode ENEO **1 clic** (bouton unique dans l'en-tête) ; manifeste PWA
+> (`start_url: /pos`, `display: standalone`, **3** icônes **PNG** + splash),
+> `GET /manifest.webmanifest` et `GET /sw.js` → **200** ; **référence MoMo
+> obligatoire** ; comptes d'amorçage `MANAGER` (code PIN) et `ADMIN` (e-mail +
+> mot de passe) ; paiement hors-ligne **en espèces seulement**.
+> **Ce qui n'est pas vérifiable ici** — et que le protocole écrit comme un
+> **prérequis à vérifier par le gérant** : l'existence d'un **poste Android
+> réel**, les **versions** (OS, navigateur), l'**installation effective**, la
+> **coupure réseau physique** et le **déroulement d'un ticket** sur
+> imprimante.
+
+---
+
 ## 5. Commandes exécutées et résultats
 
 > **Relevé du jour — 2026-12-03** (mise à jour documentaire du sous-lot
-> `P7.5`) : toutes les commandes ci-dessous ont été **rejouées** sur le build
-> de production redémarré (`.opencode/serve.sh` — `GET /login` → **200**).
+> `P8.1`) : toutes les commandes ci-dessous ont été **rejouées** sur le build
+> de production **redémarré** (`.opencode/serve.sh` — `GET /login` → **200**).
 > Les lignes antérieures à cette mise à jour conservent le relevé de leur
 > campagne.
+>
+> **Ce que le sous-lot `P8.1` change** : rien dans le **code** (aucune
+> modification de production, **aucune** preuve, **aucun** statut). Le
+> sous-lot produit un **protocole** ([docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md),
+> § 4.7) et **re-mesure** les compteurs du dossier. Le tableau ci-dessous est
+> le relevé **complet** de la passe `P8.1` : les valeurs qui n'ont pas bougé
+> le disent.
 
 | Commande | Résultat | Sortie |
 | :--- | :--- | :--- |
@@ -345,7 +400,7 @@
 | `npm run lint` | ✅ | **0 erreur, 0 avertissement** |
 | `npm run build` | ✅ | build de production réussi — **26** routes servies (sortie du build : **25** routes App Router ; `/sw.js` servi par Serwist ; `npm run quality:docs` : **26** routes servies, **26** documentées) |
 | `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
-| `npm test` | ✅ | **1 397 réussis / 1 397** — **99** fichiers passés, **38** ignorés (preuves HTTP et mesures opt-in), **242** tests ignorés |
+| `npm test` | ✅ | **1 397 réussis / 1 397** — **99** fichiers passés, **38** ignorés (preuves HTTP et mesures opt-in), **242** tests ignorés, **0** échec |
 | `npm run test:quality` | ✅ | **25** tests verts (**3** ignorés — **28** tests) |
 | `npm run quality:todos` | ✅ | `quality:todos — 0 occurrence (code livré propre)` |
 | `npm run db:verify` | ✅ | **137/137** — relancé après **chacune** des preuves HTTP rejouées |
@@ -354,8 +409,9 @@
 | `npm run quality:a11y` | ✅ | `0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée` — **284** cibles relevées · **280** conformes · **4** exemptées · **0** réserve de largeur · **22** couples de contraste |
 | `npm run quality:code` | ✅ | `0 anomalie` — **602** fichiers parcourus · **569** fichiers de code · **7** contrôles |
 | `npm run quality:deadcode` | ✅ | `0 anomalie` — **560** modules · **1 919** exports · **484** sans consommateur · **code mort : 0** |
-| `npm run quality:docs` | ✅ | `0 anomalie : la documentation décrit le code livré` — **26** routes servies, **26** documentées · **214** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **49** liens vérifiés |
+| `npm run quality:docs` | ✅ | `0 anomalie : la documentation décrit le code livré` — **12** documents Markdown analysés · **26** routes servies, **26** documentées · **223** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **61** liens vérifiés |
 | `npm run quality:all` | ✅ | `0 anomalie` sur les **7** garde-fous (`todos`, `coverage`, `security`, `a11y`, `code`, `deadcode`, `docs`) |
+| **Re-mesure performance `P8.1`** — `npx tsx scripts/measure-performance.ts` · `P31_PERF_PROOF=1 npx vitest run src/lib/__tests__/pos-performance.test.ts` · `P38C_TIMING_PROOF=1 npx vitest run src/lib/__tests__/p38c-sale-timing.test.ts` | ✅ | panier **0,005 ms** de médiane (pire **1,660 ms**) · recherche **1,48 / 10,34 / 11,71 / 10,76 ms** selon les 4 chemins (budget **200 ms**) · cycle serveur **238,4 ms** de médiane (pire **516,3 ms** ; scan **31,4** · recherche **108,7** · encaissement **73,1** · reçu **29,4**) → **les 2 seuils chiffrés de `NFR-01` restent tenus** ; `npm run db:verify` → **137/137** après chacune |
 | `P75_HTTP_PROOF=1 npx vitest run src/lib/__tests__/p75-local-surface.test.ts src/lib/__tests__/p75-surface-contract.test.ts` | ✅ | **17/17** — **10/10** en HTTP (cas (a) à (j)) + **7/7** en statique (contrat) — sous-lot `P7.5` |
 | Non-régressions `P7.5` — **14** preuves HTTP rejouées **une par une** | ✅ | **97/97** vertes — `P31` **7/7** · `P32` **6/6** · `P33` **14/14** · `P35` **6/6** · `P38C` **7/7** · `P41` **6/6** · `P42A` **5/5** · `P44` **6/6** · `P51` **10/10** · `P53` **5/5** · `P62BIS` **6/6** · `P71` **5/5** · `P72` **6/6** · `P73` **8/8** ; `npm run db:verify` → **137/137** après **chacune** |
 | Dents de la preuve `P7.5` (mutations contrôlées de l'architecte) | ✅ | **2** mutations introduites, **2** échecs constatés (`M-P75-M1` : `bodySizeLimit` retiré ⇒ **3** tests rouges ; `M-P75-M2` : restriction de méthode neutralisée ⇒ **4** tests rouges), **2** retirées — `docs/QUALITE.md` § 6.2.1 |
@@ -418,15 +474,23 @@
 
 | Réserve | Ce qui reste | Où | Qui | Comment on la lève |
 | :--- | :--- | :--- | :--- | :--- |
-| `AC-01` | Chronométrer le **geste humain** d'une vente complète (scan physique, saisie, terminal MoMo, impression) | Poste de caisse réel | Recette terrain — sous-lot **P6.1** | Relevé de 3 ventes chronométrées, total < **30 000 ms** consigné au journal |
+| `AC-01` | Chronométrer le **geste humain** d'une vente complète (scan physique, saisie, terminal MoMo, impression) | Poste de caisse réel | Recette terrain — [protocole de recette terrain](RECETTE_TERRAIN.md) (sous-lot **`P8.1`**, § 4.7) | Relevé de **3** ventes chronométrées (grille du protocole, § 3.2 et § 3.5), **total < 30 000 ms** consigné au journal de recette (§ 4) |
 | ~~`AC-06`~~ | ~~Durcir l'assertion textuelle du cas (d) de la preuve `P3.5`~~ | `src/lib/__tests__/p35-http-proof.test.ts` | Sous-lot **P6.3** — **LEVÉE** | ✅ **Résolue** : cas (d) et (e) durcis (montants + texte visible), mutation **prouvée** (1 cas en échec), preuve **6/6** — § 4.1 |
 | ~~`AC-06`~~ (bis) | ~~Angle mort du cas (d) de `P3.5` : absence du **montant attendu** non vérifiée dans le **texte visible** (`AN-06`)~~ | `src/lib/__tests__/p35-http-proof.test.ts` | Sous-lot **P6.1** — **LEVÉE** | ✅ **Résolue** : le cas (d) asserté désormais l'absence du montant attendu dans le **texte visible**, dans ses **deux** formes (brute + formatée) ; mutation **prouvée** (1 cas en échec), preuve **6/6** — § 4.1 |
 | ~~`AD-01`~~ | ~~Angle mort du cas (f) de `P3.2` : une fuite **rendue par le serveur** (montant affiché sans clé JSON) échappait à toutes les assertions (`AN-07`)~~ | `src/lib/__tests__/p32-http-proof.test.ts` | Sous-lot **P6.1** — **LEVÉE** | ✅ **Résolue** : le cas (f) asserté désormais, sur le **texte visible**, que les seuls montants affichés sont les prix du catalogue et les montants nuls ; mutation **prouvée** (1 cas en échec), preuve **6/6** — § 4.1 |
-| `AC-13` | Installer la PWA sur **Android** et vérifier le **lancement hors-ligne** (catalogue, clients, ventes) | Poste Android réel | Recette terrain — sous-lot **P6.1** | Ajout à l'écran d'accueil + ouverture hors-ligne constatée, captures au journal |
+| `AC-13` | Installer la PWA sur **Android** et vérifier le **lancement hors-ligne** (catalogue, clients, ventes) | Poste Android réel | Recette terrain — [protocole de recette terrain](RECETTE_TERRAIN.md) (sous-lot **`P8.1`**, § 4.7) | Ajout à l'écran d'accueil + ouverture hors-ligne constatée, **captures** (icône, splash, bandeau hors-ligne, rapport de synchronisation) jointes au relevé (grille du protocole, § 4 et § 5) |
 | `NFR-01` / `CTX-08` | Mesurer le **60 FPS** sur smartphone d'entrée de gamme | Poste Android réel | Sous-lot **P6.2** (durcissement performance) | Mesure FPS relevée pendant une vente, consignée au journal |
-| `FCT-902` / `NFR-02` | Confirmer le fonctionnement hors-ligne et la **coupure brutale** sur poste réel | Poste Android réel | Recette terrain — sous-lot **P6.1** | 5 ventes hors-ligne + arrêt du poste, puis synchronisation sans perte constatée |
+| `FCT-902` / `NFR-02` | Confirmer le fonctionnement hors-ligne et la **coupure brutale** sur poste réel | Poste Android réel | Recette terrain — [protocole de recette terrain](RECETTE_TERRAIN.md) (sous-lot **`P8.1`**, § 4.7) | 5 ventes hors-ligne + arrêt du poste, puis synchronisation sans perte constatée |
 | ~~`FCT-501`~~ | ~~Durcir l'assertion textuelle du cas (c) de la preuve `P2.1`~~ | `src/lib/__tests__/product-http-proof.test.ts` | Sous-lot **P6.3** — **LEVÉE** | ✅ **Résolue** : cas (c) durci (liste filtrée isolée + identité par code-barres), mutation **prouvée** (1 cas en échec), preuve **6/6** — § 4.1 |
 | `AN-P6.2` | **Migration `next`** — le risque résiduel « **déni de service non authentifié** » est **borné** depuis le sous-lot `P7.5` (deux bornes + refus de méthode), mais il n'est **pas supprimé** : le **corps en transfert par morceaux** reste le **seul** vecteur non couvert | `package.json` | **Chef de projet** — arbitrage de pile, **après** le sign-off | Majoration de `next` vers `16.4.6` (**hors pile CDC** ; `npm audit` propose aujourd'hui `16.5.0`, qui corrige la même plage), avec **revalidation complète** (build, suite des tests, rejeu des preuves HTTP, `db:verify`) et **amendement du CDC** si la migration est retenue — `docs/QUALITE.md` § 6.2.1 et § 6.2.2 · `docs/RECETTE.md` § 4.6 |
+
+> **Point de méthode (`P8.1`)** : les réserves de terrain ne se lèvent plus
+> par une **intention** (« on le fera en boutique »), mais par un
+> **protocole écrit et exécutable** —
+> [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) — qui précise **ce qu'il faut
+> relever**, **où le consigner** et **ce qu'il ne peut pas décider**. Le
+> protocole **ne lève rien par lui-même** : la levée reste une **décision
+> humaine**, prise au vu du relevé renseigné et transmis.
 
 ---
 
@@ -441,4 +505,5 @@
 - [x] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi.
 - [x] Performances **mesurées** (`NFR-01`) : recherche **70,2 ms** de médiane sur 1 000 produits (< 200 ms), ajout au panier < 100 ms, cycle serveur complet **188,7 ms** de médiane.
 - [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **280** cibles conformes sur **284** relevées, **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1).
+- [ ] **Protocole de recette terrain exécuté et renseigné** (`AC-01`, `AC-13`) — [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) — **point de validation humaine** : tant que la grille n'est pas remplie et le relevé joint, les **2** réserves **restent en réserve** et les **2** `⚠️` du § 1 **ne bougent pas**.
 - [ ] **Sign-off signé** (Développeur / Recetteur / Administrateur) — `CRITERES_ACCEPTATION.md` §5 — **point de validation humaine**, hors périmètre de l'agent recette.

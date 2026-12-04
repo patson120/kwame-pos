@@ -1018,7 +1018,7 @@ méthode, § 6.2.1) : il est **réduit**, non **supprimé**.
 | Qualité élargie | `npm run quality:code` | **602** fichiers parcourus · **569** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **sept** garde-fous enchaînés | 0 |
 | Code mort | `npm run quality:deadcode` | **560** modules · **1 919** exports · **484** sans consommateur · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 11 documents analysés · 26 routes servies · 24 routes citées · **214** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · 49 liens vérifiés | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 12 documents analysés · 26 routes servies · 24 routes citées · **226** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · 70 liens vérifiés | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **0** `extraneous` · **870** lignes d'arbre | **0** |
 | Vulnérabilités | `npm audit` | **3** (2 critiques — `next` et `cross-spawn` (développement, Windows) — 1 haute `postcss` embarqué dans `next`) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) + **1** sans exposition |
