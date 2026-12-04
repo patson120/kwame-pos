@@ -9,7 +9,7 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:security` → `scripts/check-security.ts` |
 | **Compléments** | `docs/PERFORMANCE.md` (6.4) · `docs/ACCESSIBILITE.md` (6.5) |
-| **Mise à jour** | sous-lot **`P7.4`** — **propreté de l'inventaire anti-fraude** : `getShopSettings()` (`src/server/settings/service.ts`) est devenu **purement lecteur** (`findUnique`) ; l'`upsert` **technique** qui créait la ligne de paramètres au premier accès a été **supprimé de la lecture** (la ligne absente est rendue par la **vue par défaut**, **sans écriture**) et la **création** revient au **chemin qui écrit** (`updateShopSettings` — action sensible, permission `settings`, **une seule** transaction, trace `SETTINGS_UPDATE`, diff calculé sur la **ligne brute`). La réserve **`AN-P6.2-2`** est **levée** (§ 7) et la ligne d'inventaire `downloadOfflineCatalogAction` passe de ⚠️ à **✅** (§ 3) ; les **compteurs** du § 2 sont réalignés sur la mesure (`npm run quality:security` → **59** Server Actions : **38** en écriture · **21** en lecture seule). Mise à jour antérieure : sous-lot **`P7.2`** — encaissement d'un remboursement de dette depuis **`/debts`** : l'action `recordDebtPaymentAction` quitte le module `src/server/customers/actions.ts` (*anciennement*) pour le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (*aujourd'hui*), et l'inventaire (§ 3) est ré-épinglé sur ce module ; la réserve **`AN-P6.2BIS-1`** est **levée** (§ 7). Mise à jour antérieure : sous-lot **`P7.1`** — traçabilité des **réceptions de stock** (action d'audit `STOCK_IN`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) |
+| **Mise à jour** | sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le sous-lot ajoute **deux refus de surface** dans le middleware — le **refus de méthode** (`PUT`, `PATCH`, `DELETE` → `405` en JSON, avec l'en-tête `Allow: GET, HEAD, POST`) et le **refus de corps trop volumineux** (au-delà de **1 Mio**, sur l'en-tête `Content-Length` → `413` en JSON) — qui **n'écrivent rien** : ce ne sont donc **pas** des actions d'audit, et **aucune ligne** n'est ajoutée à l'inventaire (§ 3) ; **aucun compteur** d'actions n'est modifié. La réserve **`AN-P6.2`** (surface d'attaque locale) passe de « **ouverte** » à « **bornée — risque résiduel réduit, non supprimé** » (§ 7) : les **deux** bornes et le **refus de méthode** sont en place, mais le **corps en transfert par morceaux** reste le **seul vecteur non couvert**. Mise à jour antérieure : sous-lot **`P7.4`** — **propreté de l'inventaire anti-fraude** : `getShopSettings()` (`src/server/settings/service.ts`) est devenu **purement lecteur** (`findUnique`) ; l'`upsert` **technique** qui créait la ligne de paramètres au premier accès a été **supprimé de la lecture** (la ligne absente est rendue par la **vue par défaut**, **sans écriture**) et la **création** revient au **chemin qui écrit** (`updateShopSettings` — action sensible, permission `settings`, **une seule** transaction, trace `SETTINGS_UPDATE`, diff calculé sur la **ligne brute`). La réserve **`AN-P6.2-2`** est **levée** (§ 7) et la ligne d'inventaire `downloadOfflineCatalogAction` passe de ⚠️ à **✅** (§ 3) ; les **compteurs** du § 2 sont réalignés sur la mesure (`npm run quality:security` → **59** Server Actions : **38** en écriture · **21** en lecture seule). Mise à jour antérieure : sous-lot **`P7.2`** — encaissement d'un remboursement de dette depuis **`/debts`** : l'action `recordDebtPaymentAction` quitte le module `src/server/customers/actions.ts` (*anciennement*) pour le module `"use server"` **dédié** `src/server/customers/debt-payment-actions.ts` (*aujourd'hui*), et l'inventaire (§ 3) est ré-épinglé sur ce module ; la réserve **`AN-P6.2BIS-1`** est **levée** (§ 7). Mise à jour antérieure : sous-lot **`P7.1`** — traçabilité des **réceptions de stock** (action d'audit `STOCK_IN`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) |
 
 ---
 
@@ -58,6 +58,7 @@ La méthode appliquée est donc **statique et rejouable** :
 | Actions d'audit **déclarées** dans l'inventaire (§ 3) | **45** — les **45** écrites, **sans reste** (mesuré par `npm run quality:security`) |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update`/`delete`/`upsert`/…) | **0** |
+| Refus de surface ajoutés par `P7.5` (**hors actions d'audit**) | **2** — refus de **méthode** (`405` JSON + `Allow`) et refus de **corps trop volumineux** (`413` JSON) ; **0** écriture, **0** trace d'audit, **0** ligne d'inventaire |
 
 **Répartition exacte : 40 ✅ · 1 ⚠️ · 0 ❌.**
 
@@ -66,6 +67,16 @@ dont la **traçabilité** repose sur `StockMovement` (utilisateur + horodatage +
 motif) — la **décomposition de carton**
 (`src/server/stock/actions.ts#breakdownPackAction`) — et non sur une entrée
 `AuditLog`. La réserve nommée est écrite dans la dernière colonne.
+
+> **Les refus de surface ne sont pas des actions d'audit** (sous-lot `P7.5`).
+> Le middleware refuse désormais **avant** l'application les verbes que le POS
+> n'implémente pas (`PUT`, `PATCH`, `DELETE`) et les corps au-delà de **1 Mio**.
+> Ces deux refus **n'écrivent rien** : ils ne créent ni vente, ni mouvement, ni
+> dette, ni entrée de journal — la preuve `P7.5` (cas (a) et (d)) le vérifie
+> par comparaison de l'état de la base **avant** et **après**. Ils ne sont
+> donc **pas** des actions sensibles inventoriées : l'inventaire du § 3 reste
+> **exact** — **41** lignes, **45** actions d'audit déclarées — et **aucun**
+> compteur du présent § 2 n'est modifié par le sous-lot `P7.5`.
 
 > **Évolution depuis la mesure précédente** (sous-lot `P7.4`) : la ligne
 > `src/server/offline/actions.ts#downloadOfflineCatalogAction` a quitté la
@@ -84,6 +95,18 @@ motif) — la **décomposition de carton**
 > graves ; la colonne « AuditLog » porte les actions d'audit **exactes** écrites
 > dans le code livré ; la colonne « Preuve » cite des fichiers qui **existent**
 > (contrôlés par le garde-fou).
+>
+> **Ce qui n'est pas dans ce tableau — sous-lot `P7.5`.** Le middleware porte
+> **deux refus de surface** : le **refus de méthode** (`PUT`, `PATCH`, `DELETE`
+> → `405` en JSON, avec l'en-tête `Allow: GET, HEAD, POST`) et le **refus de
+> corps trop volumineux** (au-delà de **1 Mio** → `413` en JSON). Ces deux
+> refus **n'écrivent rien** : ils ne sont donc **ni** des actions sensibles,
+> **ni** des actions d'audit, et **aucune ligne** ne leur est dédiée ici.
+> **L'inventaire reste donc exact** : **41** lignes, **45** actions d'audit
+> déclarées, **38** actions en écriture et **21** en lecture seule. La preuve
+> de ces refus est `src/lib/__tests__/p75-local-surface.test.ts` (HTTP,
+> `P75_HTTP_PROOF=1`) et `src/lib/__tests__/p75-surface-contract.test.ts`
+> (statique) — voir `docs/QUALITE.md` § 6.2.1 et `docs/RECETTE.md` § 4.6.
 
 | Action | Écran (fichier · route) | PIN Manager | AuditLog | Preuve | Statut | Réserve |
 | :--- | :--- | :--- | :--- | :--- | :---: | :--- |
@@ -237,6 +260,7 @@ npm run quality:security
 
 | # | Anomalie | Gravité | Sous-lot / agent proposé | Correction minimale proposée |
 | :--- | :--- | :--- | :--- | :--- |
+| `AN-P6.2` | **Surface d'attaque locale non bornée** — le POS tourne sur le **réseau local** de la boutique : un téléphone, une tablette ou un portable branchés sur le même Wi-Fi que la caisse peuvent interroger le serveur **directement**, sans navigateur, sans session, sans permission. Un `POST` **volumineux** vers une route du POS faisait charger le corps **en mémoire** **avant** toute vérification de session ; et les verbes `PUT`, `PATCH`, `DELETE` — que le POS **n'implémente pas** — traversaient le middleware jusqu'aux handlers. C'est l'**exposition résiduelle unique** du produit, relevée par l'analyse de risque `P6.3` (`Q-03`, § 6.2 de `docs/QUALITE.md`). | **Majeure** | **`P7.5`** — durcissement de la surface d'attaque locale (agent `p3-caisse`) · documentation par `p6-recette` | ⚠️ **Bornée — risque résiduel réduit, non supprimé (sous-lot `P7.5`)** : **deux bornes complémentaires** sont en place — la borne de **traitement** (**256 Kio**, `experimental.serverActions.bodySizeLimit`) et la borne de **réception** (**1 Mio**, middleware, sur l'en-tête `Content-Length`) — ainsi qu'un **refus de méthode** (`405` en JSON, en-tête `Allow: GET, HEAD, POST`) **indépendant** de la session et de la permission. La borne de traitement est justifiée par le **pire cas légitime mesuré** (**43 814 octets**, marge **5,98×**) : une valeur plus basse **casserait une vente en boutique**. Preuves : `src/lib/__tests__/p75-local-surface.test.ts` (**10/10**, `P75_HTTP_PROOF=1`) et `src/lib/__tests__/p75-surface-contract.test.ts` (**7/7**) ; dents prouvées par **2** mutations contrôlées (`M-P75-M1`, `M-P75-M2`), **toutes retirées**. **Ce qui reste non couvert** : le corps en **transfert par morceaux** (`Transfer-Encoding: chunked`) — **seul** vecteur non couvert — ; le statut **`500`** (et non `413`) du refus du framework ; la borne de traitement, qui ne s'applique **ni** aux route handlers **ni** à la branche « MPA ». La **migration `next` 16.4.6** reste **hors pile CDC** et **planifiée après le sign-off** : le risque est **réduit**, non **supprimé**. Analyse complète : `docs/QUALITE.md` § 6.2.1 ; journal : `docs/RECETTE.md` § 4.6. |
 | `AN-P6.2-1` | **Réception de lot** (`receiveBatchAction`) — **volet résolu**. L'action n'écrivait **aucune** entrée `AuditLog` : sa traçabilité reposait sur le seul mouvement `PURCHASE_IN` (`StockMovement.userId`, `createdAt`, `reason`), alors que la réception **augmente** le stock et crée de la valeur — vecteur de fraude classique (« stock fantôme »). | **Moyenne** | **`P7.1`** — traçabilité des réceptions de stock (agent `p2-stock`), CDC **v2.28** (`SEC-01` complété, règle normative `FCT-505`) | ✅ **Corrigée — sous-lot `P7.1`** : une entrée `AuditLog` d'action **`STOCK_IN`** est écrite **dans la transaction** qui crée le lot, incrémente le stock et écrit le mouvement `PURCHASE_IN` (`RG-001`, `NFR-03`), avec un détail en **liste blanche** de **12** champs (`productId`, `productName`, `batchNumber`, `quantity`, `unitCost`, `totalCost`, `expirationDate`, `purchaseOrderId`, `stockBefore`, `stockAfter`, `reason`, `actorId`) ; la réception est **consultable** dans le journal d'audit (`FCT-805`). Preuve : `src/lib/__tests__/p71-stock-in-proof.test.ts` (**5** cas, `P71_HTTP_PROOF=1`). La ligne d'inventaire `src/server/stock/actions.ts#receiveBatchAction` passe de ⚠️ à **✅** (§ 3) ; l'action `STOCK_IN` rejoint la famille `STOCK_*` (§ 5). |
 | `AN-P6.2-1b` | **Décomposition de carton** (`breakdownPackAction`) — **réserve maintenue**. L'action n'écrit **aucune** entrée `AuditLog` : sa traçabilité repose sur les deux mouvements `PACK_BREAKDOWN` (`StockMovement.userId`, `createdAt`, `reason`). **Périmètre clarifié par le CDC v2.28** : la décomposition n'est **pas** une **entrée de valeur** (elle ne modifie pas la valeur totale du stock) — elle n'appelle donc **pas** d'entrée `STOCK_IN` ; c'est la **réception** qui est désormais tracée (`STOCK_IN`, sous-lot `P7.1`). | **Moyenne** | `P6.2` / à trancher par l'architecte (CDC §16.1 règle 5) | **Action de levée inchangée** : soit clore la réserve au vu de la précision de périmètre du CDC **v2.28** (la décomposition reste tracée par ses deux mouvements `PACK_BREAKDOWN`), soit demander une **action d'audit dédiée** à la décomposition de carton (`src/server/stock/packs.ts`) — **pas** une entrée `STOCK_IN`, que le CDC exclut pour `PACK_BREAKDOWN`. |
 | `AN-P6.2-2` | `downloadOfflineCatalogAction` était détectée comme **en écriture** à cause d'un `upsert` **technique** et idempotent de la ligne de paramètres (`getShopSettings`, `src/server/settings/service.ts:128`). Ce n'est pas une action sensible, mais elle rendait le contrôle d'exhaustivité moins lisible. | **Faible** | `p6-recette` (documenté) — ou `p1-socle` pour isoler l'`upsert` | ✅ **Levée — sous-lot `P7.4`** : l'`upsert` **technique n'a pas été isolé dans une fonction dédiée** : il a été **supprimé** de la lecture. `getShopSettings()` est désormais **purement lecteur** (`findUnique`) ; la ligne de paramètres absente est rendue par la **vue par défaut** (`KWAME POS` · `null` · `null` · `1000` · `FCFA`), **sans écriture** ; la **création** de la ligne revient au **chemin qui écrit** (`updateShopSettings` — action sensible, permission `settings`, **une seule** transaction, trace `SETTINGS_UPDATE`, diff calculé sur la **ligne brute**). Mesure : `npm run quality:security` → **59** Server Actions (**38** en écriture · **21** en lecture seule) — l'action passe de « en écriture » à « **lecture seule** » ; la ligne d'inventaire § 3 passe de ⚠️ à **✅**. Preuve : `src/lib/__tests__/p74-settings-readonly.test.ts` (**4** cas). |
@@ -252,8 +276,9 @@ npm run quality:security
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:security` | **0 anomalie** — 59 Server Actions · **38** en écriture · **21** en lecture seule · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire (**45** actions d'audit déclarées) |
+| `npm run quality:security` | **0 anomalie** — 59 Server Actions · **38** en écriture · **21** en lecture seule · 50 sites d'audit · 45 actions distinctes · 41 lignes d'inventaire (**45** actions d'audit déclarées) — **re-mesuré le 2026-12-03**, inchangé |
 | Mutations contrôlées | **4** introduites, **4** échecs constatés, **4** retirées |
+| Preuve `P7.5` (surface d'attaque locale) | **17/17** — **10/10** en HTTP (`P75_HTTP_PROOF=1`) + **7/7** en statique ; **2** mutations contrôlées de l'architecte (`M-P75-M1`, `M-P75-M2`), **toutes retirées** ; les refus de surface **n'écrivent rien** (base comparée avant/après) |
 | `git status --porcelain` | aucune mutation résiduelle — la mutation `M-SEC-4` a été rejouée sur une **copie jetable** (`tests/mutation-p74/`, **supprimée** après constat) ; l'arbre livré ne porte que les fichiers des **livrables** (voir le rapport de livraison) |
 
 > Les autres livrables du sous-lot sont dans `docs/PERFORMANCE.md` (6.4) et

@@ -36,6 +36,16 @@
 4. **Statut binaire** — `✅` couvert · `⚠️` couvert **avec réserve nommée** ·
    `❌` non couvert (**0 attendu**).
 
+> **Relevé du jour — 2026-12-03** (mise à jour documentaire du sous-lot
+> `P7.5`) : les points **2** et **3** ci-dessus décrivent la **campagne
+> `P6.1`** (26/11/2026) et sont conservés comme tels. Le **relevé du jour** est
+> le suivant : **1 397** tests verts (`npm test`), **99** fichiers passés,
+> **38** fichiers de preuve volontairement ignorés, **242** tests ignorés ;
+> **40** fichiers de preuve portants une variable `*_PROOF` rejoués **en une
+> seule invocation** → **1 639 / 1 639** verts, **0** échec ; **187** fichiers
+> de preuve cités et vérifiés comme existants par `npm run quality:coverage`
+> (§ 10).
+
 ## 2. Anomalie de rédaction du CDC §16.9 (constatée, **corrigée en CDC v2.27**)
 
 | Constat | Détail |
@@ -197,14 +207,14 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-406` | P3 | `src/lib/__tests__/p38c-http-proof.test.ts` — cas (a) : vente réelle de **11 500 FCFA**, reçu généré | `src/components/pos/sale-success-overlay.tsx` | ✅ | — |
 | `FCT-407` | P3 | `src/lib/__tests__/p38b-http-proof.test.ts` — 5 cas : impression ESC/POS + partage WhatsApp ; `src/lib/__tests__/p38b-receipt-service.test.ts` — 11 cas, reçu de **783 octets** | `src/components/pos/receipt-panel.tsx` | ✅ | — |
 | `FCT-408` | P3 | `src/lib/__tests__/p38c-http-proof.test.ts` — cas (c) (d) : remboursement validé par un responsable, stock réintégré, statut `REFUNDED`, audit | `src/app/(pos)/pos/refunds/page.tsx` | ✅ | — |
-| `NFR-01` | P3 | `src/lib/__tests__/pos-performance.test.ts` — 5 cas : recherche sur **1 000 produits**, médiane **11,31 ms** (code-barres 1,48 ms) < 200 ms ; `src/lib/__tests__/pos-cart.test.ts` — ajout au panier < 100 ms ; `src/lib/__tests__/p38c-sale-timing.test.ts` — cycle serveur complet médiane **188,7 ms** ; `docs/PERFORMANCE.md` § 2 et § 3 — mesures rejouées : panier médiane **0,004 ms** (max **1,078 ms**), recherche médiane **9,45 ms** (max **15,42 ms**) sur 1 000 produits, cycle serveur médiane **165,3 ms** | `src/components/pos/pos-terminal.tsx` | ⚠️ | **Réserve** : deux tiers du budget sont **mesurés** (recherche < 200 ms sur 1 000 produits, ajout < 100 ms, cycle serveur 188,7 ms de médiane) ; le troisième — **60 FPS sur smartphone d'entrée de gamme** — n'est **pas mesurable** ici (aucun navigateur piloté, `D17` de `P5.1`). **Action** : mesurer le FPS sur un poste Android réel — recette terrain, sous-lot **P6.2** (durcissement performance). |
+| `NFR-01` | P3 | `src/lib/__tests__/pos-performance.test.ts` — 5 cas : recherche sur **1 000 produits**, médiane **11,31 ms** (code-barres 1,48 ms) < 200 ms ; `src/lib/__tests__/pos-cart.test.ts` — ajout au panier < 100 ms ; `src/lib/__tests__/p38c-sale-timing.test.ts` — cycle serveur complet médiane **188,7 ms** ; `docs/PERFORMANCE.md` § 2 et § 3 — mesures rejouées : panier médiane **0,004 ms** (max **1,078 ms**), recherche médiane **9,45 ms** (max **15,42 ms**) sur 1 000 produits, cycle serveur médiane **165,3 ms** ; `src/lib/__tests__/p75-local-surface.test.ts` — cas (h) : le **pire cas légitime mesuré** (**43 814 octets**) est **encaissé** — la borne de corps ne casse pas la vente (`P75_HTTP_PROOF=1`) ; `src/lib/__tests__/p75-surface-contract.test.ts` — **7/7** : la marge de la borne sur ce pire cas est vérifiée | `src/components/pos/pos-terminal.tsx` | ⚠️ | **Réserve** : deux tiers du budget sont **mesurés** (recherche < 200 ms sur 1 000 produits, ajout < 100 ms, cycle serveur 188,7 ms de médiane) ; le troisième — **60 FPS sur smartphone d'entrée de gamme** — n'est **pas mesurable** ici (aucun navigateur piloté, `D17` de `P5.1`). **Action** : mesurer le FPS sur un poste Android réel — recette terrain, sous-lot **P6.2** (durcissement performance). *Les preuves `P7.5` portent sur la **surface d'attaque** du POS, pas sur sa **performance de rendu** : la réserve des **60 FPS** reste entière et inchangée.* |
 | `NFR-03` | P3 | `src/lib/__tests__/p38a-service.test.ts` — 14 cas : vente + stock + paiement dans **une seule transaction** (`$transaction`) | `src/server/sales/sale-service.ts` | ✅ | — |
 | `NFR-06` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (c) ; `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) : chaque action sensible est tracée (utilisateur, horodatage, motif) ; `docs/DURCISSEMENT.md` § 3 — chaque action sensible : utilisateur + horodatage + motif, **50/50** sites d'écriture en transaction | `src/components/audit/audit-log-table.tsx` | ✅ | — |
 | `UI-05` | P3 | `src/lib/__tests__/pos-feedback.test.ts` — 7 cas : vibration 50 ms à l'ajout, double vibration sur erreur | `src/lib/pos-feedback.ts` | ✅ | — |
 | `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
 | `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : cibles du geste de caisse **≥ 48 px en hauteur comme en largeur** (classe `min-w-touch` rendue dans le HTML de `/pos` et `/pos/shift`) ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
 | `UI-08` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) : dual-panel tablette et desktop | `src/components/shell/dual-panel.tsx` | ✅ | — |
-| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 — **inventaire mis à jour par le sous-lot `P7.4`** (la lecture des paramètres de la boutique **n'écrit plus** : la ligne `downloadOfflineCatalogAction` passe de ⚠️ à **✅**, et la réserve `AN-P6.2-2` est **levée** — § 2, § 3, § 7) ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (**40** ✅ · **1** ⚠️ · **0** ❌ — 45 actions d'audit déclarées), **59** Server Actions (**38** en écriture · **21** en lecture seule), journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `src/lib/__tests__/p75-local-surface.test.ts` — **10/10** (`P75_HTTP_PROOF=1`) et `src/lib/__tests__/p75-surface-contract.test.ts` — **7/7** : la **surface d'attaque locale** est **bornée** — refus de méthode (`405` JSON + en-tête `Allow`) et refus de corps trop volumineux (`413` JSON) **avant** l'application, **indépendamment** de la session ; ces refus **n'écrivent rien** (base comparée avant/après) — sous-lot `P7.5` ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 — **inventaire mis à jour par le sous-lot `P7.4`** (la lecture des paramètres de la boutique **n'écrit plus** : la ligne `downloadOfflineCatalogAction` passe de ⚠️ à **✅**, et la réserve `AN-P6.2-2` est **levée** — § 2, § 3, § 7) ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (**40** ✅ · **1** ⚠️ · **0** ❌ — 45 actions d'audit déclarées), **59** Server Actions (**38** en écriture · **21** en lecture seule), journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
 | `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action ; `docs/DURCISSEMENT.md` § 4 — **4** périmètres du PIN Manager, usage unique, motif signé | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
 | `SEC-03` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**, mutation **prouvée**) : aucune valeur de clôture ne transite vers le caissier ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas ; `docs/DURCISSEMENT.md` § 3 — clôture à l'aveugle tracée (`SHIFT_CLOSE`, `CASH_DIFFERENCE`) | `src/components/pos/blind-close-form.tsx` | ✅ | — |
 | `CTX-05` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — MTN MoMo + Orange Money natifs, référence de transaction obligatoire | `src/components/pos/payment-panel.tsx` | ✅ | — |
@@ -274,7 +284,7 @@ quality:coverage — matrice de couverture des exigences
   §16.9 détail         : 133 exigences énumérées par phase
   docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
   Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 185 cités, 185 présents, 0 introuvables
+  Fichiers de preuve   : 187 cités, 187 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 
@@ -344,3 +354,29 @@ npm run quality:a11y
 > (`docs/DURCISSEMENT.md` § 2, § 3, § 7, § 8) : la ligne
 > `src/server/offline/actions.ts#downloadOfflineCatalogAction` passe de ⚠️ à
 > **✅** et la réserve `AN-P6.2-2` est **levée**.
+
+---
+
+## 14. Preuve ajoutée par le sous-lot `P7.5`
+
+> Le sous-lot `P7.5` (*durcissement de la surface d'attaque locale*) a ajouté
+> **deux** preuves : la colonne « Preuve » des exigences **`SEC-01`** et
+> **`NFR-01`** a été **complétée**. **Aucun statut** de la matrice n'a été
+> modifié : les deux exigences étaient déjà `✅` / `⚠️` et le restent — la
+> réserve des **60 FPS** (`NFR-01`) est **inchangée**, le sous-lot ne
+> touchant qu'à la **surface d'attaque**, pas à la **performance de rendu**.
+> La matrice reste à **128 ✅ / 5 ⚠️ / 0 ❌** et les **16** `AC` à
+> **14 ✅ / 2 ⚠️ / 0 ❌**. Le compteur de fichiers de preuve passe de **185**
+> à **187**.
+
+| Preuve | Cas | Ce qu'elle prouve | Exigences |
+| :--- | ---: | :--- | :--- |
+| `src/lib/__tests__/p75-local-surface.test.ts` | **10/10** (`P75_HTTP_PROOF=1`) | cas (a) `PUT`/`PATCH`/`DELETE` → **`405`** JSON **sans effet de bord** (ni vente, ni mouvement, ni trace d'audit) ; cas (b) verbe interdit **sans session** → même `405` ; cas (c) corps au-delà de la borne de **traitement** → **rejeté**, **aucune** écriture (statut **`500`** du framework) ; cas (d) corps au-delà de la borne de **réception** → **`413`** JSON, **avant** chargement ; cas (e) `POST` légitime → **vente encaissée** (le POS n'est pas cassé) ; cas (f) `Origin` étrangère → **refusé** (contrôle CSRF de Next.js, mesuré) ; cas (g) `GET /pos` → **`200`**, navigation intacte ; cas (h) **pire cas légitime mesuré** (120 lignes annotées, **43 814 o**) → **encaissé** ; cas (i) verbes interdits sur `/api/auth/**` → `405` JSON + `Allow` ; cas (j) `POST` de connexion Auth.js au-delà de **1 Mio** → **`413`** JSON | `SEC-01` · `NFR-01` (colonnes « Preuve » complétées) |
+| `src/lib/__tests__/p75-surface-contract.test.ts` | **7/7** | cas (a) cohérence et **ordre** des deux bornes ; cas (b) **marge** sur le pire cas mesuré ; cas (c) seuls `PUT`/`PATCH`/`DELETE` sont refusés (`GET`, `HEAD`, `POST`, `OPTIONS` ne le sont **jamais**) ; cas (d) borne de réception appliquée **au seuil exact** ; cas (e) en-tête `Allow` conforme à la **RFC 9110** ; cas (f) **aucun** route handler n'expose `PUT`/`PATCH`/`DELETE` ; cas (g) `/api/auth/**` traverse bien le middleware | `SEC-01` · `NFR-01` (colonnes « Preuve » complétées) |
+
+> **Dents** : prouvées par **deux** mutations contrôlées de l'architecte —
+> `M-P75-M1` (`bodySizeLimit` retiré ⇒ **3** tests rouges) et `M-P75-M2`
+> (restriction de méthode neutralisée ⇒ **4** tests rouges) — **toutes
+> retirées**. Le **risque résiduel** est désormais **borné**, non supprimé :
+> le **corps en transfert par morceaux** reste le **seul** vecteur non
+> couvert (`docs/QUALITE.md` § 6.2.1 · `docs/DURCISSEMENT.md` § 7).

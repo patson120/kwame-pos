@@ -219,7 +219,7 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
-| `npm run quality:deadcode` | Audit du code mort : **552** modules, **1 906** exports, **0** code mort |
+| `npm run quality:deadcode` | Audit du code mort : **560** modules, **1 919** exports, **0** code mort |
 | `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
 
 > **La chaîne unique qui rejoue tout** — les **sept** garde-fous, dans cet
@@ -382,8 +382,11 @@ Réserve **levée** par le sous-lot `P7.2` (preuve `P72` **6/6**). Détail dans
 
 ### 8.3 Le risque résiduel `next@14.2.35`
 
-`npm audit` signale **2 vulnérabilités** : **1 critique** et **1 haute**, toutes
-deux portées par `next@14.2.35`.
+`npm audit` signale **3 vulnérabilités** : **2 critiques** et **1 haute**, dont
+**2** portées par `next@14.2.35` ; la troisième (`cross-spawn`) est une
+dépendance de **développement** (`eslint`) dont l'avis ne vise que **Windows**,
+alors que le déploiement est **Linux** — elle n'a donc **aucune exposition**
+ici.
 
 - **Deux chemins d'exécution de code à distance sont fermés** dans la
   configuration réelle du projet : l'optimiseur d'images n'expose aucun
@@ -395,9 +398,44 @@ deux portées par `next@14.2.35`.
   authentifié** » sur les Server Components / Server Actions, plus la
   divulgation et l'empoisonnement de cache associés.
 - **Décision assumée** : le correctif (`next@16.4.6`) est **deux versions
-  majeures** au-dessus et emporte React 19, ce qui constitute une **sortie de
+  majeures** au-dessus et emporte React 19, ce qui constitue une **sortie de
   la pile imposée par le CDC**. La migration est **planifiée après le
   sign-off**, avec revalidation complète.
+
+#### 8.3.1 La surface d'attaque locale est **bornée** (sous-lot `P7.5`)
+
+Le POS tourne sur le **réseau local** de la boutique : un appareil de ce réseau
+peut interroger le serveur **directement**, sans navigateur et sans session.
+Le sous-lot `P7.5` a donc **borné** cette surface — le risque est **réduit**,
+non supprimé :
+
+| Borne | Porteur | Ce qu'elle arrête | Valeur |
+| :--- | :--- | :--- | :---: |
+| **Traitement** | `experimental.serverActions.bodySizeLimit` (`next.config.mjs`) | le corps qu'une Server Action accepte de **traiter** | **256 Kio** |
+| **Réception** | middleware (`src/middleware.ts`, sur l'en-tête `Content-Length`) | le corps que le serveur accepte de **charger en mémoire** | **1 Mio** |
+
+- Les deux bornes sont **complémentaires** : la borne de réception arrête la
+  requête **avant** la lecture du corps, la borne de traitement arrête
+  l'**exécution** de l'action. L'ordre est intentionnel — une borne de
+  réception *sous* la borne de traitement rendrait celle-ci inatteignable.
+- La valeur `256 Kio` est **calée sur le volume réel** des requêtes légitimes :
+  le pire cas mesuré est de **43 814 octets** (panier de 120 lignes annotées),
+  soit une marge de **5,98×**. Une borne plus basse casserait une vente en
+  boutique — c'est le risque principal du lot, pas l'absence de borne.
+- Les verbes que l'application **n'implémente pas** (`PUT`, `PATCH`, `DELETE`)
+  sont **refusés en `405`** avec un corps **JSON** et l'en-tête `Allow` —
+  **avant** toute lecture de session, donc **indépendamment** de la session
+  et de la permission.
+- **Ce qui reste non couvert** : un corps envoyé en **transfert par morceaux**
+  (`Transfer-Encoding: chunked`) ne déclare pas sa longueur et échappe à la
+  borne de réception ; le framework le refuse ensuite, mais **après** lecture.
+  Sur un route handler — le point d'entrée de connexion — **aucune** autre
+  borne n'existe. C'est le **seul vecteur non couvert** par le sous-lot.
+
+Les **deux** preuves (`p75-local-surface.test.ts` — 10 cas HTTP ;
+`p75-surface-contract.test.ts` — 7 cas statiques) et le détail chiffre sont
+dans [le journal de recette](docs/RECETTE.md) et
+[le dossier de qualité](docs/QUALITE.md).
 
 L'analyse complète, avec les chiffres et les identifiants d'avis, est dans
 [le dossier de qualité](docs/QUALITE.md) et reprise dans

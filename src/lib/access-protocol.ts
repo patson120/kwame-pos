@@ -1,5 +1,6 @@
 /**
- * Protocole de refus d'accès du middleware — `FCT-105`, `FCT-116`, `SEC-05`.
+ * Protocole de refus d'accès du middleware — `FCT-105`, `FCT-116`, `SEC-05`,
+ * `SEC-01`, `NFR-01`.
  *
  * ## Ce que ce module fixe
  *
@@ -9,8 +10,29 @@
  * | Requête | Refus | Réponse |
  * | :--- | :--- | :--- |
  * | `GET` (page) | permission insuffisante | réécriture de `/unauthorized` (403) |
- * | **non-`GET`** (Server Action, API) | permission insuffisante **ou** session absente | `403` **JSON** `{ "error": "…" }` |
+ * | **`POST`** (Server Action, API) | permission insuffisante **ou** session absente | `403` **JSON** `{ "error": "…" }` |
  * | route `/api/**` | session absente | `401` JSON `{ "error": "unauthorized" }` |
+ *
+ * ## La surface d'attaque locale — `P7.5`
+ *
+ * Le POS tourne sur le **réseau local** de la boutique : un appareil
+ * **malveillant** de ce réseau peut interroger le serveur **directement**,
+ * sans navigateur, sans session. Ce module porte les **deux refus de surface**
+ * qui ne dépendent **ni** de la session **ni** de la permission :
+ *
+ * | Surface | Refus | Statut |
+ * | :--- | :--- | :--- |
+ * | **verbe HTTP non implémenté** (`PUT`, `PATCH`, `DELETE`) | `{ "error": "method-not-allowed" }` | `405` |
+ * | **corps de requête trop volumineux** | `{ "error": "payload-too-large" }` | `413` |
+ *
+ * Ces refus sont **antérieurs à l'application** : ils ne consultent ni la
+ * session, ni la matrice des permissions — un verbe interdit est interdit,
+ * même pour un utilisateur authentifié **et** autorisé.
+ *
+ * Ils s'appliquent à **toutes** les routes servies, **y compris** les points
+ * d'entrée Auth.js (`/api/auth/**`) : ceux-ci sont les plus exposés du
+ * projet, puisqu'ils sont **non authentifiés** et que `next@14.2.35` ne
+ * borne **aucun** corps de route handler.
  *
  * ## Pourquoi la distinction `GET` / non-`GET`
  *
@@ -27,6 +49,11 @@
  *
  * Ce durcissement est **indépendant** de toute constatation de fuite : il
  * supprime la seule réponse qui n'est pas dans le protocole de l'appelant.
+ *
+ * > Depuis le sous-lot `P7.5`, les verbes `PUT`, `PATCH` et `DELETE` sont
+ * > **refusés plus tôt** — en `405`, en JSON, avant toute lecture de session
+ * > (voir `isDisallowedMethod`) : `isProtocolMethod` reste, pour eux, un
+ * > **filet de sécurité** — il ne les atteint plus.
  *
  * ## Module **pur** et partagé
  *
@@ -74,4 +101,223 @@ export function isProtocolMethod(method: string): boolean {
  */
 export function accessRefusalBody(code: AccessRefusalCode): AccessRefusalBody {
   return { error: code };
+}
+
+/**
+ * Codes de refus de **surface** — `P7.5`, `SEC-01`.
+ *
+ * Ils ne disent **rien** de la session ni de la permission : ils disent que
+ * la requête, telle qu'elle est formulée, **n'atteint pas** l'application.
+ */
+export type SurfaceRefusalCode =
+  /** Verbe HTTP que l'application n'implémente pas. */
+  | "method-not-allowed"
+  /** Corps de requête au-delà de la borne acceptée. */
+  | "payload-too-large";
+
+/** Corps de la réponse JSON de refus de surface. */
+export interface SurfaceRefusalBody {
+  /** Code du refus. */
+  readonly error: SurfaceRefusalCode;
+}
+
+/**
+ * Construit le corps JSON d'un refus de surface.
+ *
+ * @param code Code du refus.
+ * @returns Le corps de la réponse.
+ */
+export function surfaceRefusalBody(
+  code: SurfaceRefusalCode,
+): SurfaceRefusalBody {
+  return { error: code };
+}
+
+/**
+ * Verbes HTTP que l'application **n'implémente pas** — `P7.5`, `SEC-01`.
+ *
+ * L'application n'expose que deux opérations : la **navigation** (`GET`) et
+ * l'**écriture** par Server Action (`POST`). `PUT`, `PATCH` et `DELETE` ne
+ * correspondent à **aucun** écran, **aucune** action et **aucun** route
+ * handler du dépôt : les accepter ne servirait qu'à offrir à un appareil du
+ * réseau local une surface d'écriture que le projet n'a pas fondée.
+ *
+ * Ce constat est **vérifiable** : le dépôt ne contient qu'**un seul** route
+ * handler (`src/app/api/auth/[...nextauth]/route.ts`, qui n'exporte que `GET`
+ * et `POST`) et **aucune** Server Action n'est invoquée autrement qu'en
+ * `POST` (protocole React). La preuve
+ * `src/lib/__tests__/p75-surface-contract.test.ts` (cas **(f)**) relève les
+ * verbes exportés par **tous** les route handlers du dépôt et **échoue** si
+ * l'un d'eux expose `PUT`, `PATCH` ou `DELETE`.
+ *
+ * Ils sont donc **refusés explicitement** — en `405`, en JSON, **avant**
+ * l'application — au lieu d'être laissés au traitement générique de Next.js.
+ *
+ * Ce traitement générique dépendait de la route, et n'était **jamais** le
+ * même :
+ *
+ * - sur un **écran dynamique** — donc sur `/pos` et sur tous les autres
+ *   écrans du POS — la branche `405` du framework n'est atteinte que pour
+ *   une page **statique**
+ *   (`node_modules/next/dist/server/base-server.js:1141-1149`) : la
+ *   condition n'est pas remplie, la page est **rendue**, et la requête
+ *   reçoit **`200`** avec le HTML de l'écran ;
+ * - sur un **route handler** — le seul du dépôt est celui d'Auth.js — Next.js
+ *   refuse bien le verbe non exporté, mais avec un **`405` sans corps** et
+ *   **sans** en-tête `Allow`.
+ *
+ * Le refus du projet est donc **uniforme** : `405`, **JSON**, en-tête
+ * `Allow`, et **avant** toute lecture de session.
+ */
+const DISALLOWED_METHODS: readonly string[] = ["PUT", "PATCH", "DELETE"];
+
+/**
+ * Valeur de l'en-tête `Allow` du refus `405` — les verbes **réellement**
+ * implémentés par l'application.
+ *
+ * L'en-tête est **obligatoire** dans une réponse `405` (RFC 9110 §15.5.6) :
+ * il dit à l'appelant ce qu'il a le droit d'essayer.
+ */
+export const ALLOWED_METHODS = "GET, HEAD, POST";
+
+/**
+ * Indique si une méthode HTTP est **refusée de surface**.
+ *
+ * @param method Méthode de la requête (`request.method`).
+ * @returns `true` pour `PUT`, `PATCH` et `DELETE`.
+ */
+export function isDisallowedMethod(method: string): boolean {
+  return DISALLOWED_METHODS.includes(method.toUpperCase());
+}
+
+/**
+ * Taille maximale du corps d'une requête **d'écriture**, en octets — 1 Mio.
+ *
+ * ## Ce que cette borne protège
+ *
+ * Elle est vérifiée par le middleware, **sur l'en-tête `Content-Length`**,
+ * c'est-à-dire **avant** que le corps ne soit lu : le serveur refuse donc la
+ * requête **sans charger** les octets en mémoire.
+ *
+ * ## Pourquoi elle est **plus haute** que la borne des Server Actions
+ *
+ * `next.config.mjs` pose `experimental.serverActions.bodySizeLimit` à
+ * **256 Kio** : c'est la borne du **traitement** — le corps qu'une Server
+ * Action accepte de traiter. La présente borne est celle de la **réception** :
+ * elle arrête la requête **avant** son transfert. Elle est donc
+ * volontairement **supérieure** à la première : un corps entre 256 Kio et
+ * 1 Mio est refusé par le framework (après lecture), un corps au-delà de
+ * 1 Mio est refusé **ici**, sans lecture du tout.
+ *
+ * Elle reprend la valeur par défaut des **Server Actions** de Next.js
+ * (`"1 MB"`, `node_modules/next/dist/server/app-render/action-handler.js:493`)
+ * : elle ne réduit donc **rien** de ce que l'application traiterait par
+ * Server Action — elle rend la limite **explicite** et **appliquée avant**
+ * le chargement en mémoire, là où la version de `next` employée (`14.2.35`)
+ * ne compare la taille du corps **qu'après** l'avoir lu en mémoire
+ * (`node_modules/next/dist/server/app-render/action-handler.js:488-499`).
+ *
+ * Sur les **route handlers**, elle est en revanche une **vraie** borne :
+ * `next@14.2.35` n'en pose **aucune** — le handler d'Auth.js lit le corps de
+ * la requête de connexion **entièrement** et **sans limite** (`@auth/core`,
+ * `getBody`). C'est donc la seule borne qui protège ce point d'entrée, qui
+ * est **non authentifié**.
+ *
+ * ## Pourquoi cet **ordre**, et non l'inverse
+ *
+ * Les deux bornes ne **redundant** pas : chacune arrête une classe de
+ * requêtes que l'autre ne peut pas arrêter.
+ *
+ * | Classe de requête | Borne qui l'arrête | Pourquoi l'autre ne peut pas |
+ * | :--- | :--- | :--- |
+ * | corps entre 256 Kio et 1 Mio, sur une Server Action | **traitement** (framework) | le framework la compare **après** lecture, en unités de code — il ne peut donc pas l'arrêter **avant** |
+ * | corps au-delà de 1 Mio, sur **n'importe quelle** route | **réception** (middleware) | le framework ne pose **aucune** borne sur un route handler |
+ * | corps en **transfert par morceaux** | **aucune** des deux, en réception | `Content-Length` est absent : c'est le risque résiduel assumé |
+ *
+ * Inverser l'ordre — poser la borne de réception **sous** la borne de
+ * traitement — rendrait la borne de traitement **inatteignable** : le
+ * middleware refusant déjà tout corps au-delà du seuil, la limite du
+ * framework ne serait plus jamais consultée, et l'option
+ * `experimental.serverActions.bodySizeLimit` deviendrait une **déclaration
+ * morte**. L'ordre retenu garde donc **les deux bornes vivantes et
+ * complémentaires** : la plus basse arrête le **traitement**, la plus haute
+ * arrête la **réception**.
+ *
+ * > **Le compromis assumé** : entre 256 Kio et 1 Mio, le corps est **lu** par
+ * > le runtime avant d'être refusé. La borne de réception est donc, en
+ * > pratique, le **plafond de mémoire** charged par requête (1 Mio) — la
+ * > borne de traitement ne réduit pas ce plafond, elle empêche
+ * > l'**exécution** de l'action. Abaisser la borne de réception (512 Kio,
+ * > par exemple) réduirait ce plafond, mais rendrait la borne de traitement
+ * > inatteignable : c'est un arbitrage **d'architecte**, et la valeur
+ * > retenue ici est celle qui **préserve les deux bornes** et **n'introduit
+ * > aucune régression** sur le trafic légitime (dont le pire cas mesuré
+ * > pèse 43 814 o).
+ *
+ * ## Pourquoi l'en-tête `Content-Length` est digne de confiance
+ *
+ * La borne est lue sur l'en-tête `Content-Length` : le serveur HTTP de Node
+ * en **impose** le découpage — une requête qui déclare une longueur ne peut
+ * pas en livrer davantage, et une requête qui déclare à la fois
+ * `Content-Length` et `Transfer-Encoding: chunked` est **rejetée** par le
+ * parseur (**400**, mesuré). L'appelant ne peut donc pas **mentir** sur la
+ * taille qu'il annonce, ni faire passer un corps volumineux pour un corps
+ * court.
+ *
+ * ## Ce que la borne **ne** couvre pas
+ *
+ * - Un corps envoyé en **transfert par morceaux** (`Transfer-Encoding:
+ *   chunked`) ne déclare pas sa longueur : il **échappe** à cette borne. Sur
+ *   une **Server Action**, le framework la refuse ensuite, mais **après**
+ *   lecture — le risque résiduel assumé, propre à `next@14.2.35`. Sur un
+ *   **route handler** — le point d'entrée Auth.js — **aucune** autre borne
+ *   n'existe : le corps est lu **entièrement**. C'est le seul vecteur qui
+ *   reste **non couvert** par le sous-lot.
+ * - Un corps dont les caractères occupent **plusieurs octets** est mesuré par
+ *   le framework sur la longueur de la chaîne **décodée**
+ *   (`action-handler.js:492-495`), non sur le nombre d'octets reçus : la
+ *   borne de traitement est donc, en octets, plus permissive que 256 Kio
+ *   (≈ 512 Kio pour des caractères latins accentués). La présente borne de
+ *   **réception** borne, elle, le volume réel de mémoire chargé.
+ */
+export const MAX_REQUEST_BODY_BYTES = 1_048_576;
+
+/**
+ * Indique si un corps de requête **dépasse** la borne de réception.
+ *
+ * ## La limite de la borne
+ *
+ * Elle est lue sur l'en-tête `Content-Length` : une requête envoyée en
+ * **transfert par morceaux** (`Transfer-Encoding: chunked`), qui ne déclare
+ * pas sa longueur, **échappe** donc à cette borne — le framework la refuse
+ * ensuite, mais **après** lecture. Ce cas est **assumé et documenté** : il
+ * est propre à la version de `next` employée (`14.2.35`), qui ne compare
+ * elle-même la taille du corps **qu'après** l'avoir lu en mémoire. Sur un
+ * **route handler** — le point d'entrée Auth.js — il n'y a **aucune** autre
+ * borne : c'est le vecteur **non couvert** que le sous-lot assume.
+ *
+ * ## Les verbes concernés
+ *
+ * La borne s'applique aux requêtes **d'écriture**. Le seul verbe d'écriture
+ * qui atteint l'application est `POST` : `PUT`, `PATCH` et `DELETE` sont
+ * refusés **en amont** (en `405`, voir `isDisallowedMethod`) et n'arrivent
+ * jamais ici. Une requête de **navigation** (`GET`) ne porte pas de corps et
+ * n'est donc pas concernée — le comportement de navigation est inchangé.
+ *
+ * @param declaredLength Valeur brute de l'en-tête `Content-Length` (`null` si
+ *   l'en-tête est absent — requête en transfert par morceaux, ou sans corps).
+ * @returns `true` si le corps dépasse la borne.
+ */
+export function isBodyTooLarge(declaredLength: string | null): boolean {
+  if (declaredLength === null) {
+    return false;
+  }
+
+  const contentLength = Number.parseInt(declaredLength, 10);
+
+  if (Number.isNaN(contentLength)) {
+    return false;
+  }
+
+  return contentLength > MAX_REQUEST_BODY_BYTES;
 }
