@@ -38,16 +38,58 @@ import type { UserActor } from "@/server/users/service";
  * **seul** (`npx vitest run src/lib/__tests__/batch-scenario-proof.test.ts`),
  * afin qu'aucun autre test n'observe un état transitoire.
  *
+ * ## Ancrage temporel — la preuve ne dépend **pas** du jour
+ *
+ * Le seed crée les dates de péremption **en relatif** (`prisma/seed.ts` :
+ * `inDays(expirationOffsetDays)`) : le stock est « frais » à chaque
+ * amorçage. Une preuve qui asserte des **jours absolus** calculés depuis
+ * « maintenant » rougit donc **dès le lendemain** de l'amorçage — un rouge
+ * qui ne signale aucun défaut produit.
+ *
+ * La preuve est donc **ancrée sur les données** :
+ *
+ * 1. l'**ancre** est le `createdAt` des lots du seed — le minuit du jour du
+ *    seed (`prisma/seed.ts` fixe `createdAt: anchor`) ; c'est la même
+ *    ancre que celle du contrôle `npm run db:verify` (`scripts/verify-db.ts`) ;
+ * 2. les alertes sont calculées **sur cette ancre** (`computeExpiryAlerts(reference)`),
+ *    jamais sur « maintenant » ;
+ * 3. les **fixtures** de la preuve (lots reçus) sont replacés **relativement à
+ *    maintenant**, et les lots du seed avec lesquels ils **concourent** sont
+ *    replacés sur la même échelle : la compétition FEFO ne dépend donc pas
+ *    de l'âge de la base.
+ *
+ * Le résultat est vérifié par **deux dents** : `P82_CLOCK_SHIFT_DAYS`
+ * décale l'horloge du runner (`vi.setSystemTime`) **sans toucher aux
+ * données** — la preuve doit rester verte — et la neutralisation de
+ * l'ancrage doit, à l'inverse, la faire rougir.
+ *
  * ## Restauration
  *
  * Le test restaure **exactement** l'état du seed : stocks d'origine, lots
- * d'origine (quantité **et** date de péremption), **aucun** lot créé par la
- * preuve, **aucun** mouvement, **aucune** entrée de journal. L'état final est
- * vérifié par `npm run db:verify` (106/106).
+ * d'origine (quantité, date de péremption **et** ancre), **aucun** lot créé
+ * par la preuve, **aucun** mouvement, **aucune** entrée de journal. L'état
+ * final est vérifié par `npm run db:verify` (137/137).
  */
 
 /** Le test est ignoré si la preuve n'est pas demandée explicitement. */
 const enabled = process.env["P23_SCENARIO_PROOF"] === "1";
+
+/**
+ * Numéros des **sept lots du seed** (CDC §14.5).
+ *
+ * Ce sont les seules données dont les dates sont **relatives** au jour du
+ * seed : une preuve qui les relit doit donc ancrer sa référence sur leur
+ * ancre, et non sur « maintenant ».
+ */
+const SEED_BATCH_NUMBERS = [
+  "LOT-NIDO-001",
+  "LOT-DINOR-001",
+  "LOT-HUILE-001",
+  "LOT-YAOURT-001",
+  "LOT-FROMAGE-001",
+  "LOT-TOMATE-001",
+  "LOT-POMME-001",
+] as const;
 
 /** Code-barres du carton Nido (lot `LOT-NIDO-001`, J+30). */
 const NIDO_CARTON_BARCODE = "6134001234504";
@@ -72,6 +114,27 @@ const BAGUETTE_BARCODE = "6134001234510";
 
 /** Nombre de millisecondes par jour. */
 const DAY_IN_MS = 86_400_000;
+
+/**
+ * Décalage d'horloge demandé, en jours — `P82_CLOCK_SHIFT_DAYS`.
+ *
+ * Le décalage est appliqué à l'**horloge du runner** (`vi.setSystemTime`),
+ * **sans toucher aux données** : c'est le scénario le plus défavorable — un
+ * stock de plus en plus ancien, lu par une preuve qui ne doit pas rougir.
+ *
+ * @returns Le nombre de jours de décalage (0 = horloge réelle).
+ */
+function readClockShift(): number {
+  const raw = process.env["P82_CLOCK_SHIFT_DAYS"];
+
+  if (raw === undefined || raw.trim() === "") {
+    return 0;
+  }
+
+  const parsed = Number.parseInt(raw, 10);
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
 
 /**
  * Calcule une date calendaire située dans un nombre de jours.
@@ -152,10 +215,91 @@ interface BatchSnapshot {
   readonly id: string;
   readonly quantity: number;
   readonly expirationDate: Date;
+  /** Ancre du lot : le minuit du jour du seed (`createdAt`). */
+  readonly createdAt: Date;
 }
 
 /** État initial des lots du seed, par numéro de lot. */
 const initialBatches = new Map<string, BatchSnapshot>();
+
+/**
+ * Référence temporelle **ancrée** de la preuve.
+ *
+ * Elle vaut l'**ancre du seed** — le `createdAt` des lots, que le seed fixe
+ * au minuit du jour du seed (`prisma/seed.ts`). Les alertes de péremption
+ * sont calculées **sur cette référence** : la preuve assert donc l'état du
+ * stock **à l'ancre du seed**, et non à la date du jour — elle ne peut donc
+ * pas rougir par vieillissement.
+ */
+let seedReference = new Date();
+
+/**
+ * Identifiant d'un lot du seed.
+ *
+ * @param batchNumber Numéro de lot.
+ * @returns L'identifiant du lot.
+ * @throws Error si le lot du seed est absent.
+ */
+function seedBatchId(batchNumber: string): string {
+  return seedBatchSnapshot(batchNumber).id;
+}
+
+/**
+ * État initial d'un lot du seed.
+ *
+ * @param batchNumber Numéro de lot.
+ * @returns L'état initial du lot.
+ * @throws Error si le lot du seed est absent.
+ */
+function seedBatchSnapshot(batchNumber: string): BatchSnapshot {
+  const snapshot = initialBatches.get(batchNumber);
+
+  if (snapshot === undefined) {
+    throw new Error(`lot du seed introuvable : ${batchNumber}`);
+  }
+
+  return snapshot;
+}
+
+/**
+ * Tronque une date au **jour local** — la règle exacte de `daysUntil`
+ * (`src/server/stock/fefo.ts`).
+ *
+ * Le calcul des jours de la preuve passe donc par la **même** troncature que
+ * le service : la comparaison est à la journée locale près, et l'heure du
+ * seed n'entre jamais dans le résultat.
+ *
+ * @param date Date à tronquer.
+ * @returns L'instant du minuit local du jour de la date.
+ */
+function atLocalDay(date: Date): number {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+}
+
+/**
+ * Écarts de péremption des **lots témoins** du seed — CDC §14.5.
+ *
+ * Ces valeurs sont **absolues** : elles épinglent le jeu de démonstration
+ * du CDC (un lot à J-30, J-20, J+12, J+7 **relativement à l'ancre du
+ * seed**). Elles sont lues **dans les données**, pas recalculées par le
+ * service : la preuve vérifie donc le contrat du CDC lui-même, et pas
+ * seulement la cohérence du service avec lui-même.
+ */
+const SEED_EXPIRY_OFFSETS: readonly {
+  /** Numéro de lot. */
+  readonly batchNumber: string;
+  /** Écart de péremption, en jours, **relativement à l'ancre du seed**. */
+  readonly offsetDays: number;
+}[] = [
+  { batchNumber: "LOT-NIDO-001", offsetDays: 30 },
+  { batchNumber: "LOT-YAOURT-001", offsetDays: 20 },
+  { batchNumber: "LOT-FROMAGE-001", offsetDays: 12 },
+  { batchNumber: "LOT-TOMATE-001", offsetDays: 7 },
+];
 
 beforeAll(async () => {
   const author = await prisma.user.findUniqueOrThrow({
@@ -203,15 +347,16 @@ beforeAll(async () => {
   const seedBatches = await prisma.productBatch.findMany({
     where: {
       batchNumber: {
-        in: [
-          "LOT-NIDO-001",
-          "LOT-YAOURT-001",
-          "LOT-FROMAGE-001",
-          "LOT-TOMATE-001",
-        ],
+        in: [...SEED_BATCH_NUMBERS],
       },
     },
-    select: { id: true, batchNumber: true, quantity: true, expirationDate: true },
+    select: {
+      id: true,
+      batchNumber: true,
+      quantity: true,
+      expirationDate: true,
+      createdAt: true,
+    },
   });
 
   for (const batch of seedBatches) {
@@ -219,7 +364,38 @@ beforeAll(async () => {
       id: batch.id,
       quantity: batch.quantity,
       expirationDate: batch.expirationDate,
+      createdAt: batch.createdAt,
     });
+  }
+
+  /*
+   * L'**ancre** de la preuve : le `createdAt` des lots du seed — le minuit
+   * du jour du seed. Elle est **unique** : les sept lots partagent le même
+   * `createdAt` (`prisma/seed.ts` : `createdAt: anchor`). C'est cette
+   * ancre — et non « maintenant » — qui sert de référence temporelle aux
+   * alertes de péremption.
+   */
+  const anchor = initialBatches.get("LOT-NIDO-001")?.createdAt;
+
+  if (anchor === undefined) {
+    throw new Error("lot du seed introuvable : LOT-NIDO-001");
+  }
+
+  seedReference = anchor;
+
+  /*
+   * Dente d'horloge (`P82_CLOCK_SHIFT_DAYS`) : l'horloge du runner est
+   * décalée **sans que les données bougent** — un stock de plus en plus
+   * ancien, lu par une preuve qui ne doit pas rougir. L'horloge réelle est
+   * restaurée en fin de preuve (`afterAll`).
+   */
+  const clockShiftDays = readClockShift();
+
+  if (clockShiftDays > 0) {
+    const realNow = Date.now();
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(realNow + clockShiftDays * DAY_IN_MS);
   }
 });
 
@@ -245,13 +421,15 @@ afterAll(async () => {
     },
   });
 
-  // Les lots du seed retrouvent leur quantité et leur date de péremption.
+  // Les lots du seed retrouvent leur quantité, leur date de péremption et
+  // leur ancre.
   for (const snapshot of initialBatches.values()) {
     await prisma.productBatch.update({
       where: { id: snapshot.id },
       data: {
         quantity: snapshot.quantity,
         expirationDate: snapshot.expirationDate,
+        createdAt: snapshot.createdAt,
       },
     });
   }
@@ -279,11 +457,64 @@ afterAll(async () => {
 
   await failingClient.$disconnect();
   await prisma.$disconnect();
+
+  // L'horloge réelle est restaurée (dente d'horloge).
+  vi.useRealTimers();
 });
 
 describe.skipIf(!enabled)("preuve d'execution P2.3 — RG-004 a RG-007", () => {
   it("(a) signale les lots du seed perimes dans les 30 jours, avec le J-J et la remise", async () => {
-    const alerts = await computeExpiryAlerts();
+    /*
+     * L'**ancrage** : les sept lots du seed partagent une ancre unique — le
+     * minuit du jour du seed (`createdAt`). C'est elle qui sert de référence
+     * aux alertes : la preuve assert l'état du stock **à l'ancre du seed**,
+     * et non à la date du jour. Elle ne peut donc pas rougir par
+     * vieillissement (`P8.2`).
+     */
+    const anchors = new Set(
+      [...initialBatches.values()].map((batch) => batch.createdAt.getTime()),
+    );
+
+    expect(anchors.size).toBe(1);
+    expect(seedReference.getTime()).toBe(
+      initialBatches.get("LOT-NIDO-001")?.createdAt.getTime(),
+    );
+
+    /*
+     * L'ancre a **deux derivations independantes**, qui doivent coincider :
+     *
+     * 1. le `createdAt` des lots du seed — le minuit du jour du seed
+     *    (`prisma/seed.ts`), la meme ancre que celle du controle
+     *    `npm run db:verify` (`scripts/verify-db.ts`) ;
+     * 2. la troncature au jour de `expirationDate(LOT-NIDO-001)` **moins 30
+     *    jours** — la derivation du CDC (§14.5) : le lot temoin est a J-30
+     *    de son ancre.
+     *
+     * Les deux doivent donner **le meme** jour. C'est ce qui garantit que la
+     * reference ancree est bien celle du seed — et non une approximation qui
+     * glisserait d'un jour.
+     */
+    expect(atLocalDay(seedReference)).toBe(
+      atLocalDay(seedBatchSnapshot("LOT-NIDO-001").expirationDate) -
+        30 * DAY_IN_MS,
+    );
+
+    /*
+     * Les ecarts de peremption des lots temoins sont **relatifs a l'ancre**
+     * et **absolus** (CDC §14.5) : ils sont lus dans les **donnees**, pas
+     * recalcules par le service — la preuve verifie donc le contrat du CDC,
+     * et pas seulement la coherence du service avec lui-meme.
+     */
+    for (const expected of SEED_EXPIRY_OFFSETS) {
+      const snapshot = seedBatchSnapshot(expected.batchNumber);
+
+      expect(
+        atLocalDay(snapshot.expirationDate) - atLocalDay(seedReference),
+        `${expected.batchNumber} : ecart de peremption relatif a l'ancre`,
+      ).toBe(expected.offsetDays * DAY_IN_MS);
+    }
+
+    const alerts = await computeExpiryAlerts(seedReference);
 
     const nido = alerts.find(
       (alert) => alert.batchNumber === "LOT-NIDO-001",
@@ -412,6 +643,18 @@ describe.skipIf(!enabled)("preuve d'execution P2.3 — RG-004 a RG-007", () => {
   }, 30_000);
 
   it("(c) consomme les lots en FEFO : le lot le plus proche de la peremption part en premier", async () => {
+    /*
+     * Le lot du seed (`LOT-YAOURT-001`) est replacé à **J+20 relativement à
+     * maintenant** : sa date est en effet **relative** au jour du seed
+     * (`prisma/seed.ts`), et la compétition FEFO ne doit dépendre ni de
+     * l'âge de la base ni du jour d'exécution. L'état d'origine est
+     * restauré en fin de preuve (`afterAll`).
+     */
+    await prisma.productBatch.update({
+      where: { id: seedBatchId("LOT-YAOURT-001") },
+      data: { expirationDate: inDays(20) },
+    });
+
     await prisma.$transaction((tx) =>
       receiveBatch(tx, {
         productId: yaourtId,
@@ -468,6 +711,17 @@ describe.skipIf(!enabled)("preuve d'execution P2.3 — RG-004 a RG-007", () => {
   }, 30_000);
 
   it("(d) enregistre les pertes typees : stock, lot, mouvement au prix d'achat et audit", async () => {
+    /*
+     * Le lot du seed (`LOT-TOMATE-001`) est replacé à **J+7 relativement à
+     * maintenant** : la perte pour péremption ne doit consommer **que** le
+     * lot périmé de la preuve, indépendamment de l'âge de la base et du jour
+     * d'exécution. L'état d'origine est restauré en fin de preuve.
+     */
+    await prisma.productBatch.update({
+      where: { id: seedBatchId("LOT-TOMATE-001") },
+      data: { expirationDate: inDays(7) },
+    });
+
     // Un lot perime est simule par une reception puis un depassement de la
     // date : le stock et l'invariant « Somme lots = currentStock » restent
     // exacts.
@@ -763,7 +1017,10 @@ describe.skipIf(!enabled)("preuve d'execution P2.3 — RG-004 a RG-007", () => {
     expect(suggestion.suggestedPrice).toBeNull();
     expect(suggestion.costPrice).toBe("6500");
 
-    const alerts = await computeExpiryAlerts();
+    // Meme reference ancree que le cas (a) : le carton Nido est a J-30
+    // **relativement a l'ancre du seed**, quel que soit le jour.
+    const alerts = await computeExpiryAlerts(seedReference);
+
     const nido = alerts.find(
       (alert) => alert.batchNumber === "LOT-NIDO-001",
     );

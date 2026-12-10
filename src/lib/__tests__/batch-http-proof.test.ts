@@ -3,6 +3,10 @@ import "dotenv/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import {
+  buildStockInAuditDetails,
+  STOCK_IN_AUDIT_ACTION,
+} from "@/server/stock/stock-in-audit";
 
 /**
  * Preuve d'exécution **HTTP** du lot d'ouverture — `FCT-505`, `RG-005`,
@@ -35,8 +39,39 @@ import { prisma } from "@/lib/db";
  * ## Restauration
  *
  * Le test restaure **exactement** l'état du seed : le produit visé retrouve
- * son stock et **aucun** lot, **aucun** mouvement ne subsiste. L'état final
- * est vérifié par `npm run db:verify` (106/106).
+ * son stock et **aucun** lot, **aucun** mouvement, **aucune** trace d'audit
+ * ne subsiste. L'état final est vérifié par `npm run db:verify` (137/137).
+ *
+ * ## Le nettoyage de la trace d'audit — `SEC-01` — `P8.2`
+ *
+ * Une réception de lot écrit une **entrée de journal** `STOCK_IN`
+ * (`SEC-01`) : cette preuve en produit donc une. Elle est supprimée en fin
+ * de preuve, comme les lots et les mouvements. Sans cela, la base restait à
+ * **136/137** au contrôle `npm run db:verify` (`SEC-01 · AuditLog vide à
+ * l'amorçage`) — une **fausse alerte** dans le protocole de recette
+ * terrain (`P8.1`, `docs/RECETTE_TERRAIN.md`).
+ *
+ * Le nettoyage est **borné à cette preuve** : il ne vise que les entrées
+ * dont le détail porte le **numéro de lot reçu par la preuve**
+ * (`LOT-PREUVE-HTTP-OUVERTURE`) — un marqueur **unique** dans le dépôt. Un
+ * effacement large (« toutes les entrées `STOCK_IN` », « toutes les entrées
+ * du produit », « toutes les entrées de l'auteur ») supprimerait les traces
+ * d'une **autre** preuve et masquerait un défaut : il est donc **proscrit**.
+ *
+ * Le caractère **sûr** du nettoyage est **démontré par la preuve elle-même**,
+ * et non supposé :
+ *
+ * 1. la trace de la preuve est **mesurée** avant le nettoyage (elle doit
+ *    exister : sans elle, le nettoyage ne prouverait rien) ;
+ * 2. une entrée **sentinelle** — de la **même action**, du **même produit**,
+ *    mais d'un **autre** numéro de lot (celui du lot d'ouverture) — est
+ *    écrite **à côté** ;
+ * 3. le nettoyage **borné** est exécuté ;
+ * 4. la preuve vérifie que sa **propre** trace a disparu et que la
+ *    **sentinelle a survécu** — un effacement large échouerait ici ;
+ * 5. la sentinelle est supprimée à son tour, et le journal est comparé à
+ *    l'état **mesuré avant** la preuve : la base revient **exactement** à
+ *    l'état du seed.
  */
 
 /** URL de base de l'application servie. */
@@ -57,6 +92,18 @@ const BAGUETTE_BARCODE = "6134001234510";
 
 /** Numéro du lot reçu par la preuve. */
 const PROOF_BATCH_NUMBER = "LOT-PREUVE-HTTP-OUVERTURE";
+
+/**
+ * Numéro du **lot d'ouverture** créé par la réception.
+ *
+ * Il est **déterministe** (`buildOpeningBatchNumber` : `OUVERTURE-` + code
+ * barres du produit) : c'est donc le seul nom possible pour le lot
+ * d'ouverture de la baguette. Il est **partagé** avec la preuve
+ * `P23_SCENARIO_PROOF` (cas « lot d'ouverture ») : il sert de **sentinelle**,
+ * c'est-à-dire d'une trace d'un **autre** lot qui doit **survivre** au
+ * nettoyage de cette preuve.
+ */
+const OPENING_BATCH_NUMBER = "OUVERTURE-6134001234510";
 
 /** Stock initial de la baguette de pain (seed §14.5). */
 const BAGUETTE_STOCK = 60;
@@ -231,6 +278,23 @@ async function callAction(
 /** Identifiant de la baguette de pain (produit du seed). */
 let baguetteId = "";
 
+/**
+ * Identifiant de l'auteur des écritures.
+ *
+ * Il est **lu** dans le seed (l'ADMIN `admin@kwame.cm`) : la preuve ne le
+ * crée pas et ne doit donc **pas** le supprimer — il fait partie de l'état
+ * du seed, comme la baguette elle-même.
+ */
+let actorId = "";
+
+/**
+ * Nombre d'entrées de journal présentes **avant** la preuve.
+ *
+ * La preuve doit retrouver cet état **exactement** : c'est la garantie que
+ * la base revient à l'état du seed (le seed ne contient aucune entrée).
+ */
+let auditCountBefore = 0;
+
 describe.skipIf(!enabled)("lot d'ouverture — preuve HTTP (P2.3)", () => {
   beforeAll(async () => {
     const baguette = await prisma.product.findUniqueOrThrow({
@@ -239,31 +303,167 @@ describe.skipIf(!enabled)("lot d'ouverture — preuve HTTP (P2.3)", () => {
     });
 
     baguetteId = baguette.id;
+
+    /*
+     * L'auteur des ecritures est **lu**, pas cree : la preuve emprunte
+     * l'ADMIN du seed sans jamais le modifier — il fait partie de l'etat du
+     * seed, au meme titre que la baguette.
+     */
+    const author = await prisma.user.findUniqueOrThrow({
+      where: { email: "admin@kwame.cm" },
+      select: { id: true },
+    });
+
+    actorId = author.id;
+
+    // L'état du journal **avant** la preuve : il doit être retrouvé à l'identique.
+    auditCountBefore = await prisma.auditLog.count();
   });
 
   afterAll(async () => {
-    // Les lots crees par la preuve sont supprimes, le stock du seed est
-    // restaure, et aucun mouvement ne subsiste.
-    await prisma.productBatch.deleteMany({
-      where: {
-        productId: baguetteId,
-        OR: [
-          { batchNumber: PROOF_BATCH_NUMBER },
-          { batchNumber: { startsWith: "OUVERTURE-" } },
-        ],
-      },
-    });
+    try {
+      /*
+       * Les lots crees par la preuve sont supprimes : le lot **recu** et le
+       * **lot d'ouverture**. Le nom de ce dernier est deterministe
+       * (`buildOpeningBatchNumber`) : le nettoyage reste donc **borne** aux
+       * seules ecritures de cette preuve.
+       */
+      await prisma.productBatch.deleteMany({
+        where: {
+          productId: baguetteId,
+          OR: [
+            { batchNumber: PROOF_BATCH_NUMBER },
+            { batchNumber: OPENING_BATCH_NUMBER },
+          ],
+        },
+      });
 
-    await prisma.product.update({
-      where: { id: baguetteId },
-      data: { currentStock: BAGUETTE_STOCK },
-    });
+      await prisma.product.update({
+        where: { id: baguetteId },
+        data: { currentStock: BAGUETTE_STOCK },
+      });
 
-    await prisma.stockMovement.deleteMany({
-      where: { productId: baguetteId },
-    });
+      await prisma.stockMovement.deleteMany({
+        where: { productId: baguetteId },
+      });
 
-    await prisma.$disconnect();
+      /*
+       * La trace d'audit de la reception (`STOCK_IN`, `SEC-01`) est supprimee,
+       * elle aussi : sans cela, la base restait a **136/137** au controle
+       * `npm run db:verify` (`SEC-01 · AuditLog vide a l'amorçage`), et la
+       * campagne de recette terrain y lisait une **fausse alerte**.
+       *
+       * Le nettoyage est **borne a cette preuve** : il ne vise que les
+       * entrees dont le detail porte le **numero de lot recu par la preuve**,
+       * un marqueur unique dans le depot.
+       */
+      const ownTraceBefore = await prisma.auditLog.count({
+        where: {
+          details: { contains: `"batchNumber":"${PROOF_BATCH_NUMBER}"` },
+        },
+      });
+
+      /*
+       * La reception a bien ete tracee. Cette mesure est indispensable :
+       * sans elle, un nettoyage qui ne supprimerait **rien** passerait le
+       * controle de la sentinelle — la preuve ne prouverait plus que le
+       * nettoyage est sur, mais qu'il est sans effet.
+       *
+       * La mesure est volontairement **plus large** que le filtre de
+       * nettoyage (elle ne filtre pas sur l'action) : toute trace portant le
+       * numero de lot de la preuve doit disparaitre.
+       */
+      expect(ownTraceBefore).toBe(1);
+
+      /*
+       * La **sentinelle** : une entree de **meme action**, de **meme
+       * produit**, mais d'un **autre** numero de lot — celui du lot
+       * d'ouverture.
+       *
+       * Elle tient lieu de **temoin** : l'application ne trace que le lot
+       * **recu** (`src/server/stock/batches.ts`), la sentinelle est donc une
+       * entree **construite**, dont le seul role est de mesurer la portee du
+       * nettoyage. Un effacement large — par action, par produit ou par
+       * auteur — la supprimerait, et la preuve le detecterait ci-dessous.
+       */
+      const sentinel = await prisma.auditLog.create({
+        data: {
+          userId: actorId,
+          action: STOCK_IN_AUDIT_ACTION,
+          details: buildStockInAuditDetails({
+            productId: baguetteId,
+            productName: "Baguette de pain",
+            batchNumber: OPENING_BATCH_NUMBER,
+            quantity: BAGUETTE_STOCK,
+            unitCost: "100",
+            totalCost: "6000",
+            expirationDate: "2099-05-31T23:00:00.000Z",
+            purchaseOrderId: null,
+            stockBefore: BAGUETTE_STOCK,
+            stockAfter: BAGUETTE_STOCK,
+            reason: "Sentinelle de la preuve HTTP",
+            actorId,
+          }),
+        },
+        select: { id: true },
+      });
+
+      /*
+       * Les deux entrees **coexistent** : meme action, meme produit, deux
+       * lots differents. C'est cette coexistence que le nettoyage doit
+       * trancher — et lui seul.
+       */
+      expect(
+        await prisma.auditLog.count({ where: { id: sentinel.id } }),
+      ).toBe(1);
+
+      await prisma.auditLog.deleteMany({
+        where: {
+          action: STOCK_IN_AUDIT_ACTION,
+          details: { contains: `"batchNumber":"${PROOF_BATCH_NUMBER}"` },
+        },
+      });
+
+      // La trace de la preuve a disparu…
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            details: { contains: `"batchNumber":"${PROOF_BATCH_NUMBER}"` },
+          },
+        }),
+      ).toBe(0);
+
+      // … et le nettoyage n'a touche **aucune** autre ecriture : la
+      // sentinelle, de meme action et de meme produit, a survecu.
+      expect(
+        await prisma.auditLog.count({ where: { id: sentinel.id } }),
+      ).toBe(1);
+
+      // La sentinelle est supprimee a son tour : la base revient a l'etat du
+      // seed.
+      await prisma.auditLog.delete({ where: { id: sentinel.id } });
+
+      // Le journal retrouve **exactement** l'etat mesure avant la preuve.
+      expect(await prisma.auditLog.count()).toBe(auditCountBefore);
+
+      // L'etat metier du produit retrouve, lui aussi, l'etat du seed.
+      expect(
+        await prisma.productBatch.count({ where: { productId: baguetteId } }),
+      ).toBe(0);
+
+      expect(
+        await prisma.stockMovement.count({ where: { productId: baguetteId } }),
+      ).toBe(0);
+
+      const restored = await prisma.product.findUniqueOrThrow({
+        where: { id: baguetteId },
+        select: { currentStock: true },
+      });
+
+      expect(restored.currentStock).toBe(BAGUETTE_STOCK);
+    } finally {
+      await prisma.$disconnect();
+    }
   });
 
   it("(a) explique la regle du lot d'ouverture en francais", async () => {
