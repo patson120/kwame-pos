@@ -5,6 +5,27 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 6** — établie par la **passe de mise en cohérence documentaire**
+> du sous-lot `P8.3` (2ᵉ passe, après la livraison de l'audit) : (1)
+> l'architecte a **câblé** le garde-fou de l'audit du manifeste d'actions —
+> `quality:actions` (`tsx scripts/audit-action-manifest.ts`) — et l'a **ajouté
+> à la chaîne unique** `quality:all`, qui enchaîne désormais les **huit**
+> garde-fous du dépôt (`todos` → `coverage` → `security` → `a11y` → `code` →
+> `deadcode` → `docs` → **`actions`**) ; (2) **tous les compteurs périmés** de
+> ce dossier ont été **re-mesurés** le **2026-12-11** (§ 1.1, § 2.3, § 3.1,
+> § 7.1, § 7.2, § 7.3) ; (3) `npm audit` remonte aujourd'hui **4**
+> vulnérabilités et non **3** : la quatrième (`minimatch@11.0.9`, **faible**)
+> est tirée par `glob@14.0.6` (**build** Serwist) et par `@typescript-eslint`
+> (**développement**) — **aucune exposition** de runtime : elle est
+> **consignée** (§ 6.2) ; (4) le compteur des **fichiers de preuve** cités
+> passe de **187** à **190** : les cellules « Preuve » de `SEC-01`, `SEC-04`
+> et `NFR-05` citent désormais l'audit du manifeste d'actions
+> (`docs/COUVERTURE.md` § 15). **Aucun verdict** de critère ni d'exigence
+> n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133**
+> exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) : les **8** garde-fous sont à
+> **0 anomalie**, le **code mort** reste à **0**, la **couverture** reste à
+> **133/133**.
+>
 > **Révision 5** — établie par la **mise à jour documentaire du sous-lot
 > `P7.5`** (*durcissement de la surface d'attaque locale*) : (1) la famille
 > « **déni de service non authentifié** » n'est plus une **exposition
@@ -25,20 +46,22 @@
 > (§ 6.2.1) — les autres familles étant **inchangées** (§ 6.2).
 > **Aucun verdict** de critère ni d'exigence n'est modifié (**16**
 > `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** /
-> **5 ⚠️** / **0 ❌**) : les **7** garde-fous restent à **0 anomalie**, le
-> **code mort** reste à **0**, la **couverture** reste à **133/133**.
+> **5 ⚠️** / **0 ❌**) : les **7** garde-fous de l'époque restent à
+> **0 anomalie** — la chaîne en compte **huit** depuis la révision 6 (§ 2.3) —,
+> le **code mort** reste à **0**, la **couverture** reste à **133/133**.
 >
 > **Révision 4** — établie par le sous-lot `P6.4` (documentation & sign-off),
 > **après arbitrage de l'architecte** : (1) `quality:all` est devenue la
 > **chaîne unique** et enchaîne désormais les **sept** garde-fous du dépôt
-> (`todos` → `coverage` → `security` → `a11y` → `code` → `deadcode` →
-> `docs`), le garde-fou `quality:docs` — livré par `P6.4` — y étant
-> intégré ; (2) les **compteurs de périmètre** ont été **re-mesurés** puis
+> *à cette date* (`todos` → `coverage` → `security` → `a11y` → `code` →
+> `deadcode` → `docs`), le garde-fou `quality:docs` — livré par `P6.4` — y
+> étant intégré ; (2) les **compteurs de périmètre** ont été **re-mesurés** puis
 > mis à jour : **593 → 594** fichiers parcourus, **560 → 561** fichiers de
 > code, **551 → 552** modules analysés — l'écart de **+1** sur chacun
 > étant la conséquence mécanique de l'ajout de `scripts/check-docs.ts` ;
 > (3) le § 2.3 et le § 7 ont été réécrits pour refléter la chaîne à
-> **sept** garde-fous. **Aucun verdict de ce dossier n'est modifié** : les
+> **sept** garde-fous *de l'époque* (elle en compte **huit** depuis la
+> révision 6). **Aucun verdict de ce dossier n'est modifié** : les
 > **7** garde-fous restent à **0 anomalie**, le **code mort reste à 0**, la
 > **couverture reste à 133/133**, les **2** vulnérabilités restent **assumées**
 > (§ 6.2). Les chiffres de performance, de sécurité et d'accessibilité sont
@@ -80,21 +103,34 @@ chiffre n'y est estimé : tout nombre provient d'une exécution rapportée ici.
 
 | Périmètre | Élément | Volume mesuré |
 | :--- | :--- | :---: |
-| Garde-fou `quality:code` | fichiers parcourus dans le dépôt livrable | **602** fichiers |
-| Garde-fou `quality:code` | fichiers porteurs de code (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) | **569** fichiers |
-| Audit `quality:deadcode` | modules du programme TypeScript (`tsconfig.json`) | **560** modules |
+| Garde-fou `quality:code` | fichiers parcourus dans le dépôt livrable | **607** fichiers |
+| Garde-fou `quality:code` | fichiers porteurs de code (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) | **574** fichiers |
+| Audit `quality:deadcode` | modules du programme TypeScript (`tsconfig.json`) | **565** modules |
 | Audit `quality:deadcode` | exports examinés | **1 919** exports |
 | Garde-fou `quality:coverage` | exigences du CDC (§16.9) | **133** exigences |
 | Garde-fou `quality:security` | modules applicatifs analysés | **410** modules |
 | Audit `npm ls --all` | entrées de l'arbre de dépendances | **870** lignes |
 | Audit `npm audit` | dépendances inspectées | **482** (220 production · 227 développement · 90 optionnelles · 1 pair) |
 
-> **Volumes re-mesurés le 2026-12-03** (mise à jour documentaire `P7.5`) :
-> `quality:code` → **602** fichiers parcourus · **569** fichiers de code ;
-> `quality:deadcode` → **560** modules · **1 919** exports ;
+> **Volumes re-mesurés le 2026-12-11** (passe de mise en cohérence
+> documentaire `P8.3`) :
+> `quality:code` → **607** fichiers parcourus · **574** fichiers de code ;
+> `quality:deadcode` → **565** modules · **1 919** exports ;
 > `quality:security` → **410** modules applicatifs ; `npm ls --all` →
 > **870** lignes, **0** `invalid`, **0** `missing`, **0** `extraneous` ;
-> `npm audit` → **482** dépendances inspectées.
+> `npm audit` → **482** dépendances inspectées, **4** vulnérabilités
+> (**2 critiques** · **1 haute** · **1 faible** — § 6.2).
+>
+> Les volumes `quality:code` et `quality:deadcode` ont **progressé** depuis le
+> relevé du 2026-12-03 : **+3** fichiers de code pour le sous-lot `P8.2`
+> (trois preuves sous `src/lib/__tests__/`), **+2** pour le sous-lot `P8.3`
+> (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts`)
+> et **+1** document Markdown pour le sous-lot `P8.1`
+> (`docs/RECETTE_TERRAIN.md`) puis `P8.3` (`docs/MANIFESTE_ACTIONS.md`).
+> **Aucun** export examiné n'a été ajouté : le compteur des **1 919** exports
+> est **inchangé**. La passe documentaire du **2026-12-11** n'a ajouté
+> **aucun fichier** : les compteurs ci-dessus sont donc **identiques** à ceux
+> du relevé du **2026-12-10**.
 
 ### 1.2 Ce qui est exclu, et pourquoi
 
@@ -223,26 +259,38 @@ alors imprimée, avec le contrôle, le fichier, la ligne et l'extrait).
 
 ```bash
 npm run quality:todos      # 3 marqueurs de chantier — délégué par quality:code
-npm run quality:coverage   # 133 exigences, 187 preuves
+npm run quality:coverage   # 133 exigences, 190 preuves
 npm run quality:security   # journal append-only, inventaire d'audit
 npm run quality:a11y       # cibles tactiles, contrastes AA
 npm run quality:code       # garde-fou élargi (7 contrôles)
-npm run quality:deadcode   # audit du code mort (560 modules, 1 919 exports)
+npm run quality:deadcode   # audit du code mort (565 modules, 1 919 exports)
 npm run quality:docs       # cohérence documentation ↔ code (6 contrôles)
-npm run quality:all        # enchaîne les sept ci-dessus — sort en 0 si tous sont à 0
+npm run quality:actions    # manifeste d'actions partagé (34 clients, 22 modules, 55 actions)
+npm run quality:all        # enchaîne les huit ci-dessus — sort en 0 si tous sont à 0
 npm run test:quality       # preuves unitaires des règles de quality:code
 ```
 
-> **`quality:all` est la chaîne unique.** Elle enchaîne les **sept**
+> **`quality:all` est la chaîne unique.** Elle enchaîne les **huit**
 > garde-fous du dépôt, dans cet ordre : `quality:todos` → `quality:coverage`
 > → `quality:security` → `quality:a11y` → `quality:code` → `quality:deadcode`
-> → `quality:docs`. Elle sort en **0** si — et seulement si — les sept sont à
-> **0**. Le principe retenu (`D8` de `P6.3`) est que « la suite de contrôle
-> doit être **rejouable en une commande** » : aucun garde-fou du dépôt ne
-> reste hors de la chaîne.
+> → `quality:docs` → `quality:actions`. Elle sort en **0** si — et seulement
+> si — les huit sont à **0**. Le principe retenu (`D8` de `P6.3`) est que « la
+> suite de contrôle doit être **rejouable en une commande** » : aucun
+> garde-fou du dépôt ne reste hors de la chaîne.
+>
+> Le **huitième** garde-fou — `quality:actions` — est celui du **manifeste
+> d'actions partagé** (`scripts/audit-action-manifest.ts`) : il **échoue**
+> (sortie `1`) dès qu'une action exposée dans un chunk client cesse de
+> re-vérifier **session et permission** côté serveur. Il a été **câblé par
+> l'architecte** dans `package.json` et **ajouté à la chaîne** : la clôture du
+> sujet `E6` est donc **adossée à un garde-fou exécuté dans la chaîne
+> standard**, et non plus à un script à lancer à la main. L'audit complet est
+> dans `docs/MANIFESTE_ACTIONS.md`.
 
 Le **rejeu des preuves opt-in** (§7.2) est distinct : il exige un **serveur
-de production démarré** et l'activation des **35** variables `*_PROOF`.
+de production démarré** et l'activation des **39** variables `*_PROOF` du
+répertoire `src/lib/__tests__/` (la **40ᵉ**, `P83_HTTP_PROOF`, concerne le
+fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 
 ---
 
@@ -259,12 +307,13 @@ de production démarré** et l'activation des **35** variables `*_PROOF`.
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **187** preuves vérifiées | **0** |
+| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **190** preuves vérifiées | **0** |
 | Sécurité | `quality:security` | **410** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **50** sites d'écriture d'audit | **0** |
 | Accessibilité | `quality:a11y` | **284** cibles interactives relevées · **22/22** couples de couleur ≥ AA | **0** |
-| Qualité élargie | `quality:code` | **602** fichiers parcourus · **569** fichiers de code · **7** contrôles | **0** |
-| Code mort | `quality:deadcode` | **560** modules · **1 919** exports · **484** exports sans consommateur | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **11** documents analysés · **26** routes servies · **6** contrôles | **0** |
+| Qualité élargie | `quality:code` | **607** fichiers parcourus · **574** fichiers de code · **7** contrôles | **0** |
+| Code mort | `quality:deadcode` | **565** modules · **1 919** exports · **483** exports sans consommateur | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **13** documents analysés · **26** routes servies · **6** contrôles | **0** |
+| Manifeste d'actions partagé | `quality:actions` | **551** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
 
@@ -272,7 +321,7 @@ de production démarré** et l'activation des **35** variables `*_PROOF`.
 | :--- | :--- | :--- | :--- |
 | `A1` | `console.log` : **63** occurrences, toutes dans `src/lib/__tests__/**` | **mesuré** : **92** occurrences au total, dont **24** dans `src/lib/__tests__/**`, **62** dans `scripts/**`, **4** dans `prisma/seed.ts`, **1** dans `src/lib/quality/`, **1** dans `src/lib/pwa/`, **0** dans `tests/`. Le chiffre **63** de la révision 2 correspondait au total *hors* `prisma/seed.ts` (63 = 24 + 37 + 1 + 1) : l'attribution « toutes dans les tests » était **inexacte**. L'écart de **+16** par rapport à la révision 2 vient des **deux** scripts livrés par ce sous-lot (`scripts/check-code-quality.ts` : **6** · `scripts/check-dead-code.ts` : **10**) ; l'écart de **+9** supplémentaire vient des scripts livrés par la suite (`scripts/check-docs.ts`, `scripts/check-security.ts`, `scripts/check-a11y.ts`, `scripts/check-coverage.ts`). Le total *hors* `prisma/seed.ts` est aujourd'hui **88**. | **corrigé** — la règle porte sur la **zone**, pas sur le compteur ; le périmètre d'exception est explicite (§2.1) et testé (`tests/quality-code.test.ts`). |
 | `A2` | `eslint-disable` : **3** occurrences, chacune justifiée | **mesuré** : **3** occurrences — `no-control-regex` ×2 (`src/lib/pos-receipt.ts:497`, `src/lib/__tests__/p38b-receipt-width.test.ts:59`), `require-await` ×1 (`src/i18n/actions.ts:49`) ; chacune porte un bloc de justification | **confirmé** — et la règle est **durcie** : la justification doit être la **dernière unité de commentaire** avant la directive (une documentation voisine ne vaut pas justification), et une mutation sans justification fait désormais **échouer** le garde-fou (§3.3). |
-| `A3` | `const any = …` dans `src/server/sales/refunds.ts` | **mesuré** : le contrôle `C4` vise la **position de type** (`annotation`, `tableau`, `conversion`, `argument générique`), **pas** le mot — un identifiant portant ce nom n'est **pas** signalé : c'est exactement le **faux positif** que la révision 1 voulait éviter. Il y avait **deux** cas : `src/server/sales/refunds.ts` (`getRefundShift`, lignes 187-204) **et** `src/server/sales/refund-service.ts` (`findRefundShift`, lignes 713-719). **Les deux ont été renommés** par `p3-caisse` en `const openShift` — **aucun changement de comportement** (`git diff` ne montre que le renommage). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif : sur les **569** fichiers de code, les **14** occurrences brutes du mot se répartissent en **13 littéraux** (`"any"` : attribut `step` d'un `<input>`, valeurs `orientation`/`purpose` du manifeste PWA, union `IconPurpose`, nom de la règle ESLint `no-explicit-any`) et **1** commentaire (JSDoc) — **0** occurrence en position de code, **0** en position de type. | **confirmé, aucun faux positif** — `Q-05` est **RÉSOLUE** (§5) ; la correction relève de la **lecture**, pas d'un garde-fou (§5). Le JSDoc du contrôle `C4` dans `scripts/check-code-quality.ts` énonce désormais cette distinction **sans** chemin de fichier (§ 2.1). |
+| `A3` | `const any = …` dans `src/server/sales/refunds.ts` | **mesuré** : le contrôle `C4` vise la **position de type** (`annotation`, `tableau`, `conversion`, `argument générique`), **pas** le mot — un identifiant portant ce nom n'est **pas** signalé : c'est exactement le **faux positif** que la révision 1 voulait éviter. Il y avait **deux** cas : `src/server/sales/refunds.ts` (`getRefundShift`, lignes 187-204) **et** `src/server/sales/refund-service.ts` (`findRefundShift`, lignes 713-719). **Les deux ont été renommés** par `p3-caisse` en `const openShift` — **aucun changement de comportement** (`git diff` ne montre que le renommage). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif : sur les **574** fichiers de code, les **14** occurrences brutes du mot se répartissent en **13 littéraux** (`"any"` : attribut `step` d'un `<input>`, valeurs `orientation`/`purpose` du manifeste PWA, union `IconPurpose`, nom de la règle ESLint `no-explicit-any`) et **1** commentaire (JSDoc) — **0** occurrence en position de code, **0** en position de type. | **confirmé, aucun faux positif** — `Q-05` est **RÉSOLUE** (§5) ; la correction relève de la **lecture**, pas d'un garde-fou (§5). Le JSDoc du contrôle `C4` dans `scripts/check-code-quality.ts` énonce désormais cette distinction **sans** chemin de fichier (§ 2.1). |
 | `A4` | `console.warn` : **4** occurrences en production | **mesuré** : **4** occurrences — `src/server/sales/tickets.ts:1386`, `src/server/sales/tickets.ts:1676`, `src/server/sales/sale-service.ts:2730`, `src/components/pos/pos-tickets-provider.tsx:450` | **confirmé** — `console.warn` et `console.error` sont **autorisés partout** (diagnostic serveur) ; seuls `console.log` et `console.debug` sont interdits hors zones d'exception. La règle est écrite dans le code du garde-fou et prouvée par un test. |
 
 ### 3.3 Les dents des garde-fous (mutations contrôlées)
@@ -329,14 +378,15 @@ Chaque ligne porte une **décision** :
 > propriétaires. Les catégories **vivant** (§4.3) et **convention** (§4.4)
 > sont inchangées — la dernière a perdu **1** type en cascade (§4.2.2).
 >
-> **État du jour (2026-12-03) — re-mesuré.** `npm run quality:deadcode` donne
-> **560** modules, **1 919** exports, **484** exports sans consommateur,
-> **125** exports superflus, **359** types exportés par convention et
+> **État du jour (2026-12-11) — re-mesuré.** `npm run quality:deadcode` donne
+> **565** modules, **1 919** exports, **483** exports sans consommateur,
+> **124** exports superflus, **359** types exportés par convention et
 > **`code mort : 0`** (§4.2.3 et §4.5). Dans la catégorie « export superflu »,
 > la seule **évolution** depuis le relevé de la révision 2 est la **sortie**
 > de `buttonVariants` (`src/components/ui/button.tsx:15`) : le symbole est
 > désormais **consommé** par la preuve tactile
-> `src/lib/__tests__/p73-tactile-width.test.ts` (sous-lot `P7.3`).
+> `src/lib/__tests__/p73-tactile-width.test.ts` (sous-lot `P7.3`). Le relevé
+> détaillé et l'**évolution** depuis le 2026-12-03 sont en § 4.2.3.
 
 ### 4.2 Code mort — **12** exports, **TOUS supprimés**
 
@@ -408,14 +458,47 @@ initial parce qu'ils étaient alors **consommés** par la fonction supprimée :
 
 > **Deux relevés sont conservés** : celui de la **révision 2** (le moment où
 > les **12** exports morts ont été supprimés — il fonde le récit du §4.2) et
-> celui du **jour**, rejoué le **2026-12-03** dans le cadre de la mise à jour
-> documentaire `P7.5`. Les deux sont **produits par la même commande**.
+> celui du **jour**, rejoué le **2026-12-10** puis le **2026-12-11** (passe
+> documentaire `P8.3`) — **valeurs identiques**. Les deux sont **produits par
+> la même commande**.
 
 ```bash
 npm run quality:deadcode
 ```
 
-**Relevé du jour (2026-12-03) :**
+**Relevé du jour (rejoué le **2026-12-11** — identique au relevé du
+**2026-12-10**, la passe documentaire n'ayant ajouté **aucun fichier**) :**
+
+```
+quality:deadcode — audit du code mort (NFR-05)
+  Modules analysés          : 565
+  Exports examinés          : 1919
+  Exports sans consommateur : 483
+    code mort               : 0
+    export superflu (valeur): 124
+    type exporté par convention : 359
+  Répartition par propriétaire :
+    architecte (dépôt non attribué)...............   0 /   3 /  40
+    p1-socle......................................   0 /  76 / 153
+    p2-stock......................................   0 /  11 /  58
+    p3-caisse.....................................   0 /   9 /  81
+    p4-client.....................................   0 /   9 /   8
+    p5-offline....................................   0 /  16 /  19
+```
+
+> **Évolution depuis le relevé du 2026-12-03** : **+5** modules (**560** →
+> **565**), **+0** export examiné (**1 919**, inchangé), **−1** export « sans
+> consommateur » (**484** → **483**), **−1** export superflu (**125** → **124**),
+> **+0** type exporté par convention (**359**, inchangé). Le **code mort reste
+> à 0**. Les **+5** modules se décomposent en **+3** livrés par les sous-lots
+> **`P8.1`** (protocole de recette terrain) et **`P8.2`** (ancrage temporel des
+> preuves) — entre le 2026-12-03 et le 2026-12-10, **hors** du présent lot —
+> et **+2** livrés par le sous-lot **`P8.3`** lui-même
+> (`scripts/audit-action-manifest.ts` et
+> `tests/p83-action-manifest-http.test.ts`). **Aucun** de ces fichiers
+> n'exporte de symbole : le compteur des exports examinés est donc **inchangé**.
+
+**Relevé du 2026-12-03 (état historique conservé) :**
 
 ```
 quality:deadcode — audit du code mort (NFR-05)
@@ -663,7 +746,7 @@ l'écart entre les **497** et les **483** exports « sans consommateur ».
 | :--- | :--- | :--- | :--- | :--- |
 | `Q-01` | ~~**12 exports morts** (§4.2)~~ | **majeure** (`NFR-05` : zéro code mort) | `p1-socle` (9), `p3-caisse` (1), `p4-client` (1), `p5-offline` (1) | **RÉSOLUE** — les **12** exports ont été **supprimés** par leurs propriétaires (§4.2) ; `quality:deadcode` affiche désormais **`code mort : 0`** (§4.2.3). **Closed**. |
 | `Q-02` | ~~`npm ls --all` signale `invalid: @types/node@22.10.7`~~ | **mineure** | `architecte` (`package.json`) | **RÉSOLUE** — `@types/node` est passé de `22.10.7` à **`22.20.7`**, qui satisfait la plage `^20.19.0 \|\| >=22.12.0` de `vite@8.4.0`. `npm ls --all` sort désormais en **0**, sans `invalid` (§6.1). **Closed**. |
-| `Q-03` | ~~`npm audit` : **16 vulnérabilités**~~ → **3 vulnérabilités** au **2026-12-03** : **2** sur `next@14.2.35` (**1** critique · **1** haute — `postcss` embarqué) et **1** sur `cross-spawn@7.0.6` (**critique**, dépendance de **développement** tirée par `eslint`, avis **Windows** uniquement) — détail, analyse d'exposition et décision en §6.2 | **majeure** (sur `next` : 1 critique, 1 haute ; le **+1** critique de développement est **hors exposition** — § 6.2) | `architecte` (`package.json`) | **ARBITRAGE DE L'ARCHITECTE — risque assumé** (et non point ouvert) : **résolue pour les dépendances de développement** au moment de l'arbitrage (`vitest`, `tsx`, `eslint`, `typescript-eslint` : **0 vulnérabilité**). Un **avis** est depuisvenu sur `cross-spawn@7.0.6` (`GHSA-ghv9-86vm-4v8m`) : dépendance de **développement** transitivement tirée par `eslint`, l'avis **ne vise que Windows** — il ne touche **ni** le code livré **ni** le déploiement **Linux**, mais il **reste à suivre** à la prochaine montée d'`eslint`. **Résiduelle sur `next`** : la majoration vers `16.4.6` est **hors pile CDC** (Next.js 14 App Router, § 2) ; le risque est **documenté et assumé** (§6.2.1) et un **sous-lot de migration sera proposé au chef de projet après le sign-off** (`P6.4`). **Closed** — sous réserve du sous-lot de migration. |
+| `Q-03` | ~~`npm audit` : **16 vulnérabilités**~~ → **3 vulnérabilités** au **2026-12-03**, **4** au **2026-12-11** : **2** sur `next@14.2.35` (**1** critique · **1** haute — `postcss` embarqué), **1** sur `cross-spawn@7.0.6` (**critique**, dépendance de **développement** tirée par `eslint`, avis **Windows** uniquement) et **1** sur `minimatch@11.0.9` (**faible**, **build** Serwist / **développement**) — détail, analyse d'exposition et décision en §6.2 | **majeure** (sur `next` : 1 critique, 1 haute ; le **+1** critique de développement est **hors exposition** — § 6.2) | `architecte` (`package.json`) | **ARBITRAGE DE L'ARCHITECTE — risque assumé** (et non point ouvert) : **résolue pour les dépendances de développement** au moment de l'arbitrage (`vitest`, `tsx`, `eslint`, `typescript-eslint` : **0 vulnérabilité** de sévérité moyenne ou critique). Un **avis** est depuisvenu sur `cross-spawn@7.0.6` (`GHSA-ghv9-86vm-4v8m`) : dépendance de **développement** transitivement tirée par `eslint`, l'avis **ne vise que Windows** — il ne touche **ni** le code livré **ni** le déploiement **Linux**, mais il **reste à suivre** à la prochaine montée d'`eslint`. Un second avis, **faible**, est depuisvenu sur `minimatch@11.0.9` (via `glob@14.0.6` ← `@serwist/next`, **build** ; et `@typescript-eslint/typescript-estree`, **développement**) : le serveur du POS **n'exécute jamais** de recherche de motifs — **hors exposition**, **consigné** (§ 6.2). **Résiduelle sur `next`** : la majoration vers `16.4.6` est **hors pile CDC** (Next.js 14 App Router, § 2) ; le risque est **documenté et assumé** (§6.2.1) et un **sous-lot de migration sera proposé au chef de projet après le sign-off** (`P6.4`). **Closed** — sous réserve du sous-lot de migration. |
 | `Q-04` | **Périmètre de `C5`** : `prisma/seed.ts` (journal de progression de l'amorçage de base) utilise `console.log` **4 fois** (mesuré). Le périmètre écrit au brief ne cite pas ce fichier ; il est ici traité comme **outil d'amorçage** (zone d'exception), par cohérence avec `scripts/**` | **mineure** (écart de périmètre) | `architecte` (`prisma/**`) | **RATIFIÉ par l'architecte** — le seed est un **outil d'amorçage** de base, pas du code applicatif ; son périmètre est une **zone d'exception explicite**, au même titre que `scripts/**`. **Aucune modification de `prisma/seed.ts` n'est demandée.** **Closed**. |
 | `Q-05` | `src/server/sales/refunds.ts:202-204` : l'identifiant `any` (nom de variable) est une **confusion permanente** dans un fichier de production | **mineure** (lisibilité ; le contrôle `C4` ne le signale pas) | `p3-caisse` | **RÉSOLUE** — les **deux** identifiants ont été renommés en `openShift` : `src/server/sales/refunds.ts:187` (`getRefundShift`, renommé par `p3-caisse`) et `src/server/sales/refund-service.ts:713` (`findRefundShift`, renommé par `p3-caisse` — **2 lignes**, aucun changement de comportement). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif (§3.2, `A3`). **Closed**. |
 | `Q-06` | **125 exports superflus** (§4.3) : le mot-clé `export` est inutile (le symbole est utilisé dans son fichier) | **informationnelle** (ce n'est pas du code mort) | tous | correction facultative ; sans effet sur le comportement. |
@@ -720,15 +803,15 @@ compile par ailleurs sans erreur (`npx tsc --noEmit` → **0**).
 
 ### 6.2 `npm audit` — chiffres réels, sans filtre
 
-**3 vulnérabilités** : **0** info · **0** faible · **0** modérée · **1** haute · **2** critique.
+**4 vulnérabilités** : **0** info · **1** faible · **0** modérée · **1** haute · **2** critique.
 
-> **Évolution mesurée : 16 → 3.** La révision 1 de ce dossier mesurait
+> **Évolution mesurée : 16 → 4.** La révision 1 de ce dossier mesurait
 > **16 vulnérabilités** (3 critiques, 1 haute, 10 modérées, 2 faibles). Après
 > la montée de `postcss`, `eslint`, `typescript-eslint`, `tsx` et `vitest`,
-> **plus aucune vulnérabilité ne subsiste dans les dépendances de
-> développement** : `vitest`, `tsx`, `eslint` et `typescript-eslint` sont
-> **hors d'atteinte**. Les **2** vulnérabilités restantes portent **toutes
-> les deux** sur `next@14.2.35`.
+> **plus aucune vulnérabilité de sévérité moyenne ou critique ne subsiste
+> dans les dépendances de développement** : `vitest`, `tsx`, `eslint` et
+> `typescript-eslint` sont **hors d'atteinte**. Les **2** vulnérabilités
+> critiques restantes portent **toutes les deux** sur `next@14.2.35`.
 >
 > **Évolution du 2026-12-03 : 2 → 3.** Le troisième avis porte sur
 > `cross-spawn@7.0.6` (`GHSA-ghv9-86vm-4v8m`, **critique**) — dépendance de
@@ -738,26 +821,39 @@ compile par ailleurs sans erreur (`npx tsc --noEmit` → **0**).
 > **aucun** code livré : il est **consigné**, et non une exposition du
 > produit. L'analyse d'exposition de `next@14.2.35` est, elle, **inchangée**
 > (§ 6.2.1).
+>
+> **Évolution du 2026-12-11 : 3 → 4.** La quatrième vulnérabilité porte sur
+> `minimatch@11.0.9` (**faible**, `GHSA-3924-r96c-gp9w` — *Proto Key Bypasses
+> Cache-Key Weighting in minimatch's Shared Matcher Cache*). Elle est tirée
+> par **deux** chemins : `glob@14.0.6` (via `@serwist/next` — **build** du
+> Service Worker) et `@typescript-eslint/typescript-estree` (**développement**).
+> **Aucune exposition de runtime n'est mesurée** : le serveur du POS
+> **n'exécute jamais** de recherche de motifs (`minimatch` n'est atteint qu'au
+> **build**, par Serwist, ou par des outils de **développement**) ; le correctif
+> est publié (`minimatch@11.0.10` et suivants). Elle est **consignée**, sans
+> modifier l'analyse d'exposition de `next@14.2.35` (§ 6.2.1), qui reste
+> **inchangée**.
 
 **Commande et relevé :**
 
 ```bash
 npm audit
-# → 3 vulnerabilities (1 high, 2 critical)
+# → 4 vulnerabilities (1 low, 1 high, 2 critical)
 ```
 
 **Relevé JSON (extrait mesuré) :**
 
 ```
-metadata.vulnerabilities → { info: 0, low: 0, moderate: 0, high: 1, critical: 2, total: 3 }
+metadata.vulnerabilities → { info: 0, low: 1, moderate: 0, high: 1, critical: 2, total: 4 }
 metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerOptional: 0, total: 482 }
 ```
 
 | Paquet | Version installée | Gravité | Correctif proposé par npm | Nature | Exposition |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `next` | **14.2.35** | **critique** | `16.5.0` (**majeur**, hors pile CDC) — la cible de migration arrêtée par l'architecte reste **`16.4.6`**, qui corrige la même plage | **26** avis directs (3 critiques · 9 hautes · 12 modérées · 2 faibles) + **1** entrée transitive (`postcss`) | **partiellement ouverte** — voir ci-dessous |
-| `postcss` (**embarqué dans `next`**) | **8.4.31** (`next > postcss`) | **haute** | `next@16.5.0` (**majeur**) | **4** avis (2 hautes · 2 modérées) : XSS dans la sérialisation CSS, lecture arbitraire de fichier via `sourceMappingURL`, traversée de chemin | **fermée** pour le `postcss` de premier niveau |
-| `cross-spawn` (**dépendance de développement**, `eslint` → `cross-spawn`) | **7.0.6** | **critique** | `cross-spawn` **7.1.0** (la plage vulnérable est `7.0.0 – 7.0.6` ; la version **7.0.7** n'existe pas) | **1** avis (`GHSA-ghv9-86vm-4v8m`) : injection de commande sur **Windows** à l'exécution de lots via `spawn` | **sans exposition** — développement seul, avis **Windows** uniquement, déploiement **Linux** |
+| `next` | **14.2.35** | **critique** | `16.5.1` (**majeur**, hors pile CDC) — la cible de migration arrêtée par l'architecte reste **`16.4.6`**, qui corrige la même plage | **26** avis directs (3 critiques · 9 hautes · 12 modérées · 2 faibles) + **1** entrée transitive (`postcss`) | **partiellement ouverte** — voir ci-dessous |
+| `postcss` (**embarqué dans `next`) | **8.4.31** (`next > postcss`) | **haute** | `next@16.5.1` (**majeur**) | **4** avis (2 hautes · 2 modérées) : XSS dans la sérialisation CSS, lecture arbitraire de fichier via `sourceMappingURL`, traversée de chemin | **fermée** pour le `postcss` de premier niveau |
+| `cross-spawn` (**dépendance de développement**, `eslint` → `cross-spawn`) | **7.0.6** | **critique** | `cross-spawn` **7.1.1** (la plage vulnérable mesurée par npm est `7.0.0 – 7.1.0` ; les versions **7.1.1**, **7.1.2** et **8.0.0** sont publiées) | **3** avis (`GHSA-ghv9-86vm-4v8m` **critique**, `GHSA-m6qr-m48x-3xhh` et `GHSA-w3gc-668g-rf8f` **hautes**) : injection de commande et injection d'argument sur **Windows** à l'exécution de lots via `spawn` | **sans exposition** — développement seul, avis **Windows** uniquement, déploiement **Linux** |
+| `minimatch` (**build** via `glob@14.0.6` ← `@serwist/next` · **développement** via `@typescript-eslint/typescript-estree`) | **11.0.9** | **faible** | `minimatch` **11.0.10** (la plage vulnérable mesurée par npm est `11.0.6 – 11.0.9`) | **1** avis (`GHSA-3924-r96c-gp9w`) : contournement de la pondération de clé de cache dans le cache de correspondance partagé | **sans exposition** — atteinte au **build** (Serwist) et par des outils de **développement** ; le serveur du POS **n'exécute jamais** de recherche de motifs |
 
 > **Le `postcss` de premier niveau n'est plus vulnérable.** `npm ls postcss`
 > confirme : `postcss@8.5.34` (racine, `devDependencies`) est **dédupliqué** par
@@ -769,7 +865,7 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
 
 Les **26** avis couvrent la plage `<= 16.3.0-preview.10` : **aucune version
 14.x n'est corrigée**, le correctif exige la **majoration** vers `16.4.6`
-(`npm audit` propose aujourd'hui `16.5.0` ; les **deux** versions corrigent la
+(`npm audit` propose aujourd'hui `16.5.1` ; les **deux** versions corrigent la
 plage — la cible **`16.4.6`** est celle arrêtée par l'architecte et reste
 celle du sous-lot de migration proposé après le sign-off). L'analyse
 ci-dessous porte sur la configuration **réelle et mesurée** de ce projet.
@@ -878,7 +974,7 @@ neutralisée ⇒ **4** tests rouges), **toutes retirées**.
 **Le correctif sort de la pile imposée par le CDC.** `next@16.4.6` est **deux
 versions majeures** au-dessus de `next@14.2.35` : il emporte **React 19**,
 change le contrat de `next-intl`, de `next-auth` et de **Serwist**, et exige
-de reprendre les **26** routes, les **1 397** tests, le **middleware** et
+de reprendre les **26** routes, les **1 423** tests, le **middleware** et
 les **RSC**. Or le CDC impose la pile « **Next.js 14 App Router** » (§ 2 de la
 pile imposée ; le tableau des technologies mentionne « Next.js 14+ ») : la
 majoration est une **sortie de la pile imposée**, pas une mise à jour.
@@ -886,7 +982,7 @@ majoration est une **sortie de la pile imposée**, pas une mise à jour.
 **Décision de l'architecte (à acter).** Ne **pas** faire la majoration dans
 le cadre de `P6.3` ; **planifier un sous-lot de migration** **après** le
 sign-off (`P6.4`), avec **revalidation complète** (build, suite des
-**1 397** tests, preuves HTTP, `db:verify`) et **amendement du CDC** si la
+**1 423** tests, preuves HTTP, `db:verify`) et **amendement du CDC** si la
 migration est retenue. Le risque résiduel est **documenté** et **assumé** :
 le POS est déployé **sur le poste du commerçant**, sur un **réseau local**,
 et n'est **pas exposé à Internet**.
@@ -965,10 +1061,11 @@ le 2026-11-30 (`Q-08`).**
 > comptabilité signalés par `Q-08` et `Q-09` sont donc **ratifiés** et
 > **clos** : aucun code n'en pâtit, le **verdict du §7** n'en dépend pas.
 
-**Suite complète rejouée le 2026-12-03 (§ 7)** : **1 397** tests verts
-(**99** fichiers passés, **38** ignorés — **137** fichiers), build **succès**
+**Suite complète rejouée le 2026-12-11 (§ 7)** : **1 423** tests verts
+(**102** fichiers passés, **38** ignorés — **140** fichiers), build **succès**
 (**26** routes), `npx tsc --noEmit` → **0** erreur, `npm run lint` → **0**
-erreur et **0** avertissement, `npm run quality:all` → **0**.
+erreur et **0** avertissement, `npm run quality:all` → **0** sur les **huit**
+garde-fous.
 
 ---
 
@@ -987,7 +1084,10 @@ conditionnaient ce verdict en révision 1 sont **levées** :
   **arbitrage de l'architecte**, pas un point ouvert. *(Un **troisième**
   avis est apparu le **2026-12-03** sur `cross-spawn@7.0.6` — dépendance de
   **développement** tirée par `eslint`, avis **Windows** uniquement : il est
-  **consigné** et **sans exposition**, §6.2.)*
+  **consigné** et **sans exposition**, §6.2. Un **quatrième**, **faible**, est
+  apparu le **2026-12-11** sur `minimatch@11.0.9` — **build** Serwist et
+  **développement** : le serveur du POS **n'exécute jamais** de recherche de
+  motifs, il est donc **consigné** et **sans exposition**, §6.2.)*
 
 Les quatre points **arbitrés** par l'architecte lors de cette passe sont
 consignés au §5 et **clos** : `Q-03` (risque **assumé**, migration planifiée
@@ -1001,7 +1101,7 @@ non authentifié sur `next@14.2.35`, dont la migration est **planifiée après**
 le sign-off — ce risque est désormais **borné** (deux bornes et refus de
 méthode, § 6.2.1) : il est **réduit**, non **supprimé**.
 
-### 7.1 Tableau de rejeu — chiffres re-mesurés le 2026-12-03
+### 7.1 Tableau de rejeu — chiffres re-mesurés le 2026-12-11
 
 | Contrôle | Commande | Sortie | Anomalie |
 | :--- | :--- | :---: | ---: |
@@ -1009,19 +1109,27 @@ méthode, § 6.2.1) : il est **réduit**, non **supprimé**.
 | Lint | `npm run lint` | **0** erreur, **0** avertissement | 0 |
 | Build | `npm run build` | **succès**, **26** routes | 0 |
 | Schéma | `npx prisma validate` | **valide** | 0 |
-| Tests | `npm test` | **1 397** tests verts (**99** fichiers passés, **38** ignorés — **137** fichiers) | 0 |
-| Preuves de qualité | `npm run test:quality` | **25** tests verts (**3** ignorés — **28** tests) | 0 |
+| Tests | `npm test` | **1 423** tests verts (**102** fichiers passés, **38** ignorés — **140** fichiers) | 0 |
+| Preuves de qualité | `npm run test:quality` | **25** tests verts (**9** ignorés — **34** tests) | 0 |
 | Marqueurs de chantier | `npm run quality:todos` | **0** occurrence | 0 |
-| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **187** preuves | 0 |
+| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **190** preuves | 0 |
 | Sécurité | `npm run quality:security` | **410** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **50** sites d'écriture d'audit | 0 |
 | Accessibilité | `npm run quality:a11y` | **284** cibles interactives · **22/22** couples de couleur ≥ AA | 0 |
-| Qualité élargie | `npm run quality:code` | **602** fichiers parcourus · **569** fichiers de code · **7** contrôles | 0 |
-| Chaîne complète | `npm run quality:all` | **0** — les **sept** garde-fous enchaînés | 0 |
-| Code mort | `npm run quality:deadcode` | **560** modules · **1 919** exports · **484** sans consommateur · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 12 documents analysés · 26 routes servies · 24 routes citées · **226** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · 70 liens vérifiés | 0 |
+| Qualité élargie | `npm run quality:code` | **607** fichiers parcourus · **574** fichiers de code · **7** contrôles | 0 |
+| Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
+| Code mort | `npm run quality:deadcode` | **565** modules · **1 919** exports · **483** sans consommateur · **code mort : 0** | **0** |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 13 documents analysés · 26 routes servies · 24 routes citées · **281** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **70** liens vérifiés | 0 |
+| Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **551** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **0** `extraneous` · **870** lignes d'arbre | **0** |
-| Vulnérabilités | `npm audit` | **3** (2 critiques — `next` et `cross-spawn` (développement, Windows) — 1 haute `postcss` embarqué dans `next`) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) + **1** sans exposition |
+| Vulnérabilités | `npm audit` | **4** (2 critiques — `next` et `cross-spawn` (développement, Windows) — 1 haute `postcss` embarqué dans `next` — 1 faible `minimatch` (build/développement)) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) + **2** sans exposition |
+
+> Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
+> (**281** et **70**) est celui de la **passe du 2026-12-11** : il dépend du
+> contenu des documents eux-mêmes, il est donc **re-mesuré** à chaque
+> modification de `docs/**` — c'est le **seul** compteur de ce tableau qui
+> bouge avec la documentation. Les **7** autres sont des compteurs de **code
+> livré**, insensibles à la rédaction.
 
 ### 7.2 Rejeu des **40** fichiers de preuve opt-in
 
@@ -1040,13 +1148,13 @@ env $(grep -rhno "process\.env\[\"[A-Z0-9_]*PROOF[A-Z0-9_]*\"\]" src/lib/__tests
 | Mesure | Résultat |
 | :--- | :--- |
 | Fichiers de preuve activés | **40** (**39** variables `*_PROOF` distinctes — `P23_SCENARIO_PROOF` porte sur **deux** fichiers) |
-| Fichiers de test exécutés | **137** (les 99 de la suite par défaut + les 40 de preuve) |
-| Tests passés | **1 639 / 1 639** |
+| Fichiers de test exécutés | **140** (suite par défaut : **102** fichiers ; + les **38** fichiers de preuve ignorés par défaut) |
+| Tests passés | **1 665 / 1 665** |
 | Tests échoués | **0** |
 | Tests ignorés | **0** |
-| Durée | **165,40 s** |
+| Durée | **173,79 s** |
 
-> Le total de **1 639** est **exactement** celui de `npm test` (**1 397** verts
+> Le total de **1 665** est **exactement** celui de `npm test` (**1 423** verts
 > + **242** ignorés) : l'activation des **40** fichiers de preuve n'ajoute
 > **aucun** test et n'en retire **aucun** — elle transforme les **242** tests
 > ignorés en tests **exécutés**, tous verts. **Aucun fichier de preuve n'est
@@ -1057,7 +1165,11 @@ env $(grep -rhno "process\.env\[\"[A-Z0-9_]*PROOF[A-Z0-9_]*\"\]" src/lib/__tests
 > `*_PROOF` (il est activé par `P61_RECETTE_HTTP=1`) : il a été rejoué
 > séparément contre le même serveur → **28 / 28** tests verts (les **25** de
 > `tests/quality-code.test.ts` et les **3** de la preuve de recette `P6.1`).
-> **Aucun fichier de preuve n'est en défaut** — **41 / 41**.
+> **Preuve complémentaire `P8.3`** — le fichier
+> (`tests/p83-action-manifest-http.test.ts`) est activé par
+> `P83_HTTP_PROOF=1` : il a été rejoué séparément contre le même serveur →
+> **6 / 6** tests verts. **Aucun fichier de preuve n'est en défaut** —
+> **42 / 42** (**40** fichiers de `src/lib/__tests__/` + **2** de `tests/`).
 
 ### 7.3 Commandes qui rejouent tout
 
@@ -1067,9 +1179,10 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
   && npm run db:verify && npm ls && npm ls --all && npm audit
 ```
 
-> `npm run quality:all` enchaîne désormais les **sept** garde-fous
-> (`todos`, `coverage`, `security`, `a11y`, `code`, `deadcode`, `docs`) :
-> `npm run quality:deadcode` n'a plus à être appelé séparément.
+> `npm run quality:all` enchaîne désormais les **huit** garde-fous
+> (`todos`, `coverage`, `security`, `a11y`, `code`, `deadcode`, `docs`,
+> `actions`) : ni `npm run quality:deadcode` ni
+> `npm run quality:actions` n'ont plus à être appelés séparément.
 
 Puis, contre le serveur de production redémarré :
 

@@ -135,6 +135,14 @@ interface SourceModule {
   readonly masked: string;
   /** `true` si le module porte la directive `"use server"`. */
   readonly isServerAction: boolean;
+  /**
+   * `true` si le module porte la directive `"use client"`.
+   *
+   * La directive est lue dans le **prologue** du module : elle doit
+   * précéder toute instruction. Une mention ultérieure dans le corps
+   * (un commentaire, une chaîne) ne vaut pas.
+   */
+  readonly isClientComponent: boolean;
   /** Imports **locaux** : nom local → `{ module, export }`. */
   readonly imports: Map<string, { readonly module: string; readonly export: string }>;
   /** Fonctions déclarées dans le module. */
@@ -696,6 +704,45 @@ function writesToDatabase(body: string): boolean {
 }
 
 /**
+ * Indique si un module porte une **directive de prologue** — `"use client"`
+ * ou `"use server"`.
+ *
+ * La directive doit être la **première** instruction du fichier : une
+ * mention ultérieure dans le corps (un commentaire, une chaîne) ne vaut pas.
+ *
+ * @param code Contenu du module.
+ * @param directive Directive cherchée.
+ * @returns `true` si la directive est en tête du module.
+ */
+function hasPrologueDirective(code: string, directive: "use client" | "use server"): boolean {
+  for (const line of code.split("\n")) {
+    const trimmed = line.trim();
+
+    if (trimmed === "") {
+      continue;
+    }
+
+    if (trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
+      continue;
+    }
+
+    const normalized = trimmed.endsWith(";") ? trimmed.slice(0, -1).trim() : trimmed;
+
+    if (normalized === ";") {
+      continue;
+    }
+
+    if (normalized === `"${directive}"` || normalized === `'${directive}'`) {
+      return true;
+    }
+
+    return false;
+  }
+
+  return false;
+}
+
+/**
  * Charge tous les modules du code applicatif.
  *
  * @returns Modules indexés par chemin absolu.
@@ -718,6 +765,7 @@ function loadModules(): Map<string, SourceModule> {
       code,
       masked,
       isServerAction: /^[ \t]*["']use server["'];?/m.test(code),
+      isClientComponent: hasPrologueDirective(code, "use client"),
       imports: extractImports(absolutePath, code),
       functions,
     });
@@ -1574,6 +1622,49 @@ function main(): void {
   const writingActions = serverActions.filter((action) => action.writes);
   const readOnlyActions = serverActions.filter((action) => !action.writes);
 
+  /*
+   * Surface d'actions exposée au client — sous-lot `P8.3`.
+   *
+   * Un module `"use server"` importé par un composant `"use client"` voit son
+   * **manifeste d'actions** joint au chunk client : le navigateur peut alors
+   * invoquer ses actions directement. Le garde-fou **mesure** cette surface
+   * et la **restitue** ; il ne modifie **ni** ses contrôles, **ni** son code
+   * de sortie. La re-vérification, session et permission, de chaque action
+   * exposée est établie par l'audit `P8.3`
+   * (`scripts/audit-action-manifest.ts` — `docs/MANIFESTE_ACTIONS.md`).
+   */
+  const exposedServerModules = new Set<string>();
+  let exposedClientCount = 0;
+
+  for (const module of modules.values()) {
+    if (!module.isClientComponent) {
+      continue;
+    }
+
+    const imported = new Set([...module.imports.values()].map((entry) => entry.module));
+    const exposed = [...imported].filter(
+      (candidate) => modules.get(candidate)?.isServerAction === true,
+    );
+
+    if (exposed.length === 0) {
+      continue;
+    }
+
+    exposedClientCount += 1;
+
+    for (const candidate of exposed) {
+      const target = modules.get(candidate);
+
+      if (target !== undefined) {
+        exposedServerModules.add(target.relativePath);
+      }
+    }
+  }
+
+  const exposedActions = serverActions.filter((action) =>
+    exposedServerModules.has(action.file),
+  );
+
   console.log("quality:security — garde-fou anti-fraude");
   console.log(
     `  Modules analysés      : ${String(modules.size)} (code applicatif, tests exclus)`,
@@ -1589,6 +1680,9 @@ function main(): void {
   );
   console.log(
     `  Journal append-only   : ${String(FORBIDDEN_AUDIT_OPERATIONS.length)} opérations interdites contrôlées (update, updateMany, delete, deleteMany, upsert)`,
+  );
+  console.log(
+    `  Surface d'actions exposée au client (manifeste partagé) : ${String(exposedClientCount)} composants clients · ${String(exposedServerModules.size)} modules "use server" · ${String(exposedActions.length)} actions exposées — re-vérification session + permission : audit \`P8.3\` (\`scripts/audit-action-manifest.ts\`, \`docs/MANIFESTE_ACTIONS.md\`)`,
   );
 
   if (failures.length > 0) {

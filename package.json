@@ -29,7 +29,8 @@
     "quality:code": "tsx scripts/check-code-quality.ts",
     "quality:deadcode": "tsx scripts/check-dead-code.ts",
     "quality:docs": "tsx scripts/check-docs.ts",
-    "quality:all": "npm run quality:todos && npm run quality:coverage && npm run quality:security && npm run quality:a11y && npm run quality:code && npm run quality:deadcode && npm run quality:docs",
+    "quality:actions": "tsx scripts/audit-action-manifest.ts",
+    "quality:all": "npm run quality:todos && npm run quality:coverage && npm run quality:security && npm run quality:a11y && npm run quality:code && npm run quality:deadcode && npm run quality:docs && npm run quality:actions",
     "test:quality": "vitest run --config tests/vitest.config.ts"
   },
   "prisma": {

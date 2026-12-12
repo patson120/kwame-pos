@@ -7,13 +7,13 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Dossier de sign-off de la recette (CDC livrable **6.9**) |
-| **Sous-lot** | `P6.4` — documentation & dossier de sign-off · **mis à jour par `P8.1`** — protocole de recette terrain |
+| **Sous-lot** | `P6.4` — documentation & dossier de sign-off · **mis à jour par `P8.1`** (protocole de recette terrain) · **mis à jour par `P8.3`** (audit du manifeste d'actions partagé + passe de mise en cohérence documentaire) |
 | **Projet** | Kwamé POS Super-App — version applicative **1.0.0** (`package.json`) |
 | **Cahier des charges de référence** | `CAHIER_DES_CHARGES.md` — **v2.28** consolidée & complète |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
-| **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-03** (sous-lot `P8.1`) |
-| **Mise à jour** | sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
+| **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-11** (passe de mise en cohérence documentaire, sous-lot `P8.3`) |
+| **Mise à jour** | sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* puis **passe de mise en cohérence documentaire** : la réserve **`AN-P8.3-1`** (manifeste d'actions partagé) est **clôturée** (issue **B**), et la clôture est **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, intégré à la chaîne unique `quality:all`, qui enchaîne désormais les **huit** garde-fous) ; § 4, § 5.1 et § 6 **re-mesurés** le **2026-12-11** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
 | **État de la recette** | **16** critères : **14 ✅** · **2 ⚠️** · **0 ❌** |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128 ✅** · **5 ⚠️** · **0 ❌** |
 
@@ -203,16 +203,20 @@
 | **Exigences couvertes** | **133 / 133** — **aucun angle mort** | `docs/COUVERTURE.md` § 4 |
 | **Répartition** | ✅ **128** · ⚠️ **5** · ❌ **0** | `docs/COUVERTURE.md` § 4 |
 | **Répartition par phase** | P1 **32** · P2 **19** · P3 **50** · P4 **22** · P5 **10** | `docs/COUVERTURE.md` § 4 |
-| **Preuves citées** | **187** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
+| **Preuves citées** | **190** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
 | **Anomalies de couverture** | **0** | `npm run quality:coverage` |
 
 Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
-> **Re-mesure `P8.1` (2026-12-03)** — `npm run quality:coverage` : **133**
-> exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **187** fichiers de preuve cités
-> et présents, **0** introuvable, **0** anomalie. Les compteurs de ce § 4 sont
-> donc **inchangés** : le sous-lot `P8.1` ne modifie **aucun** code de
-> production, **aucune** preuve et **aucun** statut d'exigence.
+> **Re-mesure `P8.3` (2026-12-11)** — `npm run quality:coverage` : **133**
+> exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **190** fichiers de preuve cités
+> et présents, **0** introuvable, **0** anomalie. Les **3** fichiers ajoutés
+> par rapport au relevé du **2026-12-03** (**187**) sont ceux ajoutés aux
+> cellules « Preuve » des exigences `SEC-01`, `SEC-04` et `NFR-05`
+> (§ 15 de `docs/COUVERTURE.md` : `scripts/audit-action-manifest.ts`,
+> `tests/p83-action-manifest-http.test.ts`, `docs/MANIFESTE_ACTIONS.md`).
+> **Aucun statut d'exigence n'est modifié** : la répartition reste
+> **128 ✅ / 5 ⚠️ / 0 ❌**.
 
 ---
 
@@ -224,23 +228,32 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 | Mesure | Valeur |
 | :--- | :---: |
+| Garde-fous enchaînés par `npm run quality:all` | **8** — `quality:todos` · `quality:coverage` · `quality:security` · `quality:a11y` · `quality:code` · `quality:deadcode` · `quality:docs` · `quality:actions` |
 | Contrôles du garde-fou `quality:code` | **7** (`C1` à `C7`) |
 | Marqueurs de chantier (`quality:todos`) | **0** occurrence |
 | Type dynamique explicite en position de type | **0** |
 | Instructions de débogage hors zone d'exception | **0** |
 | Fichiers vides ou vides de code | **0** |
-| Code mort | **0** — **560** modules, **1 919** exports, **484** exports sans consommateur |
-| Vulnérabilités (`npm audit`) | **3** — **2 critiques**, **1 haute** (cf. § 6) |
+| Code mort | **0** — **565** modules, **1 919** exports, **483** exports sans consommateur |
+| Manifeste d'actions partagé (`quality:actions`) | **0** action exposée sans re-vérification — **34** composants clients · **22** modules `"use server"` · **55** actions exposées (cf. `docs/MANIFESTE_ACTIONS.md`) |
+| Vulnérabilités (`npm audit`) | **4** — **2 critiques**, **1 haute**, **1 faible** (cf. § 6) |
 | Preuves de qualité (`npm run test:quality`) | **25** tests verts |
 
-> **Re-mesure `P8.1` (2026-12-03)** — `npm run quality:todos` → **0
-> occurrence** (code livré propre) ; `npm run quality:code` → **602** fichiers
-> parcourus, **569** fichiers de code, **7** contrôles, **0** anomalie ;
-> `npm run quality:deadcode` → **560** modules, **1 919** exports, **484**
-> exports sans consommateur, **code mort : 0** ; `npm run test:quality` →
-> **25** tests verts (**3** ignorés) ; `npm audit` → **3** vulnérabilités
-> (**2 critiques**, **1 haute**). **Tous les compteurs de ce § 5.1 sont
-> inchangés** : `P8.1` ne produit **aucun** code.
+> **Re-mesure `P8.3` (2026-12-11)** — `npm run quality:todos` → **0
+> occurrence** (code livré propre) ; `npm run quality:code` → **607** fichiers
+> parcourus, **574** fichiers de code, **7** contrôles, **0** anomalie ;
+> `npm run quality:deadcode` → **565** modules, **1 919** exports, **483**
+> exports sans consommateur, **code mort : 0** ; `npm run quality:actions` →
+> **0** anomalie (**34** clients, **22** modules, **55** actions exposées,
+> **0** sans re-vérification) ; `npm run quality:all` → **0** anomalie sur les
+> **huit** garde-fous ; `npm run test:quality` → **25** tests verts
+> (**9** ignorés — **34** tests) ; `npm audit` → **4** vulnérabilités
+> (**2 critiques**, **1 haute**, **1** faible `minimatch` — § 6.1). **Les
+> compteurs de volume de ce § 5.1 sont inchangés** par rapport au relevé du
+> **2026-12-03** : la passe documentaire ne produit **aucun** code ; seul le
+> **nombre de garde-fous** (**7 → 8**) et le **nombre de vulnérabilités**
+> (**3 → 4**) ont bougé, pour des raisons **externes** au code livré
+> (câblage de l'architecte ; avis de sécurité publié).
 
 ### 5.2 Sécurité & anti-fraude — `docs/DURCISSEMENT.md`
 
@@ -251,15 +264,21 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Sites d'écriture du journal d'audit | **50** — **45** actions d'audit distinctes |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update` / `delete` / `upsert`) | **0** |
+| Surface d'actions exposée au navigateur (manifeste partagé) | **34** composants clients · **22** modules `"use server"` · **55** actions exposées · **0** sans re-vérification de session **et** de permission |
 
-> **Re-mesure `P8.1` (2026-12-03)** — `npm run quality:security` → **0**
+> **Re-mesure `P8.3` (2026-12-11)** — `npm run quality:security` → **0**
 > anomalie : **59** Server Actions (**38** en écriture · **21** en lecture
 > seule), **50** sites d'écriture d'audit, **45** actions d'audit distinctes,
 > inventaire **41** lignes (**40 ✅** · **1 ⚠️** · **0 ❌**), **5** opérations
-> de mutation du journal contrôlées. **Tous les compteurs de ce § 5.2 sont
-> inchangés** : `P8.1` **ne touche à aucun code de production** — le journal
-> d'audit reste **append-only**, et aucune route d'écriture ou de suppression
-> sur ce journal n'a été ajoutée.
+> de mutation du journal contrôlées ; le garde-fou restitue désormais la
+> **surface exposée** (**34 / 22 / 55**), re-vérifiée par
+> `npm run quality:actions` (**0** action sans re-vérification).
+> **Tous les compteurs de ce § 5.2 sont inchangés** : la passe documentaire
+> **ne touche à aucun code de production** — le journal d'audit reste
+> **append-only**, et aucune route d'écriture ou de suppression sur ce
+> journal n'a été ajoutée. La réserve **`AN-P8.3-1`** est **clôturée**
+> (`docs/MANIFESTE_ACTIONS.md`), **sans ajout de ligne d'inventaire** : le
+> manifeste n'est **pas** une action sensible.
 
 ### 5.3 Performance — `docs/PERFORMANCE.md`
 
@@ -366,17 +385,22 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 ### 6.1 Le constat
 
-`npm audit` signale **3 vulnérabilités** : **2 critiques**, **1 haute**. Les
-**deux** qui portent sur **`next@14.2.35`** (la dépendance `postcss`
-vulnérable est **imbriquée** dans `next` ; le `postcss` de premier niveau du
-projet est à `8.5.34` et n'est **pas** vulnérable) ; la **troisième** porte
-sur `cross-spawn@7.0.6` — une dépendance de **développement** tirée par
-`eslint`, dont l'avis ne vise que **Windows** : elle est **sans exposition**
-pour le POS, déployé sur **Linux**.
+`npm audit` signale **4 vulnérabilités** : **2 critiques**, **1 haute**, **1
+faible**. Les **deux** qui portent sur **`next@14.2.35`** (la dépendance
+`postcss` vulnérable est **imbriquée** dans `next` ; le `postcss` de premier
+niveau du projet est à `8.5.34` et n'est **pas** vulnérable) ; la
+**troisième** porte sur `cross-spawn@7.0.6` — une dépendance de
+**développement** tirée par `eslint`, dont l'avis ne vise que **Windows** :
+elle est **sans exposition** pour le POS, déployé sur **Linux** ; la
+**quatrième** porte sur `minimatch@11.0.9` — **faible**, atteinte au
+**build** (Serwist, via `glob@14.0.6`) et par des outils de
+**développement** (`@typescript-eslint/typescript-estree`) : le serveur du POS
+**n'exécute jamais** de recherche de motifs, elle est donc **sans exposition**
+elle aussi.
 
 Les **26** avis couvrent la plage `<= 16.3.0-preview.10` : **aucune version
 14.x n'est corrigée**. Le correctif exige la **majoration** — `npm audit`
-propose aujourd'hui `next@16.5.0` ; la cible de migration arrêtée par
+propose aujourd'hui `next@16.5.1` ; la cible de migration arrêtée par
 l'architecte reste **`next@16.4.6`**, qui corrige la même plage.
 
 ### 6.2 L'analyse d'exposition (configuration réelle et mesurée)
@@ -401,15 +425,20 @@ l'architecte reste **`next@16.4.6`**, qui corrige la même plage.
 | **Sous-lot proposé après le sign-off** | **Migration `next` 16.4.6**, avec revalidation complète : `npx tsc --noEmit`, `npm run lint`, `npm run build`, suite de tests complète, rejeu des **40** fichiers de preuve HTTP, `npm run db:verify`, et **amendement du CDC** si la migration est retenue |
 | **Propriétaire** | Chef de projet (arbitrage de pile) — à ouvrir **après** signature |
 
-> **Re-mesure `P8.1` (2026-12-03)** — `npm audit` → **3** vulnérabilités
-> (**2 critiques**, **1 haute**) : `next@14.2.35` (**26** avis, plage
-> `<= 16.3.0-preview.10`, correctif proposé `next@16.5.0`), `postcss`
+> **Re-mesure `P8.3` (2026-12-11)** — `npm audit` → **4** vulnérabilités
+> (**2 critiques**, **1 haute**, **1 faible**) : `next@14.2.35` (**26** avis,
+> plage `<= 16.3.0-preview.10`, correctif proposé `next@16.5.1`), `postcss`
 > **imbriqué** dans `next` (**4** avis — le `postcss` de premier niveau du
-> projet est en **8.5.34** et **n'est pas** vulnérable) et `cross-spawn@7.0.6`
-> (dépendance de **développement**, avis visant **Windows**). **La décision du
-> § 6.3 est inchangée** : ne pas majorer dans le cadre de la recette,
-> migration **planifiée après le sign-off**. Le sous-lot `P8.1` **n'apporte
-> aucune** réduction du risque résiduel : il **ne produit aucun code**.
+> projet est en **8.5.34** et **n'est pas** vulnérable), `cross-spawn@7.0.6`
+> (dépendance de **développement**, avis visant **Windows**) et
+> `minimatch@11.0.9` (**faible**, **build** Serwist via `glob@14.0.6` et
+> **développement** via `@typescript-eslint/typescript-estree` — le serveur du
+> POS **n'exécute jamais** de recherche de motifs). **482** dépendances
+> inspectées (220 production · 227 développement · 90 optionnelles · 1 pair).
+> **La décision du § 6.3 est inchangée** : ne pas majorer dans le cadre de la
+> recette, migration **planifiée après le sign-off**. La passe documentaire
+> **n'apporte aucune** réduction du risque résiduel : elle **ne produit aucun
+> code**.
 
 ---
 
@@ -465,3 +494,4 @@ En signant, le receveur :
 | Mesures de performance | `docs/PERFORMANCE.md` |
 | Cibles tactiles et contrastes | `docs/ACCESSIBILITE.md` |
 | Contrôles automatisés, code mort, risque résiduel | `docs/QUALITE.md` |
+| Audit du **manifeste d'actions partagé** (`SEC-01`, `SEC-04`, `NFR-05`) | `docs/MANIFESTE_ACTIONS.md` |

@@ -209,7 +209,7 @@ Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
 
 ### 5.4 Les garde-fous de recette
 
-Le projet embarque **sept** garde-fous automatisés. Ils échouent avec un code
+Le projet embarque **huit** garde-fous automatisés. Ils échouent avec un code
 de sortie **1** dès qu'une règle du cahier des charges régresse.
 
 | Commande | Ce qu'il contrôle |
@@ -219,10 +219,11 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
-| `npm run quality:deadcode` | Audit du code mort : **560** modules, **1 919** exports, **0** code mort |
+| `npm run quality:deadcode` | Audit du code mort : **565** modules, **1 919** exports, **0** code mort |
 | `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
+| `npm run quality:actions` | **Manifeste d'actions partagé** : tout composant client exposant un module `"use server"` est audité, et toute action exposée qui n'écrit pas sans relire session et permission **côté serveur** est signalée (`SEC-01`, `SEC-04`) |
 
-> **La chaîne unique qui rejoue tout** — les **sept** garde-fous, dans cet
+> **La chaîne unique qui rejoue tout** — les **huit** garde-fous, dans cet
 > ordre :
 >
 > ```bash
@@ -231,9 +232,9 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 >
 > `quality:all` enchaîne `quality:todos` → `quality:coverage` →
 > `quality:security` → `quality:a11y` → `quality:code` →
-> `quality:deadcode` → `quality:docs`, et sort en **0** si — et seulement si
-> — les sept sont au vert. **Aucun garde-fou du dépôt ne reste hors de la
-> chaîne.**
+> `quality:deadcode` → `quality:docs` → `quality:actions`, et sort en **0** si
+> — et seulement si — les huit sont au vert. **Aucun garde-fou du dépôt ne
+> reste hors de la chaîne.**
 
 ### 5.5 Rejouer toute la recette
 
@@ -338,6 +339,7 @@ Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
 | [Protocole de recette terrain](docs/RECETTE_TERRAIN.md) | La grille **exécutable** à faire remplir sur un poste réel pour produire la preuve des **2** réserves de terrain (`AC-01` geste humain d'une vente · `AC-13` installation PWA et lancement hors-ligne sur Android) |
 | [Matrice de couverture](docs/COUVERTURE.md) | Les **133** exigences du CDC, chacune routée vers un fichier de test, une preuve HTTP ou une démonstration de phase |
 | [Durcissement](docs/DURCISSEMENT.md) | L'inventaire des **actions sensibles** et de leurs traces d'audit, et le garde-fou `quality:security` |
+| [Manifeste d'actions](docs/MANIFESTE_ACTIONS.md) | L'audit du **manifeste d'actions partagé** : les **34** composants clients qui exposent un module `"use server"`, les **55** actions concernées, et la preuve que chacune relit session et permission côté serveur |
 | [Performance](docs/PERFORMANCE.md) | Les **mesures** de performance : ajout au panier, recherche sur 1 000 produits, cycle serveur d'une vente — et ce qui n'est pas mesurable ici |
 | [Accessibilité](docs/ACCESSIBILITE.md) | Les **284** cibles tactiles relevées, les **22** couples de contraste mesurés, et ce qui relève de l'ergonomie humaine |
 | [Qualité](docs/QUALITE.md) | Les sept contrôles du garde-fou `quality:code`, l'audit du code mort, l'hygiène des dépendances et l'analyse du risque résiduel |

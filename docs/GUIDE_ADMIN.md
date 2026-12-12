@@ -726,7 +726,7 @@ npm run start
 | `AC-13` / `FCT-901` — **installation PWA** et lancement hors-ligne | Installer sur Android et vérifier le repli hors-ligne | Poste Android | Recette terrain |
 | `CTX-08` / `NFR-01` — **60 FPS** sur smartphone d'entrée de gamme | Mesurer le FPS pendant une vente | Poste Android | Recette terrain |
 | `FCT-902` / `NFR-02` — **coupure brutale** du réseau | Couper le réseau, vendre, rétablir | Poste Android | Recette terrain |
-| `next@14.2.35` — **2 vulnérabilités** assumées (le `npm audit` du jour en remonte **3** : la **3ᵉ** est une dépendance de **développement**, dont l'avis ne vise que **Windows**) | Surface d'attaque **bornée** depuis `P7.5` : traitement **256 Kio**, réception **1 Mio**, refus de méthode — il reste le **corps en transfert par morceaux** pour seul vecteur non couvert. Migration vers `next@16.4.6` (hors pile CDC) **à arbitrer** après le sign-off | `package.json` | Chef de projet |
+| `next@14.2.35` — **2 vulnérabilités** assumées (le `npm audit` du jour en remonte **4** : la **3ᵉ** est une dépendance de **développement**, dont l'avis ne vise que **Windows** ; la **4ᵉ**, **faible**, est atteinte au **build** et par des outils de **développement** — **aucune** n'est exposée à l'exécution) | Surface d'attaque **bornée** depuis `P7.5` : traitement **256 Kio**, réception **1 Mio**, refus de méthode — il reste le **corps en transfert par morceaux** pour seul vecteur non couvert. Migration vers `next@16.4.6` (hors pile CDC) **à arbitrer** après le sign-off | `package.json` | Chef de projet |
 
 Le détail chiffré de chaque réserve, et le **risque résiduel accepté**, sont
 dans le [dossier de sign-off](SIGNOFF.md).

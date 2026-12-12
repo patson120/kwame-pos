@@ -9,6 +9,7 @@
 | **Date de recette** | 2026-11-26 |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
+| **Mise à jour** | sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* : **index** du nouvel audit (§ 15) et **cellules de preuve** complétées pour **`SEC-01`**, **`SEC-04`** et **`NFR-05`** (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts` — **6/6**, `docs/MANIFESTE_ACTIONS.md`). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **187** à **190**. |
 
 > **Aucun angle mort** : chaque exigence du CDC est routée vers un **test**
 > (fichier + cas), une **preuve HTTP** rejouée, ou une **démonstration de
@@ -36,15 +37,17 @@
 4. **Statut binaire** — `✅` couvert · `⚠️` couvert **avec réserve nommée** ·
    `❌` non couvert (**0 attendu**).
 
-> **Relevé du jour — 2026-12-03** (mise à jour documentaire du sous-lot
-> `P7.5`) : les points **2** et **3** ci-dessus décrivent la **campagne
-> `P6.1`** (26/11/2026) et sont conservés comme tels. Le **relevé du jour** est
-> le suivant : **1 397** tests verts (`npm test`), **99** fichiers passés,
-> **38** fichiers de preuve volontairement ignorés, **242** tests ignorés ;
-> **40** fichiers de preuve portants une variable `*_PROOF` rejoués **en une
-> seule invocation** → **1 639 / 1 639** verts, **0** échec ; **187** fichiers
-> de preuve cités et vérifiés comme existants par `npm run quality:coverage`
-> (§ 10).
+> **Relevé du jour — 2026-12-11** (passe de mise en cohérence documentaire du
+> sous-lot `P8.3`) : les points **2** et **3** ci-dessus décrivent la
+> **campagne `P6.1`** (26/11/2026) et sont conservés comme tels. Le **relevé
+> du jour** est le suivant : **1 423** tests verts (`npm test`), **102** fichiers
+> passés, **38** fichiers de preuve volontairement ignorés, **242** tests
+> ignorés ; **40** fichiers de preuve portants une variable `*_PROOF` rejoués
+> **en une seule invocation** → **1 665 / 1 665** verts, **0** échec ; **190**
+> fichiers de preuve cités et vérifiés comme existants par
+> `npm run quality:coverage` (§ 10). La preuve `P8.3`
+> (`tests/p83-action-manifest-http.test.ts`, **6/6**) s'ajoute aux fichiers
+> cités (§ 15).
 
 ## 2. Anomalie de rédaction du CDC §16.9 (constatée, **corrigée en CDC v2.27**)
 
@@ -127,7 +130,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-118` | P1 | `src/lib/__tests__/role-permissions.test.ts` — action `ROLE_PERMISSION_UPDATE` tracée (rôle, permission, nouvel état) | `src/server/auth/role-permission-audit.ts` | ✅ | — |
 | `FCT-119` | P1 | `src/lib/__tests__/role-permissions.test.ts` + `src/lib/__tests__/auth-permissions.test.ts` — écran `/admin/roles`, 403 sans la permission `users` | `src/app/admin/roles/page.tsx` | ✅ | — |
 | `NFR-04` | P1 | `src/lib/__tests__/auth-session.test.ts` — PIN et mot de passe hashés (bcrypt), session JWT signée | `src/server/auth/credentials.ts` | ✅ | — |
-| `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** ; `npm run quality:code` → **0 anomalie** (**7** contrôles) ; `npm run quality:deadcode` → **0** code mort ; `npm run quality:all` → **0** anomalie ; `docs/QUALITE.md` | `src/lib/quality/check-todos.ts` | ✅ | — |
+| `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** ; `npm run quality:code` → **0 anomalie** (**7** contrôles) ; `npm run quality:deadcode` → **0** code mort ; `npm run quality:all` → **0** anomalie (**8** garde-fous) ; `npm run quality:actions` → **0** anomalie (**34** composants clients · **22** modules `"use server"` · **55** actions exposées · **0** sans re-vérification de session **et** de permission) ; `scripts/audit-action-manifest.ts` ; `tests/p83-action-manifest-http.test.ts` — **6/6** (`P83_HTTP_PROOF=1`) ; `docs/MANIFESTE_ACTIONS.md` ; `docs/QUALITE.md` | `src/lib/quality/check-todos.ts` | ✅ | — |
 | `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : **largeur** ≥ 48 px garantie au même titre que la hauteur sur les cibles du geste de caisse (pastilles de catégorie, coupures rapides) ; le garde-fou traite une largeur non garantie (absence ou `min-w-0`) comme une **anomalie bloquante** (sortie **1**) ; `docs/ACCESSIBILITE.md` § 3 et § 4 ; `npm run quality:a11y` — **284** cibles relevées, **280** conformes, **0** sous 48 px, **0** réserve de largeur, **22/22** couples ≥ AA | `src/app/globals.css` | ✅ | — |
 | `UI-01` | P1 | `src/lib/__tests__/design-system.test.ts` + `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : style claymorphic | `src/app/globals.css` | ✅ | — |
 | `UI-02` | P1 | `src/lib/__tests__/design-system.test.ts` — visuels WebP pré-rendus, aucun moteur 3D temps réel | `public/visuals/clay-orb-emerald.webp` | ✅ | — |
@@ -214,7 +217,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `UI-06` | P3 | `src/lib/__tests__/pos-preferences.test.ts` — 7 cas : bip de scan, « cha-ching », interrupteur ON/OFF | `src/lib/pos-preferences.ts` | ✅ | — |
 | `UI-07` | P3 | `src/lib/__tests__/shell-navigation.test.ts` — 27 cas : Bottom Navigation ; `src/lib/__tests__/pos-cart-swipe.test.ts` — Bottom Sheet et gestes ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : cibles du geste de caisse **≥ 48 px en hauteur comme en largeur** (classe `min-w-touch` rendue dans le HTML de `/pos` et `/pos/shift`) ; `docs/ACCESSIBILITE.md` § 5.1 — barre basse, Bottom Sheet du panier et modale PIN Manager superposée ; aucun geste obligatoire | `src/components/shell/bottom-nav.tsx` | ✅ | — |
 | `UI-08` | P3 | `src/lib/__tests__/p32-http-proof.test.ts` — cas (a) : dual-panel tablette et desktop | `src/components/shell/dual-panel.tsx` | ✅ | — |
-| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `src/lib/__tests__/p75-local-surface.test.ts` — **10/10** (`P75_HTTP_PROOF=1`) et `src/lib/__tests__/p75-surface-contract.test.ts` — **7/7** : la **surface d'attaque locale** est **bornée** — refus de méthode (`405` JSON + en-tête `Allow`) et refus de corps trop volumineux (`413` JSON) **avant** l'application, **indépendamment** de la session ; ces refus **n'écrivent rien** (base comparée avant/après) — sous-lot `P7.5` ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 — **inventaire mis à jour par le sous-lot `P7.4`** (la lecture des paramètres de la boutique **n'écrit plus** : la ligne `downloadOfflineCatalogAction` passe de ⚠️ à **✅**, et la réserve `AN-P6.2-2` est **levée** — § 2, § 3, § 7) ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (**40** ✅ · **1** ⚠️ · **0** ❌ — 45 actions d'audit déclarées), **59** Server Actions (**38** en écriture · **21** en lecture seule), journal **append-only** (0 anomalie) | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `SEC-01` | P3 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (d) « n'écrit rien : le journal est inaltérable » ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : réception de stock **tracée** `STOCK_IN` **dans la transaction** du mouvement `PURCHASE_IN` et consultable dans `/admin/audit` (CDC **v2.28**) ; `src/lib/__tests__/p75-local-surface.test.ts` — **10/10** (`P75_HTTP_PROOF=1`) et `src/lib/__tests__/p75-surface-contract.test.ts` — **7/7** : la **surface d'attaque locale** est **bornée** — refus de méthode (`405` JSON + en-tête `Allow`) et refus de corps trop volumineux (`413` JSON) **avant** l'application, **indépendamment** de la session ; ces refus **n'écrivent rien** (base comparée avant/après) — sous-lot `P7.5` ; `npm run db:verify` — « AuditLog append-only (pas de updatedAt) » ; `docs/DURCISSEMENT.md` § 3 et § 6 — **inventaire mis à jour par le sous-lot `P7.4`** (la lecture des paramètres de la boutique **n'écrit plus** : la ligne `downloadOfflineCatalogAction` passe de ⚠️ à **✅**, et la réserve `AN-P6.2-2` est **levée** — § 2, § 3, § 7) ; `npm run quality:security` — inventaire anti-fraude **41 lignes** (**40** ✅ · **1** ⚠️ · **0** ❌ — 45 actions d'audit déclarées), **59** Server Actions (**38** en écriture · **21** en lecture seule), journal **append-only** (0 anomalie) ; `npm run quality:actions` → **0 anomalie** — les **55** actions exposées par le **manifeste d'actions partagé** (joint au chunk client par les **34** composants clients) **re-vérifient toutes leur session et leur permission côté serveur** ; `scripts/audit-action-manifest.ts` ; `tests/p83-action-manifest-http.test.ts` — **6/6** (`P83_HTTP_PROOF=1`) ; `docs/MANIFESTE_ACTIONS.md` — sous-lot `P8.3` | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
 | `SEC-02` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (b) (d) : modale superposée, jeton à usage unique et périmètre lié à l'action ; `docs/DURCISSEMENT.md` § 4 — **4** périmètres du PIN Manager, usage unique, motif signé | `src/components/pos/pin-manager-dialog.tsx` | ✅ | — |
 | `SEC-03` | P3 | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) et (e) **6/6** (preuve **durcie**, mutation **prouvée**) : aucune valeur de clôture ne transite vers le caissier ; `tests/p61-recette-http.test.ts` — cas (b) **3/3** ; `src/lib/__tests__/p35-shift-rules.test.ts` — 28 cas ; `docs/DURCISSEMENT.md` § 3 — clôture à l'aveugle tracée (`SHIFT_CLOSE`, `CASH_DIFFERENCE`) | `src/components/pos/blind-close-form.tsx` | ✅ | — |
 | `CTX-05` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — MTN MoMo + Orange Money natifs, référence de transaction obligatoire | `src/components/pos/payment-panel.tsx` | ✅ | — |
@@ -248,7 +251,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-803` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (e) : les 3 graphiques et leurs données | `src/components/analytics/charts-section.tsx` | ✅ | — |
 | `FCT-804` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (f) ; `src/lib/__tests__/p44-domain.test.ts` — 22 cas : export CSV conforme aux filtres | `src/components/analytics/dashboard-export-button.tsx` | ✅ | — |
 | `FCT-805` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (a) (b) (c) : journal filtrable par utilisateur / action / date, export CSV | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
-| `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) ; `docs/DURCISSEMENT.md` § 5 — **45** actions d'audit écrites, **50/50** sites en transaction | `src/components/audit/anomaly-report.tsx` | ✅ | — |
+| `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) ; `docs/DURCISSEMENT.md` § 5 — **45** actions d'audit écrites, **50/50** sites en transaction ; `npm run quality:actions` → **0** action exposée **sans re-vérification de permission** (les **55** actions du manifeste partagé **re-vérifient** toutes leur permission côté serveur, garde-fou cité en `fichier:ligne`) ; `scripts/audit-action-manifest.ts` ; `tests/p83-action-manifest-http.test.ts` — **6/6** (`P83_HTTP_PROOF=1`) ; `docs/MANIFESTE_ACTIONS.md` — sous-lot `P8.3` | `src/components/audit/anomaly-report.tsx` | ✅ | — |
 | `CTX-04` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` + `src/lib/__tests__/p42b-http-proof.test.ts` — carnet de dettes avec plafonds et relances WhatsApp | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
 
 ---
@@ -284,7 +287,7 @@ quality:coverage — matrice de couverture des exigences
   §16.9 détail         : 133 exigences énumérées par phase
   docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
   Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 187 cités, 187 présents, 0 introuvables
+  Fichiers de preuve   : 190 cités, 190 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 
@@ -380,3 +383,41 @@ npm run quality:a11y
 > retirées**. Le **risque résiduel** est désormais **borné**, non supprimé :
 > le **corps en transfert par morceaux** reste le **seul** vecteur non
 > couvert (`docs/QUALITE.md` § 6.2.1 · `docs/DURCISSEMENT.md` § 7).
+
+---
+
+## 15. Preuve ajoutée par le sous-lot `P8.3`
+
+> Le sous-lot `P8.3` (*audit du manifeste d'actions partagé*) a ajouté une
+> **preuve** : la colonne « Preuve » des exigences **`SEC-01`**, **`SEC-04`**
+> et **`NFR-05`** a été **complétée**. **Aucun statut** de la matrice n'a été
+> modifié : les trois exigences étaient déjà `✅` et le restent ; le sujet
+> portait sur une **hygiène** (surface d'appel), pas sur une non-conformité.
+> La matrice reste à **128 ✅ / 5 ⚠️ / 0 ❌** et les **16** `AC` à
+> **14 ✅ / 2 ⚠️ / 0 ❌**. Le compteur de fichiers de preuve cités passe de
+> **187** à **190** (les **3** fichiers ajoutés sont les **3** lignes de la
+> colonne « Preuve » ci-dessous).
+>
+> **Index documentaire** — l'audit complet est dans
+> `docs/MANIFESTE_ACTIONS.md` ; le garde-fou qui le rejoue est
+> `npm run quality:actions` (`scripts/audit-action-manifest.ts`), **câblé par
+> l'architecte dans la chaîne unique** `quality:all` (huitième garde-fou).
+
+| Preuve | Cas | Ce qu'elle prouve | Exigences |
+| :--- | ---: | :--- | :--- |
+| `scripts/audit-action-manifest.ts` | **0 action à durcir** (`npm run quality:actions`, **0 anomalie**) | les **55** actions exposées par le **manifeste d'actions partagé** — joint au chunk client par les **34** composants clients qui importent un module `"use server"` (**22** modules atteints, **36** couples) — **re-vérifient toutes leur session et leur permission côté serveur** : les **50** actions métier par un garde-fou **cité en `fichier:ligne`**, les **5** autres parce qu'elles **établissent**, **remplacent** ou **détruisent** la session, ou ne portent qu'un **paramètre de présentation**. Les **37** actions exposées qui écrivent passent toutes par un service qui **revalide la permission avant toute écriture**. Le garde-fou **échoue** (sortie `1`) et **nomme** les actions concernées dès qu'une action exposée cesse de re-vérifier session **et** permission | `SEC-01` · `SEC-04` · `NFR-05` (colonnes « Preuve » complétées) |
+| `tests/p83-action-manifest-http.test.ts` | **6/6** (`P83_HTTP_PROOF=1`, serveur de production) | cas (a) un **appel direct** d'une action exposée, sans passer par l'interface, est **refusé** ; cas (b) le refus porte bien sur la **session** ; cas (c) **différentiel** — la route `/admin/users` exige `management` (que le `MANAGER` porte) et l'action exige `users` (qu'il **ne** porte **pas**) : le **middleware laisse passer** l'appel (`200`) et c'est **l'action** qui refuse (`{"ok":false,"code":"forbidden"}`), **sans création de compte** ; cas (d) **contre-preuve** — l'`ADMIN` atteint l'action, qui répond alors par un refus **métier** (`duplicate-email`) : le refus de (c) vient donc bien de l'action ; cas (e) le **rapport d'anomalies** (`SEC-04`) est **refusé** sans session ; cas (f) la **bascule de langue** est exposée mais **sans effet métier** | `SEC-01` · `SEC-04` · `NFR-05` (colonnes « Preuve » complétées) |
+| `docs/MANIFESTE_ACTIONS.md` | analyse complète | la **méthode** (quatre niveaux de preuve `M-A` → `M-D`), le **tableau de décision** (**une ligne par action exposée**, 55/55), le **poids mesuré** du manifeste dans les chunks client (**3 220 octets**, ≈ **46 octets** par action) et la **décision argumentée** (issue **B** — clôture du sujet) ; l'analyse complète et le tableau reproductible (`--markdown`) | `SEC-01` · `SEC-04` · `NFR-05` (colonnes « Preuve » complétées) |
+
+> **Dents** : prouvées par **deux** mutations contrôlées (`M-P83-M1` :
+> garde-fou de **permission** neutralisé ⇒ **6** actions nommées `à durcir` ;
+> `M-P83-M2` : lecture de **session** neutralisée ⇒ toutes les actions qui
+> s'appuient sur elle nommées `à durcir`) — **2/2**, sorties en **1**,
+> mutations **retirées**, rejouées sur des **copies jetables** hors arbre
+> livré (`docs/MANIFESTE_ACTIONS.md` § 4.4). Le verdict « 0 à durcir » n'est
+> donc **pas** celui d'un outil inerte.
+>
+> **Réserve close** : `AN-P8.3-1` (inventaire anti-fraude, § 7 de
+> `docs/DURCISSEMENT.md`) est **clôturée** — l'exposition **donne la liste
+> des adresses, jamais les clés** ; **aucune ligne d'inventaire** n'est
+> ajoutée : la répartition reste **41 lignes · 40 ✅ · 1 ⚠️ · 0 ❌**.
