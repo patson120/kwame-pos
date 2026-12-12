@@ -1,8 +1,15 @@
 import { MovementType } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 
+import { prisma } from "@/lib/db";
 import type { PackErrorCode } from "@/lib/pack-messages";
 import { PACK_BREAKDOWN_REASON_CODE } from "@/lib/pack-reason";
+
+import {
+  appendPackBreakdownAuditEntry,
+  buildPackBreakdownAuditDetails,
+  STOCK_PACK_BREAKDOWN_AUDIT_ACTION,
+} from "./pack-breakdown-audit";
 
 /**
  * Moteur de décomposition **carton → détail** — `FCT-503`, `RG-002`,
@@ -78,12 +85,24 @@ import { PACK_BREAKDOWN_REASON_CODE } from "@/lib/pack-reason";
  *   stable quand l'opérateur ne saisit rien, **saisie libre** conservée
  *   telle quelle sinon (voir `src/lib/pack-reason.ts`).
  *
- * ## Aucun journal d'audit
+ * ## La décomposition est **tracée** — `SEC-01`, `FCT-503`
  *
- * La décomposition **n'écrit pas** d'`AuditLog` : sa trace de référence est le
- * `StockMovement` (`PACK_BREAKDOWN`, quantité signée, coût unitaire, acteur,
- * horodatage). `AuditLog` reste réservé aux actions sensibles de `SEC-01`
- * (ajustement d'inventaire physique, pertes typées — `P2.3` / `P2.4`).
+ * La décomposition écrit **une** entrée `AuditLog` `STOCK_PACK_BREAKDOWN` par
+ * **opération** (c'est-à-dire par appel de `breakdownPacks`) : le détail est
+ * une **liste blanche** (`src/server/stock/pack-breakdown-audit.ts`) et
+ * l'écriture se fait **dans la transaction fournie par l'appelant** — donc
+ * **atomique** avec les stocks, les lots et les mouvements `PACK_BREAKDOWN`
+ * (`RG-001`, `NFR-03`). Une décomposition refusée ne laisse **ni** mouvement
+ * **ni** trace.
+ *
+ * La décomposition **n'est pas** une **entrée de valeur** (CDC v2.28) : elle
+ * ne modifie pas la valeur totale du stock et n'appelle donc **pas** d'entrée
+ * `STOCK_IN` — elle porte **sa propre** action.
+ *
+ * Le `StockMovement` (`PACK_BREAKDOWN`, quantité signée, coût unitaire,
+ * acteur, horodatage) reste la trace de référence **au niveau du mouvement** ;
+ * l'`AuditLog` est la trace **au niveau de l'opération**, celle que le
+ * gérant consulte dans `/admin/audit`.
  */
 
 /**
@@ -111,8 +130,15 @@ export class StockOperationError extends Error {
  * session authentifiée).
  */
 export interface StockOperationContext {
-  /** Auteur de l'opération (`StockMovement.userId`). */
-  readonly actorId: string | null;
+  /**
+   * Auteur de l'opération (`StockMovement.userId`).
+   *
+   * L'auteur est **obligatoire** : la décomposition est **tracée**
+   * (`SEC-01`), et le journal d'audit porte un auteur **obligatoire**
+   * (`AuditLog.userId`). Une décomposition sans auteur ne serait donc pas
+   * traçable : elle est refusée.
+   */
+  readonly actorId: string;
   /** Vente rattachée aux mouvements (`StockMovement.saleId`), le cas échéant. */
   readonly saleId?: string | null;
   /** Motif porté par les mouvements générés — identifiant métier ou saisie. */
@@ -684,6 +710,23 @@ export async function breakdownPack(
  * échoue, l'ensemble est annulé (le même lot, le même stock, les mêmes
  * mouvements).
  *
+ * ## La trace — **une** entrée par **opération** (`SEC-01`)
+ *
+ * L'appel est **une opération** : il produit **une seule** entrée
+ * `AuditLog` `STOCK_PACK_BREAKDOWN`, dont `packCount` porte le nombre de
+ * cartons décomposés (règle normative de l'amendement CDC v2.29 : « une
+ * décomposition manuelle de **N** cartons produit **une** entrée
+ * (`packCount = N`), pas N entrées »).
+ *
+ * L'entrée est écrite **dans la transaction fournie par l'appelant** : elle
+ * est donc **atomique** avec les stocks, les lots et les mouvements
+ * `PACK_BREAKDOWN` (`RG-001`, `NFR-03`). Une décomposition refusée ne
+ * laisse **ni** mouvement **ni** trace.
+ *
+ * Le `saleId` du contexte alimente le champ `saleId` de la trace : c'est ce
+ * qui permet de relier la décomposition à la **vente** qui l'a provoquée
+ * (`null` pour une décomposition manuelle).
+ *
  * @param tx Client de transaction.
  * @param parentProductId Identifiant du carton parent.
  * @param count Nombre de cartons à décomposer (au moins 1).
@@ -707,5 +750,75 @@ export async function breakdownPacks(
     outcomes.push(await breakdownPack(tx, parentProductId, ctx));
   }
 
+  const first = outcomes[0];
+  const last = outcomes[outcomes.length - 1];
+
+  if (first === undefined || last === undefined) {
+    throw new StockOperationError("invalid-quantity");
+  }
+
+  // La trace de l'opération : **une** entrée, écrite **dans la transaction**
+  // de l'appelant — donc annulée avec les mouvements si l'opération échoue
+  // (`RG-001`, `NFR-03`).
+  await appendPackBreakdownAuditEntry(
+    tx,
+    ctx.actorId,
+    STOCK_PACK_BREAKDOWN_AUDIT_ACTION,
+    buildPackBreakdownAuditDetails({
+      parentProductId: first.parentProductId,
+      parentName: first.parentName,
+      parentBatchNumber: first.batchNumber,
+      childProductId: first.childProductId,
+      childName: first.childName,
+      childBatchNumber: last.childBatchNumber,
+      packCount: outcomes.length,
+      packSize: first.packSize,
+      unitsAdded: outcomes.length * first.packSize,
+      parentStockBefore: first.parentStockBefore,
+      parentStockAfter: last.parentStockAfter,
+      childStockBefore: first.childStockBefore,
+      childStockAfter: last.childStockAfter,
+      reason: first.reason,
+      actorId: ctx.actorId,
+      saleId: ctx.saleId ?? null,
+    }),
+  );
+
   return outcomes;
+}
+
+/**
+ * Décompose des cartons parents dans **sa propre transaction** — service de
+ * l'**action manuelle** (`FCT-503`, `RG-002`).
+ *
+ * ## Pourquoi la transaction est **ici**
+ *
+ * Le moteur (`breakdownPack`, `breakdownPacks`) est un **service** : il
+ * s'exécute dans la transaction de l'appelant, pour que la décomposition
+ * puisse être **atomique** avec la vente qui l'a déclenchée (`RG-001`).
+ *
+ * L'**action manuelle**, elle, n'a pas d'appelant métier : elle est
+ * autonome. Le service qui l'exécute est donc placé **ici**, dans le module
+ * qui porte **la trace** (`SEC-01`) : l'entrée de journal, les stocks, les
+ * lots et les mouvements `PACK_BREAKDOWN` sont alors écrits dans **une seule
+ * transaction** — propriété vérifiable par le garde-fou
+ * `npm run quality:security` (contrôle 2 — « toute entrée de journal est
+ * écrite dans une transaction »).
+ *
+ * @param actorId Auteur de l'opération.
+ * @param parentProductId Identifiant du carton parent.
+ * @param count Nombre de cartons à décomposer (au moins 1).
+ * @param reason Motif saisi par l'opérateur — conservé tel quel.
+ * @returns Les bilans successifs, dans l'ordre d'exécution.
+ * @throws StockOperationError si l'une des décompositions est refusée.
+ */
+export async function breakdownParentPacks(
+  actorId: string,
+  parentProductId: string,
+  count: number,
+  reason: string | null,
+): Promise<readonly PackBreakdownOutcome[]> {
+  return prisma.$transaction(async (tx) =>
+    breakdownPacks(tx, parentProductId, count, { actorId, reason }),
+  );
 }

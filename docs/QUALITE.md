@@ -5,6 +5,26 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 7** — établie par la **passe de mise en cohérence documentaire**
+> du sous-lot `P8.4` (*traçabilité de la décomposition de carton*, livrée par
+> `p2-stock`) : (1) les **compteurs périmés** de ce dossier ont été
+> **re-mesurés** le **2026-12-12** (§ 1.1, § 3.1, § 7.1, § 7.3) — l'écart de
+> volume porte sur les **deux** fichiers livrés par `P8.4`
+> (`src/server/stock/pack-breakdown-audit.ts` et
+> `src/lib/__tests__/p84-pack-breakdown-proof.test.ts`) : **609** fichiers
+> parcourus, **576** fichiers de code, **567** modules, **1 925** exports,
+> **484** exports sans consommateur, **411** modules applicatifs, **553** modules
+> analysés par `quality:actions` ; (2) le compteur des **fichiers de preuve**
+> cités passe de **190** à **192** : les cellules « Preuve » de `SEC-01`,
+> `FCT-503` et `RG-002` citent désormais la preuve `P84`
+> (`docs/COUVERTURE.md` § 16) ; (3) la **répartition** de l'inventaire
+> anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** (réserve
+> `AN-P6.2-1b` **clôturée** — `docs/DURCISSEMENT.md` § 7).
+> **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` :
+> **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** /
+> **0 ❌**) : les **8** garde-fous sont à **0 anomalie**, le **code mort** reste
+> à **0**, la **couverture** reste à **133/133**.
+>
 > **Révision 6** — établie par la **passe de mise en cohérence documentaire**
 > du sous-lot `P8.3` (2ᵉ passe, après la livraison de l'audit) : (1)
 > l'architecte a **câblé** le garde-fou de l'audit du manifeste d'actions —
@@ -103,15 +123,32 @@ chiffre n'y est estimé : tout nombre provient d'une exécution rapportée ici.
 
 | Périmètre | Élément | Volume mesuré |
 | :--- | :--- | :---: |
-| Garde-fou `quality:code` | fichiers parcourus dans le dépôt livrable | **607** fichiers |
-| Garde-fou `quality:code` | fichiers porteurs de code (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) | **574** fichiers |
-| Audit `quality:deadcode` | modules du programme TypeScript (`tsconfig.json`) | **565** modules |
-| Audit `quality:deadcode` | exports examinés | **1 919** exports |
+| Garde-fou `quality:code` | fichiers parcourus dans le dépôt livrable | **609** fichiers |
+| Garde-fou `quality:code` | fichiers porteurs de code (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) | **576** fichiers |
+| Audit `quality:deadcode` | modules du programme TypeScript (`tsconfig.json`) | **567** modules |
+| Audit `quality:deadcode` | exports examinés | **1 925** exports |
 | Garde-fou `quality:coverage` | exigences du CDC (§16.9) | **133** exigences |
-| Garde-fou `quality:security` | modules applicatifs analysés | **410** modules |
+| Garde-fou `quality:security` | modules applicatifs analysés | **411** modules |
 | Audit `npm ls --all` | entrées de l'arbre de dépendances | **870** lignes |
 | Audit `npm audit` | dépendances inspectées | **482** (220 production · 227 développement · 90 optionnelles · 1 pair) |
 
+> **Volumes re-mesurés le 2026-12-12** (sous-lot `P8.4` — *traçabilité de la
+> décomposition de carton*, puis passe de mise en cohérence documentaire) :
+> `quality:code` → **609** fichiers parcourus · **576** fichiers de code ;
+> `quality:deadcode` → **567** modules · **1 925** exports ;
+> `quality:security` → **411** modules applicatifs ; `npm ls --all` →
+> **870** lignes, **0** `invalid`, **0** `missing`, **0** `extraneous` ;
+> `npm audit` → **482** dépendances inspectées, **4** vulnérabilités
+> (**2 critiques** · **1 haute** · **1 faible** — § 6.2).
+>
+> **L'écart de volume** porte sur les **deux** fichiers livrés par le sous-lot
+> `P8.4` (`src/server/stock/pack-breakdown-audit.ts` et
+> `src/lib/__tests__/p84-pack-breakdown-proof.test.ts`) : **+2** fichiers de
+> code, **+2** modules, **+6** exports examinés (**1 919 → 1 925**),
+> **+1** export « sans consommateur » (**483 → 484**), **+1** module analysé
+> par `quality:security` (**410 → 411**). La **passe documentaire** du
+> **2026-12-12**, elle, n'ajoute **aucun fichier** de code.
+>
 > **Volumes re-mesurés le 2026-12-11** (passe de mise en cohérence
 > documentaire `P8.3`) :
 > `quality:code` → **607** fichiers parcourus · **574** fichiers de code ;
@@ -259,11 +296,11 @@ alors imprimée, avec le contrôle, le fichier, la ligne et l'extrait).
 
 ```bash
 npm run quality:todos      # 3 marqueurs de chantier — délégué par quality:code
-npm run quality:coverage   # 133 exigences, 190 preuves
+npm run quality:coverage   # 133 exigences, 192 preuves
 npm run quality:security   # journal append-only, inventaire d'audit
 npm run quality:a11y       # cibles tactiles, contrastes AA
 npm run quality:code       # garde-fou élargi (7 contrôles)
-npm run quality:deadcode   # audit du code mort (565 modules, 1 919 exports)
+npm run quality:deadcode   # audit du code mort (567 modules, 1 925 exports)
 npm run quality:docs       # cohérence documentation ↔ code (6 contrôles)
 npm run quality:actions    # manifeste d'actions partagé (34 clients, 22 modules, 55 actions)
 npm run quality:all        # enchaîne les huit ci-dessus — sort en 0 si tous sont à 0
@@ -307,13 +344,13 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **190** preuves vérifiées | **0** |
+| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **192** preuves vérifiées | **0** |
 | Sécurité | `quality:security` | **410** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **50** sites d'écriture d'audit | **0** |
 | Accessibilité | `quality:a11y` | **284** cibles interactives relevées · **22/22** couples de couleur ≥ AA | **0** |
-| Qualité élargie | `quality:code` | **607** fichiers parcourus · **574** fichiers de code · **7** contrôles | **0** |
-| Code mort | `quality:deadcode` | **565** modules · **1 919** exports · **483** exports sans consommateur | **0** |
+| Qualité élargie | `quality:code` | **609** fichiers parcourus · **576** fichiers de code · **7** contrôles | **0** |
+| Code mort | `quality:deadcode` | **567** modules · **1 925** exports · **484** exports sans consommateur | **0** |
 | Documentation | `quality:docs` | **5** documents de livraison · **13** documents analysés · **26** routes servies · **6** contrôles | **0** |
-| Manifeste d'actions partagé | `quality:actions` | **551** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
+| Manifeste d'actions partagé | `quality:actions` | **553** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
 
@@ -321,7 +358,7 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | :--- | :--- | :--- | :--- |
 | `A1` | `console.log` : **63** occurrences, toutes dans `src/lib/__tests__/**` | **mesuré** : **92** occurrences au total, dont **24** dans `src/lib/__tests__/**`, **62** dans `scripts/**`, **4** dans `prisma/seed.ts`, **1** dans `src/lib/quality/`, **1** dans `src/lib/pwa/`, **0** dans `tests/`. Le chiffre **63** de la révision 2 correspondait au total *hors* `prisma/seed.ts` (63 = 24 + 37 + 1 + 1) : l'attribution « toutes dans les tests » était **inexacte**. L'écart de **+16** par rapport à la révision 2 vient des **deux** scripts livrés par ce sous-lot (`scripts/check-code-quality.ts` : **6** · `scripts/check-dead-code.ts` : **10**) ; l'écart de **+9** supplémentaire vient des scripts livrés par la suite (`scripts/check-docs.ts`, `scripts/check-security.ts`, `scripts/check-a11y.ts`, `scripts/check-coverage.ts`). Le total *hors* `prisma/seed.ts` est aujourd'hui **88**. | **corrigé** — la règle porte sur la **zone**, pas sur le compteur ; le périmètre d'exception est explicite (§2.1) et testé (`tests/quality-code.test.ts`). |
 | `A2` | `eslint-disable` : **3** occurrences, chacune justifiée | **mesuré** : **3** occurrences — `no-control-regex` ×2 (`src/lib/pos-receipt.ts:497`, `src/lib/__tests__/p38b-receipt-width.test.ts:59`), `require-await` ×1 (`src/i18n/actions.ts:49`) ; chacune porte un bloc de justification | **confirmé** — et la règle est **durcie** : la justification doit être la **dernière unité de commentaire** avant la directive (une documentation voisine ne vaut pas justification), et une mutation sans justification fait désormais **échouer** le garde-fou (§3.3). |
-| `A3` | `const any = …` dans `src/server/sales/refunds.ts` | **mesuré** : le contrôle `C4` vise la **position de type** (`annotation`, `tableau`, `conversion`, `argument générique`), **pas** le mot — un identifiant portant ce nom n'est **pas** signalé : c'est exactement le **faux positif** que la révision 1 voulait éviter. Il y avait **deux** cas : `src/server/sales/refunds.ts` (`getRefundShift`, lignes 187-204) **et** `src/server/sales/refund-service.ts` (`findRefundShift`, lignes 713-719). **Les deux ont été renommés** par `p3-caisse` en `const openShift` — **aucun changement de comportement** (`git diff` ne montre que le renommage). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif : sur les **574** fichiers de code, les **14** occurrences brutes du mot se répartissent en **13 littéraux** (`"any"` : attribut `step` d'un `<input>`, valeurs `orientation`/`purpose` du manifeste PWA, union `IconPurpose`, nom de la règle ESLint `no-explicit-any`) et **1** commentaire (JSDoc) — **0** occurrence en position de code, **0** en position de type. | **confirmé, aucun faux positif** — `Q-05` est **RÉSOLUE** (§5) ; la correction relève de la **lecture**, pas d'un garde-fou (§5). Le JSDoc du contrôle `C4` dans `scripts/check-code-quality.ts` énonce désormais cette distinction **sans** chemin de fichier (§ 2.1). |
+| `A3` | `const any = …` dans `src/server/sales/refunds.ts` | **mesuré** : le contrôle `C4` vise la **position de type** (`annotation`, `tableau`, `conversion`, `argument générique`), **pas** le mot — un identifiant portant ce nom n'est **pas** signalé : c'est exactement le **faux positif** que la révision 1 voulait éviter. Il y avait **deux** cas : `src/server/sales/refunds.ts` (`getRefundShift`, lignes 187-204) **et** `src/server/sales/refund-service.ts` (`findRefundShift`, lignes 713-719). **Les deux ont été renommés** par `p3-caisse` en `const openShift` — **aucun changement de comportement** (`git diff` ne montre que le renommage). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif : sur les **576** fichiers de code, les **14** occurrences brutes du mot se répartissent en **13 littéraux** (`"any"` : attribut `step` d'un `<input>`, valeurs `orientation`/`purpose` du manifeste PWA, union `IconPurpose`, nom de la règle ESLint `no-explicit-any`) et **1** commentaire (JSDoc) — **0** occurrence en position de code, **0** en position de type. | **confirmé, aucun faux positif** — `Q-05` est **RÉSOLUE** (§5) ; la correction relève de la **lecture**, pas d'un garde-fou (§5). Le JSDoc du contrôle `C4` dans `scripts/check-code-quality.ts` énonce désormais cette distinction **sans** chemin de fichier (§ 2.1). |
 | `A4` | `console.warn` : **4** occurrences en production | **mesuré** : **4** occurrences — `src/server/sales/tickets.ts:1386`, `src/server/sales/tickets.ts:1676`, `src/server/sales/sale-service.ts:2730`, `src/components/pos/pos-tickets-provider.tsx:450` | **confirmé** — `console.warn` et `console.error` sont **autorisés partout** (diagnostic serveur) ; seuls `console.log` et `console.debug` sont interdits hors zones d'exception. La règle est écrite dans le code du garde-fou et prouvée par un test. |
 
 ### 3.3 Les dents des garde-fous (mutations contrôlées)
@@ -379,7 +416,7 @@ Chaque ligne porte une **décision** :
 > sont inchangées — la dernière a perdu **1** type en cascade (§4.2.2).
 >
 > **État du jour (2026-12-11) — re-mesuré.** `npm run quality:deadcode` donne
-> **565** modules, **1 919** exports, **483** exports sans consommateur,
+> **567** modules, **1 925** exports, **484** exports sans consommateur,
 > **124** exports superflus, **359** types exportés par convention et
 > **`code mort : 0`** (§4.2.3 et §4.5). Dans la catégorie « export superflu »,
 > la seule **évolution** depuis le relevé de la révision 2 est la **sortie**
@@ -466,26 +503,34 @@ initial parce qu'ils étaient alors **consommés** par la fonction supprimée :
 npm run quality:deadcode
 ```
 
-**Relevé du jour (rejoué le **2026-12-11** — identique au relevé du
-**2026-12-10**, la passe documentaire n'ayant ajouté **aucun fichier**) :**
+**Relevé du jour (rejoué le **2026-12-12** — sous-lot `P8.4` ; la passe
+documentaire n'a ajouté **aucun fichier** de code) :**
 
 ```
 quality:deadcode — audit du code mort (NFR-05)
-  Modules analysés          : 565
-  Exports examinés          : 1919
-  Exports sans consommateur : 483
+  Modules analysés          : 567
+  Exports examinés          : 1925
+  Exports sans consommateur : 484
     code mort               : 0
     export superflu (valeur): 124
-    type exporté par convention : 359
+    type exporté par convention : 360
   Répartition par propriétaire :
     architecte (dépôt non attribué)...............   0 /   3 /  40
     p1-socle......................................   0 /  76 / 153
-    p2-stock......................................   0 /  11 /  58
+    p2-stock......................................   0 /  11 /  59
     p3-caisse.....................................   0 /   9 /  81
     p4-client.....................................   0 /   9 /   8
     p5-offline....................................   0 /  16 /  19
 ```
 
+> **Évolution depuis le relevé du 2026-12-11** : **+2** modules (**565** →
+> **567**), **+6** exports examinés (**1 919** → **1 925**), **+1** export « sans
+> consommateur » (**483** → **484**), **+1** type exporté par convention
+> (**359** → **360**). Les **+2** modules sont les **deux** fichiers du
+> sous-lot `P8.4` (`src/server/stock/pack-breakdown-audit.ts` et
+> `src/lib/__tests__/p84-pack-breakdown-proof.test.ts`). **Le code mort reste
+> à 0**.
+>
 > **Évolution depuis le relevé du 2026-12-03** : **+5** modules (**560** →
 > **565**), **+0** export examiné (**1 919**, inchangé), **−1** export « sans
 > consommateur » (**484** → **483**), **−1** export superflu (**125** → **124**),
@@ -1101,7 +1146,7 @@ non authentifié sur `next@14.2.35`, dont la migration est **planifiée après**
 le sign-off — ce risque est désormais **borné** (deux bornes et refus de
 méthode, § 6.2.1) : il est **réduit**, non **supprimé**.
 
-### 7.1 Tableau de rejeu — chiffres re-mesurés le 2026-12-11
+### 7.1 Tableau de rejeu — chiffres re-mesurés le 2026-12-12
 
 | Contrôle | Commande | Sortie | Anomalie |
 | :--- | :--- | :---: | ---: |
@@ -1109,23 +1154,23 @@ méthode, § 6.2.1) : il est **réduit**, non **supprimé**.
 | Lint | `npm run lint` | **0** erreur, **0** avertissement | 0 |
 | Build | `npm run build` | **succès**, **26** routes | 0 |
 | Schéma | `npx prisma validate` | **valide** | 0 |
-| Tests | `npm test` | **1 423** tests verts (**102** fichiers passés, **38** ignorés — **140** fichiers) | 0 |
+| Tests | `npm test` | **1 423** tests verts (**102** fichiers passés, **39** ignorés — **141** fichiers) | 0 |
 | Preuves de qualité | `npm run test:quality` | **25** tests verts (**9** ignorés — **34** tests) | 0 |
 | Marqueurs de chantier | `npm run quality:todos` | **0** occurrence | 0 |
-| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **190** preuves | 0 |
-| Sécurité | `npm run quality:security` | **410** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **50** sites d'écriture d'audit | 0 |
+| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **192** preuves | 0 |
+| Sécurité | `npm run quality:security` | **411** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes (**41 ✅ · 0 ⚠️ · 0 ❌**) | 0 |
 | Accessibilité | `npm run quality:a11y` | **284** cibles interactives · **22/22** couples de couleur ≥ AA | 0 |
-| Qualité élargie | `npm run quality:code` | **607** fichiers parcourus · **574** fichiers de code · **7** contrôles | 0 |
+| Qualité élargie | `npm run quality:code` | **609** fichiers parcourus · **576** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
-| Code mort | `npm run quality:deadcode` | **565** modules · **1 919** exports · **483** sans consommateur · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 13 documents analysés · 26 routes servies · 24 routes citées · **281** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **70** liens vérifiés | 0 |
-| Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **551** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
+| Code mort | `npm run quality:deadcode` | **567** modules · **1 925** exports · **484** sans consommateur · **code mort : 0** | **0** |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 13 documents analysés · 26 routes servies · 24 routes citées · **305** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **70** liens vérifiés | 0 |
+| Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **553** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **0** `extraneous` · **870** lignes d'arbre | **0** |
 | Vulnérabilités | `npm audit` | **4** (2 critiques — `next` et `cross-spawn` (développement, Windows) — 1 haute `postcss` embarqué dans `next` — 1 faible `minimatch` (build/développement)) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) + **2** sans exposition |
 
 > Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
-> (**281** et **70**) est celui de la **passe du 2026-12-11** : il dépend du
+> (**305** et **70**) est celui de la **passe du 2026-12-12** : il dépend du
 > contenu des documents eux-mêmes, il est donc **re-mesuré** à chaque
 > modification de `docs/**` — c'est le **seul** compteur de ce tableau qui
 > bouge avec la documentation. Les **7** autres sont des compteurs de **code

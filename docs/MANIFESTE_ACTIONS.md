@@ -11,7 +11,7 @@
 | **Outil de mesure** | `scripts/audit-action-manifest.ts` — statique, reproductible (`--markdown` pour le tableau de décision) |
 | **Preuve d'exécution** | `tests/p83-action-manifest-http.test.ts` (`P83_HTTP_PROOF=1`) — **6/6** |
 | **Décision** | **Issue B — clôture du sujet** — **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, dans `quality:all`) |
-| **Mise à jour** | **2026-12-11** — passe de **mise en cohérence documentaire** : `V-1` **tranché** par l'architecte (garde-fou **câblé**), `V-4` et `V-6` **clos** ; § 10 (commandes) **rejoué et re-mesuré** ; § 7, § 8 et § 9 **mis à jour**. **Aucun verdict** (ni `AC`, ni exigence, ni ligne d'inventaire) n'est modifié : l'inventaire reste à **41 lignes · 40 ✅ · 1 ⚠️ · 0 ❌** |
+| **Mise à jour** | **2026-12-12** — passe de **mise en cohérence documentaire** du sous-lot `P8.4` (*traçabilité de la décomposition de carton*) : le tableau « avant / après » du § 7 est **recalé** sur la répartition **du jour** (**41 ✅ · 0 ⚠️ · 0 ❌**) ; **la distinction est explicite** : le sujet **Clos** par ce lot est **`E6`** (le manifeste d'actions partagé), **pas** l'inventaire — l'inventaire n'a été recalé que par le sous-lot `P8.4`, qui a livré l'action d'audit `STOCK_PACK_BREAKDOWN` (réserve `AN-P6.2-1b` **clôturée**). § 10 (commandes) **rejoué et re-mesuré**. **Aucun verdict** (ni `AC`, ni exigence, ni ligne d'inventaire **ajoutée par cet audit**) n'est modifié : les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**. Mise à jour antérieure : **2026-12-11** — passe de **mise en cohérence documentaire** : `V-1` **tranché** par l'architecte (garde-fou **câblé**), `V-4` et `V-6` **clos** ; § 10 (commandes) **rejoué et re-mesuré** ; § 7, § 8 et § 9 **mis à jour**. **Aucun verdict** (ni `AC`, ni exigence, ni ligne d'inventaire) n'est modifié : l'inventaire était alors à **41 lignes · 40 ✅ · 1 ⚠️ · 0 ❌** |
 
 ---
 
@@ -529,9 +529,9 @@ La clôture porte sur le **risque**, pas sur l'**hygiène**. Restent **mesurés*
 
 | Compteur | Valeur avant | Valeur après | Action |
 | :--- | :--- | :--- | :--- |
-| Actions sensibles inventoriées (`docs/DURCISSEMENT.md` § 3) | **41** lignes | **41** lignes | **inchangé** — le manifeste n'est **pas** une action sensible : il ne crée ni écriture, ni trace |
-| Répartition `40 ✅ · 1 ⚠️ · 0 ❌` | **40 / 1 / 0** | **40 / 1 / 0** | **inchangé** |
-| Actions d'audit déclarées | **45** | **45** | **inchangé** |
+| Actions sensibles inventoriées (`docs/DURCISSEMENT.md` § 3) | **41** lignes | **41** lignes | **inchangé par cet audit** — le manifeste n'est **pas** une action sensible : il ne crée ni écriture, ni trace |
+| Répartition **de l'inventaire** | **40 / 1 / 0** (état du **2026-12-11**, à la fin du lot `P8.3`) | **41 / 0 / 0** (état du **2026-12-12**) | **recalée par le sous-lot `P8.4`**, **pas** par cet audit : l'action d'audit `STOCK_PACK_BREAKDOWN` a été livrée par `p2-stock` (réserve `AN-P6.2-1b` **clôturée** — `docs/DURCISSEMENT.md` § 7). **Le sujet clos par cet audit est `E6`** (le manifeste d'actions partagé), **pas** l'inventaire |
+| Actions d'audit déclarées | **45** (au **2026-12-11**) | **46** (au **2026-12-12**) | **recalé par le sous-lot `P8.4`** (action `STOCK_PACK_BREAKDOWN`) — **inchangé** par cet audit |
 | Server Actions du code livré | **59** | **59** | **inchangé** |
 | `npm run quality:security` | **0 anomalie** | **0 anomalie** | **inchangé** |
 | Actions exposées **sans** re-vérification | *non mesuré* | **0** | **nouveau** — mesuré par `scripts/audit-action-manifest.ts` |
@@ -576,8 +576,23 @@ La clôture porte sur le **risque**, pas sur l'**hygiène**. Restent **mesurés*
   intact** ;
 - `docs/DURCISSEMENT.md` — renvois vers `npm run quality:actions` ; réserve
   **`AN-P8.3-1`** **clôturée** ; inventaire **inchangé** (**41 lignes**,
-  **40 ✅ · 1 ⚠️ · 0 ❌**) ;
+  **40 ✅ · 1 ⚠️ · 0 ❌** — état au **2026-12-11**, recalé depuis par `P8.4`) ;
 - `docs/MANIFESTE_ACTIONS.md` — `V-1` **tranché**, § 10 **completé**.
+
+**Passe de mise en cohérence documentaire — 2026-12-12 (sous-lot `P8.4`)** :
+
+- `docs/DURCISSEMENT.md` — répartition **recalée** sur **41 ✅ · 0 ⚠️ · 0 ❌** ;
+  réserves **`AN-P6.2-1b`** **clôturée** et **`AN-P6.2-4`** **clôturée pour la
+  décomposition** ; compteurs du § 2 **re-mesurés** (**51** sites · **46**
+  actions · **46** actions déclarées) ;
+- `docs/COUVERTURE.md` — cellules « Preuve » de **`SEC-01`**, **`FCT-503`** et
+  **`RG-002`** complétées par la preuve **`P84`** (§ 16) ;
+- `docs/RECETTE.md` — § 4.9 (clôtures), § 5 **re-mesuré** ;
+- `docs/SIGNOFF.md` — compteurs **re-mesurés** ; **bloc de signature § 7
+  intact** ;
+- `docs/QUALITE.md` — compteurs **re-mesurés** ;
+- `docs/MANIFESTE_ACTIONS.md` — § 7 **recalé** et **distinction explicitée**
+  (le sujet clos est **`E6`**, pas l'inventaire).
 
 **Ce qui change dans `scripts/check-security.ts` (dépôt `p6-recette`)** : une
 **ligne de restitution** dans le résumé printed — le garde-fou y annonce
@@ -616,6 +631,7 @@ explicite** de l'architecte, le **2026-12-11** (§ 15 de ce document). Voir
 | `V-5` | **La preuve `P83`** est **opt-in** (`P83_HTTP_PROOF=1`) et **n'écrit rien** en base. | **Recette** | L'inclure ou non à la **campagne de preuve** de `P8.1` (recette terrain). Elle **rejoue** les refus déjà prouvés : elle est **complémentaire**, non substitutive. |
 | `V-6` | **Index documentaire et matrice de couverture** — le `README.md` § 337-343 listait les documents de livraison : `docs/MANIFESTE_ACTIONS.md` (le présent audit) **n'y figurait pas**. De même, `docs/COUVERTURE.md` ne citait **aucune** preuve de `P8.3` dans les cellules de preuve de `SEC-01`, `SEC-04` et `NFR-05`. | **Traçabilité** | ✅ **Tranché par l'architecte** : (1) le `README.md` a été **corrigé par l'architecte** — `docs/MANIFESTE_ACTIONS.md` figure désormais à son index documentaire ; (2) l'architecte a **accordé explicitement** à l'agent recette le fichier `docs/COUVERTURE.md`, qui a été **mis à jour** le **2026-12-11** : **index** du nouvel audit (§ 15 de `docs/COUVERTURE.md`) et **cellules de preuve** complétées pour `SEC-01`, `SEC-04` et `NFR-05` (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts`, `docs/MANIFESTE_ACTIONS.md`) — **sans toucher à leurs verdicts** (tous **✅**, inchangés). Le compteur de fichiers de preuve cités passe de **187** à **190**. |
 | `V-7` | **Dérive des compteurs de volume héritée des sous-lots `P8.1` / `P8.2`** — les compteurs `quality:code` et `quality:deadcode` de `docs/QUALITE.md` dataient du **2026-12-03** et n'avaient pas été re-mesurés depuis. Le sous-lot `P8.2` avait ajouté **+3** fichiers `.ts`, `P8.1` **+1** document Markdown. | **Hygiène documentaire** | **Corrigé par l'agent recette** dans `docs/QUALITE.md`, `docs/RECETTE.md` et `docs/SIGNOFF.md` (dépôt `p6-recette`) : les compteurs y sont **re-mesurés** et **datés du 2026-12-10**. Seule la ligne `README.md` (§ 222) reste à corriger par l'architecte (voir `V-4`). |
+| `V-8` | **Dérive des compteurs de volume par le sous-lot `P8.4`** — les **deux** fichiers livrés par `p2-stock` (`src/server/stock/pack-breakdown-audit.ts` et `src/lib/__tests__/p84-pack-breakdown-proof.test.ts`) font progressed les compteurs : `quality:code` **607 → 609** fichiers parcourus (**574 → 576** fichiers de code), `quality:deadcode` **565 → 567** modules (**1 919 → 1 925** exports, **483 → 484** exports sans consommateur), `quality:security` **410 → 411** modules applicatifs, `quality:actions` **551 → 553** modules analysés, et le compteur de **fichiers de preuve** cités dans `docs/COUVERTURE.md` **190 → 192**. | **Hygiène documentaire** | **Corrigé par l'agent recette** dans `docs/**` (`DURCISSEMENT.md`, `COUVERTURE.md`, `RECETTE.md`, `SIGNOFF.md`, `QUALITE.md`, le présent document) le **2026-12-12**. **Reste hors dépôt** : la ligne `README.md` (§ 222) annonce encore « **565** modules, **1 919** exports » — la valeur mesurée est **567** modules et **1 925** exports ; **l'architecte s'en charge** (`README.md` est **hors dépôt**, `AGENTS.md` § 5). |
 
 ---
 
@@ -651,16 +667,16 @@ explicite** de l'architecte, le **2026-12-11** (§ 15 de ce document). Voir
 | `npm run lint` | **0 avertissement, 0 erreur** |
 | `npm run build` | **succès** — 26 routes, toutes dynamiques (`ƒ`) |
 | `npx prisma validate` | **schéma valide** (`The schema at prisma/schema.prisma is valid`) |
-| `npm test` | **1 423** tests verts, **0** échec — **102** fichiers passés, **38** ignorés (**140** fichiers) |
+| `npm test` | **1 423** tests verts, **0** échec — **102** fichiers passés, **39** ignorés (**141** fichiers) |
 | `npm run test:quality` | **25** tests verts, **0** échec — **9** ignorés (**34** tests ; **1** fichier passé, **2** ignorés) |
 | `npm run quality:todos` | **0 occurrence** |
-| `npm run quality:coverage` | **0 anomalie** — 133 exigences, 128 ✅ / 5 ⚠️ / 0 ❌, **190** fichiers de preuve |
-| `npm run quality:security` | **0 anomalie** — 59 Server Actions, 41 lignes d'inventaire, surface exposée **34 / 22 / 55** |
+| `npm run quality:coverage` | **0 anomalie** — 133 exigences, 128 ✅ / 5 ⚠️ / 0 ❌, **192** fichiers de preuve |
+| `npm run quality:security` | **0 anomalie** — 59 Server Actions, **51** sites d'audit, **46** actions d'audit distinctes, **41** lignes d'inventaire (**41 ✅ · 0 ⚠️ · 0 ❌**), surface exposée **34 / 22 / 55** |
 | `npm run quality:a11y` | **0 anomalie** — 284 cibles relevées, 280 conformes, 0 réserve |
-| `npm run quality:code` | **0 anomalie** — 607 fichiers parcourus, 574 fichiers de code, 7 contrôles |
-| `npm run quality:deadcode` | **0 anomalie** dans le dépôt de l'agent recette — 565 modules, 1 919 exports, code mort : 0 |
+| `npm run quality:code` | **0 anomalie** — **609** fichiers parcourus, **576** fichiers de code, 7 contrôles |
+| `npm run quality:deadcode` | **0 anomalie** dans le dépôt de l'agent recette — **567** modules, **1 925** exports, code mort : 0 |
 | `npm run quality:docs` | **0 anomalie** — 13 documents analysés, 26 routes servies et documentées |
-| `npm run quality:actions` | **0 anomalie** — **551** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action à durcir |
+| `npm run quality:actions` | **0 anomalie** — **553** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action à durcir |
 | `npm run quality:all` | **0 anomalie** — les **huit** garde-fous enchaînés (`todos` → `coverage` → `security` → `a11y` → `code` → `deadcode` → `docs` → `actions`) |
 | `npm run db:verify` | **137/137** (avant `npm test`, après `npm test`, et après chaque preuve HTTP rejouée) |
 | `npx tsx scripts/audit-action-manifest.ts` | **0 action à durcir** — 34 clients, 22 modules, 55 actions (sortie **0**) |
@@ -671,6 +687,16 @@ explicite** de l'architecte, le **2026-12-11** (§ 15 de ce document). Voir
 | `npm audit` | **4** vulnérabilités (**2 critiques**, **1 haute**, **1 faible**) — **482** dépendances inspectées |
 | Mutations contrôlées de l'audit (`M-P83-M1`, `M-P83-M2` — § 4.4) | **2/2** — **2** mutations introduites, **2** échecs constatés (sortie `1`), **2** retirées ; rejouées sur des **copies jetables** hors arbre livré |
 
+> **Relevé de la passe de mise en cohérence documentaire — 2026-12-12** (sous-lot
+> `P8.4`). Les commandes ci-dessus ont été **rejouées** le **2026-12-12**,
+> après `npm run build` et **redémarrage du serveur de production**
+> (`GET /login` → **200**), puis après chaque preuve HTTP rejouée pour
+> `npm run db:verify` (**137/137** à chaque fois). **Aucun verdict** n'a été
+> modifié par cette passe : elle **recale des compteurs** et **renchérit des
+> libellés** dans `docs/**`. **Les compteurs de volume** (`quality:code`,
+> `quality:deadcode`, `quality:actions`, `quality:security`) ont **progressé**
+> du fait des **deux** fichiers livrés par `p8.4`, **pas** de cette passe.
+>
 > **Relevé de la passe de mise en cohérence documentaire — 2026-12-11.** Les
 > commandes ci-dessus ont été **rejouées** le **2026-12-11**, après
 > `npm run build` et **redémarrage du serveur de production** (`GET /login` →

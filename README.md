@@ -219,7 +219,7 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
-| `npm run quality:deadcode` | Audit du code mort : **565** modules, **1 919** exports, **0** code mort |
+| `npm run quality:deadcode` | Audit du code mort : **567** modules, **1 925** exports, **0** code mort |
 | `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
 | `npm run quality:actions` | **Manifeste d'actions partagé** : tout composant client exposant un module `"use server"` est audité, et toute action exposée qui n'écrit pas sans relire session et permission **côté serveur** est signalée (`SEC-01`, `SEC-04`) |
 

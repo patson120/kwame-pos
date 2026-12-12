@@ -438,8 +438,28 @@ async function callAction(
  * test échoue).
  */
 async function cleanup(): Promise<void> {
+  /*
+   * Journal d'audit : filtre **borné** — le shift, la vente et le numéro de
+   * reçu de la preuve. La **trace de décomposition** (`STOCK_PACK_BREAKDOWN`,
+   * sous-lot `P8.4`) porte le `saleId` : elle est supprimée avec la vente,
+   * sans quoi la base resterait à 136/137 au contrôle.
+   */
+  const auditScopes: { details: { contains: string } }[] = [];
+
   if (shiftId !== "") {
-    await prisma.auditLog.deleteMany({ where: { details: { contains: shiftId } } });
+    auditScopes.push({ details: { contains: shiftId } });
+  }
+
+  if (saleId !== "") {
+    auditScopes.push({ details: { contains: saleId } });
+  }
+
+  if (invoiceNo !== "") {
+    auditScopes.push({ details: { contains: invoiceNo } });
+  }
+
+  if (auditScopes.length > 0) {
+    await prisma.auditLog.deleteMany({ where: { OR: auditScopes } });
   }
 
   await prisma.stockMovement.deleteMany({

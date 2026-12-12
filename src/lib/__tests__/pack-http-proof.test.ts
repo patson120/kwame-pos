@@ -270,6 +270,16 @@ describe.skipIf(!enabled)("décomposition carton → détail — preuve HTTP (P2
       where: { productId: { in: [parentId, childId] } },
     });
 
+    // La décomposition est **tracée** (`SEC-01`, sous-lot `P8.4`) : l'entrée
+    // de journal de la preuve est supprimée — filtre **borné** sur le motif
+    // **par défaut** du moteur (`PACK_BREAKDOWN`), celui de cette preuve.
+    await prisma.auditLog.deleteMany({
+      where: {
+        action: "STOCK_PACK_BREAKDOWN",
+        details: { contains: '"reason":"PACK_BREAKDOWN"' },
+      },
+    });
+
     await prisma.productBatch.deleteMany({ where: { productId: childId } });
 
     await prisma.productBatch.updateMany({

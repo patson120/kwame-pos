@@ -50,11 +50,18 @@ import {
  * tout ou rien). Le moteur renvoie le **coût unitaire** relevé au moment de
  * la consommation, que l'appelant fige sur sa ligne de vente (`RG-026`).
  *
- * ## Aucune journalisation d'audit
+ * ## La décomposition est **tracée** — `SEC-01`, `FCT-503`
  *
- * Le moteur n'écrit **aucun** `AuditLog` : sa trace est le `StockMovement`
- * (`PACK_BREAKDOWN`). `AuditLog` reste réservé aux actions sensibles de
- * `SEC-01` (`P2.3` / `P2.4`).
+ * La décomposition déclencheuse écrit **une** entrée `AuditLog`
+ * `STOCK_PACK_BREAKDOWN` **dans la transaction de la vente** : le détail est
+ * une **liste blanche** et porte le `saleId` de la vente qui l'a provoquée
+ * (`src/server/stock/pack-breakdown-audit.ts`). La trace est donc
+ * **atomique** avec la vente, ses lignes et ses mouvements (`RG-001`,
+ * `NFR-03`) : une vente annulée ne laisse **ni** trace de décomposition
+ * **ni** mouvement.
+ *
+ * Le moteur n'écrit **aucun** autre `AuditLog` : sa trace de vente appartient
+ * à l'appelant (`P3`).
  */
 
 /**

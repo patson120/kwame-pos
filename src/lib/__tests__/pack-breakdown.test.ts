@@ -290,6 +290,16 @@ afterAll(async () => {
     },
   });
 
+  // Les décompositions de ce fichier sont **tracées** (`SEC-01`, sous-lot
+  // `P8.4`) : les entrées de journal de la preuve sont supprimées — filtre
+  // **borné** sur le **nom du carton de recette** de ce fichier.
+  await prisma.auditLog.deleteMany({
+    where: {
+      action: "STOCK_PACK_BREAKDOWN",
+      details: { contains: "Carton de recette P2.2" },
+    },
+  });
+
   await prisma.productBatch.deleteMany({
     where: { productId: { in: [parentId, childId, batchlessParentId, batchlessChildId] } },
   });

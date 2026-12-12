@@ -3,7 +3,7 @@ import type { PackActionResult } from "@/lib/pack-messages";
 import type { PackCandidate, PackBreakdownOutcomeView } from "@/lib/pack-types";
 
 import {
-  breakdownPacks,
+  breakdownParentPacks,
   StockOperationError,
   type PackBreakdownOutcome,
 } from "./pack-breakdown";
@@ -19,8 +19,11 @@ import {
  * 2. **l'opération manuelle** de décomposition, qui est une fine couche au
  *   -dessus du moteur transactionnel (`src/server/stock/pack-breakdown.ts`).
  *
- * L'opération manuelle **s'ouvre sa propre transaction** : elle est
- * autonome. La caisse (`P3`) n'utilisera pas cette fonction mais le **moteur**
+ * L'opération manuelle est **autonome** : elle ouvre sa **propre**
+ * transaction — ouverte par le moteur lui-même
+ * (`breakdownParentPacks`, `src/server/stock/pack-breakdown.ts`), qui porte
+ * aussi la **trace** de la décomposition (`SEC-01`). La caisse (`P3`)
+ * n'utilisera pas cette fonction mais le **moteur**
  * (`src/server/stock/availability.ts`), appelé à l'intérieur de la transaction
  * de vente — c'est ce qui permet à la décomposition et à la vente d'être
  * atomiques (`RG-001`).
@@ -174,14 +177,19 @@ function toOutcomeView(
  *
  * La décomposition (stock du parent, lot du parent, stock du détail, lot du
  * détail, deux mouvements) est **atomique** : si une écriture échoue, la
- * transaction est annulée en entier et **aucune** trace ne subsiste.
+ * transaction est annulée en entier et **aucune** trace ne subsiste. La
+ * transaction est ouverte par le moteur lui-même
+ * (`breakdownParentPacks`, `src/server/stock/pack-breakdown.ts`).
  *
- * ## Journalisation
+ * ## Journalisation — `SEC-01`
  *
- * Aucun `AuditLog` n'est écrit : la trace de référence de la décomposition est
- * le `StockMovement` (`PACK_BREAKDOWN`, quantité signée, coût unitaire, acteur,
- * horodatage). `AuditLog` reste réservé aux actions sensibles de `SEC-01`
- * (ajustement d'inventaire physique, pertes typées — `P2.3` / `P2.4`).
+ * L'opération est **tracée** : une entrée `AuditLog`
+ * `STOCK_PACK_BREAKDOWN` est écrite **dans la même transaction** que les
+ * mouvements `PACK_BREAKDOWN`, avec un détail en **liste blanche** (carton
+ * parent et son lot, détail et son lot, nombre de cartons, taille de pack,
+ * unités créditées, stocks avant/après, motif, auteur, vente rattachée).
+ * `StockMovement` reste la trace de référence **au niveau du mouvement** ;
+ * `AuditLog` est la trace **au niveau de l'opération**.
  *
  * @param actor Auteur de l'opération (résolu depuis la session).
  * @param parentProductId Identifiant du carton parent.
@@ -198,11 +206,11 @@ export async function breakdownParentPack(
   reason: string,
 ): Promise<PackActionResult> {
   try {
-    const outcomes = await prisma.$transaction(async (tx) =>
-      breakdownPacks(tx, parentProductId, packCount, {
-        actorId: actor.id,
-        reason,
-      }),
+    const outcomes = await breakdownParentPacks(
+      actor.id,
+      parentProductId,
+      packCount,
+      reason,
     );
 
     return { ok: true, code: null, outcome: toOutcomeView(outcomes) };

@@ -7,13 +7,13 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Dossier de sign-off de la recette (CDC livrable **6.9**) |
-| **Sous-lot** | `P6.4` — documentation & dossier de sign-off · **mis à jour par `P8.1`** (protocole de recette terrain) · **mis à jour par `P8.3`** (audit du manifeste d'actions partagé + passe de mise en cohérence documentaire) |
+| **Sous-lot** | `P6.4` — documentation & dossier de sign-off · **mis à jour par `P8.1`** (protocole de recette terrain) · **mis à jour par `P8.3`** (audit du manifeste d'actions partagé + passe de mise en cohérence documentaire) · **mis à jour par `P8.4`** (traçabilité de la décomposition de carton + passe de mise en cohérence documentaire) |
 | **Projet** | Kwamé POS Super-App — version applicative **1.0.0** (`package.json`) |
 | **Cahier des charges de référence** | `CAHIER_DES_CHARGES.md` — **v2.28** consolidée & complète |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
-| **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-11** (passe de mise en cohérence documentaire, sous-lot `P8.3`) |
-| **Mise à jour** | sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* puis **passe de mise en cohérence documentaire** : la réserve **`AN-P8.3-1`** (manifeste d'actions partagé) est **clôturée** (issue **B**), et la clôture est **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, intégré à la chaîne unique `quality:all`, qui enchaîne désormais les **huit** garde-fous) ; § 4, § 5.1 et § 6 **re-mesurés** le **2026-12-11** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
+| **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-12** (sous-lot `P8.4` — traçabilité de la décomposition de carton, puis passe de mise en cohérence documentaire) |
+| **Mise à jour** | sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* (livré par `p2-stock`), puis **passe de mise en cohérence documentaire** : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs — la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (`docs/DURCISSEMENT.md` § 7, `docs/RECETTE.md` § 4.9) ; § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-12** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. **Amendement CDC v2.29 en préparation par l'architecte** (règle normative : *une* trace par opération) — **ratification en attente**. Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* puis **passe de mise en cohérence documentaire** : la réserve **`AN-P8.3-1`** (manifeste d'actions partagé) est **clôturée** (issue **B**), et la clôture est **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, intégré à la chaîne unique `quality:all`, qui enchaîne désormais les **huit** garde-fous) ; § 4, § 5.1 et § 6 **re-mesurés** le **2026-12-11** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
 | **État de la recette** | **16** critères : **14 ✅** · **2 ⚠️** · **0 ❌** |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128 ✅** · **5 ⚠️** · **0 ❌** |
 
@@ -203,11 +203,21 @@
 | **Exigences couvertes** | **133 / 133** — **aucun angle mort** | `docs/COUVERTURE.md` § 4 |
 | **Répartition** | ✅ **128** · ⚠️ **5** · ❌ **0** | `docs/COUVERTURE.md` § 4 |
 | **Répartition par phase** | P1 **32** · P2 **19** · P3 **50** · P4 **22** · P5 **10** | `docs/COUVERTURE.md` § 4 |
-| **Preuves citées** | **190** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
+| **Preuves citées** | **192** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
 | **Anomalies de couverture** | **0** | `npm run quality:coverage` |
 
 Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
+> **Re-mesure `P8.4` (2026-12-12)** — `npm run quality:coverage` : **133**
+> exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **192** fichiers de preuve cités
+> et présents, **0** introuvable, **0** anomalie. Les **2** fichiers ajoutés par
+> rapport au relevé du **2026-12-11** (**190**) sont ceux cités dans les
+> cellules « Preuve » des exigences `SEC-01`, `FCT-503` et `RG-002` (§ 16 de
+> `docs/COUVERTURE.md` : `src/lib/__tests__/p84-pack-breakdown-proof.test.ts`
+> et `src/server/stock/pack-breakdown-audit.ts`). **Aucun statut d'exigence
+> n'est modifié** : la répartition reste **128 ✅ / 5 ⚠️ / 0 ❌** ; les **2**
+> réserves de terrain (`AC-01`, `AC-13`) **restent entières**.
+>
 > **Re-mesure `P8.3` (2026-12-11)** — `npm run quality:coverage` : **133**
 > exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **190** fichiers de preuve cités
 > et présents, **0** introuvable, **0** anomalie. Les **3** fichiers ajoutés
@@ -234,11 +244,30 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Type dynamique explicite en position de type | **0** |
 | Instructions de débogage hors zone d'exception | **0** |
 | Fichiers vides ou vides de code | **0** |
-| Code mort | **0** — **565** modules, **1 919** exports, **483** exports sans consommateur |
+| Code mort | **0** — **567** modules, **1 925** exports, **484** exports sans consommateur |
 | Manifeste d'actions partagé (`quality:actions`) | **0** action exposée sans re-vérification — **34** composants clients · **22** modules `"use server"` · **55** actions exposées (cf. `docs/MANIFESTE_ACTIONS.md`) |
 | Vulnérabilités (`npm audit`) | **4** — **2 critiques**, **1 haute**, **1 faible** (cf. § 6) |
 | Preuves de qualité (`npm run test:quality`) | **25** tests verts |
 
+> **Re-mesure `P8.4` (2026-12-12)** — `npm run quality:todos` → **0
+> occurrence** (code livré propre) ; `npm run quality:code` → **609** fichiers
+> parcourus, **576** fichiers de code, **7** contrôles, **0** anomalie ;
+> `npm run quality:deadcode` → **567** modules, **1 925** exports, **484**
+> exports sans consommateur, **code mort : 0** ; `npm run quality:actions` →
+> **0** anomalie (**34** clients, **36** couples, **22** modules, **55** actions
+> exposées, **0** sans re-vérification) ; `npm run quality:all` → **0** anomalie
+> sur les **huit** garde-fous ; `npm run test:quality` → **25** tests verts
+> (**9** ignorés — **34** tests) ; `npm audit` → **4** vulnérabilités
+> (**2 critiques**, **1 haute**, **1** faible `minimatch` — § 6.1).
+> **L'écart de volume** (**565 → 567** modules, **1 919 → 1 925** exports,
+> **483 → 484** exports sans consommateur, **607 → 609** fichiers parcourus,
+> **574 → 576** fichiers de code, **551 → 553** modules analysés) porte sur les
+> **fichiers livrés par le sous-lot `P8.4`** (`src/server/stock/
+> pack-breakdown-audit.ts` et `src/lib/__tests__/p84-pack-breakdown-proof.test.ts`) :
+> il est **externe** à la passe documentaire — celle-ci ne produit **aucun**
+> code. Le **nombre de garde-fous** (**8**) et le **nombre de vulnérabilités**
+> (**4**) sont **inchangés**.
+>
 > **Re-mesure `P8.3` (2026-12-11)** — `npm run quality:todos` → **0
 > occurrence** (code livré propre) ; `npm run quality:code` → **607** fichiers
 > parcourus, **574** fichiers de code, **7** contrôles, **0** anomalie ;
@@ -260,12 +289,33 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Mesure | Valeur |
 | :--- | :---: |
 | Server Actions du code livré | **59** — **38** en écriture, **21** en lecture |
-| Actions sensibles inventoriées | **41** — **40 ✅**, **1 ⚠️**, **0 ❌** |
-| Sites d'écriture du journal d'audit | **50** — **45** actions d'audit distinctes |
+| Actions sensibles inventoriées | **41** — **41 ✅**, **0 ⚠️**, **0 ❌** |
+| Sites d'écriture du journal d'audit | **51** — **46** actions d'audit distinctes |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update` / `delete` / `upsert`) | **0** |
 | Surface d'actions exposée au navigateur (manifeste partagé) | **34** composants clients · **22** modules `"use server"` · **55** actions exposées · **0** sans re-vérification de session **et** de permission |
 
+> **Re-mesure `P8.4` (2026-12-12)** — `npm run quality:security` → **0**
+> anomalie : **59** Server Actions (**38** en écriture · **21** en lecture
+> seule), **51** sites d'écriture d'audit, **46** actions d'audit distinctes,
+> inventaire **41** lignes (**41 ✅** · **0 ⚠️** · **0 ❌** — **46** actions
+> d'audit déclarées), **5** opérations de mutation du journal contrôlées,
+> **411** modules analysés ; le garde-fou restitue toujours la **surface
+> exposée** (**34 / 22 / 55**), re-vérifiée par `npm run quality:actions`
+> (**0** action sans re-vérification).
+> **Deux compteurs ont bougé** — les **sites d'écriture d'audit**
+> (**50 → 51**) et les **actions d'audit distinctes** (**45 → 46**) — parce que
+> le sous-lot `P8.4` a livré l'action **`STOCK_PACK_BREAKDOWN`** ; la
+> **répartition** passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** (la
+> réserve **`AN-P6.2-1b`** est **clôturée** — `docs/DURCISSEMENT.md` § 7).
+> **Le journal d'audit reste `append-only`** et **aucune** route d'écriture ou
+> de suppression sur ce journal n'a été ajoutée ; la preuve `P84`
+> (`src/lib/__tests__/p84-pack-breakdown-proof.test.ts` — **6/6**,
+> `P84_HTTP_PROOF=1`) vérifie que la nouvelle trace est écrite **dans la même
+> transaction** que les mouvements et qu'une décomposition refusée ne laisse
+> **ni** mouvement **ni** trace. **Amendement CDC v2.29 en préparation** —
+> **ratification en attente**.
+>
 > **Re-mesure `P8.3` (2026-12-11)** — `npm run quality:security` → **0**
 > anomalie : **59** Server Actions (**38** en écriture · **21** en lecture
 > seule), **50** sites d'écriture d'audit, **45** actions d'audit distinctes,
