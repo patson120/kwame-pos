@@ -2,6 +2,8 @@
 
 > Plan d'exécution derived du CDC v2.29 (`CAHIER_DES_CHARGES.md` §16). **48 sous-lots** répartis
 > sur 8 phases, chacun validé explicitement avant de passer au suivant.
+> **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
+> projet : **8** sous-lots supplémentaires, **aucun** engagé à ce jour.
 > La **phase 8** (« Fiabilisation & closure ») a été ouverte le **03/12/2026** sur mandat du
 > chef de projet, après la **clôture de la gate P7** : le plan d'exécution produit étant
 > **entièrement livré (43/43)**, elle traite ce qui reste **hors périmètre d'un sous-lot
@@ -35,8 +37,8 @@
 | `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | **13** | `P7.3` `P7.5` | 50 |
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
-| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` | 120 (revue) |
-| **Total** | — | **48** | **10** | **133** |
+| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
+| **Total** | — | **56** (48 + 8 en phase 9) | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -278,9 +280,9 @@ les **40** fichiers de preuve rejoués (**14** non-régressions vertes une par u
 | `P8.2` | **Ancrage temporel des preuves** : la preuve `batch-scenario-proof.test.ts` asserte `daysRemaining === 30` alors que le **seed est relatif** (`inDays(30)`) ⇒ la suite devient **rouge par vieillissement**, pas par défaut produit. Assertions rendues **indépendantes du jour** (ancrage sur la **date de péremption stockée**) + **balayage** de tout le dépôt pour les autres assertions datées | fraîcheur de la suite | `p2-stock` | `RG-005` `NFR-05` `AC-14` | `P7.5` | ✅ |
 | `P8.3` | **Audit du manifeste d'actions partagé** : **34** composants clients importent un module `"use server"` (risque mesuré en `P7.2`, `E6`) — **mesure** du risque réel (fragments client concernés, surface exposed, routes à risque), **ordre de priorité**, et **décision argumentée** : refactor justifié, ou **clôture du sujet** | `E6` (différé en `P7.2`) | `p6-recette` | `SEC-01` `SEC-04` `NFR-05` | `P7.5` | ✅ |
 | `P8.4` | **Traçabilité de la décomposition de carton** (`STOCK_PACK_BREAKDOWN`) — dernier **⚠️** de l'inventaire anti-fraude : le mouvement de stock existe, la **trace d'audit** non — **amendement CDC v2.29** (documentation seule, symétrique de `P7.1`) | `AN-P6.2-1b` | `p2-stock` | `SEC-01` `FCT-503` `RG-002` `RG-001` `NFR-03` | `P8.2` | ✅ |
-| `P8.5` | **Dossier de décision « migration `next` 16.x »** : ce qui casse (React 19 · `next-intl` · `next-auth` · Serwist), coût de la revalidation (**43** sous-lots de preuve), calendrier, arbitrage **`16.4.6` vs `16.5.0`** — **décision du chef de projet**, **aucune** migration exécutée | `Q-03` (risque `next@14.2.35`) | **architecte** + `p6-recette` | `SEC-01` `NFR-01` | `P8.3` | ☐ |
+| `P8.5` | **Dossier de décision « migration `next` 16.x »** : ce qui casse (React 19 · `next-intl` · `next-auth` · Serwist), coût de la revalidation (**43** sous-lots de preuve), calendrier, arbitrage **`16.4.6` vs `16.5.0`** — **décision du chef de projet**, **aucune** migration exécutée | `Q-03` (risque `next@14.2.35`) | **architecte** + `p6-recette` | `SEC-01` `NFR-01` | `P8.3` | ✅ |
 
-**Gate P8** — [~] **4/5** — [x] Les **2** réserves de recette terrain sont **exécutables** par un tiers, sur un poste réel
+**Gate P8** — ✅ **5/5** — [x] Les **2** réserves de recette terrain sont **exécutables** par un tiers, sur un poste réel
 (*`P8.1` — `docs/RECETTE_TERRAIN.md` (**347** lignes) : **10** préalables (chacun avec « où c'est vérifié »),
 grille de chronométrage **6 lignes** (seuil **30 s bloquant**, médiane de **3**), grille de saisie **vide**,
 captures attendues, **démarche de contournement** si le navigateur refuse l'installation, et **§ 7** qui
@@ -306,14 +308,65 @@ refactor** justifié — l'exposition est une **surface d'appel**, pas une **sur
 vente** (trace portant le `saleId`) — détail en **liste blanche** de **16** champs ; preuve `P84`
 **6/6** (liste blanche · consultation `/admin/audit` · **atomicité** · vente liée · non-régression ·
 restauration) ; **amendement CDC v2.29 ratifié** — `SEC-01` complété, `FCT-503`/`RG-002` complétés,
-**aucun** changement de schéma, **aucune** exigence nouvelle*) · [ ] Le dossier de décision `next` est
-**remis** au chef de projet · [ ] **0** régression : suite complète, **8** garde-fous à **0**, `db:verify` **137/137**
+**aucun** changement de schéma, **aucune** exigence nouvelle*) · [x] Le dossier de décision `next` est
+**remis** au chef de projet (*`P8.5` — `docs/MIGRATION_NEXT_16.md` (**680** lignes) : **état des lieux**
+sourcé (12/12/2026) **et** mesuré, **coût de revalidation** mesuré (**1 671** tests · **192** fichiers
+de preuve · campagne **10 min 06 s**), **arbitrage** `16.4.6` vs `16.5.0` (**même** gain de sécurité,
+**gain de sécurité nul** pour `16.5.0` et coût de régression non nul) ; **décision du chef de projet :
+issue (B) — migration planifiée, cible `next@16.4.6`** ; **aucune** migration exécutée*) · [x] **0**
+régression : suite complète (**1 423 / 0 échec**), **8** garde-fous à **0**, `db:verify` **137/137** —
+*vérifié le 12/12/2026*
+
+> **Décision du chef de projet (12/12/2026)** : **migration planifiée** vers **`next@16.4.6`**
+> (release de correctifs — **gain de sécurité identique** à `16.5.0`, **coût de régression nul**).
+> ➜ La **phase 9** (« Migration `next` 16.x ») est ouverte **sur ce mandat** : elle est décrite au § 4.1
+> et **chaque sous-lot sera validé explicitement**, comme les 48 précédents. **Aucune** dépendance n'est
+> montée tant que le plan n'est pas validé.
 
 > **Engagement de toute l'équipe** : `p2-stock` (`P8.2`, `P8.4`) · `p6-recette` (`P8.1`, `P8.3`, `P8.5`) ·
 > `p1-socle`, `p3-caisse`, `p4-client`, `p5-offline` — mobilisés **par `P8.3`** : si l'audit conclut que
 > le refactor « use server » est justifié, il se découpe **un sous-lot par dépôt** (les **34**
 > composants sont répartis entre eux) ; sinon l'audit **clôt le sujet** et leur contribution est
 > consignée « aucune action requise ». **Aucun sous-lot artificiel n'est créé.**
+
+---
+
+### Phase 9 — Migration `next` 16.x · ouverte le 12/12/2026 sur mandat du chef de projet
+
+> **Ouverte le 12/12/2026** sur décision du chef de projet : « *je choisis la migration planifiée vers
+> une version plus stable de `next`* ». **Cible gelée : `next@16.4.6`** (release de correctifs —
+> **même** gain de sécurité que `16.5.0`, coût de régression **nul** ; `16.5.1` est le `latest` npm mais
+> sort de la cible). **Dossier de décision : `docs/MIGRATION_NEXT_16.md`** (**680** lignes, `P8.5`).
+>
+> **Deux principes non négociables**, hérités du dossier et des preuves :
+> ① **la pile du CDC § 2 change** ⇒ la phase commence par un **amendement CDC ratifié** (`v2.30`) —
+> aucune montée de dépendance **avant** cette ratification ; ② **la base de comparaison ne doit pas
+> disparaître** ⇒ les **2** réserves de terrain (`AC-01`, `AC-13`) sont **relevées sur la pile
+> actuelle** *avant* la bascule, et **relevées** sur la nouvelle pile — sans quoi la revalidation
+> n'aurait **aucune** base de comparaison.
+>
+> **Aucun** sous-lot n'est engagé sans validation humaine explicite, comme les **48** précédents.
+
+| ID | Intitulé | Agent | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- |
+| `P9.1` | **Cadrage d'exécution et gel des invariants** : relevé **exhaustif** des points de contact (les **14** pages à paramètres asynchrones, les **4** appels `cookies()`/`headers()`, l'option de config supprimée, les **19** citations `node_modules/next`, les **8** `<Context.Provider>`, les **9** `forwardRef`, les **2** `startTransition`), **arbitrage `webpack` vs `Turbopack`** (recommandation : **garder webpack** — le pipeline PWA `injectManifest` est **au build** et Turbopack le déplacerait en route handler), **arbitrage `middleware` → `proxy`** (contrainte Edge documentée), **gel des invariants** de recette (les **8** garde-fous, `db:verify` **137/137**, les **41** `*_PROOF`), et **proposition** de l'amendement CDC `v2.30` | `p1-socle` | `P8.5` ✅ | ☐ |
+| `P9.2` | **Amendement CDC v2.30** — la **pile imposée** (§ 2) passe à `next@16.4.6` + **React 19** ; conséquences normatives documentées (API de requête asynchrone, `middleware` → `proxy`, dépréciations React 19, Serwist). **Documentation seule** — **aucun** changement de schéma, **aucune** exigence nouvelle, **aucun** compteur modifié — **ratifié par l'utilisateur** | **architecte** | `P9.1` | ☐ |
+| `P9.3` | **Montée de dépendance** : `next@16.4.6` · `react@19.x` · `react-dom@19.x` · peers (`next-intl` · `next-auth` · `@serwist/next`) — **aucun** changement de code applicatif ; le build est **attendu en échec** : c'est l'**état de départ documenté** (baseline de la migration) | `p1-socle` | `P9.2` | ☐ |
+| `P9.4` | **Migration Next 16 — couche requête** : `params`/`searchParams` asynchrones (**14** pages) · `cookies()`/`headers()` asynchrones (**4** appels) · option de config supprimée (`next.config.mjs:263-265`) · `middleware` → `proxy` (**arbitrage Edge**) · re-mesure des **19** citations `node_modules/next` | `p1-socle` (+ les agents des écrans concernés) | `P9.3` | ☐ |
+| `P9.5` | **Migration React 19** : `<Context.Provider>` → `<Context>` (**8** emplacements) · `forwardRef` (**9** fichiers) · `startTransition` (**2** emplacements — **sémantique** de `isPending`) · action de formulaire native (**1**) · **aucun** changement de comportement métier | selon les dépôts | `P9.4` | ☐ |
+| `P9.6` | **PWA / Serwist** : maintien du pipeline `injectManifest` **au build** (webpack) · re-contrôle des **12** garde-fous Service Worker (precache borné au shell · `NetworkFirst` + repli `/pos` · `NetworkOnly` sur les écritures · cache versionné par `buildId`) · icônes PNG / manifest Android OLED · **réserve maintenue** : installation + lancement hors-ligne sur poste Android réel (`AC-13`) | `p5-offline` | `P9.5` | ☐ |
+| `P9.7` | **Revalidation complète** : les **8** garde-fous · `npm test` (**1 671** tests) · campagne des **41** `*_PROOF` (~**10 min** mesurées) · `db:verify` **137/137** après chacune · **base de comparaison** : re-contrôle des **2** réserves de terrain (`AC-01` geste humain · `AC-13` poste Android) — **relevé par le gérant**, **jamais** simulé | `p6-recette` (+ `architecte` pour la campagne) | `P9.4` `P9.5` `P9.6` | ☐ |
+| `P9.8` | **Documentation, levée du risque résiduel et re-sign-off** : le risque `next@14.2.35` est **levé** (les **2** vulnérabilités runtime) · amendement `v2.30` ratifié et appliqué · dossier de sign-off **repris** avec les valeurs du jour · **bloc de signature § 7 laissé INTACT** (la signature reste **humaine**) | `p6-recette` + **architecte** | `P9.7` | ☐ |
+
+**Gate P9** — ▶ — [ ] `tsc` **0** · `lint` **0** · build **OK** · `prisma validate` **valide** ·
+[ ] `npm test` **1 671 / 0 échec** · les **8** garde-fous à **0** · `db:verify` **137/137** ·
+[ ] campagne des **41** `*_PROOF` **verte** · [ ] `AC-01` et `AC-13` **relevées sur la nouvelle pile**
+[ ] **sign-off re-signé** (humain) · [ ] **0** régression de fonctionnalité (les **133** exigences et
+les **16** `AC` **inchangés**)
+
+> **Ce que la phase 9 ne fait pas** : elle ne crée **aucune fonctionnalité** — elle change la pile et
+> **revalide** ce qui existe. Toute **nouvelle** exigence discovered par la migration serait
+> **remontée** et traitée **comme un écart**, jamais absorbée dans la migration.
 
 ---
 
@@ -328,7 +381,7 @@ restauration) ; **amendement CDC v2.29 ratifié** — `SEC-01` complété, `FCT-
 | P5 | 5 ventes synchronisées sans perte · conflit « dernier horodatage » · indicateur exact · ENEO 1 clic · lancement hors-ligne | `P5.3` | ✅ — **4/5** (le 5ᵉ : lancement hors-ligne, réserve terrain) |
 | P7 | réception tracée · remboursement depuis `/debts` · largeur tactile garantie · inventaire anti-fraude propre · surface d'attaque bornée | `P7.5` | ✅ — **5/5** (`P7.1` : réception de stock tracée `STOCK_IN` — **amendement CDC v2.28** ratifié · `P7.2` : remboursement de dette encaissable **depuis `/debts`** — cause racine du chunk d'actions commun **supprimée** · `P7.3` : largeur tactile **garantie** comme la hauteur — garde-fou **durci** · `P7.4` : inventaire anti-fraude **propre** — la lecture des paramètres n'écrit plus · `P7.5` : surface d'attaque locale **bornée** — **2** bornes complémentaires (**256 Kio** traitement / **1 Mio** réception) + refus de méthode `405` ; risque **réduit, non supprimé** — migration `next` **planifiée après le sign-off**) |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **5/5** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain · `P6.2` ✅ : **3** garde-fous automatisés, **1** défaut produit détecté et routé · `P6.2 bis` ✅ : route `/debts` **servie** (`AN-P6.2-3` close) · `P6.3` ✅ : `quality:code` **7 contrôles / 0 anomalie** · `quality:deadcode` **code mort : 0** · **1 593/1 593** tests (36 fichiers de preuve rejoués) · `P6.4` ✅ : documentation de livraison + **dossier de sign-off** `docs/SIGNOFF.md` · **7ᵉ garde-fou** `quality:docs` · **sign-off en attente de signature humaine**) |
-| P8 | réserves terrain **exécutables** · sign-off **prêt à signer** · suite **fraîche** · risque transverse **tranché** · inventaire **0 ⚠️** · dossier `next` **remis** | `P8.5` | ▶ — phase ouverte le 03/12/2026 (après clôture de la gate P7) — **`P8.2` ✅ : suite ancrée sur les données, insensible au calendrier (4/4 dents vertes)** · **`P8.3` ✅ : risque du manifeste d'actions partagé mesuré et clôturé (garde-fou câblé)** · **`P8.4` ✅ : décomposition de carton tracée — inventaire à 41 ✅ · 0 ⚠️ · 0 ❌ (amendement CDC v2.29 ratifié)** |
+| P8 | réserves terrain **exécutables** · sign-off **prêt à signer** · suite **fraîche** · risque transverse **tranché** · inventaire **0 ⚠️** · dossier `next` **remis** | `P8.5` | ✅ — **5/5** (`P8.1` ✅ : protocole de recette terrain · `P8.2` ✅ : suite ancrée sur les données (4/4 dents vertes) · `P8.3` ✅ : risque du manifeste d'actions partagé mesuré et **clôturé** (garde-fou câblé) · `P8.4` ✅ : décomposition de carton tracée — inventaire **41 ✅ · 0 ⚠️ · 0 ❌** (CDC v2.29 ratifié) · `P8.5` ✅ : dossier de décision `next` 16.x — **décision du chef de projet : migration planifiée, cible `16.4.6`**) — **gate P8 clôturée le 12/12/2026** |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)
 

@@ -791,7 +791,7 @@ l'écart entre les **497** et les **483** exports « sans consommateur ».
 | :--- | :--- | :--- | :--- | :--- |
 | `Q-01` | ~~**12 exports morts** (§4.2)~~ | **majeure** (`NFR-05` : zéro code mort) | `p1-socle` (9), `p3-caisse` (1), `p4-client` (1), `p5-offline` (1) | **RÉSOLUE** — les **12** exports ont été **supprimés** par leurs propriétaires (§4.2) ; `quality:deadcode` affiche désormais **`code mort : 0`** (§4.2.3). **Closed**. |
 | `Q-02` | ~~`npm ls --all` signale `invalid: @types/node@22.10.7`~~ | **mineure** | `architecte` (`package.json`) | **RÉSOLUE** — `@types/node` est passé de `22.10.7` à **`22.20.7`**, qui satisfait la plage `^20.19.0 \|\| >=22.12.0` de `vite@8.4.0`. `npm ls --all` sort désormais en **0**, sans `invalid` (§6.1). **Closed**. |
-| `Q-03` | ~~`npm audit` : **16 vulnérabilités**~~ → **3 vulnérabilités** au **2026-12-03**, **4** au **2026-12-11** : **2** sur `next@14.2.35` (**1** critique · **1** haute — `postcss` embarqué), **1** sur `cross-spawn@7.0.6` (**critique**, dépendance de **développement** tirée par `eslint`, avis **Windows** uniquement) et **1** sur `minimatch@11.0.9` (**faible**, **build** Serwist / **développement**) — détail, analyse d'exposition et décision en §6.2 | **majeure** (sur `next` : 1 critique, 1 haute ; le **+1** critique de développement est **hors exposition** — § 6.2) | `architecte` (`package.json`) | **ARBITRAGE DE L'ARCHITECTE — risque assumé** (et non point ouvert) : **résolue pour les dépendances de développement** au moment de l'arbitrage (`vitest`, `tsx`, `eslint`, `typescript-eslint` : **0 vulnérabilité** de sévérité moyenne ou critique). Un **avis** est depuisvenu sur `cross-spawn@7.0.6` (`GHSA-ghv9-86vm-4v8m`) : dépendance de **développement** transitivement tirée par `eslint`, l'avis **ne vise que Windows** — il ne touche **ni** le code livré **ni** le déploiement **Linux**, mais il **reste à suivre** à la prochaine montée d'`eslint`. Un second avis, **faible**, est depuisvenu sur `minimatch@11.0.9` (via `glob@14.0.6` ← `@serwist/next`, **build** ; et `@typescript-eslint/typescript-estree`, **développement**) : le serveur du POS **n'exécute jamais** de recherche de motifs — **hors exposition**, **consigné** (§ 6.2). **Résiduelle sur `next`** : la majoration vers `16.4.6` est **hors pile CDC** (Next.js 14 App Router, § 2) ; le risque est **documenté et assumé** (§6.2.1) et un **sous-lot de migration sera proposé au chef de projet après le sign-off** (`P6.4`). **Closed** — sous réserve du sous-lot de migration. |
+| `Q-03` | ~~`npm audit` : **16 vulnérabilités**~~ → **3 vulnérabilités** au **2026-12-03**, **4** au **2026-12-11** : **2** sur `next@14.2.35` (**1** critique · **1** haute — `postcss` embarqué), **1** sur `cross-spawn@7.0.6` (**critique**, dépendance de **développement** tirée par `eslint`, avis **Windows** uniquement) et **1** sur `minimatch@11.0.9` (**faible**, **build** Serwist / **développement**) — détail, analyse d'exposition et décision en §6.2 | **majeure** (sur `next` : 1 critique, 1 haute ; le **+1** critique de développement est **hors exposition** — § 6.2) | `architecte` (`package.json`) | **ARBITRAGE DE L'ARCHITECTE — risque assumé** (et non point ouvert) : **résolue pour les dépendances de développement** au moment de l'arbitrage (`vitest`, `tsx`, `eslint`, `typescript-eslint` : **0 vulnérabilité** de sévérité moyenne ou critique). Un **avis** est depuisvenu sur `cross-spawn@7.0.6` (`GHSA-ghv9-86vm-4v8m`) : dépendance de **développement** transitivement tirée par `eslint`, l'avis **ne vise que Windows** — il ne touche **ni** le code livré **ni** le déploiement **Linux**, mais il **reste à suivre** à la prochaine montée d'`eslint`. Un second avis, **faible**, est depuisvenu sur `minimatch@11.0.9` (via `glob@14.0.6` ← `@serwist/next`, **build** ; et `@typescript-eslint/typescript-estree`, **développement**) : le serveur du POS **n'exécute jamais** de recherche de motifs — **hors exposition**, **consigné** (§ 6.2). **Résiduelle sur `next`** : la majoration vers `16.4.6` est **hors pile CDC** (Next.js 14 App Router, § 2) ; le risque est **documenté et assumé** (§6.2.1) et un **sous-lot de migration sera proposé au chef de projet après le sign-off** (`P6.4`). **Closed** — sous réserve du sous-lot de migration. **Suite `P8.5`** : le **dossier de décision** « migration `next` 16.x » est produit (`docs/MIGRATION_NEXT_16.md`) — **aucune migration n'a été exécutée** ; l'exposition est **bornée** et la **décision de migration est en attente** du chef de projet ; la **cible de version recommandée** est **`16.4.6`** (arbitrage `16.4.6` vs `16.5.0` documenté dans le dossier : **gain de sécurité identique**, coût de régression **non nul** en `16.5.0`). |
 | `Q-04` | **Périmètre de `C5`** : `prisma/seed.ts` (journal de progression de l'amorçage de base) utilise `console.log` **4 fois** (mesuré). Le périmètre écrit au brief ne cite pas ce fichier ; il est ici traité comme **outil d'amorçage** (zone d'exception), par cohérence avec `scripts/**` | **mineure** (écart de périmètre) | `architecte` (`prisma/**`) | **RATIFIÉ par l'architecte** — le seed est un **outil d'amorçage** de base, pas du code applicatif ; son périmètre est une **zone d'exception explicite**, au même titre que `scripts/**`. **Aucune modification de `prisma/seed.ts` n'est demandée.** **Closed**. |
 | `Q-05` | `src/server/sales/refunds.ts:202-204` : l'identifiant `any` (nom de variable) est une **confusion permanente** dans un fichier de production | **mineure** (lisibilité ; le contrôle `C4` ne le signale pas) | `p3-caisse` | **RÉSOLUE** — les **deux** identifiants ont été renommés en `openShift` : `src/server/sales/refunds.ts:187` (`getRefundShift`, renommé par `p3-caisse`) et `src/server/sales/refund-service.ts:713` (`findRefundShift`, renommé par `p3-caisse` — **2 lignes**, aucun changement de comportement). **Il ne reste plus aucun identifiant nommé `any`** dans le code applicatif (§3.2, `A3`). **Closed**. |
 | `Q-06` | **125 exports superflus** (§4.3) : le mot-clé `export` est inutile (le symbole est utilisé dans son fichier) | **informationnelle** (ce n'est pas du code mort) | tous | correction facultative ; sans effet sur le comportement. |
@@ -895,7 +895,7 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
 
 | Paquet | Version installée | Gravité | Correctif proposé par npm | Nature | Exposition |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `next` | **14.2.35** | **critique** | `16.5.1` (**majeur**, hors pile CDC) — la cible de migration arrêtée par l'architecte reste **`16.4.6`**, qui corrige la même plage | **26** avis directs (3 critiques · 9 hautes · 12 modérées · 2 faibles) + **1** entrée transitive (`postcss`) | **partiellement ouverte** — voir ci-dessous |
+| `next` | **14.2.35** | **critique** | `16.5.1` (**majeur**, hors pile CDC) — la **cible recommandée** par le dossier de décision `P8.5` est **`16.4.6`**, qui corrige la même plage (`docs/MIGRATION_NEXT_16.md` § 4) | **26** avis directs (3 critiques · 9 hautes · 12 modérées · 2 faibles) + **1** entrée transitive (`postcss`) | **partiellement ouverte** — voir ci-dessous |
 | `postcss` (**embarqué dans `next`) | **8.4.31** (`next > postcss`) | **haute** | `next@16.5.1` (**majeur**) | **4** avis (2 hautes · 2 modérées) : XSS dans la sérialisation CSS, lecture arbitraire de fichier via `sourceMappingURL`, traversée de chemin | **fermée** pour le `postcss` de premier niveau |
 | `cross-spawn` (**dépendance de développement**, `eslint` → `cross-spawn`) | **7.0.6** | **critique** | `cross-spawn` **7.1.1** (la plage vulnérable mesurée par npm est `7.0.0 – 7.1.0` ; les versions **7.1.1**, **7.1.2** et **8.0.0** sont publiées) | **3** avis (`GHSA-ghv9-86vm-4v8m` **critique**, `GHSA-m6qr-m48x-3xhh` et `GHSA-w3gc-668g-rf8f` **hautes**) : injection de commande et injection d'argument sur **Windows** à l'exécution de lots via `spawn` | **sans exposition** — développement seul, avis **Windows** uniquement, déploiement **Linux** |
 | `minimatch` (**build** via `glob@14.0.6` ← `@serwist/next` · **développement** via `@typescript-eslint/typescript-estree`) | **11.0.9** | **faible** | `minimatch` **11.0.10** (la plage vulnérable mesurée par npm est `11.0.6 – 11.0.9`) | **1** avis (`GHSA-3924-r96c-gp9w`) : contournement de la pondération de clé de cache dans le cache de correspondance partagé | **sans exposition** — atteinte au **build** (Serwist) et par des outils de **développement** ; le serveur du POS **n'exécute jamais** de recherche de motifs |
@@ -911,8 +911,9 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
 Les **26** avis couvrent la plage `<= 16.3.0-preview.10` : **aucune version
 14.x n'est corrigée**, le correctif exige la **majoration** vers `16.4.6`
 (`npm audit` propose aujourd'hui `16.5.1` ; les **deux** versions corrigent la
-plage — la cible **`16.4.6`** est celle arrêtée par l'architecte et reste
-celle du sous-lot de migration proposé après le sign-off). L'analyse
+plage — la cible **`16.4.6`** est celle **recommandée** par le dossier de
+décision `P8.5`, `docs/MIGRATION_NEXT_16.md` § 4, et l'**arbitrage** entre les
+deux versions candidates est **renvoyé au chef de projet**). L'analyse
 ci-dessous porte sur la configuration **réelle et mesurée** de ce projet.
 
 | Famille d'avis | Chemin d'atteinte dans ce projet | **Mesure** | Verdict |
@@ -1006,7 +1007,10 @@ volumineux resterait à découvert.
   défaut.
 - La migration `next` **16.4.6** reste **hors pile imposée** par le CDC § 2,
   **planifiée après le sign-off** : le risque est **réduit**, non
-  **supprimé**.
+  **supprimé**. **Suite `P8.5`** : le **dossier de décision** est produit
+  (`docs/MIGRATION_NEXT_16.md`) — **aucune migration n'a été exécutée** ;
+  l'exposition est **bornée** et la **décision de migration est en attente**
+  du chef de projet.
 
 **Les preuves** — `src/lib/__tests__/p75-local-surface.test.ts` (preuve
 **HTTP**, opt-in `P75_HTTP_PROOF=1`, cas (a) à (j) : **10/10**) et
@@ -1024,13 +1028,48 @@ les **RSC**. Or le CDC impose la pile « **Next.js 14 App Router** » (§ 2 de l
 pile imposée ; le tableau des technologies mentionne « Next.js 14+ ») : la
 majoration est une **sortie de la pile imposée**, pas une mise à jour.
 
-**Décision de l'architecte (à acter).** Ne **pas** faire la majoration dans
-le cadre de `P6.3` ; **planifier un sous-lot de migration** **après** le
+**Décision de l'architecte (à acter).** Ne **pas** faire la majoration dans le
+cadre de `P6.3` ; **planifier un sous-lot de migration** **après** le
 sign-off (`P6.4`), avec **revalidation complète** (build, suite des
 **1 423** tests, preuves HTTP, `db:verify`) et **amendement du CDC** si la
 migration est retenue. Le risque résiduel est **documenté** et **assumé** :
 le POS est déployé **sur le poste du commerçant**, sur un **réseau local**,
 et n'est **pas exposé à Internet**.
+
+**Suite `P8.5` — le dossier de décision est produit.** Le sous-lot `P8.5`
+(*dossier de décision « migration `next` 16.x »*) a **documenté** ce que la
+décision ci-dessus laissait **implicite**. Le dossier
+`docs/MIGRATION_NEXT_16.md` :
+
+- **recense les points de contact réels** dans ce dépôt (`fichier:ligne`) :
+  **14** pages à paramètres asynchrones, **4** appels `cookies()`/`headers()`
+  synchrones, **1** option de configuration supprimée, **1** renommage
+  `middleware` → `proxy` qui **heurte la contrainte Edge** documentée de
+  `src/middleware.ts`, **1** bascule d'architecture PWA si Turbopack est
+  adopté, et **0** occurrence des suppressions dures de React 19 ;
+- **mesure le coût de revalidation** : **43** fichiers de preuve,
+  **1 671** tests, **26** routes servies, **59** Server Actions, **8**
+  garde-fous, **192** fichiers de preuve cités, campagne « une par une »
+  **10 min 06 s** ;
+- **arbitre** `16.4.6` vs `16.5.0` : **gain de sécurité identique** (même
+  plage `<= 16.3.0-preview.10`, même `postcss` embarqué **8.5.23**),
+  `16.5.0` étant une **mineure** (navigations mises en cache, `use cache`
+  activé par défaut, télémétrie `Request Insights`, `fast-jwt`, serveur Go
+  expérimental) **sans rapport avec la sécurité** → **recommandation :
+  `16.4.6`** ;
+- **recommande** l'issue **(B) — migration planifiée**, avec ses **conditions**
+  (amendement CDC ratifié, levée des réserves de terrain, arbitrage de
+  version, décision PWA, décision middleware), ses **critères de go / no-go**
+  et un **plan de migration proposé** — **non exécuté** ;
+- **pose les questions ouvertes** (`Q1`…`Q10`) au chef de projet.
+
+> **Le statut du risque résiduel change de forme, pas de fond.** Il ne s'agit
+> **plus** d'une **exposition ouverte** dont la correction dépend d'une
+> décision de pile **non instruite** : c'est une **exposition bornée**
+> (bornage `P7.5`) **dont la décision de migration est en attente**, et dont
+> le **coût** est désormais **chiffré**. La **décision** reste humaine :
+> ni l'architecte, ni l'agent recette ne peuvent la prendre à la place du
+> chef de projet, et **aucune** migration n'a été exécutée pour la devancer.
 
 #### 6.2.2 Ce qui reste à traiter à court terme (hors majoration)
 
@@ -1146,6 +1185,19 @@ non authentifié sur `next@14.2.35`, dont la migration est **planifiée après**
 le sign-off — ce risque est désormais **borné** (deux bornes et refus de
 méthode, § 6.2.1) : il est **réduit**, non **supprimé**.
 
+**Suite `P8.5` — le dossier de décision est produit, la décision ne l'est
+pas.** Le sous-lot `P8.5` (*dossier de décision « migration `next` 16.x »*) a
+**documenté** le risque résiduel `Q-03` au lieu de l'**exécuter** :
+`docs/MIGRATION_NEXT_16.md` recense les **points de contact réels** dans ce
+dépôt, **mesure** le **coût de revalidation**, **arbitre** `16.4.6` vs
+`16.5.0`, **expose** le **coût du statu quo** et **recommande** une issue
+**(B) — migration planifiée**, avec ses **conditions** et ses **critères de
+go / no-go**. **Aucune migration n'a été exécutée** : le statut du risque
+résiduel passe de « **exposition ouverte** » à « **exposition bornée,
+décision de migration en attente** ». Le **verdict** reste **humain** :
+`Q-03` demeure **clos au titre du risque assumé et borné**, et **ouvert au
+titre de la décision de pile**, laquelle appartient au **chef de projet**.
+
 ### 7.1 Tableau de rejeu — chiffres re-mesurés le 2026-12-12
 
 | Contrôle | Commande | Sortie | Anomalie |
@@ -1163,23 +1215,26 @@ méthode, § 6.2.1) : il est **réduit**, non **supprimé**.
 | Qualité élargie | `npm run quality:code` | **609** fichiers parcourus · **576** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
 | Code mort | `npm run quality:deadcode` | **567** modules · **1 925** exports · **484** sans consommateur · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · 13 documents analysés · 26 routes servies · 24 routes citées · **305** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **70** liens vérifiés | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **14** documents analysés · 26 routes servies · 24 routes citées · **332** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **85** liens vérifiés | 0 |
 | Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **553** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **0** `extraneous` · **870** lignes d'arbre | **0** |
 | Vulnérabilités | `npm audit` | **4** (2 critiques — `next` et `cross-spawn` (développement, Windows) — 1 haute `postcss` embarqué dans `next` — 1 faible `minimatch` (build/développement)) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) + **2** sans exposition |
 
 > Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
-> (**305** et **70**) est celui de la **passe du 2026-12-12** : il dépend du
+> (**332** et **85**) est celui de la **passe du 2026-12-12** (sous-lot
+> `P8.5`, dossier de décision « migration `next` 16.x ») : il dépend du
 > contenu des documents eux-mêmes, il est donc **re-mesuré** à chaque
 > modification de `docs/**` — c'est le **seul** compteur de ce tableau qui
 > bouge avec la documentation. Les **7** autres sont des compteurs de **code
 > livré**, insensibles à la rédaction.
 
-### 7.2 Rejeu des **40** fichiers de preuve opt-in
+### 7.2 Rejeu des **42** fichiers de preuve opt-in
 
-Les **40** fichiers de preuve HTTP et de performance sont **ignorés par
-défaut** (ils exigent une variable d'environnement `*_PROOF=1`). Ils ont été
+Les **42** fichiers de preuve HTTP et de performance activés par une variable
+`*_PROOF` sont **ignorés par défaut** (ils exigent une variable
+d'environnement `*_PROOF=1` — **39** d'entre eux sont **intégralement**
+ignorés par défaut ; **3** portent des cas toujours exécutés). Ils ont été
 **rejoués en une seule invocation**, sans parallélisme entre fichiers, contre
 le **serveur de production démarré** (`npm run build` puis
 `bash .opencode/serve.sh` — `GET /login` → **200**).
@@ -1190,18 +1245,18 @@ env $(grep -rhno "process\.env\[\"[A-Z0-9_]*PROOF[A-Z0-9_]*\"\]" src/lib/__tests
   npx vitest run --no-file-parallelism
 ```
 
-| Mesure | Résultat |
+| Mesure | Résultat — **re-mesuré le 2026-12-12** (sous-lot `P8.5`) |
 | :--- | :--- |
-| Fichiers de preuve activés | **40** (**39** variables `*_PROOF` distinctes — `P23_SCENARIO_PROOF` porte sur **deux** fichiers) |
-| Fichiers de test exécutés | **140** (suite par défaut : **102** fichiers ; + les **38** fichiers de preuve ignorés par défaut) |
-| Tests passés | **1 665 / 1 665** |
+| Fichiers de preuve activés | **42** (**41** variables `*_PROOF` distinctes — `P23_SCENARIO_PROOF` porte sur **deux** fichiers) |
+| Fichiers de test exécutés | **141** (suite par défaut : **102** fichiers ; + les **39** fichiers de preuve ignorés par défaut) |
+| Tests passés | **1 671 / 1 671** |
 | Tests échoués | **0** |
 | Tests ignorés | **0** |
-| Durée | **173,79 s** |
+| Durée | **172,17 s** (horloge : **173,04 s**) |
 
-> Le total de **1 665** est **exactement** celui de `npm test` (**1 423** verts
-> + **242** ignorés) : l'activation des **40** fichiers de preuve n'ajoute
-> **aucun** test et n'en retire **aucun** — elle transforme les **242** tests
+> Le total de **1 671** est **exactement** celui de `npm test` (**1 423** verts
+> + **248** ignorés) : l'activation des fichiers de preuve n'ajoute
+> **aucun** test et n'en retire **aucun** — elle transforme les **248** tests
 > ignorés en tests **exécutés**, tous verts. **Aucun fichier de preuve n'est
 > en défaut.**
 >
@@ -1213,8 +1268,30 @@ env $(grep -rhno "process\.env\[\"[A-Z0-9_]*PROOF[A-Z0-9_]*\"\]" src/lib/__tests
 > **Preuve complémentaire `P8.3`** — le fichier
 > (`tests/p83-action-manifest-http.test.ts`) est activé par
 > `P83_HTTP_PROOF=1` : il a été rejoué séparément contre le même serveur →
-> **6 / 6** tests verts. **Aucun fichier de preuve n'est en défaut** —
-> **42 / 42** (**40** fichiers de `src/lib/__tests__/` + **2** de `tests/`).
+> **31 / 31** tests verts.
+>
+> **Preuve complémentaire `P8.4`** — le fichier
+> (`src/lib/__tests__/p84-pack-breakdown-proof.test.ts`) est activé par
+> `P84_HTTP_PROOF=1` : il est **compris** dans le rejeu groupé ci-dessus
+> (**6 / 6** verts).
+>
+> **Aucun fichier de preuve n'est en défaut** — **43 / 43** fichiers de preuve
+> du dépôt : **42** activés par une variable `*_PROOF` (**41** dans
+> `src/lib/__tests__/` + **1** dans `tests/`) + **1** preuve de recette `P6.1`
+> activée par `P61_RECETTE_HTTP=1`. (Un **42ᵉ** fichier de
+> `src/lib/__tests__/` — `p75-surface-contract.test.ts` — mentionne « PROOF »
+> dans un commentaire mais ne porte **aucune** variable : il est **toujours**
+> exécuté et n'est donc pas un fichier opt-in.)
+>
+> **Campagne « une par une »** (protocole `P8.1`,
+> `.opencode/replay-p82bis.sh`) — **45 itérations** (arrêt du serveur →
+> `prisma migrate reset --force --skip-seed` → `prisma db seed` →
+> redémarrage → preuve → `npm run db:verify` **137/137** après chacune) :
+> **10 min 06 s** mesurées (journaux `.opencode/proof-campaign-*.log`, du
+> **2026-12-10 05:06:10** au **05:16:16**). C'est cette campagne — et non le
+> rejeu groupé — qui constitue **l'unité de coût** d'une revalidation
+> complète après une migration de pile (dossier `docs/MIGRATION_NEXT_16.md`
+> § 3.4).
 
 ### 7.3 Commandes qui rejouent tout
 

@@ -450,8 +450,10 @@ elle aussi.
 
 Les **26** avis couvrent la plage `<= 16.3.0-preview.10` : **aucune version
 14.x n'est corrigée**. Le correctif exige la **majoration** — `npm audit`
-propose aujourd'hui `next@16.5.1` ; la cible de migration arrêtée par
-l'architecte reste **`next@16.4.6`**, qui corrige la même plage.
+propose aujourd'hui `next@16.5.1` ; la cible de migration retenue par
+l'architecte est **`next@16.4.6`**, qui corrige la même plage — et l'**arbitrage
+précis** entre les deux versions candidates est rendu au chef de projet dans
+le dossier de décision (voir § 6.4).
 
 ### 6.2 L'analyse d'exposition (configuration réelle et mesurée)
 
@@ -471,9 +473,10 @@ l'architecte reste **`next@16.4.6`**, qui corrige la même plage.
 | **Bornage en place (sous-lot `P7.5`)** | **Deux bornes complémentaires** : la borne de **traitement** (**256 Kio**, `experimental.serverActions.bodySizeLimit`) arrête l'**exécution** de l'action ; la borne de **réception** (**1 Mio**, middleware, sur l'en-tête `Content-Length`) arrête la requête **avant** le chargement du corps. S'y ajoute un **refus de méthode** : `PUT`, `PATCH` et `DELETE` sont refusés **avant** l'application, en **`405`** **JSON**, avec l'en-tête **`Allow: GET, HEAD, POST`**, **indépendamment** de la session et de la permission. La borne de traitement est justifiée par le **pire cas légitime mesuré** (**43 814 octets**, marge **5,98×**) : une valeur plus basse **casserait une vente en boutique** |
 | **Ce qui reste non couvert** | Le **corps en transfert par morceaux** (`Transfer-Encoding: chunked`) ne déclare pas de longueur : il **échappe** à la borne de réception. Sur une Server Action, le framework la refuse ensuite, mais **après** lecture ; sur le route handler d'Auth.js, **aucune** autre borne n'existe — c'est le **seul** vecteur non couvert. Le refus du framework est **effectif** (aucune écriture) mais son statut est **`500`**, non `413`. La borne de traitement ne s'applique **ni** aux route handlers, **ni** à la branche « MPA » |
 | **Exposition de déploiement** | Le POS tourne **sur le poste du commerçant**, sur un **réseau local** : il **n'est pas exposé à Internet**. L'instance de production n'expose aucune route d'écriture sur le journal d'audit |
-| **Décision** | **Ne pas** majorer dans le cadre de la recette. `next@16.4.6` est **deux versions majeures** au-dessus : il emporte React 19, change le contrat de `next-intl`, `next-auth` et Serwist, et exige de reprendre les **26** routes, la suite des tests, le middleware et les RSC. La pile imposée par le CDC est « **Next.js 14 App Router** » : la majoration est une **sortie de pile**, pas une mise à jour |
-| **Sous-lot proposé après le sign-off** | **Migration `next` 16.4.6**, avec revalidation complète : `npx tsc --noEmit`, `npm run lint`, `npm run build`, suite de tests complète, rejeu des **40** fichiers de preuve HTTP, `npm run db:verify`, et **amendement du CDC** si la migration est retenue |
-| **Propriétaire** | Chef de projet (arbitrage de pile) — à ouvrir **après** signature |
+| **Décision** | **Ne pas** majorer dans le cadre de la recette. `next@16.4.6` est **deux versions majeures** au-dessus : il emporte React 19, change le contrat de `next-intl`, `next-auth` et Serwist, et exige de reprendre les **26** routes, la suite des tests, le middleware et les RSC. La pile imposée par le CDC est « **Next.js 14 App Router** » : la majoration est une **sortie de pile**, pas une mise à jour. **Aucun verdict** des **16 `AC`** ni des **133 exigences** n'est modifié : le risque résiduel est **borné** (deux bornes et refus de méthode, § 6.3) et la **décision de migration est en attente** du chef de projet |
+| **Dossier de décision (`P8.5`)** | Le dossier **docs/MIGRATION_NEXT_16.md** — état des lieux **sourcé et mesuré** de ce qui casse (points de contact réels, `fichier:ligne`), **coût de revalidation mesuré dans ce dépôt** (**43** fichiers de preuve, **1 671** tests, **26** routes, **59** Server Actions, **8** garde-fous, campagne « une par une » : **10 min 06 s**), **arbitrage** `16.4.6` vs `16.5.0`, **coût du statu quo**, **recommandation** et **conditions**, **plan de migration proposé** (non exécuté) et **questions ouvertes**. **Aucune migration n'a été exécutée** ; aucune dépendance n'a été modifiée ; le bloc de signature § 7 reste **intact** |
+| **Sous-lot proposé après le sign-off** | **Migration `next`** (cible recommandée : **`16.4.6`**), avec revalidation complète : `npx tsc --noEmit`, `npm run lint`, `npm run build`, suite de tests complète, rejeu des **43** fichiers de preuve, `npm run db:verify`, **campagne de terrain rejouée**, et **amendement du CDC** (v2.30) si la migration est retenue. Les **conditions** et les **critères de go / no-go** sont énoncés dans le dossier |
+| **Propriétaire** | Chef de projet (arbitrage de pile) — dossier **prêt**, **décision en attente** |
 
 > **Re-mesure `P8.3` (2026-12-11)** — `npm audit` → **4** vulnérabilités
 > (**2 critiques**, **1 haute**, **1 faible**) : `next@14.2.35` (**26** avis,
@@ -489,6 +492,36 @@ l'architecte reste **`next@16.4.6`**, qui corrige la même plage.
 > recette, migration **planifiée après le sign-off**. La passe documentaire
 > **n'apporte aucune** réduction du risque résiduel : elle **ne produit aucun
 > code**.
+
+### 6.4 Dossier de décision « migration `next` 16.x » — sous-lot `P8.5`
+
+> **État** : le risque résiduel `next@14.2.35` n'est **plus une exposition
+> ouverte** : il est **borné** (§ 6.3) et sa **décision de migration est en
+> attente** d'un arbitrage humain. Le dossier qui porte cet arbitrage est
+> **docs/MIGRATION_NEXT_16.md**.
+
+| Élément | Contenu |
+| :--- | :--- |
+| **Nature** | **Dossier de décision**, pas un essai : **aucune** migration exécutée, **aucune** dépendance modifiée, **aucun** fichier de code applicatif touché, **aucune** branche « à blanc » |
+| **État des lieux** | **sourcé** (documentation officielle des fournisseurs, **URL + date de consultation** au § 1.3 du dossier) **et mesuré** (`fichier:ligne`) pour chaque brique : `next` 14 → 16, `react` 18 → 19, `next-intl`, `next-auth`, Serwist |
+| **Points de contact réels** | **14** pages à paramètres asynchrones · **4** appels `cookies()`/`headers()` synchrones · **1** option de configuration supprimée · **1** renommage `middleware` → `proxy` qui **heurte la contrainte Edge** documentée · **1** bascule d'architecture PWA si Turbopack est adopté · **0** occurrence des suppressions dures de React 19 |
+| **Coût de revalidation — mesuré** | **43** fichiers de preuve · **1 671** tests · **26** routes servies · **59** Server Actions · **8** garde-fous · **192** fichiers de preuve cités dans la matrice de couverture · campagne « une par une » : **10 min 06 s** (mesurée) |
+| **Ce qui n'est pas automatisable** | Les **2** réserves de terrain (`AC-01` — geste humain ; `AC-13` — poste Android réel), dont le protocole est écrit mais dont le **relevé** manque : elles constituent la **base de comparaison** à préserver |
+| **Arbitrage de version** | `16.4.6` (09/11/2026, correctif de backport) **vs** `16.5.0` (02/12/2026, mineure) : **gain de sécurité identique** (même plage `<= 16.3.0-preview.10`, même `postcss` embarqué **8.5.23**) ; `16.5.0` ajoute une **mineure** de changements de comportement **sans rapport avec la sécurité** → **recommandation : `16.4.6`** |
+| **Recommandation** | **Issue (B) — migration planifiée** : après la levée des réserves de terrain, dans une **phase dédiée**, avec **campagne de revalidation dédiée**, **amendement CDC ratifié** (v2.30) et **critères de go / no-go** explicites |
+| **Ce que le dossier ne fait pas** | Il **ne décide pas** : il produit des **mesures** et une **recommandation**. La **décision de pile** appartient au chef de projet ; l'amendement du CDC est **préparé par l'architecte** et **ratifié par le chef de projet** |
+| **Effet sur les verdicts** | **Aucun** : les **16 `AC`** restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133 exigences** restent **128 ✅ / 5 ⚠️ / 0 ❌**. Le bloc de signature § 7 reste **intact** — **aucune** case cochée, **aucun** rôle renseigné, **aucun** récapitulatif coché |
+
+> **Re-mesure `P8.5` (2026-12-12)** — `npm audit` → **4** vulnérabilités
+> (**2 critiques**, **1 haute**, **1 faible**), **inchangé** ; **482**
+> dépendances inspectées. Le point de fond **n'a pas bougé** : `next@14.2.35`
+> est publiée du **11/12/2025** et reste la **dernière** version `14.x` jamais
+> publiée ; les **26** avis couvrent une plage qu'**aucune** `14.x` ne
+> franchit. La passe `P8.5` **ne produit aucun code** : elle **n'apporte
+> aucune** réduction du risque résiduel, mais elle **documente** pour la
+> première fois le **coût exact** d'une migration, l'**arbitrage** entre les
+> deux versions candidates et les **questions** à trancher. La **décision
+> reste humaine**.
 
 ---
 
@@ -545,3 +578,4 @@ En signant, le receveur :
 | Cibles tactiles et contrastes | `docs/ACCESSIBILITE.md` |
 | Contrôles automatisés, code mort, risque résiduel | `docs/QUALITE.md` |
 | Audit du **manifeste d'actions partagé** (`SEC-01`, `SEC-04`, `NFR-05`) | `docs/MANIFESTE_ACTIONS.md` |
+| **Dossier de décision** « migration `next` 16.x » (`P8.5`) | `docs/MIGRATION_NEXT_16.md` |
