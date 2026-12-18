@@ -1215,19 +1215,19 @@ titre de la décision de pile**, laquelle appartient au **chef de projet**.
 | Qualité élargie | `npm run quality:code` | **609** fichiers parcourus · **576** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
 | Code mort | `npm run quality:deadcode` | **567** modules · **1 925** exports · **484** sans consommateur · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **14** documents analysés · 26 routes servies · 24 routes citées · **332** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **85** liens vérifiés | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **15** documents analysés · 26 routes servies · 24 routes citées · **369** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **101** liens vérifiés | 0 |
 | Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **553** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **0** `extraneous` · **870** lignes d'arbre | **0** |
 | Vulnérabilités | `npm audit` | **4** (2 critiques — `next` et `cross-spawn` (développement, Windows) — 1 haute `postcss` embarqué dans `next` — 1 faible `minimatch` (build/développement)) — **482** dépendances inspectées (220 prod · 227 dev · 90 optionnelles · 1 pair) | **2** (assumées, §6.2) + **2** sans exposition |
 
 > Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
-> (**332** et **85**) est celui de la **passe du 2026-12-12** (sous-lot
-> `P8.5`, dossier de décision « migration `next` 16.x ») : il dépend du
-> contenu des documents eux-mêmes, il est donc **re-mesuré** à chaque
-> modification de `docs/**` — c'est le **seul** compteur de ce tableau qui
-> bouge avec la documentation. Les **7** autres sont des compteurs de **code
-> livré**, insensibles à la rédaction.
+> (**369** et **101**) est celui de la **passe du 2026-12-12** (sous-lot
+> `P9.1`, « cadrage de la migration `next` 16.x » — la passe précédente, sous-lot
+> `P8.5`, portait **332** et **85**) : il dépend du contenu des documents
+> eux-mêmes, il est donc **re-mesuré** à chaque modification de `docs/**` — c'est
+> le **seul** compteur de ce tableau qui bouge avec la documentation. Les **7**
+> autres sont des compteurs de **code livré**, insensibles à la rédaction.
 
 ### 7.2 Rejeu des **42** fichiers de preuve opt-in
 

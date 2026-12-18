@@ -10,6 +10,15 @@
 >
 > **Date des mesures et des consultations** : **12/12/2026**.
 >
+> **Relevé vérifié le 12/12/2026** par le sous-lot `P9.1` (cadrage de la
+> migration) : les volumes et comptes de ce dossier ont été **contrôlés** sur
+> le code courant — un **compte** était faux (**19** → **12** citations
+> `node_modules/next` en code, voir l'errata du § 2.1.3), un **point de
+> contact** s'était ajouté (`startTransition(async …)` : **2** → **3**
+> emplacements) et une **ancre** avait dérivé (contrainte Edge :
+> `:124-143` → `:131-144`). Voir [docs/MIGRATION_CADRAGE.md](MIGRATION_CADRAGE.md)
+> § 3.
+>
 > **Renvois** : analyse d'exposition courante — [docs/QUALITE.md](QUALITE.md)
 > § 6.2 · réserve `AN-P6.2` — [docs/DURCISSEMENT.md](DURCISSEMENT.md) § 7 ·
 > journal de recette — [docs/RECETTE.md](RECETTE.md) § 4.6 · risque résiduel
@@ -143,10 +152,10 @@ limit applies to the raw HTTP request body, including the bytes that
 comparaison de `actionData.length` (longueur de **caractères** UTF-16) **après**
 lecture du corps en mémoire (`node_modules/next/dist/server/app-render/action-handler.js:488-499`).
 
-> **Conséquence à assumer** : les **19** citations de `node_modules/next` dans
-> le dépôt (`next.config.mjs:89,90,91,217,233,235` · `src/middleware.ts:64,186` ·
+> **Conséquence à assumer** : les **12** citations de `node_modules/next`
+> **dans le code** (`next.config.mjs:89,90,91,217,233,235` · `src/middleware.ts:64,186` ·
 > `src/lib/access-protocol.ts:162,213,218` ·
-> `src/lib/__tests__/p75-local-surface.test.ts:67`)Become **caduques** dès la
+> `src/lib/__tests__/p75-local-surface.test.ts:67`) become **caduques** dès la
 > majoration : elles **désignent** des emplacements de la version 14. Elles
 > doivent être **re-mesurées** sur la version cible, puis réécrites. Ce sont
 > des **commentaires de justification**, pas des assertions exécutables — les
@@ -154,6 +163,15 @@ lecture du corps en mémoire (`node_modules/next/dist/server/app-render/action-h
 > `src/lib/__tests__/p75-surface-contract.test.ts`) ne **lisent pas**
 > `node_modules/next` : elles ne casseront pas, mais leur **justification
 > textuelle** sera inexacte.
+>
+> **Errata (`P9.1`, 12/12/2026)** : le décompte initial de **19** incluait
+> **7** entrées de `package-lock.json` (lignes 5246, 5296, 5323, 5357, 5363,
+> 5403, 5411) — des **chemins de paquets**, sans valeur de citation et sans
+> version épinglée. Le volume réel à re-mesurer est de **12** citations dans
+> **4** fichiers, plus **2** citations de `next/dist/…` sans le préfixe
+> `node_modules/` (`src/app/serwist.ts:20`,
+> `src/lib/__tests__/p75-surface-contract.test.ts:71`) et **22** mentions de la
+> version `14.2.35` dans **6** fichiers. Détail : [docs/MIGRATION_CADRAGE.md](MIGRATION_CADRAGE.md) § 2.4 et § 3.
 
 ### 2.2 `react` 18 → 19
 
@@ -526,7 +544,7 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
 | `C4` | **Décision d'architecture PWA** : Serwist **10** + `@serwist/turbopack` (route handler) **ou** conservation de `@serwist/next` 9.5.15 + `--webpack` | **Architecte** (proposition) → **chef de projet** (arbitrage) | Ce dossier, § 2.5 |
 | `C5` | **Décision sur le middleware** : conserver `middleware.ts` (déprécié, runtime **Edge** — la contrainte d'imports documentée est **préservée**) ou passer à `proxy.ts` (runtime **Node**, contrainte **supprimée**) | **Architecte** + **chef de projet** | Ce dossier, § 2.1.1 (`N3`) |
 | `C6` | **Campagne de revalidation dédiée**, avec le **protocole `P8.1`** et la **campagne « une par une »** (arrêt serveur → reset → seed → redémarrage → preuve → `db:verify` **137/137** après chacune), y compris les **4** décalages d'horloge | **Recetteur** | Journaux de campagne + `npm run db:verify` **137/137** à chaque itération |
-| `C7` | **Re-measurement** des **19** citations de `node_modules/next` (§ 2.1.3) et **réécriture** des justifications concernées | **Architecte** | Commentaires et justifications à jour dans `next.config.mjs`, `src/middleware.ts`, `src/lib/access-protocol.ts` |
+| `C7` | **Re-measurement** des **12** citations de `node_modules/next` **du code** (§ 2.1.3) et **réécriture** des justifications concernées | **Architecte** | Commentaires et justifications à jour dans `next.config.mjs`, `src/middleware.ts`, `src/lib/access-protocol.ts` |
 | `C8` | **Nouvelle campagne de terrain** après migration : les **deux** réserves de terrain sont **rejouées** sur la pile cible | **Recetteur** | Relevés terrain **post-migration** |
 | `C9` | **Sign-off humain** refait sur le dossier mis à jour : les **3** rôles de [docs/SIGNOFF.md](SIGNOFF.md) § 7 | **Développeur · Recetteur · Administrateur** | Bloc de signature § 7 (actuellement **intact**, **non coché**) |
 
@@ -551,7 +569,7 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
 `src/lib/pwa/service-worker.ts` · les **9** composants `forwardRef` · les
 **7** fournisseurs de contexte · les **2** `startTransition(async …)` ·
 `src/app/manifest.ts` et `src/app/layout.tsx` (si le chemin Turbopack est
-retenu) · les **19** citations de `node_modules/next` · les **5** fichiers de
+retenu) · les **12** citations de `node_modules/next` **du code** · les **5** fichiers de
 test qui mockent `next/headers` (`src/lib/__tests__/i18n.test.ts`,
 `src/lib/__tests__/i18n-action.test.ts`,
 `src/lib/__tests__/p38b-receipt-service.test.ts`,
@@ -589,7 +607,7 @@ test qui mockent `next/headers` (`src/lib/__tests__/i18n.test.ts`,
    priorité, car c'est le **seul** changement de **comportement** ; `R1` et
    `R2` sont des dépréciations, à traiter si le temps le permet, **sinon à
    consigner**.
-9. **Re-measurement** (`C7`) des **19** citations de `node_modules/next` et
+9. **Re-measurement** (`C7`) des **12** citations de `node_modules/next` **du code** et
    réécriture des justifications.
 10. **Revalidation complète** (`C6`) — la chaîne complète du § 7.3 de
     [docs/QUALITE.md](QUALITE.md), puis la campagne « une par une ».
@@ -607,7 +625,7 @@ test qui mockent `next/headers` (`src/lib/__tests__/i18n.test.ts`,
 | `G4` | `P61_RECETTE_HTTP` **28/28** · `P83_HTTP_PROOF` **31/31** | l'un des deux échoue |
 | `G5` | Campagne « une par une » : **47/47** itérations vertes, `npm run db:verify` **137/137** après **chacune** | **une seule** itération rouge ou un `db:verify` < 137 |
 | `G6` | `npm run quality:all` **exit 0** (les **8** garde-fous) | **un seul** garde-fou non nul |
-| `G7` | La preuve `P7.5` (`p75-local-surface.test.ts` **10/10** et `p75-surface-contract.test.ts` **7/7**) est **verte**, et les **19** citations de `node_modules/next` sont **re-mesurées** | la preuve `P7.5` est rouge **ou** les justifications ne sont pas re-mesurées |
+| `G7` | La preuve `P7.5` (`p75-local-surface.test.ts` **10/10** et `p75-surface-contract.test.ts` **7/7**) est **verte**, et les **12** citations de `node_modules/next` **du code** sont **re-mesurées** | la preuve `P7.5` est rouge **ou** les justifications ne sont pas re-mesurées |
 | `G8` | Le **manifeste d'actions** (`P8.3`) est **inchangé** : **59** Server Actions, **41** lignes d'inventaire, **55** actions exposées | un compteur bouge sans justification |
 | `G9` | La **couverture** reste complète : **133** exigences, **192** fichiers de preuve présents | `npm run quality:coverage` signale une anomalie |
 | `G10` | Les **deux** réserves de terrain sont **rejouées** sur la pile cible (`C8`) | elles ne sont pas rejouées — la migration n'est alors **pas** validée |
