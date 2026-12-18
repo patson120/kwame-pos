@@ -10,6 +10,16 @@
 >
 > **Date des mesures et des consultations** : **12/12/2026**.
 >
+> **Note de relecture — passe documentaire `P9.2` (18/12/2026)** : ce dossier est
+> un **relevé daté du 12/12/2026** : il décrit l'état du CDC **avant**
+> l'amendement `v2.30` (**appliqué et ratifié le 18/12/2026**). Les **renvois
+> de section** qu'il porte ont été **recalés** — la pile imposée est au **§ 4**
+> (le **§ 2** est le glossaire) — ; les **énoncés** qui décrivent la pile
+> imposée *au moment du relevé* (`next@14` + React 18) restent **ceux du
+> relevé** : l'état **courant** du CDC (`v2.30`) est la pile imposée
+> `next@16.4.6` + React 19 (§ 4), la pile **livrée** restant `next@14.2.35`
+> jusqu'à la montée de dépendance (`P9.3`).
+>
 > **Relevé vérifié le 12/12/2026** par le sous-lot `P9.1` (cadrage de la
 > migration) : les volumes et comptes de ce dossier ont été **contrôlés** sur
 > le code courant — un **compte** était faux (**19** → **12** citations
@@ -36,7 +46,7 @@ embarqué), dont l'exposition résiduelle, **bornée** depuis le sous-lot `P7.5`
 (traitement **256 Kio**, réception **1 Mio**, refus de méthode `405`), se
 résume à la famille « **déni de service non authentifié** » : le vecteur encore
 ouvert est le **corps en transfert par morceaux**. Passer à `next@16`
-supposerait **React 19**, donc une **divergence du CDC § 2** (qui impose
+supposerait **React 19**, donc une **divergence du CDC § 4** (qui impose
 `next@14` + React 18), à ratifier comme amendement ; le relevé des points de
 contact réels dans ce dépôt est **fiable et borné** — **14** pages à
 paramètres asynchrones, **4** appels `cookies()`/`headers()` synchrones,
@@ -491,7 +501,7 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
   **256 Kio**, réception **1 Mio**, refus de méthode `405` **indépendant** de
   la session et de la permission. Le pire cas légitime mesuré est
   **43 814 octets** — marge **5,98×**.
-- La pile actuelle est **conforme au CDC § 2**. Le statu quo est donc
+- La pile actuelle est **conforme au CDC § 4**. Le statu quo est donc
   **l'état conforme**, et la migration est **la** divergence.
 
 ---
@@ -515,7 +525,7 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
   n'est pas encore déployé en boutique, la campagne de terrain n'a pas été
   faite, et **38** sous-lots sur **48** sont déjà livrés et documentés —
   chaque migration fait **rejouer** l'ensemble.
-- Le CDC § 2 impose `next@14` + React 18 : une migration est une **divergence
+- Le CDC § 4 impose `next@14` + React 18 : une migration est une **divergence
   contractuelle** qui exige un **amendement ratifié** — on ne modifie pas une
   pile imposée au milieu d'une campagne de recette.
 
@@ -538,7 +548,7 @@ metadata.dependencies    → { prod: 220, dev: 227, optional: 90, peer: 1, peerO
 
 | # | Condition | Qui | Vérifiable par |
 | ---: | :--- | :--- | :--- |
-| `C1` | **Amendement du CDC ratifié** (v2.30) : la pile imposée du § 2 passe de « Next.js 14 + React 18 » à « Next.js 16 + React 19 », avec la liste des conséquences assumées | **Architecte** (rédaction) → **chef de projet** (ratification) | CDC versionné, renvois recalés (`AGENTS.md`, `PLAN.md`, `SUIVI.md`) |
+| `C1` | **Amendement du CDC ratifié** (v2.30) : la pile imposée du § 4 passe de « Next.js 14 + React 18 » à « Next.js 16 + React 19 », avec la liste des conséquences assumées | **Architecte** (rédaction) → **chef de projet** (ratification) | CDC versionné, renvois recalés (`AGENTS.md`, `PLAN.md`, `SUIVI.md`) |
 | `C2` | **Levée des deux réserves de terrain** `AC-01` et `AC-13` — relevé de campagne **renseigné et transmis** avant toute modification de dépendance | **Recetteur** (décision humaine) | [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) renseigné ; [docs/RECETTE.md](RECETTE.md) § 4.7 |
 | `C3` | **Arbitrage de version** : `16.4.6` (recommandé) — ou `16.5.1` si un avis propre à la série 16.4 apparaît, ou `16.5.0` si le chef de projet souhaite la série `latest` en assumant la mineure | **Chef de projet** | Ce dossier, § 4 |
 | `C4` | **Décision d'architecture PWA** : Serwist **10** + `@serwist/turbopack` (route handler) **ou** conservation de `@serwist/next` 9.5.15 + `--webpack` | **Architecte** (proposition) → **chef de projet** (arbitrage) | Ce dossier, § 2.5 |
@@ -667,7 +677,7 @@ Chaque question est **bloquante** pour l'exécution de la migration, et
 | `Q3` | **Serwist : Turbopack ou webpack ?** | **Coût** : le chemin Turbopack impose Serwist 10 + `@serwist/turbopack` + une **route handler** + la **réécriture** de `src/app/sw.ts` (**305** lignes) + le **changement d'URL** du SW + la **reprise de la réserve `AC-13`** | **Conserver `@serwist/next` 9.5.15 + `--webpack`** au premier passage (coût nul côté PWA), et **reconsidérer** Turbopack plus tard |
 | `Q4` | **La campagne de terrain a-t-elle lieu avant ou après la migration ?** | **Coût** : avant = la campagne serve de **base de comparaison** ; après = il faut **rejouer** les deux réserves | **Avant** — sinon la mesure de `AC-01` / `AC-13` porte sur une pile abandonnée |
 | `Q5` | **Qui porte le budget de la phase de migration ?** | Organisation : la revalidation est **mesurée** (≈ **10 min** de rejeu automatisé + **8** garde-fous), mais la **lecture des écarts** et la **décision** ne le sont pas | Chef de projet — **à trancher avant** d'ouvrir la phase |
-| `Q6` | **L'amendement CDC v2.30 est-il acceptable dans le cycle de gestion ?** | Le CDC est en **v2.29** ; le § 2 impose `next@14` + React 18 | Oui si (B) est retenue : la migration **est** une divergence contractuelle |
+| `Q6` | **L'amendement CDC v2.30 est-il acceptable dans le cycle de gestion ?** | Le CDC est en **v2.30** ; le § 4 impose `next@16.4.6` + React 19 | Oui si (B) est retenue : la migration **est** une divergence contractuelle |
 | `Q7` | **La télémétrie de `Request Insights` (16.5.0) est-elle acceptable** pour un produit autohébergé en réseau local ? | **Vie privée / exploitation** : le CDC ne mentionne aucune télémétrie | Argument **contre** `16.5.0` ; si `16.5.0` est retenue, le point doit être instruit explicitement |
 | `Q8` | **Faut-il traiter `forwardRef` (9 fichiers) et `<Context.Provider>` (7 fichiers) dans la même phase ?** | **Coût** : ce sont des dépréciations **supportées** ; les traiter ajoute du bruit au diff de migration | **Non** — traiter `R3` (les **2** `startTransition(async …)`, seul changement de **comportement**) ; consigner `R1`/`R2` comme **dette** |
 | `Q9` | **Quelle est la distribution Linux du poste de déploiement ?** | `16.5.1` corrige `node-file-trace` sur **Ubuntu 26.04** ; le poste utilise PostgreSQL **embarqué** (`scripts/db.sh`) | À confirmer — c'est un **élément** de la décision `Q1` |

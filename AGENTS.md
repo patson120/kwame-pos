@@ -7,7 +7,7 @@
 
 ## 1. Source de vérité
 
-- `CAHIER_DES_CHARGES.md` (**CDC v2.29**) fait **FOI**. Chaque exigence porte un identifiant
+- `CAHIER_DES_CHARGES.md` (**CDC v2.30**) fait **FOI**. Chaque exigence porte un identifiant
   unique : `RG-`, `FCT-`, `NFR-`, `UI-`, `I18N-`, `SEC-`, `CTX-`.
 - En cas de doute : **appliquer la règle citée**, jamais une interprétation personnelle.
 - Toute divergence avec le CDC est **remontée avant implémentation** (CDC §16.1 règle 5).
@@ -63,13 +63,17 @@ Un rapport sans ces 4 parties est rejeté par l'architecte.
 | `p1-socle` | `prisma/**`, `src/lib/**`, `src/i18n/**`, `src/components/ui/**`, `src/components/admin/**`, `src/app/(auth)/**`, `src/app/admin/**`, `src/app/api/auth/**`, `src/server/auth/**`, `src/server/users/**`, `src/middleware.ts`, `public/**`, `src/app/sw.ts`, `src/app/serwist.ts`, `src/app/serwist.json` |
 | `p2-stock` | `src/app/(inventory)/**`, `src/server/stock/**`, `src/server/purchase/**`, `src/components/inventory/**` |
 | `p3-caisse` | `src/app/(pos)/**`, `src/server/sales/**`, `src/server/cash/**`, `src/components/pos/**`, `src/app/api/pos/**` |
-| `p4-client` | `src/app/(admin)/**`, `src/server/customers/**`, `src/server/analytics/**`, `src/app/api/admin/**` |
+| `p4-client` | `src/app/(admin)/**`, `src/server/customers/**`, `src/server/analytics/**`, `src/app/api/admin/**`, `src/components/analytics/**` |
 | `p5-offline` | `src/lib/offline/**`, `src/components/offline/**`, `src/server/offline/**` (+ `app/sw.ts` **sur accord de l'architecte**) |
-| `p6-recette` | `tests/**`, `scripts/**` (hors `scripts/db.sh` et `scripts/verify-db.ts`), `docs/**` |
+| `p6-recette` | `tests/**`, `scripts/**` (hors `scripts/db.sh` et `scripts/verify-db.ts`), `docs/**`, `src/components/audit/**` |
 | `architecte` | `PLAN.md`, `SUIVI.md`, `AGENTS.md`, `opencode.json`, `.opencode/**`, `scripts/db.sh`, `scripts/verify-db.ts`, `prisma/**` |
 
 > Un dépôt partagé (`app/sw.ts`, `prisma/seed.ts`) ne peut être modifié par un second agent
 > **qu'après accord explicite de l'architecte**, consigné dans `SUIVI.md`.
+>
+> **Complément `P9.2` (18/12/2026)** : `src/components/audit/**` (auteur : `p6-recette`) et
+> `src/components/analytics/**` (auteur : `p4-client`) n'étaient attribués à **aucun** dépôt —
+> ambiguïté levée avant la phase 9, qui les touche (`P9.5` : `startTransition(async …)`).
 
 ## 6. Base de données locale
 

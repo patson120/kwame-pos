@@ -797,13 +797,13 @@ runner : **0 j** → **8** tests · **1 j** → **8** · **45 j** → **8** ·
 
 ### 7.1 Ce que l'amendement change
 
-| # | Élément | Avant (CDC `v2.29`) | Après (projet `v2.30`) |
+| # | Élément | Avant (CDC `v2.29`) | Après (CDC `v2.30` — **appliqué et ratifié le 18/12/2026**) |
 | :--- | :--- | :--- | :--- |
-| 1 | **§ 4 — pile imposée** (tableau, ligne **226**) | `| Framework | **Next.js 14+** (App Router, Server Actions) |` | `| Framework | **Next.js 16.4.6** (App Router, Server Actions) + **React 19** |` |
-| 2 | **§ 16.9 — détail de la phase `P1`** (ligne **1772**) | « Stack imposée : Next.js 14 App Router, … » | « Stack imposée : Next.js 16.4.6 App Router, React 19, … » |
-| 3 | **§ 4.1 — garde-fou n° 8** (ligne **259**) | « **Build webpack** (pas de Turbopack) pour la génération du Service Worker » |Complété : le build **reste** en webpack via le drapeau explicite `--webpack`, **sur `next@16`** |
-| 4 | **Historique des révisions** (après la ligne **54**) | dernière ligne `| **2.29** | 12/12/2026 | … |` | **nouvelle** ligne `| **2.30** | 12/12/2026 | **Migration de la pile imposée — `next@16.4.6` + React 19** | … |` |
-| 5 | **Version en tête** (lignes **1** et **13**) | `VERSION 2.29` · `| **Version** | **2.29** … |` | `VERSION 2.30` · `| **Version** | **2.30** … |` |
+| 1 | **§ 4 — pile imposée** (tableau, ligne **227**) | `| Framework | **Next.js 14+** (App Router, Server Actions) |` | `| Framework | **Next.js 16.4.6** (App Router, Server Actions) + **React 19** |` |
+| 2 | **§ 17 — contrainte absolue n° 2** (ligne **1815**) | « Stack imposée : Next.js 14 App Router, … » | « Stack imposée : Next.js 16.4.6 App Router (React 19), … » |
+| 3 | **§ 4.1 — garde-fou n° 8** (ligne **260**) | « **Build webpack** (pas de Turbopack) pour la génération du Service Worker » |Complété : le build **reste** en webpack via le drapeau explicite `--webpack`, **sur `next@16`** |
+| 4 | **Historique des révisions** (après la ligne **54**) | dernière ligne `| **2.29** | 12/12/2026 | … |` | **nouvelle** ligne `| **2.30** | 18/12/2026 | **Migration de la pile imposée — `next@16.4.6` + React 19** | … |` |
+| 5 | **Version en tête** (lignes **1** et **11**) | `VERSION 2.29` · `| **Version** | **2.29** … |` | `VERSION 2.30` · `| **Version** | **2.30** … |` |
 
 ### 7.2 Les **conséquences normatives** à écrire
 
@@ -834,14 +834,19 @@ runner : **0 j** → **8** tests · **1 j** → **8** · **45 j** → **8** ·
   de matrice de couverture (§ 16.9) ;
 - **aucune** modification du **bloc de signature § 7** de [SIGNOFF.md](SIGNOFF.md).
 
-### 7.4 Point à valider par l'architecte
+### 7.4 Point à valider par l'architecte — **tranché et appliqué**
 
 `MASTER_PROMPT.md` **externalise** le § 17 du CDC et porte lui-même la
 mention « Stack imposée : Next.js 14 App Router » (ligne **12**). Le CDC
 amendé pointerait donc vers un `MASTER_PROMPT.md` **non aligné**. Ce fichier
-est **contractuel** : `p1-socle` **ne le modifie pas**. **Décision attendue
-de l'architecte** : soit aligner `MASTER_PROMPT.md` dans le même hunk, soit
-consigner l'écart. **Signalé ici, non contourné.**
+est **contractuel** : `p1-socle` **ne le modifie pas**. **Décision prise et
+appliquée** : l'option **`O1`** — aligner `MASTER_PROMPT.md` dans le même
+mouvement, comme l'impose le **précédent interne du CDC** (ligne **89** :
+« Version du CDC portée à **v2.3** ; renvois actualisés dans
+`MASTER_PROMPT.md`, `CRITERES_ACCEPTATION.md` **et l'annexe** »). L'alignement
+est **appliqué** — les **6** renvois de l'amendement (`MASTER_PROMPT.md`,
+`CRITERES_ACCEPTATION.md`, `AGENTS.md`, `PLAN.md` et l'annexe du CDC) ; l'écart
+est **clos**, non consigné.
 
 ---
 

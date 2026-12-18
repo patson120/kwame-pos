@@ -313,8 +313,11 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 > (`src/lib/__tests__/p84-pack-breakdown-proof.test.ts` — **6/6**,
 > `P84_HTTP_PROOF=1`) vérifie que la nouvelle trace est écrite **dans la même
 > transaction** que les mouvements et qu'une décomposition refusée ne laisse
-> **ni** mouvement **ni** trace. **Amendement CDC v2.29 en préparation** —
-> **ratification en attente**.
+> **ni** mouvement **ni** trace. **Amendement CDC `v2.29` — appliqué et ratifié**
+> (ligne d'historique du **12/12/2026**) ; l'amendement **courant** est `v2.30`
+> (`P9.2`, **appliqué et ratifié le 18/12/2026**) : il porte sur la **pile
+> imposée** (`next@16.4.6` + React 19) et **ne modifie aucun** verdict de
+> réserve ni le **bloc de signature § 7**.
 >
 > **Re-mesure `P8.3` (2026-12-11)** — `npm run quality:security` → **0**
 > anomalie : **59** Server Actions (**38** en écriture · **21** en lecture

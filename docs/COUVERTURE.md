@@ -457,6 +457,9 @@ npm run quality:a11y
 > si elle est écrite **hors transaction**, ou si le journal cesse d'être
 > **append-only** (`SEC-01`).
 >
-> **Amendement CDC v2.29 en préparation par l'architecte** (règle normative :
-> *une* trace par opération de décomposition) — **ratification en attente** :
-> la preuve est **adossée au code livré**, pas à un amendement déjà ratifié.
+> **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une*
+> trace par opération de décomposition ; ligne d'historique du **12/12/2026**) :
+> la preuve est **adossée au code livré** et à l'amendement ratifié.
+> L'amendement **courant** est `v2.30` (`P9.2`, **appliqué et ratifié le
+> 18/12/2026**) : il porte sur la **pile imposée** (`next@16.4.6` + React 19)
+> et **ne modifie aucun** verdict d'exigence.

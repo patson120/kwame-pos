@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.29 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.30 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.29** — Consolidée, Complète & Valide |
+| **Version** | **2.30** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -52,6 +52,7 @@
 
 | **2.28** | 30/11/2026 | **Traçabilité des réceptions de stock** | La liste de `SEC-01` était **fermée** et ne visait que les **sorties** et les **corrections** : annulation, remise > 10 %, ouverture du tiroir, ajustement de stock, modification de prix, remboursement. Une **réception de stock** — l'**entrée** de marchandise dans la boutique — n'y figurait **pas** : elle augmentait le stock et créait de la valeur **sans** laisser de trace dans `AuditLog`, alors que c'est l'opération la plus fréquente en boutique, **saisie à la main** (donc sensible à l'erreur), et l'inverse exact d'une sortie, qui est **intégralement** tracée. L'asymétrie était un **défaut de conception**, pas un oubli : c'est le vecteur du « **stock fantôme** » — un écart de stock constaté en fin de mois est **imputable** si l'entrée est tracée, **inimputable** sinon. `FCT-505`, de son côté, exigeait la réception (n° de lot + péremption + alerte J-30) sans rien dire de sa **traçabilité** | `SEC-01` `FCT-505` `FCT-504` `RG-004` `NFR-03` | **Documentation seule** : ① `SEC-01` est complété — la journalisation inaltérable couvre désormais aussi la « **réception de stock** (entrée de lot ou de bon de commande) » ; ② `FCT-505` reçoit une **règle normative** : toute réception est tracée dans `AuditLog` **dans la même transaction** que le mouvement de stock qu'elle produit (`RG-001`, `NFR-03`), et elle est **consultable** dans le journal d'audit (`FCT-805`) — « une réception n'est **jamais** une augmentation de stock silencieuse » — en **deux cas**, **une seule** trace par réception (jamais de doublon) : **réception manuelle de lot** → action **`STOCK_IN`**, détail en **liste blanche** (produit, n° de lot, quantité, coût unitaire, coût total, péremption, bon de commande le cas échéant, stock avant/après, motif, auteur) ; **réception d'un bon de commande** → action **`PURCHASE_ORDER_RECEIVE`**, **au niveau du bon** et non ligne par ligne ; ③ **précision de périmètre** : la **décomposition** de carton (`PACK_BREAKDOWN`) n'est **pas** une entrée de valeur — elle ne modifie pas la valeur totale du stock et reste tracée par ses mouvements — elle n'appelle donc **pas** d'entrée `STOCK_IN` · **aucun changement de schéma** (le vocabulaire des actions d'audit est ouvert, `CDC v2.12` ; `AuditLog.action` reste un `String` libre) · **aucune exigence nouvelle** (`SEC-01` et `FCT-505` sont *complétés*, pas étendus — même démarche que l'amendement **v2.25** qui a complété `FCT-801`) · **aucun compteur global modifié** (133 exigences · 16 `AC`) · **livré par le sous-lot `P7.1`** (phase 7 — « Durcissement métier & ergonomie de terrain », lot `AN-P6.2-1`) | Le **stock fantôme** devient **imputable** : chaque entrée de marchandise porte l'auteur, la quantité, le coût et le stock avant/après, **dans la même transaction** que l'écriture qu'elle justifie — un inventaire de fin de mois se **rapproche** au lieu de se constater |
 | **2.29** | 12/12/2026 | **Traçabilité des décomposition de carton** | La décomposition de carton (`PACK_BREAKDOWN`) transforme un lot-parent en unités-détail — dans un autre lot, avec un autre stock — et déplace donc de la marchandise. Ses **mouvements** de stock la portaient (auteur, horodatage, motif), mais elle **n'apparaissait pas** dans le journal d'audit : c'était le **dernier écart** de l'inventaire anti-fraude, symétrique de celui que `v2.28` avait corrigé pour la **réception**. La question du gérant — « qui a décomposé quoi, quand et pourquoi ? » — restait **sans réponse** dans l'écran `/admin/audit`. `FCT-503` et `RG-002` exigeaient la décomposition et son mouvement, sans rien dire de sa **traçabilité** | `SEC-01` `FCT-503` `RG-002` `RG-001` `NFR-03` | **Documentation seule** : ① `SEC-01` est complété — la journalisation inaltérable couvre désormais aussi la « **décomposition de carton** » ; ② `FCT-503` et `RG-002` reçoivent une **règle normative** : toute décomposition est tracée dans `AuditLog` **dans la même transaction** que les mouvements `PACK_BREAKDOWN` qu'elle produit (`RG-001`, `NFR-03`), et elle est **consultable** dans le journal d'audit (`FCT-805`) — « une décomposition n'est **jamais** une transformation de stock silencieuse » ; **une seule** trace par **opération** (jamais de doublon : une décomposition manuelle de **N** cartons produit **une** entrée, `packCount = N`), détail en **liste blanche** ; ③ **précision de périmètre** : la décomposition n'est **pas** une **entrée de valeur** — la précision de `v2.28` **reste vraie**, elle n'appelle donc **pas** d'entrée `STOCK_IN`, mais elle porte **sa propre** action **`STOCK_PACK_BREAKDOWN`** ; ④ la décomposition **déclenchée par une vente** est tracée **dans la transaction de la vente**, et son détail porte le `saleId` — la vente conserve **sa** trace propre (une vente, une trace de vente, **et** sa trace de décomposition) ; ⑤ **aucun changement de schéma** (le vocabulaire des actions d'audit est ouvert, `CDC v2.12` ; `AuditLog.action` reste un `String` libre) · **aucune exigence nouvelle** (`SEC-01`, `FCT-503` et `RG-002` sont *complétés*, pas étendus — même démarche que les amendements `v2.25` et `v2.28`) · **aucun compteur global modifié** (133 exigences · 16 `AC`) · **livré par le sous-lot `P8.4`** (phase 8 — « Fiabilisation & closure », lot `AN-P6.2-1b`) | La **composition** du stock devient **imputable** comme l'est son **entrée** : chaque décomposition porte l'auteur, le motif, les lots et les stocks avant/après, **dans la même transaction** que les mouvements qu'elle produit — un écart de comptage en fin de mois est **imputable** au lieu d'être **constaté** |
+| **2.30** | 18/12/2026 | **Migration de la pile imposée — `next@16.4.6` + React 19** | Le CDC imposait « Next.js 14+ » au § 4 et « Next.js 14 App Router » au § 17 — une pile **définitivement non corrigeable** : `14.2.35` est la **dernière** version `14.x` jamais publiée, et les **26** avis de la série couvrent une plage (`<= 16.3.0-preview.10`) qu'aucune `14.x` ne franchit. Le **chef de projet** a tranché le **12/12/2026** : « je choisis la migration planifiée vers une version plus stable de `next` », cible gelée **`next@16.4.6`** + **React 19**. Le relevé des points de contact réels, les **deux** arbitrages ouverts (`webpack` vs Turbopack · `middleware` vs `proxy`) et les **invariants gelés** de revalidation sont consignés dans [docs/MIGRATION_CADRAGE.md](MIGRATION_CADRAGE.md) ; le dossier de décision est [docs/MIGRATION_NEXT_16.md](MIGRATION_NEXT_16.md) | `NFR-01` `NFR-05` `SEC-01` `SEC-05` §4 §4.1 §16.1 §17 | **Documentation seule** — **aucun** changement de schéma (Prisma reste **v2.14** ; `AuditLog` reste append-only) ; **aucune** exigence nouvelle (`NFR-01`, `NFR-05`, `SEC-01`, `SEC-05` sont **invoquées**, pas modifiées) ; **aucun** compteur global modifié (**133** exigences · **16** `AC`) ; **aucun** changement de comportement métier (`RG-001` → `RG-030` intacts) ; **aucun** changement du format de reçu (§ 13.1), du seed (§ 14) ni de la matrice de couverture (§ 16.9). **Conséquences normatives consignées** : ① **API de requête asynchrones** — `params`, `searchParams`, `cookies()`, `headers()` ne sont plus accessibles **synchrone** (la compatibilité temporaire de la 15 est retirée) ; la correction est **obligatoire** à la compilation ; ② **middleware conservé, `proxy` écarté** — `next@16` **déprécie** le nom `middleware` et l'export `middleware` sans les **supprimer**, et son guide prescrit de **conserver `middleware`** pour rester en runtime **`edge`** : le projet conserve `src/middleware.ts` en **Edge**, et la **contrainte d'imports** (« ni Prisma, ni `bcryptjs`, ni la configuration Auth.js ») est **préservée** — la garantie de sécurité de `SEC-01`/`SEC-05` n'est pas affaiblie ; le renommage en `proxy` (runtime `nodejs` **non configurable**) est **écarté** et **consigné** ; ③ **dépréciations React 19** — `forwardRef` (**9** fichiers, **19** sites) et `<Context.Provider>` (**7** éléments dans **7** fichiers) restent **supportés** : leur traitement est une **dette**, pas un blocage ; le **seul** changement de **comportement** est celui de `startTransition(async …)` (**3** emplacements), dont l'indicateur d'« en cours » doit être **re-mesuré** ; ④ **Serwist — pipeline inchangé** — `@serwist/next` + `injectManifest` **au build**, `swDest: "public/sw.js"`, `swUrl: "/sw.js"` : les **8** garde-fous du § 4.1 sont **préservés** tels quels, le garde-fou n° 8 étant désormais garanti par le drapeau explicite `--webpack` ; ⑤ **`experimental.serverActions.bodySizeLimit`** (borne de traitement **256 Kio**) et **`generateBuildId`** (versionnage des caches du Service Worker, garde-fou n° 5) sont **conservés** en 16 ; ⑥ les **suppressions dures** de React 19 (`ReactDOM.render`, `propTypes`, `defaultProps`, `useRef()` sans argument, `element.ref`, `createFactory`, `useFormState`, `string refs`, `react-dom/test-utils`) sont **absentes** du code livré (**0** occurrence mesurée) | La pile imposée devient **corrigeable** et **reproductible** ; la migration est **une opération rejouable et comparable** : les invariants gelés (les **8** garde-fous, la suite, les **42** entrées de campagne re-mesurées une par une, `db:verify` **137/137** après chacune) fournissent la **base de comparaison** de la revalidation, et **aucun** comportement métier n'a bougé |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -108,7 +109,7 @@
 | :--- | :--- | :--- | :--- |
 | 1 | Les droits des 3 rôles étaient **figés dans le code** (`FCT-104` : 3 rôles, `FCT-105` : routes par rôle) : il était impossible d'**ajouter** ou de **retirer** un droit à un rôle sans modifier le code et redéployer — le gerant d'une boutique doit pouvoir adapter les droits de son personnel | Ajout de **6 exigences `FCT-114`→`FCT-119`** (« Permissions de rôle configurables ») : catalogue de permissions nommées, **matrice rôle → permission stockée en base et modifiable par l'`ADMIN`**, application effective via la session JWT (middleware + logique serveur), **garde-fou d'auto-protection**, traçabilité `AuditLog`, interface `/admin/roles`. `FCT-104`/`FCT-105` deviennent la **matrice par défaut** (matrice de référence `§14.4`), désormais **modifiable** | Les droits deviennent **paramétrables en production**, sans redéploiement ; la matrice par défaut reste conforme au CDC |
 | 2 | Aucun support en base pour les droits | Nouveau modèle **`RolePermission`** (clé composite `[role, capability]`, champ `granted`) — **schéma Prisma porté en v2.4**. Le **catalogue** des permissions reste dans le **code** (typé, non dérivable) ; la base ne porte que les **octrois** | Pas de dérive entre le code et la base ; le catalogue reste vérifiable par le compilateur |
-| 3 | Le livrable 1.10 situait le Service Worker dans `app/sw.ts` (racine). Or Next.js 14 recherche `./app` **avant** `./src/app` : un dossier `app/` à la racine — même ne contenant que le SW — **prend la place de `src/app/`** et supprime **toutes** les routes App Router (constaté empiriquement lors de `P1.5` : le build ne listait plus que la 404 du Pages Router) | Le Service Worker est implanté dans **`src/app/sw.ts`** (avec `src/app/serwist.ts` + `src/app/serwist.json` pour la configuration) ; le dossier racine `app/` est **interdit** dans ce projet | Correction appliquée avant livraison ; la PWA est installée **sans** sacrifier les routes App Router |
+| 3 | Le livrable 1.10 situait le Service Worker dans `app/sw.ts` (racine). Or `next` — quelle que soit sa version — recherche `./app` **avant** `./src/app` : un dossier `app/` à la racine — même ne contenant que le SW — **prend la place de `src/app/`** et supprime **toutes** les routes App Router (constaté empiriquement lors de `P1.5` : le build ne listait plus que la 404 du Pages Router) | Le Service Worker est implanté dans **`src/app/sw.ts`** (avec `src/app/serwist.ts` + `src/app/serwist.json` pour la configuration) ; le dossier racine `app/` est **interdit** dans ce projet | Correction appliquée avant livraison ; la PWA est installée **sans** sacrifier les routes App Router |
 
 ### 🔧 Corrections appliquées en v2.7
 
@@ -223,7 +224,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 | Couche | Technologie | Justification |
 | :--- | :--- | :--- |
-| Framework | **Next.js 14+** (App Router, Server Actions) | Full-stack, performant, PWA-ready |
+| Framework | **Next.js 16.4.6** (App Router, Server Actions) + **React 19** | Full-stack, performant, PWA-ready — cible de sécurité figée (la série `14.x` ne reçoit plus de correctif) ; les conséquences de la pile sont consignées en `v2.30` |
 | Langage | **TypeScript strict** | Zéro erreur de typage, code maintenable |
 | UI | **Tailwind CSS + Shadcn UI + Lucide Icons** | Design system cohérent et responsive |
 | Animations | **Framer Motion** | Transitions fluides 60 FPS |
@@ -256,7 +257,49 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 | 5 | **Cache versionné par `buildId`** + purge des anciens caches au démarrage | Un POS installé ne conserve pas un bundle périmé |
 | 6 | **Images 3D WebP** : `CacheFirst`, `maxEntries` ≈ 60, expiration 30 j — **jamais** précachées | Des centaines d'images WebP satureraient le stockage mobile |
 | 7 | **Manifest Android** : `start_url: "/pos"`, `display: "standalone"`, `theme_color` / `background_color` `#09090B`, icônes **PNG** 192/512 + `maskable` (le WebP est réservé aux visuels 3D in-app, `UI-01`) | Installabilité + thème OLED du Mode ENEO Outage (`UI-09`, `CTX-01`) |
-| 8 | **Build webpack** (pas de Turbopack) pour la génération du Service Worker | `injectManifest` s'exécute au moment du build |
+| 8 | **Build webpack** (pas de Turbopack) pour la génération du Service Worker — le build de production porte **explicitement** le drapeau `--webpack` (`next build --webpack`), y compris sur `next@16` où Turbopack est le moteur par défaut | `injectManifest` s'exécute au moment du build ; le drapeau `--webpack` est **la** garantie que le Service Worker est bien produit par le pipeline webpack, et non par une route handler Turbopack (`CDC v2.30`) |
+
+### 4.2. Conséquences normatives de la pile imposée (`CDC v2.30`)
+
+> Ces quatre règles **précisent** le comportement de la pile imposée du § 4 et du
+> § 4.1. Elles ne portent **aucun identifiant d'exigence** (`RG-`, `FCT-`, `NFR-`,
+> `UI-`, `I18N-`, `SEC-`, `CTX-`) : le compteur global reste à **133** exigences et
+> **16** `AC` — **aucune** exigence n'est créée, étendue ou reformulée.
+
+**Règle 1 — API de requête asynchrones.** L'accès aux données de requête (`params`,
+`searchParams`, `cookies()`, `headers()`) est **asynchrone**. Toute page, Server
+Action ou route handler lit ces API par `await`. La compatibilité synchrone de la
+version 15 est **retirée** : l'accès synchrone est un **défaut de compilation**,
+jamais un comportement toléré.
+
+**Règle 2 — `middleware` conservé, `proxy` écarté.** La protection des routes est
+assurée par `src/middleware.ts`, exécuté en runtime **`edge`**. Le graphe d'imports
+du middleware **ne doit** contenir **ni Prisma, ni `bcryptjs`, ni la configuration
+Auth.js** — garantie de surface de `SEC-01` et `SEC-05`. `next@16` **déprécie** le
+nom `middleware` (renommé `proxy`) sans le **supprimer**, et son guide prescrit de
+**conserver `middleware`** pour rester en runtime `edge` : le projet conserve
+`src/middleware.ts` en **Edge**, et la **contrainte d'imports** est **préservée**.
+Le passage en `proxy` (runtime `nodejs`, **non configurable**, **sans** runtime
+`edge`) est **écarté** tant que le fournisseur ne publie pas d'instructions de
+runtime `edge` pour `proxy`. Ce choix est **consigné**, pas subi.
+
+**Règle 3 — dépréciations React 19.** `forwardRef` (**9** fichiers, **19** sites) et
+`<Context.Provider>` (**7** éléments dans **7** fichiers) restent **supportés** en
+React 19 : leur remplacement par la syntaxe moderne (`ref` en prop ordinaire,
+`<Context value={…}>`) est une **dette de code**, à traiter hors fenêtre de
+migration. Le **seul** changement de comportement à surveiller est celui de
+`startTransition(async …)` (**3** emplacements) : en React 19 la transition **reste
+en attente** jusqu'à la résolution de la promesse — l'indicateur d'« en cours »
+**doit** être re-mesuré, et son comportement **documenté**.
+
+**Règle 4 — Serwist : pipeline inchangé.** Le pipeline PWA est **inchangé** —
+`@serwist/next`, stratégie `injectManifest` **au build**, `swDest: "public/sw.js"`,
+`swUrl: "/sw.js"`, précache limité au shell. Le build de production porte
+**explicitement** le drapeau `--webpack` : c'est **la** garantie que le Service
+Worker est produit par le pipeline webpack et non par une route handler Turbopack.
+Le chemin Turbopack — qui déplacerait le Service Worker en route handler,
+supprimerait `swDest` et changerait l'URL du Service Worker — est **écarté** pour
+cette fenêtre de migration.
 
 ---
 
@@ -1555,7 +1598,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 | # | Livrable | Exigences | Détail |
 | :--- | :--- | :--- | :--- |
-| 1.1 | Initialisation Next.js 14 (App Router) + TypeScript strict + Tailwind + Shadcn UI + Lucide | `§4` | `strict: true`, `noUncheckedIndexedAccess` |
+| 1.1 | Initialisation Next.js 16.4.6 (App Router, React 19) + TypeScript strict + Tailwind + Shadcn UI + Lucide | `§4` | `strict: true`, `noUncheckedIndexedAccess` |
 | 1.2 | Schéma Prisma **v2.2** + migration initiale + seed `§14` | `§12` | `prisma validate` = 0 erreur |
 | 1.3 | Helper `formatFCFA()` (milliers, espace insécable, sans décimales) | `RG-029` | Utilisé partout |
 | 1.4 | i18n `next-intl` : `/locales/fr.json` + `/locales/en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | `I18N-01` `I18N-02` `I18N-04` | Bascule sans rechargement |
@@ -1769,14 +1812,14 @@ npx prisma db seed        # ou : npm run db:seed
 | # | Contrainte |
 | :--- | :--- |
 | 1 | Respecter **TOUTES** les Règles de Gestion `RG-001` à `RG-030` sans exception |
-| 2 | Stack imposée : Next.js 14 App Router, TypeScript strict, Tailwind + Shadcn UI, `next-intl` (FR/EN), PostgreSQL + Prisma (schéma `§12`), Dexie.js, `Serwist` (Service Worker), `@zxing/library`, Framer Motion, Web Audio / Vibration API |
+| 2 | Stack imposée : Next.js 16.4.6 App Router (React 19), TypeScript strict, Tailwind + Shadcn UI, `next-intl` (FR/EN), PostgreSQL + Prisma (schéma `§12`), Dexie.js, `Serwist` (Service Worker), `@zxing/library`, Framer Motion, Web Audio / Vibration API |
 | 3 | UI : Claymorphism 3D (**visuels 3D in-app en WebP, icônes d'installation PWA en PNG ; pas de Three.js**), responsive (mobile Bottom Sheet + swipe / tablette-desktop dual-panel), Mode ENEO Outage OLED, cibles tactiles ≥ 48 px |
 | 4 | Cameroun : FCFA sans décimales, MTN MoMo + Orange Money + Split, carnet de dettes + relances WhatsApp bilingues, décomposition carton→détail, offline 100 % avec synchro au retour réseau |
 | 5 | Anti-fraude : Blind Close, PIN Manager pour annulations/remises > 10 %, AuditLog inaltérable |
 | 6 | **ZÉRO placeholder, ZÉRO `// TODO`. Code de production complet uniquement** |
 
 **Règle de sources**
-> Le Cahier des Charges de Référence v2.7 fait FOI. Chaque exigence y est identifiée
+> Le Cahier des Charges de Référence v2.30 fait FOI. Chaque exigence y est identifiée
 > (`RG-xxx`, `FCT-xxx`, `NFR-xx`, `UI-xx`, `I18N-xx`, `SEC-xx`, `CTX-xx`).
 > En cas de doute, applique **la règle citée**, jamais une interprétation personnelle.
 
@@ -1793,7 +1836,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
-| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.7 |
+| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.30 |
 | `CRITERES_ACCEPTATION.md` | 16 critères de recette, journal, sign-off | v1.2 — ☐ non validé |
 | `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
 | `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |
