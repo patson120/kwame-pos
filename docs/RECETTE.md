@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Document** | Journal de recette des **16 critères d'acceptation** (`AC-01` → `AC-16`) |
 | **Sous-lot** | `P6.1` — Revue de couverture & recette (livrable CDC **6.2**) |
-| **Source de vérité** | `CRITERES_ACCEPTATION.md` §1 (règles), §2 (vue d'ensemble), §3 (checklist) — CDC **v2.28** |
+| **Source de vérité** | `CRITERES_ACCEPTATION.md` §1 (règles), §2 (vue d'ensemble), §3 (checklist) — CDC **v2.31** |
 | **Date de recette** | 2026-11-26 |
 | **Recetteur** | Agent `p6-recette` |
 | **Matrice de couverture** | `docs/COUVERTURE.md` — **133 exigences** |
@@ -449,9 +449,11 @@
 > trace par opération ; ligne d'historique du **12/12/2026**) : les clôtures
 > ci-dessous sont **adossées au code livré et à sa preuve** — l'amendement
 > étant ratifié, elles ne sont **plus** en attente de ratification.
-> L'amendement **courant** est `v2.30` (`P9.2`, **appliqué et ratifié le
-> 18/12/2026**) : il porte sur la **pile imposée** (`next@16.4.6` + React 19)
-> et **ne modifie aucun** verdict de réserve.
+> L'amendement **courant** est `v2.31` (`P9.2 bis`, **appliqué et ratifié le
+> 18/12/2026**) : corrections **documentation seule** d'anomalies
+> préexistantes du CDC — **aucun** verdict de réserve modifié, **aucun**
+> compteur modifié. La **pile imposée** (`next@16.4.6` + React 19, § 4) reste
+> celle fixée par l'amendement `v2.30` (`P9.2`, même date).
 
 | # | Réserve constatée | Gravité | Propriétaire | Action de levée nommée |
 | :--- | :--- | :--- | :--- | :--- |

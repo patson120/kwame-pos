@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
 | **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.28 — §16.9 (matrice de couverture) |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.31 — §16.9 (matrice de couverture) |
 | **Périmètre** | **133 exigences** (univers extrait du CDC) |
 | **Date de recette** | 2026-11-26 |
 | **Recetteur** | Agent `p6-recette` |
@@ -460,6 +460,9 @@ npm run quality:a11y
 > **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une*
 > trace par opération de décomposition ; ligne d'historique du **12/12/2026**) :
 > la preuve est **adossée au code livré** et à l'amendement ratifié.
-> L'amendement **courant** est `v2.30` (`P9.2`, **appliqué et ratifié le
-> 18/12/2026**) : il porte sur la **pile imposée** (`next@16.4.6` + React 19)
-> et **ne modifie aucun** verdict d'exigence.
+> L'amendement **courant** est `v2.31` (`P9.2 bis`, **appliqué et ratifié le
+> 18/12/2026**) : corrections **documentation seule** d'anomalies
+> préexistantes du CDC — **aucune** exigence nouvelle, **aucun** compteur
+> modifié, **aucun** verdict d'exigence touché. La **pile imposée**
+> (`next@16.4.6` + React 19, § 4) reste celle fixée par l'amendement `v2.30`
+> (`P9.2`, même date).

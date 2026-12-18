@@ -79,7 +79,7 @@ async function main(): Promise<void> {
 
   checkEqual("§14.9 · 20 produits", products, 20);
   checkEqual("§14.3 · 5 catégories", categories, 5);
-  checkEqual("§14.4 · 4 fournisseurs", suppliers, 4);
+  checkEqual("§14.10 · 4 fournisseurs", suppliers, 4);
   checkEqual("§14.6 · 6 clients", customers, 6);
   checkEqual("§14.2 · 4 utilisateurs", users, 4);
   checkEqual("§14.5 · 7 lots de départ", batches, 7);
@@ -166,7 +166,7 @@ async function main(): Promise<void> {
   ];
   for (const expected of expectedSuppliers) {
     const supplier = await prisma.supplier.findFirstOrThrow({ where: { name: expected.name } });
-    checkEqual(`§14.4 · dette ${supplier.name}`, Number(supplier.unpaidBalance), expected.balance);
+    checkEqual(`§14.10 · dette ${supplier.name}`, Number(supplier.unpaidBalance), expected.balance);
   }
 
   // Grand livre des dettes fournisseurs (amendement CDC v2.7, schéma v2.5) —

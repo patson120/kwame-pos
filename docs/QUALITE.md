@@ -1021,7 +1021,7 @@ cas (a) à (g) : **7/7**), soit **17/17**. Les **dents** sont prouvées par
 retiré ⇒ **3** tests rouges ; `M-P75-M2` : restriction de méthode
 neutralisée ⇒ **4** tests rouges), **toutes retirées**.
 
-**La pile imposée par le CDC (`v2.30`, § 4) est `next@16.4.6` + React 19 ; la
+**La pile imposée par le CDC (`v2.31`, § 4) est `next@16.4.6` + React 19 ; la
 pile livrée reste `next@14.2.35`** — la montée de dépendance est **planifiée**
 (phase 9 : `P9.3` → `P9.8`). `next@16.4.6` est **deux versions majeures**
 au-dessus de `next@14.2.35` : il emporte **React 19**, change le contrat de

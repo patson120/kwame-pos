@@ -1,9 +1,9 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.30 (`CAHIER_DES_CHARGES.md` §16). **56 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.31 (`CAHIER_DES_CHARGES.md` §16). **56 sous-lots** répartis
 > sur 9 phases, chacun validé explicitement avant de passer au suivant.
 > **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
-> projet : **8** sous-lots supplémentaires, **2** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ le 18/12/2026).
+> projet : **8** sous-lots supplémentaires, **3** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026).
 > La **phase 8** (« Fiabilisation & closure ») a été ouverte le **03/12/2026** sur mandat du
 > chef de projet, après la **clôture de la gate P7** : le plan d'exécution produit étant
 > **entièrement livré (43/43)**, elle traite ce qui reste **hors périmètre d'un sous-lot
@@ -255,7 +255,7 @@ par morceaux et le statut `500` du framework*) · [x] **0** régression : suite 
 les **40** fichiers de preuve rejoués (**14** non-régressions vertes une par une)
 
 > **Non retenus en phase 7** (décision de l'architecte, motivée) : **migration `next` 16.4.6**
-> (sortie de la pile imposée par le CDC § 2 : React 19, rupture `next-intl`/`next-auth`/Serwist —
+> (sortie de la pile imposée par le CDC § 4 : React 19, rupture `next-intl`/`next-auth`/Serwist —
 > **à planifier après** le sign-off, avec revalidation complète) · **`AN-P6.2-5`** (marge de la
 > recherche HTTP : seuil **tenu**, et le **code-barres** — le geste réel du caissier — est en
 > O(1) à ~1,4 ms) · **`AN-P6.2-9`** (liens en ligne : hors périmètre du garde-fou d'accessibilité) ·
@@ -339,7 +339,7 @@ régression : suite complète (**1 423 / 0 échec**), **8** garde-fous à **0**,
 > sort de la cible). **Dossier de décision : `docs/MIGRATION_NEXT_16.md`** (**680** lignes, `P8.5`).
 >
 > **Deux principes non négociables**, hérités du dossier et des preuves :
-> ① **la pile du CDC § 2 change** ⇒ la phase commence par un **amendement CDC ratifié** (`v2.30`) —
+> ① **la pile du CDC § 4 change** ⇒ la phase commence par un **amendement CDC ratifié** (`v2.30`) —
 > aucune montée de dépendance **avant** cette ratification ; ② **la base de comparaison ne doit pas
 > disparaître** ⇒ les **2** réserves de terrain (`AC-01`, `AC-13`) sont **relevées sur la pile
 > actuelle** *avant* la bascule, et **relevées** sur la nouvelle pile — sans quoi la revalidation
@@ -351,7 +351,7 @@ régression : suite complète (**1 423 / 0 échec**), **8** garde-fous à **0**,
 | :--- | :--- | :--- | :--- | :--- |
 | `P9.1` | **Cadrage d'exécution et gel des invariants** : relevé **exhaustif** des points de contact (les **14** pages à paramètres asynchrones, les **4** appels `cookies()`/`headers()`, l'option de config supprimée, les **12** citations `node_modules/next` **du code** — le décompte « **19** » du dossier du 12/12/2026 incluait **7** chemins de paquets de `package-lock.json`, les **8** `<Context.Provider>`, les **9** `forwardRef`, les **3** `startTransition`), **arbitrage `webpack` vs `Turbopack`** (décision : **garder webpack** — `next build --webpack` ; le pipeline PWA `injectManifest` est **au build** et Turbopack le déplacerait en route handler, ce qui casserait **2** fichiers de preuve et rouvrirait `AC-13`), **arbitrage `middleware` → `proxy`** (décision : **later** — `next@16` déprécie sans supprimer et prescrit de conserver `middleware` pour rester en runtime `edge` ; la contrainte d'imports de `SEC-01`/`SEC-05` est préservée), **gel des invariants** de recette (les **8** garde-fous, `db:verify` **137/137**, les **42** entrées de campagne + **4** décalages d'horloge = **46** itérations, toutes vertes) et **projet** de l'amendement CDC `v2.30` (**non appliqué** — ratification en `P9.2`) · **livrables** : `docs/MIGRATION_CADRAGE.md` (**937** l.) · `scripts/replay-proofs.sh` (**590** l., runner versionné de la campagne) | `p1-socle` | `P8.5` ✅ | ✅ |
 | `P9.2` | **Amendement CDC v2.30** — la **pile imposée** (§ 4) passe à `next@16.4.6` + **React 19** ; conséquences normatives documentées (**4 règles** : API de requête asynchrone · `middleware` **conservé** / `proxy` **écarté** · dépréciations React 19 · Serwist : pipeline **inchangé**). **Documentation seule** — **aucun** changement de schéma, **aucune** exigence nouvelle, **aucun** compteur modifié (**133** · **16** `AC`) — projet **remis** par `P9.1` (`.opencode/p91-cdc-v230-draft.md`, **5 hunks**) — **vérifié exhaustivement** par `p6-recette` (`.opencode/p92-amendment-hunks.md`, **16 hunks**) puis **appliqué et ratifié** — **ratifié par l'utilisateur** | **architecte** | `P9.1` ✅ | ✅ |
-| `P9.2 bis` | **Corrections des anomalies préexistantes du CDC** (`Q-8`) : doublon `AC-15` · « 14 critères » (×2) · « 120 exigences » · Prisma `v2.2` / `v2.5` au sommaire · phase 9 absente du § 16.8 · faux renvois « § 2 » pour la pile · renvois « `v2.29` en préparation » — **documentation seule**, **aucune** exigence nouvelle, **aucun** compteur modifié · **vérification** par `p6-recette` puis **application** par l'architecte (fichier contractuel) | — | `p6-recette` (vérification) + **architecte** (application) | `P9.2` ✅ | ☐ |
+| `P9.2 bis` | **Corrections des anomalies préexistantes du CDC** (`Q-8`) : doublon `AC-15` · « 14 critères » (×2) · « 120 exigences » · « phase 1 = 37 » · Prisma `v2.2` / `v2.5` au sommaire · feuille de route « PHASES 1 → 6 » · phases **7 → 9** absentes du § 16 · désordre de numérotation (`16.11` avant `16.9`, `16.10` vacant) · doublon `14.4` (matrice / fournisseurs) · version de fichier fausse dans l'annexe · en-tête de l'historique · **4** lignes vides dans l'historique — **documentation seule**, **aucune** exigence nouvelle, **aucun** compteur modifié, **0** renvoi cassé — vérifié par `p6-recette` (`.opencode/p92bis-amendment-hunks.md`, **1 418** l., **31** hunks) puis appliqué par l'architecte (CDC **`v2.31`**) | — | `p6-recette` (vérification + passe `docs/**`) + **architecte** (application) | `P9.2` ✅ | ✅ |
 | `P9.3` | **Montée de dépendance** : `next@16.4.6` · `react@19.x` · `react-dom@19.x` · peers (`next-intl` · `next-auth` · `@serwist/next`) — **aucun** changement de code applicatif ; le build est **attendu en échec** : c'est l'**état de départ documenté** (baseline de la migration) | `p1-socle` | `P9.2` | ☐ |
 | `P9.4` | **Migration Next 16 — couche requête** : `params`/`searchParams` asynchrones (**14** pages) · `cookies()`/`headers()` asynchrones (**4** appels + **3** appelants) · option de config supprimée (`next.config.mjs:263-265`) · `middleware` **conservé** (arbitrage B de `P9.1` : runtime `edge`, contrainte d'imports préservée) · re-mesure des **12** citations `node_modules/next` **du code** + des **22** mentions de `14.2.35` · **5** mocks de `next/headers` alignés | `p1-socle` (+ les agents des écrans concernés) | `P9.3` | ☐ |
 | `P9.5` | **Migration React 19** : **re-mesure explicite** du comportement de `startTransition(async …)` (**3** emplacements — seule **sémantique** qui change : `isPending` reste vrai plus longtemps) · `forwardRef` (**9** fichiers / **19** sites) et `<Context.Provider>` (**7** éléments / **10** occurrences) **consignés comme dette** (supportés en React 19, à traiter hors fenêtre de migration) · action de formulaire native (**1**) vérifiée · **aucun** changement de comportement métier | selon les dépôts | `P9.4` | ☐ |

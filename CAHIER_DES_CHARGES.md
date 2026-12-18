@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.30 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.31 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.30** — Consolidée, Complète & Valide |
+| **Version** | **2.31** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -16,8 +16,8 @@
 
 ### 🧾 Historique des révisions
 
-| Version | Date | Nature | Détail |
-| :--- | :--- | :--- | :--- |
+| Version | Date | Nature | Détail | Exigences / renvois | Impact |
+| :--- | :--- | :--- | :--- | :--- | :--- |
 | 2.0 | 01/06/2025 | Consolidation | Sections 1 à 12 rédigées. Schéma Prisma fourni **non validé**. Sections 13 à 17 annoncées mais absentes. |
 | 2.1 | 01/06/2025 | Complétion & validation | Schéma Prisma **corrigé et validé** (`prisma validate` = 0 erreur, format canonique `prisma format`) · Sections **13, 14, 15, 16, 17** rédigées · Bloc de code Prisma refermé (il ne l'était pas) |
 | 2.2 | 17/11/2026 | Corrections de cohérence | 10 corrections de cohérence inter-documents (marge nette, format du reçu, schéma Prisma étendu, domaines, seed, traçabilité) — détail ci-dessous |
@@ -43,16 +43,13 @@
 | **2.22** | 25/11/2026 | **Remboursement de dette client : règles d'exécution, solde figé et reçu** | `FCT-704` exige des « remboursements échelonnés avec mode de paiement + reçu de remboursement » et `RG-017` autorise les remboursements **partiels**, mais ne fixe ni les **conditions** de l'opération (caisse ouverte ? quels modes ? quelle borne ? quel effet sur le **flottant** mobile et sur le **tiroir** ?), ni le **format** du reçu, ni le **sort du solde restant dû** imprimé — trois grandeurs laissées à l'implémentation, alors que l'une touche directement la **caisse** (l'argent du client entre dans un tiroir et doit être **compté** à la clôture), que la deuxième est une **pièce comptable** remise au client, et que la troisième serait **reconstituée** à l'affichage — exactement le défaut que la correction **v2.18** a supprimé pour le solde de fidélité, et qu'une **réimpression** rendrait visible | `FCT-704` `RG-017` `RG-022` `RG-025` `RG-029` `I18N-03` `CTX-04` §13.4 | **Schéma Prisma v2.14** — ajout de **deux champs** sur `DebtPayment` : **`remainingAfter Decimal @default(0) @db.Decimal(12, 2)`** (migration `20261125044151_add_debt_payment_remaining_after`, **appliquée**) : le **solde restant dû** est **figé** à l'écriture du remboursement, donc **relu en base** par le reçu — une réimpression est **rigoureusement identique** · **`userId String` + relation `user`** (migration `20261125061500_add_debt_payment_user`, **appliquée**) : le **caissier** qui a encaissé le remboursement est **figé** sur la pièce comptable, exactement comme `Sale.cashierId` pour le reçu de vente — le reçu ne lit donc **jamais** le journal d'audit (`AuditLog`), qui est le journal de **sécurité** (`SEC-01`) et non la source d'une pièce comptable · **Précisions d'exécution** dans `FCT-704` : caisse **ouverte** obligatoire (shift courant du caissier, à défaut shift ouvert de la boutique) · modes **CASH / MoMo / Orange Money** (le crédit ne rembourse pas une dette) · **référence obligatoire** pour les modes mobiles · montant **borné** par le **solde restant dû** (surpaiement refusé) · statut **`PARTIAL`** / **`PAID`** (`OVERDUE` reste **calculé**, jamais écrit) · **flottant** MoMo/OM incrémenté (`RG-025`) · espèces entrant par un mouvement `PAY_IN` au **motif** nommant client et dette — donc **compté** dans `expectedCash` (`RG-022`) **sans modification de la formule** · action d'audit **`DEBT_PAYMENT_RECORDED`** · **nouveau format de document** : §13.4 « Reçu de remboursement » (42 colonnes, en-tête/pied bilingues, montant + mode + référence + solde restant dû **figé**) — `TEMPLATE_RECU.md` (reçu de **vente**) **inchangé** · **aucun compteur modifié** (133 exigences · 36 sous-lots · 16 `AC`) | Le remboursement d'une dette est **atomique** (dette, paiement, caisse, flottant, audit) et **vérifiable** ; l'argent du client est **compté** à la clôture sans faux écart ; le client repart avec une **pièce comptable** lisible et **immuable**, dans la langue de la boutique |
 | **2.23** | 25/11/2026 | **Relance WhatsApp : modèles normatifs et règles de substitution** | `FCT-705` exige une relance WhatsApp « 1 clic » avec un message pré-rempli, et `§13.2` fournit **quatre modèles** (Rappel / Urgent, FR / EN). Mais les modèles n'étaient pas **normatifs** : rien n'imposait que le message produit leur soit identique — un reformulation, un paragraphe ajouté ou une ligne omise seraient passés inaperçus, alors que le message est ce que le client **lit** ; et les **valeurs** à substituer n'étaient pas définies (`{prenom}` alors que le modèle `Customer` ne porte **que** `name` ; `{montant}` — avec ou sans la devise, alors que `FCFA` figure **déjà** dans le modèle ; `{dateEcheance}` — dans quel format, et ambigu en anglais ; `{telephone}` — que faire quand le téléphone de la boutique est le **repère masqué** du jeu de démonstration `§14.4`) | `FCT-705` `I18N-03` `RG-018` `RG-029` `I18N-04` §13.2 | **Documentation seule** : les quatre modèles de `§13.2` deviennent **normatifs** (le message composé doit leur être **identique octet pour octet**, aux seules valeurs substituées près) + une table de **substitutions** (`{prenom}` = premier mot de `Customer.name` ; `{montant}` = solde restant dû **sans** la devise, séparateur de milliers **insécable** ; `{dateEcheance}` = `JJ/MM/AAAA` en FR, `AAAA-MM-JJ` en EN — forme **non ambiguë** ; `{boutique}` = `ShopSettings.shopName` ; `{telephone}` = `ShopSettings.shopPhone` **tel que stocké**, la phrase étant **omise** si le téléphone est absent ou masqué) · **aucun compteur modifié** (133 exigences · 36 sous-lots · 16 `AC`) · **schéma Prisma inchangé** (v2.14) | Le message envoyé au client est **vérifiable** : le test le compare **octet pour octet** au modèle du CDC, extrait **à l'exécution** — une dérive de formulation ou d'omission devient un **échec de test**, et non une surprise en bout de chaîne |
 | **2.24** | 25/11/2026 | **Dépenses : catégorie « Ration » manquante au §12** | `FCT-801` exige la saisie des dépenses « **loyer, ENEO, Camwater, transport, ration, salaires, divers** » — **sept** catégories — alors que le commentaire du modèle `Expense` (§12) n'en énumérait que **six** : « Loyer \| ENEO \| Camwater \| Transport \| Salaires \| Divers ». La catégorie **« Ration »** — la ration alimentaire du personnel, dépense courante d'une boutique alimentaire — manquait donc à la seule énumération du modèle : un implémenteur lisant le §12 pouvait la refuser, alors que `FCT-801` l'exige | `FCT-801` `RG-027` §12 | **Documentation seule** : l'énumération du commentaire de `Expense.category` est complétée par « Ration » et rattachée à `FCT-801` — **aucun changement de schéma** (`category` reste un `String` : la base ne porte pas une énumération fermée, ce qui préserve la compatibilité avec les dépenses déjà enregistrées) · **aucun compteur modifié** (133 exigences · 36 sous-lots · 16 `AC`) | La liste des catégories de dépense est **unique** et **exhaustive** dans le CDC : la saisie suit `FCT-801` à la lettre, et le §12 ne peut plus être lu comme une liste plus restrictive que l'exigence |
-
 | **2.25** | 25/11/2026 | **Dépenses : contre-passation d'une écriture erronée (append-only)** | `FCT-801` exige la **saisie** des dépenses, mais ne fixe ni le sort d'une **erreur de saisie** (un montant mal tapé — 25 000 FCFA au lieu de 2 500 FCFA), ni la **traçabilité** de sa correction. Le modèle `Expense` (§12) ne prévoyait **aucun** mécanisme de correction, et le CDC ne fixait **aucune** règle d'**immuabilité** de la dépense — la même famille d'omission que celles corrigées en **v2.18** (solde de fidélité figé) et **v2.22** (solde de dette figé) : un fait constaté à la saisie est une **pièce comptable**, et une pièce comptable se **corrige par une écriture d'annulation**, jamais par une réécriture. L'alternative — **modifier** ou **supprimer** la dépense — aurait été un registre non auditable, en contradiction directe avec l'esprit de `SEC-01` (`AuditLog` append-only) appliqué à `Expense` | `FCT-801` `SEC-01` `RG-027` `RG-028` §12 | **Schéma Prisma v2.15** — ajout du modèle **`ExpenseCounterpass`** (migration `20261125201906_add_expense_counterpass`, **appliquée**) : `expenseId` (**unique** — au plus une contre-passation par dépense), `reason` (motif de l'annulation), `date`, `userId` (**auteur figé**, comme `DebtPayment.userId`) + relation `user` ; contre-relation `expenseCounterpasses` sur `User` ; contre-relation `counterpass` sur `Expense`. **Règle normative** : ① une dépense n'est **jamais** modifiée ni supprimée ; ② sa correction se fait par une **écriture d'annulation append-only** portant le **motif** ; ③ la contre-passation est **totale** (aucune contre-passation partielle) ; ④ une dépense contre-passée est **exclue** des charges (fixes, variables, autres, total), du **seuil de rentabilité** et du **bénéfice net** ; ⑤ l'écriture originale **reste visible** dans le registre, avec son statut « contre-passée », et la contre-passation y est **également affichée** ; ⑥ l'**auteur** est résolu depuis la session et l'action est **tracée** dans `AuditLog` (`EXPENSE_COUNTERPASSED`, détail en **liste blanche**). **Aucune exigence nouvelle** (`FCT-801` est *complété*, pas étendu) · **aucun compteur** modifié (133 exigences · 16 `AC`) | L'**erreur de saisie** devient **corrigeable sans détruire l'historique** : le registre des charges reste **auditable** (chaque ligne et son annulation sont visibles, horodatées, attribuées), et les agrégats du tableau de bord ne sont **jamais** faussés par une écriture annulée |
-
 | **2.26** | 26/11/2026 | **Synchronisation des ventes hors-ligne : clé d'idempotence et règles de conflit** | `FCT-903` exige que « chaque vente offline soit horodatée et poussée au serveur au retour réseau, avec résolution de conflit **« dernier horodatage gagne »** pour le stock » — mais trois grandeurs n'étaient **fixées nulle part** : ① **l'identité** de la vente poussée (sans clé serveur, une poussée **interrompue** après l'écriture du serveur — réponse perdue — créerait un **doublon** de vente et un **double** décrément de stock) ; ② **l'instant** retenu pour arbitrer le conflit (le « dernier horodatage » : celui du poste hors-ligne ou celui du serveur ?) ; ③ le **sort** d'une ligne refusée (la vente entière est refusée, ou la vente est enregistrée **partiellement** ?). C'est la même famille d'omission que les corrections **v2.18** (solde de fidélité figé), **v2.22** (solde de dette figé) et **v2.25** (contre-passation) : un fait constaté à la vente est une pièce comptable, et il est **figé** | `FCT-903` `NFR-02` `RG-001` `RG-003` `SEC-01` §12 | **Schéma Prisma v2.16** — ajout du champ **`Sale.offlineLocalId String? @unique`** (migration `20261126094500_add_sale_offline_local_id`, **appliquée**) : clé d'**idempotence** serveur de la vente hors-ligne, **nullable** (une vente en ligne n'en porte pas) et **unique** (au plus une vente serveur par identifiant local) — le serveur **reconnaît** une vente déjà synchronisée et la **renvoie** au lieu d'en créer une seconde. **Règles normatives** (portées à `FCT-903`) : ① la **clé d'idempotence** est **figée** sur la vente serveur ; ② l'**instant de la vente** est celui de la vente **hors-ligne** (`Sale.soldAt`), et l'**horodatage serveur** de l'enregistrement (`Sale.createdAt`) est celui de la **synchronisation** — les deux faits sont distincts et **tous deux** conservés ; ③ **conflit de stock** : une ligne dont le stock a été modifié **après** l'instant de la vente hors-ligne est **refusée** — le **fait le plus récent** l'emporte, et le serveur est la source de vérité du stock (`RG-003`) ; ④ la vente est enregistrée **partiellement** : les lignes refusées sont **retirées**, l'**écart** entre le montant encaissé hors-ligne et le montant enregistré est **explicitement** rapporté (au caissier **et** tracé dans `AuditLog`, action **`OFFLINE_SALE_PARTIAL`**) — jamais de silence trompeur ; ⑤ une vente hors-ligne dont le shift a été **clos** après l'instant de la vente est **rattachée à ce shift** (la vente a eu lieu pendant l'ouverture) ; ⑥ la vente hors-ligne est **poussée dans l'ordre chronologique** des faits ; ⑦ le **prix** et la **marge** sont **recalculés par le serveur** à partir du catalogue — le poste hors-ligne n'est pas maître des prix ; ⑧ **aucune** vente hors-ligne ne crée de **dette** (le crédit est refusé hors-ligne, `RG-015` exigeant le serveur). **Aucune exigence nouvelle** · **aucun compteur** modifié (133 exigences · 16 `AC` · 37 sous-lots) | La synchronisation est **idempotente** (une coupure réseau ne double pas le chiffre d'affaires) et **honnête** (un conflit de stock est **visible**, chiffré et tracé, jamais absorbé) |
-
 | **2.27** | 26/11/2026 | **Matrice de couverture §16.9 : cohérence des compteurs** | La recette du sous-lot `P6.1` a constaté que la **matrice de couverture des 133 exigences** (§16.9) n'était **plus cohérente** avec elle-même : la famille `FCT` y comptait **55** exigences alors que le détail par phase énumérait les **13** exigences `FCT-107`→`FCT-119` ajoutées par l'amendement **v2.6** (gestion des utilisateurs et permissions de rôle) — ces 13 identifiants n'étaient énumérés **nulle part** dans le §16.9, et la somme des totaux par famille (**120**) ne redevenait pas les **133** annoncés. Le projet dispose désormais d'un **garde-fou automatisé** (`npm run quality:coverage`) qui vérifie que le §16.9 énumère **exactement** les 133 exigences, que chacune est routée vers une preuve **existante**, et qu'aucune exigence n'est orpheline — un tel écart ne peut plus se reproduire | `§16.9` `FCT-107`…`FCT-119` `AC-14` | **Documentation seule** : famille `FCT` **55 → 68** et `P1` **6 → 19** ; total par phase `P1` **37 → 32** (la somme des phases redonne **133** : 32 + 19 + 50 + 22 + 10) ; le détail de la phase `P1` énumère désormais `FCT-107`…`FCT-119` ; **note de comptage** explicite : les **5** identifiants du lot `P1.5` (`UI-07`, `UI-08`, `UI-09`, `FCT-901`, `CTX-07`) figurent dans **deux** lignes de détail (celle de `P1` qui les livre, celle de `P5` qui les recycle) et sont donc comptés **une seule fois** · **aucun changement de schéma** · **aucun compteur global modifié** (133 exigences · 16 `AC`) · **aucune exigence modifiée** | La couverture des exigences est **vérifiable par le code** et non plus seulement par lecture : le garde-fou échoue si une exigence n'est pas routée, si une preuve citée n'existe pas, ou si le CDC et la matrice de couverture divergent |
-
 | **2.28** | 30/11/2026 | **Traçabilité des réceptions de stock** | La liste de `SEC-01` était **fermée** et ne visait que les **sorties** et les **corrections** : annulation, remise > 10 %, ouverture du tiroir, ajustement de stock, modification de prix, remboursement. Une **réception de stock** — l'**entrée** de marchandise dans la boutique — n'y figurait **pas** : elle augmentait le stock et créait de la valeur **sans** laisser de trace dans `AuditLog`, alors que c'est l'opération la plus fréquente en boutique, **saisie à la main** (donc sensible à l'erreur), et l'inverse exact d'une sortie, qui est **intégralement** tracée. L'asymétrie était un **défaut de conception**, pas un oubli : c'est le vecteur du « **stock fantôme** » — un écart de stock constaté en fin de mois est **imputable** si l'entrée est tracée, **inimputable** sinon. `FCT-505`, de son côté, exigeait la réception (n° de lot + péremption + alerte J-30) sans rien dire de sa **traçabilité** | `SEC-01` `FCT-505` `FCT-504` `RG-004` `NFR-03` | **Documentation seule** : ① `SEC-01` est complété — la journalisation inaltérable couvre désormais aussi la « **réception de stock** (entrée de lot ou de bon de commande) » ; ② `FCT-505` reçoit une **règle normative** : toute réception est tracée dans `AuditLog` **dans la même transaction** que le mouvement de stock qu'elle produit (`RG-001`, `NFR-03`), et elle est **consultable** dans le journal d'audit (`FCT-805`) — « une réception n'est **jamais** une augmentation de stock silencieuse » — en **deux cas**, **une seule** trace par réception (jamais de doublon) : **réception manuelle de lot** → action **`STOCK_IN`**, détail en **liste blanche** (produit, n° de lot, quantité, coût unitaire, coût total, péremption, bon de commande le cas échéant, stock avant/après, motif, auteur) ; **réception d'un bon de commande** → action **`PURCHASE_ORDER_RECEIVE`**, **au niveau du bon** et non ligne par ligne ; ③ **précision de périmètre** : la **décomposition** de carton (`PACK_BREAKDOWN`) n'est **pas** une entrée de valeur — elle ne modifie pas la valeur totale du stock et reste tracée par ses mouvements — elle n'appelle donc **pas** d'entrée `STOCK_IN` · **aucun changement de schéma** (le vocabulaire des actions d'audit est ouvert, `CDC v2.12` ; `AuditLog.action` reste un `String` libre) · **aucune exigence nouvelle** (`SEC-01` et `FCT-505` sont *complétés*, pas étendus — même démarche que l'amendement **v2.25** qui a complété `FCT-801`) · **aucun compteur global modifié** (133 exigences · 16 `AC`) · **livré par le sous-lot `P7.1`** (phase 7 — « Durcissement métier & ergonomie de terrain », lot `AN-P6.2-1`) | Le **stock fantôme** devient **imputable** : chaque entrée de marchandise porte l'auteur, la quantité, le coût et le stock avant/après, **dans la même transaction** que l'écriture qu'elle justifie — un inventaire de fin de mois se **rapproche** au lieu de se constater |
 | **2.29** | 12/12/2026 | **Traçabilité des décomposition de carton** | La décomposition de carton (`PACK_BREAKDOWN`) transforme un lot-parent en unités-détail — dans un autre lot, avec un autre stock — et déplace donc de la marchandise. Ses **mouvements** de stock la portaient (auteur, horodatage, motif), mais elle **n'apparaissait pas** dans le journal d'audit : c'était le **dernier écart** de l'inventaire anti-fraude, symétrique de celui que `v2.28` avait corrigé pour la **réception**. La question du gérant — « qui a décomposé quoi, quand et pourquoi ? » — restait **sans réponse** dans l'écran `/admin/audit`. `FCT-503` et `RG-002` exigeaient la décomposition et son mouvement, sans rien dire de sa **traçabilité** | `SEC-01` `FCT-503` `RG-002` `RG-001` `NFR-03` | **Documentation seule** : ① `SEC-01` est complété — la journalisation inaltérable couvre désormais aussi la « **décomposition de carton** » ; ② `FCT-503` et `RG-002` reçoivent une **règle normative** : toute décomposition est tracée dans `AuditLog` **dans la même transaction** que les mouvements `PACK_BREAKDOWN` qu'elle produit (`RG-001`, `NFR-03`), et elle est **consultable** dans le journal d'audit (`FCT-805`) — « une décomposition n'est **jamais** une transformation de stock silencieuse » ; **une seule** trace par **opération** (jamais de doublon : une décomposition manuelle de **N** cartons produit **une** entrée, `packCount = N`), détail en **liste blanche** ; ③ **précision de périmètre** : la décomposition n'est **pas** une **entrée de valeur** — la précision de `v2.28` **reste vraie**, elle n'appelle donc **pas** d'entrée `STOCK_IN`, mais elle porte **sa propre** action **`STOCK_PACK_BREAKDOWN`** ; ④ la décomposition **déclenchée par une vente** est tracée **dans la transaction de la vente**, et son détail porte le `saleId` — la vente conserve **sa** trace propre (une vente, une trace de vente, **et** sa trace de décomposition) ; ⑤ **aucun changement de schéma** (le vocabulaire des actions d'audit est ouvert, `CDC v2.12` ; `AuditLog.action` reste un `String` libre) · **aucune exigence nouvelle** (`SEC-01`, `FCT-503` et `RG-002` sont *complétés*, pas étendus — même démarche que les amendements `v2.25` et `v2.28`) · **aucun compteur global modifié** (133 exigences · 16 `AC`) · **livré par le sous-lot `P8.4`** (phase 8 — « Fiabilisation & closure », lot `AN-P6.2-1b`) | La **composition** du stock devient **imputable** comme l'est son **entrée** : chaque décomposition porte l'auteur, le motif, les lots et les stocks avant/après, **dans la même transaction** que les mouvements qu'elle produit — un écart de comptage en fin de mois est **imputable** au lieu d'être **constaté** |
 | **2.30** | 18/12/2026 | **Migration de la pile imposée — `next@16.4.6` + React 19** | Le CDC imposait « Next.js 14+ » au § 4 et « Next.js 14 App Router » au § 17 — une pile **définitivement non corrigeable** : `14.2.35` est la **dernière** version `14.x` jamais publiée, et les **26** avis de la série couvrent une plage (`<= 16.3.0-preview.10`) qu'aucune `14.x` ne franchit. Le **chef de projet** a tranché le **12/12/2026** : « je choisis la migration planifiée vers une version plus stable de `next` », cible gelée **`next@16.4.6`** + **React 19**. Le relevé des points de contact réels, les **deux** arbitrages ouverts (`webpack` vs Turbopack · `middleware` vs `proxy`) et les **invariants gelés** de revalidation sont consignés dans [docs/MIGRATION_CADRAGE.md](MIGRATION_CADRAGE.md) ; le dossier de décision est [docs/MIGRATION_NEXT_16.md](MIGRATION_NEXT_16.md) | `NFR-01` `NFR-05` `SEC-01` `SEC-05` §4 §4.1 §16.1 §17 | **Documentation seule** — **aucun** changement de schéma (Prisma reste **v2.14** ; `AuditLog` reste append-only) ; **aucune** exigence nouvelle (`NFR-01`, `NFR-05`, `SEC-01`, `SEC-05` sont **invoquées**, pas modifiées) ; **aucun** compteur global modifié (**133** exigences · **16** `AC`) ; **aucun** changement de comportement métier (`RG-001` → `RG-030` intacts) ; **aucun** changement du format de reçu (§ 13.1), du seed (§ 14) ni de la matrice de couverture (§ 16.9). **Conséquences normatives consignées** : ① **API de requête asynchrones** — `params`, `searchParams`, `cookies()`, `headers()` ne sont plus accessibles **synchrone** (la compatibilité temporaire de la 15 est retirée) ; la correction est **obligatoire** à la compilation ; ② **middleware conservé, `proxy` écarté** — `next@16` **déprécie** le nom `middleware` et l'export `middleware` sans les **supprimer**, et son guide prescrit de **conserver `middleware`** pour rester en runtime **`edge`** : le projet conserve `src/middleware.ts` en **Edge**, et la **contrainte d'imports** (« ni Prisma, ni `bcryptjs`, ni la configuration Auth.js ») est **préservée** — la garantie de sécurité de `SEC-01`/`SEC-05` n'est pas affaiblie ; le renommage en `proxy` (runtime `nodejs` **non configurable**) est **écarté** et **consigné** ; ③ **dépréciations React 19** — `forwardRef` (**9** fichiers, **19** sites) et `<Context.Provider>` (**7** éléments dans **7** fichiers) restent **supportés** : leur traitement est une **dette**, pas un blocage ; le **seul** changement de **comportement** est celui de `startTransition(async …)` (**3** emplacements), dont l'indicateur d'« en cours » doit être **re-mesuré** ; ④ **Serwist — pipeline inchangé** — `@serwist/next` + `injectManifest` **au build**, `swDest: "public/sw.js"`, `swUrl: "/sw.js"` : les **8** garde-fous du § 4.1 sont **préservés** tels quels, le garde-fou n° 8 étant désormais garanti par le drapeau explicite `--webpack` ; ⑤ **`experimental.serverActions.bodySizeLimit`** (borne de traitement **256 Kio**) et **`generateBuildId`** (versionnage des caches du Service Worker, garde-fou n° 5) sont **conservés** en 16 ; ⑥ les **suppressions dures** de React 19 (`ReactDOM.render`, `propTypes`, `defaultProps`, `useRef()` sans argument, `element.ref`, `createFactory`, `useFormState`, `string refs`, `react-dom/test-utils`) sont **absentes** du code livré (**0** occurrence mesurée) | La pile imposée devient **corrigeable** et **reproductible** ; la migration est **une opération rejouable et comparable** : les invariants gelés (les **8** garde-fous, la suite, les **42** entrées de campagne re-mesurées une par une, `db:verify` **137/137** après chacune) fournissent la **base de comparaison** de la revalidation, et **aucun** comportement métier n'a bougé |
+| **2.31** | 18/12/2026 | **Correction des compteurs, de la numérotation et de la feuille de route** | Le CDC portait **10** anomalies **préexistantes**, révélées par la vérification exhaustive de l'amendement `v2.30` (`P9.2`) : ① **compteurs périmés** — « Rappel des **14** critères de recette » (§ 15) et « Sign-off de la recette … **14/14** » (livrable `6.9`) alors qu'il existe **16** critères (`AC-01` → `AC-16`) ; « la matrice de couverture des **120** exigences » alors que le § 16.9 en énumère **133** ; et, dans la vue d'ensemble § 16.2, la phase 1 à **37** exigences au lieu de **32** (déjà rectifié au § 16.9 par l'amendement `v2.27`) ; ② **doublon** de ligne `AC-15` dans le tableau du § 15 ; ③ **versions de schéma périmées** — « Prisma **v2.5** » (sommaire) et « Schéma Prisma **v2.2** » (livrable `1.2`) alors que le § 12 est en **Prisma v2.14** ; ④ **feuille de route arrêtée aux phases 1 → 6** alors que le projet est en **phase 9** — les phases **7**, **8** et **9** (ouvertes sur mandat du chef de projet) étaient **absentes** du § 16 ; ⑤ **numérotation** — le § 16.11 était **placé avant** le § 16.9 et le **§ 16.10 était vacant** ; ⑥ **doublon de numérotation** dans le § 14 — `14.4` désignait **deux** contenus (matrice de permissions / fournisseurs) ; ⑦ **version de fichier** fausse dans l'annexe (`CRITERES_ACCEPTATION.md` annoncé en `v1.2`, le fichier se déclarant `v1.0`) ; ⑧ **en-tête** de l'historique des révisions à **4 colonnes** pour des lignes à **6** colonnes | `§12` `§14.4` `§16.2` `§16.9` `§16.10` `§16.11` `§4.1` `AC-15` `AC-16` | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (les **133** exigences et les **16** `AC` sont **inchangés**, aucun verdict touché) ; **aucun** changement de schéma (§ 12 intact, Prisma **v2.14**, `AuditLog` append-only) ; **aucun** renvoi cassé — `§ 16.9` (**36** renvois), `§ 16.11` (**116**), `§ 14.4` (**74**), `§ 4.1` (**93**), `§ 12` (**155**) sont **tous préservés** : **aucune section existante n'est renumérotée** (le `16.10`, vacant, est comblé ; le `14.4` est conservé pour la matrice de permissions, seul `14.10` — cité **0** fois — est ajouté) ; la numérotation du § 16 devient **strictement croissante** (`16.1` → `16.11`) et celle du § 14 **dérenkée d'un doublon** (`14.10` pour les fournisseurs) | Le CDC ne se contredit plus : ses **compteurs**, ses **versions de schéma** et sa **feuille de route** disent la même chose que le code livré et que le plan d'exécution ; les renvois internes restent **valides** |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -134,11 +131,11 @@
 9. Exigences UI/UX & 3D (UI)
 10. Exigences multilingues (I18N)
 11. Exigences de sécurité & anti-fraude (SEC)
-12. Schéma de base de données complet (Prisma v2.5)
+12. Schéma de base de données complet (Prisma v2.14)
 13. Modèles de documents (reçu, relance WhatsApp, rapport Z)
 14. Données d'amorçage (Seed)
 15. Critères d'acceptation & recette → `CRITERES_ACCEPTATION.md`
-16. Feuille de route de développement (PHASES 1 → 6)
+16. Feuille de route de développement (PHASES 1 → 9)
 17. Master Prompt d'exécution → `MASTER_PROMPT.md`
 
 ---
@@ -1367,6 +1364,20 @@ Solde restant dû .............. 5 500 FCFA
 
 `register` : une caisse `Caisse 1` — **aucun shift ouvert** au démarrage (le caissier ouvre son shift avec son fond de caisse, `RG-020`).
 
+### 14.3. Catégories (5)
+
+| `nameFr` | `nameEn` | Emoji | Couleur | Rôle |
+| :--- | :--- | :---: | :--- | :--- |
+| Boulangerie | Bakery | 🥖 | `#F59E0B` (Ambre) | Frais de boulangerie |
+| Frais | Fresh Dairy | 🥛 | `#10B981` (Émeraude clair) | Chaîne du froid |
+| Épicerie | Grocery | 🌾 | `#059669` (Vert Émeraude) | Sec, base de l'épicerie |
+| Boissons | Beverages | 🍾 | `#FBBF24` (Ambre clair) | Liquides, sucreries |
+| Ménage | Household | 🧴 | `#1E293B` (Ardoise OLED) | Hygiène, entretien |
+
+> Les couleurs de catégorie restent dans la famille de palette définie par `UI-03`
+> (Vert Émeraude `#059669`, Ambre `#F59E0B`, Noir OLED `#09090B`) — le Noir OLED `#09090B` est
+> réservé au Mode ENEO Outage et ne doit pas être utilisé comme couleur de catégorie.
+
 ### 14.4. Matrice de permissions par défaut (rôle → permission)
 
 > Matrice **de référence** issue de `FCT-104` (rôles) et `FCT-105` (routes protégées) — **modifiable** par
@@ -1389,29 +1400,6 @@ Solde restant dû .............. 5 500 FCFA
 > Lecture de `FCT-104` : `ADMIN` = tout · `MANAGER` = validations + rapports (et caisse/dettes) ·
 > `CASHIER` = caisse + dettes. Le `MANAGER` **voit** `/admin/users` (permission `management`) mais n'y
 > écrit pas (permission `users` absente) — cohérent avec `FCT-112`.
-
-### 14.3. Catégories (5)
-
-| `nameFr` | `nameEn` | Emoji | Couleur | Rôle |
-| :--- | :--- | :---: | :--- | :--- |
-| Boulangerie | Bakery | 🥖 | `#F59E0B` (Ambre) | Frais de boulangerie |
-| Frais | Fresh Dairy | 🥛 | `#10B981` (Émeraude clair) | Chaîne du froid |
-| Épicerie | Grocery | 🌾 | `#059669` (Vert Émeraude) | Sec, base de l'épicerie |
-| Boissons | Beverages | 🍾 | `#FBBF24` (Ambre clair) | Liquides, sucreries |
-| Ménage | Household | 🧴 | `#1E293B` (Ardoise OLED) | Hygiène, entretien |
-
-> Les couleurs de catégorie restent dans la famille de palette définie par `UI-03`
-> (Vert Émeraude `#059669`, Ambre `#F59E0B`, Noir OLED `#09090B`) — le Noir OLED `#09090B` est
-> réservé au Mode ENEO Outage et ne doit pas être utilisé comme couleur de catégorie.
-
-### 14.4. Fournisseurs (4)
-
-| Nom | Téléphone | Contact | Dette initiale |
-| :--- | :--- | :--- | ---: |
-| Grossiste Épicerie du Centre | 677 00 11 22 | M. Etoga | 0 |
-| SODIPRA Distribution | 699 44 55 66 | Mme Kamdem | 125 000 |
-| Minoterie de la Sanaga | 678 77 88 99 | M. Tchoupo | 0 |
-| Boissons Nyong & Fils | 690 12 34 56 | Mme Eyenga | 48 500 |
 
 ### 14.5. Produits (20)
 
@@ -1531,6 +1519,15 @@ npx prisma db seed        # ou : npm run db:seed
 | Comptage produits | 20 produits, 5 catégories, 4 fournisseurs, 6 clients, 4 utilisateurs |
 | `prisma validate` | 0 erreur |
 
+### 14.10. Fournisseurs (4)
+
+| Nom | Téléphone | Contact | Dette initiale |
+| :--- | :--- | :--- | ---: |
+| Grossiste Épicerie du Centre | 677 00 11 22 | M. Etoga | 0 |
+| SODIPRA Distribution | 699 44 55 66 | Mme Kamdem | 125 000 |
+| Minoterie de la Sanaga | 678 77 88 99 | M. Tchoupo | 0 |
+| Boissons Nyong & Fils | 690 12 34 56 | Mme Eyenga | 48 500 |
+
 ---
 
 ## 1️⃣5️⃣ CRITÈRES D'ACCEPTATION & RECETTE
@@ -1540,7 +1537,7 @@ npx prisma db seed        # ou : npm run db:seed
 > Il fait partie intégrante du présent CDC et le complète : le CDC définit **ce qui** doit
 > être fait, le fichier de recette définit **comment** on vérifie que c'est fait.
 
-**Rappel des 14 critères de recette**
+**Rappel des 16 critères de recette**
 
 | ID | Critère | Domaine |
 | :--- | :--- | :--- |
@@ -1560,16 +1557,15 @@ npx prisma db seed        # ou : npm run db:seed
 | `AC-14` | Aucun `// TODO` ni placeholder dans le code livré | Analytics & Qualité |
 | `AC-15` | Gestion des utilisateurs / employés complète et tracée (création, rôle, désactivation, PIN, mot de passe) | Sécurité |
 | `AC-16` | Permissions de rôle configurables : ajout/retrait par l'ADMIN, appliqués par le middleware, tracés | Sécurité |
-| `AC-15` | Gestion des utilisateurs / employés : création, rôle, désactivation, PIN et mot de passe tracés dans `AuditLog` | Sécurité |
 
 > ⚠️ **Règle de couverture** : ces 16 critères sont le **noyau bloquant** de la recette
 > (voir `CRITERES_ACCEPTATION.md` §1). Ils sont complétés par la **matrice de couverture des
-> 120 exigences** ci-dessous : une exigence non couverte par `AC-xx` doit être vérifiée
+> 133 exigences** ci-dessous : une exigence non couverte par `AC-xx` doit être vérifiée
 > par le test unitaire ou la démonstration de phase correspondante.
 
 ---
 
-## 1️⃣6️⃣ FEUILLE DE ROUTE DE DÉVELOPPEMENT (PHASES 1 → 6)
+## 1️⃣6️⃣ FEUILLE DE ROUTE DE DÉVELOPPEMENT (PHASES 1 → 9)
 
 ### 16.1. Règles de conduite
 
@@ -1585,12 +1581,21 @@ npx prisma db seed        # ou : npm run db:seed
 
 | Phase | Intitulé | Modules FCT | Exigences livrées |
 | :--- | :--- | :--- | ---: |
-| **1** | Socle technique & fondations | Module 1 | 37 |
+| **1** | Socle technique & fondations | Module 1 | 32 |
 | **2** | Inventaire, stock & prix | Modules 5, 6 | 19 |
 | **3** | Terminal POS, caisse & encaissement | Modules 2, 3, 4 | 50 |
 | **4** | Clients, dettes, dépenses & analytics | Modules 7, 8 | 22 |
 | **5** | Offline, PWA & synchronisation | Module 9 | 10 |
 | **6** | Recette, durcissement & livraison | Transverse | 133 (revue complète) |
+| **7** | Durcissement métier & ergonomie de terrain (réserves de recette) | Transverse | 0 (corrections transverses) |
+| **8** | Fiabilisation & closure | Transverse | 0 (corrections transverses) |
+| **9** | Migration `next` 16.x | Transverse | 0 (pile imposée — revalidation) |
+
+> **Phases 7 → 9** : ouvertes **après** la livraison des phases 1 → 6, **sur mandat
+> explicite du chef de projet** (30/11/2026 · 03/12/2026 · 12/12/2026) — voir
+> **§ 16.10**. Elles ne créent **aucune** exigence nouvelle : le compteur global
+> reste à **133** exigences et **16** critères `AC`.
+
 
 ### 16.3. PHASE 1 — Socle technique & fondations
 
@@ -1599,7 +1604,7 @@ npx prisma db seed        # ou : npm run db:seed
 | # | Livrable | Exigences | Détail |
 | :--- | :--- | :--- | :--- |
 | 1.1 | Initialisation Next.js 16.4.6 (App Router, React 19) + TypeScript strict + Tailwind + Shadcn UI + Lucide | `§4` | `strict: true`, `noUncheckedIndexedAccess` |
-| 1.2 | Schéma Prisma **v2.2** + migration initiale + seed `§14` | `§12` | `prisma validate` = 0 erreur |
+| 1.2 | Schéma Prisma **v2.14** + migration initiale + seed `§14` | `§12` | `prisma validate` = 0 erreur |
 | 1.3 | Helper `formatFCFA()` (milliers, espace insécable, sans décimales) | `RG-029` | Utilisé partout |
 | 1.4 | i18n `next-intl` : `/locales/fr.json` + `/locales/en.json` + `LanguageSwitcher` 🇫🇷/🇬🇧 | `I18N-01` `I18N-02` `I18N-04` | Bascule sans rechargement |
 | 1.5 | Design system claymorphic : tokens, ombres 3D, boutons ≥ 48 px | `UI-01` `UI-03` `UI-04` `NFR-07` | WebP pour les visuels 3D in-app, pas de Three.js (`UI-02`) — icônes PWA en PNG (`UI-01`) |
@@ -1744,7 +1749,7 @@ npx prisma db seed        # ou : npm run db:seed
 | 6.6 | **0 `// TODO`, 0 `FIXME`, 0 placeholder** dans tout le code livré | `NFR-05` `AC-14` | Recherche automatisée |
 | 6.7 | `tsc --noEmit` = 0 erreur, `npm run lint` = 0 avertissement, `npm run build` = succès | `NFR-05` | — |
 | 6.8 | Documentation : guide caissier FR/EN, guide admin, README | `§3.1` | — |
-| 6.9 | Sign-off de la recette | `CRITERES_ACCEPTATION.md` §5 | 14/14 |
+| 6.9 | Sign-off de la recette | `CRITERES_ACCEPTATION.md` §5 | 16/16 |
 
 **Point de validation P6**
 - [ ] Les 16 critères `AC-01` → `AC-16` sont cochés ✅ dans `CRITERES_ACCEPTATION.md`
@@ -1753,26 +1758,6 @@ npx prisma db seed        # ou : npm run db:seed
 - [ ] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi
 - [ ] Performances mesurées conformes à `NFR-01`
 - [ ] Sign-off signé (Développeur / Recetteur / Administrateur)
-
-### 16.11. Rattachement structurel route → permission requise
-
-> Ce rattachement est **structurel** : il décrit **quelle permission** chaque route exige. Ce que
-> l'`ADMIN` modifie (`FCT-115`), c'est **quelles permissions chaque rôle possède** — jamais
-> le rattachement lui-même.
-
-| Route | Permission requise | Exigence d'origine |
-| :--- | :--- | :--- |
-| `/pos` | `checkout` | `FCT-105` (tous les rôles) |
-| `/debts` | `debts` | `FCT-105` (tous les rôles) |
-| `/admin/*` | `management` | `FCT-105` (Admin/Manager) |
-| `/analytics` | `reports` | `FCT-105` (Admin/Manager) |
-| `/inventory` | `stock` | `FCT-105` (Admin/Manager) |
-| `/suppliers` | `purchases` | `FCT-105` (Admin/Manager) |
-| `/pos/shift` | `cashClose` | `FCT-201`…`FCT-203`, `RG-020`, `RG-021` (CDC v2.8) |
-| `/reports/shifts` | `reports` | `FCT-204`, `FCT-205`, `§13.3` (CDC v2.8) |
-| `/pos/refunds` | `checkout` | `FCT-408` (CDC v2.19) |
-| `/customers` | `debts` | `FCT-701`, `FCT-703` (CDC v2.20) |
-| `/admin/settings` | `settings` | `FCT-702` (CDC v2.20) |
 
 ### 16.9. Matrice de couverture des 133 exigences par phase
 
@@ -1800,6 +1785,54 @@ npx prisma db seed        # ou : npm run db:seed
 
 > **Note de comptage (CDC v2.27).** Les **5** identifiants du lot `P1.5` — `UI-07`, `UI-08`, `UI-09`, `FCT-901`, `CTX-07` — figurent dans **deux** lignes de détail (celle de `P1`, qui les livre, et celle de `P5`, qui les recycle) : ils sont donc comptés **une seule fois**, en `P1`. C'est pourquoi le total par phase (32 + 19 + 50 + 22 + 10 = **133**) ne se lit pas directement comme la somme des lignes de détail, qui énumèrent **133** identifiants **distincts**.
 
+### 16.10. PHASES 7 → 9 — correction, fiabilisation et migration (ouvertes sur mandat)
+
+> Ces trois phases ont été ouvertes **après** la livraison des phases 1 → 6, **sur mandat
+> explicite du chef de projet** (30/11/2026 · 03/12/2026 · 12/12/2026). Elles ne créent
+> **aucune fonctionnalité** et **aucune** exigence : elles ferment des **réserves de
+> recette**, fiabilisent la livraison, puis changent la **pile imposée** et revalident
+> l'ensemble. Le plan d'exécution détaillé — sous-lots, agents, dépendances, gates — est
+> tenu par `PLAN.md` ; le présent § 16 en fixe le **périmètre contractuel**.
+
+| Phase | Intitulé | Ouverture | Nature | Sous-lots | Exigences nouvelles |
+| :--- | :--- | :--- | :--- | ---: | ---: |
+| **7** | Durcissement métier & ergonomie de terrain | 30/11/2026 | fermeture des réserves de recette | 5 | **0** |
+| **8** | Fiabilisation & closure | 03/12/2026 | fiabilisation, traçabilité, dossier de décision | 5 | **0** |
+| **9** | Migration `next` 16.x | 12/12/2026 | changement de la pile imposée + revalidation | 8 | **0** |
+
+**Ce que ces phases ne changent pas** — la matrice de couverture du § 16.9 reste la
+**source** de la couverture : le compteur global est **inchangé** (**133** exigences ·
+**16** critères `AC-01` → `AC-16`), le schéma du § 12 reste en **Prisma v2.14** et
+`AuditLog` reste **append-only**, et les **points de validation** des phases 1 → 6
+(§ 16.1) restent **applicables**. Les amendements du CDC produits par ces phases
+(corrections de compteurs, traçabilité, règles normatives) sont consignés dans
+l'**historique des révisions** : ils **complètent** des exigences existantes, ils n'en
+créent **aucune**.
+
+**Gates** — chaque phase est close par sa **gate** : `P7` **5/5** · `P8` **5/5** (la
+signature humaine du dossier de sign-off **reste à faire**) · `P9` **en cours**. Aucune
+phase n'est engagée sans validation humaine explicite (§ 16.1, règle 1).
+
+### 16.11. Rattachement structurel route → permission requise
+
+> Ce rattachement est **structurel** : il décrit **quelle permission** chaque route exige. Ce que
+> l'`ADMIN` modifie (`FCT-115`), c'est **quelles permissions chaque rôle possède** — jamais
+> le rattachement lui-même.
+
+| Route | Permission requise | Exigence d'origine |
+| :--- | :--- | :--- |
+| `/pos` | `checkout` | `FCT-105` (tous les rôles) |
+| `/debts` | `debts` | `FCT-105` (tous les rôles) |
+| `/admin/*` | `management` | `FCT-105` (Admin/Manager) |
+| `/analytics` | `reports` | `FCT-105` (Admin/Manager) |
+| `/inventory` | `stock` | `FCT-105` (Admin/Manager) |
+| `/suppliers` | `purchases` | `FCT-105` (Admin/Manager) |
+| `/pos/shift` | `cashClose` | `FCT-201`…`FCT-203`, `RG-020`, `RG-021` (CDC v2.8) |
+| `/reports/shifts` | `reports` | `FCT-204`, `FCT-205`, `§13.3` (CDC v2.8) |
+| `/pos/refunds` | `checkout` | `FCT-408` (CDC v2.19) |
+| `/customers` | `debts` | `FCT-701`, `FCT-703` (CDC v2.20) |
+| `/admin/settings` | `settings` | `FCT-702` (CDC v2.20) |
+
 ---
 
 ## 1️⃣7️⃣ MASTER PROMPT D'EXÉCUTION
@@ -1819,12 +1852,12 @@ npx prisma db seed        # ou : npm run db:seed
 | 6 | **ZÉRO placeholder, ZÉRO `// TODO`. Code de production complet uniquement** |
 
 **Règle de sources**
-> Le Cahier des Charges de Référence v2.30 fait FOI. Chaque exigence y est identifiée
+> Le Cahier des Charges de Référence v2.31 fait FOI. Chaque exigence y est identifiée
 > (`RG-xxx`, `FCT-xxx`, `NFR-xx`, `UI-xx`, `I18N-xx`, `SEC-xx`, `CTX-xx`).
 > En cas de doute, applique **la règle citée**, jamais une interprétation personnelle.
 
 **Ordre d'exécution**
-> Suis strictement les **PHASES 1 à 6** de la feuille de route (`§16`). À la fin de chaque
+> Suis strictement les **PHASES 1 à 9** de la feuille de route (`§16`). À la fin de chaque
 > phase, présente le point de validation correspondant et **attends ma confirmation**
 > avant de continuer.
 
@@ -1836,7 +1869,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
-| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.30 |
-| `CRITERES_ACCEPTATION.md` | 16 critères de recette, journal, sign-off | v1.2 — ☐ non validé |
+| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.31 |
+| `CRITERES_ACCEPTATION.md` | 16 critères de recette, journal, sign-off | v1.0 — ☐ non validé |
 | `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
 | `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |
