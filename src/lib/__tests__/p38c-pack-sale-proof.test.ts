@@ -1,12 +1,11 @@
 import "dotenv/config";
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { MovementType, Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
+import { readActionResult } from "@/lib/__tests__/action-payload-reader";
 
 /**
  * Preuve d'exécution **HTTP** du chemin complet **vente + décomposition** —
@@ -242,162 +241,6 @@ async function login(pin: string): Promise<Session> {
   return session;
 }
 
-/**
- * Lit l'identifiant d'une Server Action dans le **build** de production.
- *
- * @param actionName Nom exporté de l'action.
- * @param bundlePath Chemin du bundle serveur qui porte l'action.
- * @returns L'identifiant de l'action.
- */
-function readActionId(actionName: string, bundlePath: string): string {
-  const bundle = readFileSync(resolve(process.cwd(), bundlePath), "utf8");
-
-  const marker = `.then(e=>e.${actionName})`;
-  const index = bundle.indexOf(marker);
-
-  if (index < 0) {
-    throw new Error(`action ${actionName} introuvable dans le build`);
-  }
-
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let match: RegExpExecArray | null = idPattern.exec(bundle.slice(0, index));
-
-  while (match !== null) {
-    actionId = match[1] ?? match[2] ?? null;
-    match = idPattern.exec(bundle.slice(0, index));
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant de l'action ${actionName} introuvable`);
-  }
-
-  return actionId;
-}
-
-/**
- * Découpe un **payload RSC** (React Server Components) en lignes.
- *
- * @param payload Corps brut de la réponse.
- * @returns Les lignes, indexées par identifiant.
- */
-function parseFlightRows(payload: string): Map<number, string> {
-  const rows = new Map<number, string>();
-  let index = 0;
-
-  while (index < payload.length) {
-    const colon = payload.indexOf(":", index);
-
-    if (colon < 0) {
-      break;
-    }
-
-    const id = Number.parseInt(payload.slice(index, colon), 16);
-
-    if (Number.isNaN(id)) {
-      index = colon + 1;
-
-      continue;
-    }
-
-    const tag = payload.charAt(colon + 1);
-    let content = "";
-    let cursor = colon + 1;
-
-    if (tag === "T" || tag === "V") {
-      const comma = payload.indexOf(",", cursor);
-      const length = Number.parseInt(payload.slice(cursor + 1, comma), 16);
-
-      content = payload.slice(comma + 1, comma + 1 + length);
-      cursor = comma + 1 + length;
-
-      if (payload.charAt(cursor) === "\n") {
-        cursor += 1;
-      }
-    } else {
-      const newline = payload.indexOf("\n", cursor);
-
-      content = newline < 0 ? payload.slice(cursor) : payload.slice(cursor, newline);
-      cursor = newline < 0 ? payload.length : newline + 1;
-    }
-
-    rows.set(id, content);
-    index = cursor;
-  }
-
-  return rows;
-}
-
-/**
- * Résout les **références** `$<id>` d'un payload RSC.
- *
- * @param value Valeur à résoudre.
- * @param rows Lignes du payload.
- * @returns La valeur résolue.
- */
-function resolveFlightValue(
-  value: unknown,
-  rows: ReadonlyMap<number, string>,
-): unknown {
-  if (typeof value === "string" && value.startsWith("$")) {
-    const id = Number.parseInt(value.slice(1), 16);
-    const row = rows.get(id);
-
-    if (row === undefined) {
-      return value;
-    }
-
-    if (row.startsWith("{")) {
-      return resolveFlightValue(JSON.parse(row), rows);
-    }
-
-    return row;
-  }
-
-  if (Array.isArray(value)) {
-    return value.map((item) => resolveFlightValue(item, rows));
-  }
-
-  if (typeof value === "object" && value !== null) {
-    const resolved: Record<string, unknown> = {};
-
-    for (const [key, item] of Object.entries(value)) {
-      resolved[key] = resolveFlightValue(item, rows);
-    }
-
-    return resolved;
-  }
-
-  return value;
-}
-
-/**
- * Extrait le **résultat JSON** d'une réponse de Server Action.
- *
- * @param payload Corps brut de la réponse.
- * @returns Le résultat de l'action.
- */
-function parseActionResult(payload: string): Record<string, unknown> {
-  const rows = parseFlightRows(payload);
-  let result: Record<string, unknown> | null = null;
-
-  for (const row of rows.values()) {
-    if (row.startsWith("{")) {
-      result = resolveFlightValue(JSON.parse(row), rows) as Record<
-        string,
-        unknown
-      >;
-
-      break;
-    }
-  }
-
-  if (result === null) {
-    throw new Error(`résultat d'action illisible : ${payload}`);
-  }
-
-  return result;
-}
 
 /**
  * Appelle une Server Action et renvoie son payload brut.
@@ -629,7 +472,7 @@ describe.skipIf(!enabled)(
     it("(a) décompose le carton parent et poursuit la vente", async () => {
       const cashier = await login(CASHIER_PIN);
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(
           cashier,
           "validatePosSaleAction",
@@ -867,7 +710,7 @@ describe.skipIf(!enabled)(
 
       const salesBefore = await prisma.sale.count({ where: { shiftId } });
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(
           cashier,
           "validatePosSaleAction",

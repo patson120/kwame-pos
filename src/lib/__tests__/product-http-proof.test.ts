@@ -3,6 +3,7 @@ import "dotenv/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
 
 /**
  * Preuve d'exécution **HTTP** du catalogue produit — `FCT-501`, `FCT-502`,
@@ -42,12 +43,28 @@ const BASE_URL = process.env["P21_HTTP_BASE"] ?? "http://127.0.0.1:3000";
 /** Le test est ignoré si la preuve HTTP n'est pas demandée explicitement. */
 const enabled = process.env["P21_HTTP_PROOF"] === "1";
 
-/** Identifiants des Server Actions (extraits du bundle client du build). */
+/**
+ * Bundle serveur de la route `/inventory` — il porte les Server Actions du
+ * stock.
+ */
+const INVENTORY_BUNDLE = ".next/server/app/(inventory)/inventory/page.js";
+
+/**
+ * Identifiants des Server Actions du stock — ils sont **relus dans le
+ * build** (jamais recopiés en dur) : la preuve reste donc valide après un
+ * rebuild.
+ */
 const ACTION_IDS = {
-  create: "524ad74ca9518ec7970474bd6c449349743fe46d",
-  update: "f8e02760c1642f0b66d36be81aad746d15899f14",
-  delete: "29266c8aec8ff7d6b08aafb3a55af3dd4fa2d631",
-} as const;
+  get create(): string {
+    return readActionId("createProductAction", INVENTORY_BUNDLE);
+  },
+  get update(): string {
+    return readActionId("updateProductAction", INVENTORY_BUNDLE);
+  },
+  get delete(): string {
+    return readActionId("deleteProductAction", INVENTORY_BUNDLE);
+  },
+};
 
 /** Code-barres du produit de preuve. */
 const PROOF_BARCODE = "7770005553331";
@@ -151,7 +168,7 @@ function multipart(fields: Readonly<Record<string, string>>): {
 
   for (const [name, value] of Object.entries(fields)) {
     parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="1_${name}"\r\n\r\n${value}\r\n`,
+      `--${boundary}\r\nContent-Disposition: form-data; name="_1_${name}"\r\n\r\n${value}\r\n`,
     );
   }
 

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
@@ -188,7 +188,7 @@ export function RefundManager({
    *
    * @param event Événement de soumission du formulaire.
    */
-  function applySearch(event: FormEvent<HTMLFormElement>): void {
+  function applySearch(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
 
     const trimmed = search.trim();

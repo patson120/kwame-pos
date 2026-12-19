@@ -3,6 +3,7 @@ import "dotenv/config";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot `P2.4` — `FCT-506`, `FCT-507`,
@@ -39,12 +40,29 @@ const BASE_URL = process.env["P24_HTTP_BASE"] ?? "http://127.0.0.1:3000";
 const enabled = process.env["P24_HTTP_PROOF"] === "1";
 
 /**
- * Identifiants des Server Actions (extraits du bundle serveur du build).
+ * Bundle serveur de la route `/inventory` — il porte les Server Actions du
+ * stock.
+ */
+const INVENTORY_BUNDLE = ".next/server/app/(inventory)/inventory/page.js";
+
+/**
+ * Bundle serveur de la route `/suppliers` — il porte les Server Actions des
+ * fournisseurs et des bons de commande.
+ */
+const SUPPLIERS_BUNDLE = ".next/server/app/(inventory)/suppliers/page.js";
+
+/**
+ * Identifiants des Server Actions — ils sont **relus dans le build** (jamais
+ * recopiés en dur) : la preuve reste donc valide après un rebuild.
  */
 const ACTION_IDS = {
-  createSupplier: "aea0f9fd501336ec0b1f7d66f76b651a9f53b73b",
-  recordStocktake: "60aa6f9b759ef17379fb10bd59316f490d9ed50e",
-} as const;
+  get createSupplier(): string {
+    return readActionId("createSupplierAction", SUPPLIERS_BUNDLE);
+  },
+  get recordStocktake(): string {
+    return readActionId("recordStocktakeAction", INVENTORY_BUNDLE);
+  },
+};
 
 /** Nom du fournisseur de preuve. */
 const PROOF_SUPPLIER_NAME = "Fournisseur preuve HTTP P2.4";
@@ -150,7 +168,7 @@ function multipart(fields: Readonly<Record<string, string>>): {
 
   for (const [name, value] of Object.entries(fields)) {
     parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="1_${name}"\r\n\r\n${value}\r\n`,
+      `--${boundary}\r\nContent-Disposition: form-data; name="_1_${name}"\r\n\r\n${value}\r\n`,
     );
   }
 

@@ -1,12 +1,12 @@
 "use client";
 
 /*
- * L'import de React est **explicite** : le runner de tests du projet
- * (`vitest`, environnement `node`) compile le JSX en `React.createElement`
- * (runtime classique) — le composant doit donc porter React dans sa portée
- * pour être rendu par `react-dom/server`.
+ * Le runtime JSX est **automatique** : `tsconfig.json` déclare
+ * `"jsx": "react-jsx"` et `vitest.config.ts` impose
+ * `oxc.jsx.runtime: "automatic"` — le JSX est compilé en `jsx(...)`
+ * (et non en `React.createElement`). Aucun import de React n'est donc
+ * nécessaire : le rendu par `react-dom/server` s'en passe.
  */
-import * as React from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";

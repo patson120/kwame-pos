@@ -1,12 +1,10 @@
 import "dotenv/config";
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot `P3.5` — `FCT-201`…`FCT-205`,
@@ -223,44 +221,10 @@ async function login(pin: string): Promise<Session> {
 }
 
 /**
- * Lit l'identifiant de la Server Action de clôture dans le **build**.
- *
- * Le build de production associe chaque Server Action à un identifiant
- * (`server-reference-manifest.json`) ; l'identifiant de l'action de clôture
- * est lu dans le bundle serveur de la page `/pos/shift`, qui mappe les
- * identifiants aux actions exportées.
- *
- * @returns L'identifiant de `closeShiftBlindAction`.
+ * Bundle serveur de la route `/pos/shift` — il porte la Server Action de
+ * clôture de caisse.
  */
-function readCloseActionId(): string {
-  const bundle = readFileSync(
-    resolve(process.cwd(), ".next/server/app/(pos)/pos/shift/page.js"),
-    "utf8",
-  );
-
-  const explicit =
-    /["']?([a-f0-9]{40})["']?:\(\)=>[^;]{0,160}?closeShiftBlindAction/.exec(bundle);
-
-  if (explicit !== null && explicit[1] !== undefined) {
-    return explicit[1];
-  }
-
-  const index = bundle.indexOf("closeShiftBlindAction");
-
-  if (index < 0) {
-    throw new Error("action de clôture introuvable dans le build");
-  }
-
-  const before = bundle.slice(0, index);
-  const candidates = before.match(/"([a-f0-9]{40})"/g) ?? [];
-  const last = candidates[candidates.length - 1];
-
-  if (last === undefined) {
-    throw new Error("identifiant de l'action de clôture introuvable");
-  }
-
-  return last.replace(/"/g, "");
-}
+const SHIFT_BUNDLE = ".next/server/app/(pos)/pos/shift/page.js";
 
 /**
  * Extrait le **texte visible** d'une page HTML (hors charge utile RSC).
@@ -387,8 +351,17 @@ function withoutIntlCatalog(flight: string): {
  * Appelle la Server Action de clôture **à l'aveugle** et renvoie son payload.
  *
  * Le corps de la requête est encodé comme le fait le client React : le
- * formulaire est transported dans un corps `multipart/form-data`, la
+ * formulaire est transporté dans un corps `multipart/form-data`, la
  * référence de l'action dans le champ `0` (`["$K1"]`).
+ *
+ * ## Le préfixe des champs du formulaire — `_1_`
+ *
+ * React 19 encode les entrées d'un `FormData` sous le nom
+ * `<préfixe>_<part>_<clé>` : le client React écrit `_1_<clé>`
+ * (`encodeReply`, `processReply(root, "", …)`), et le serveur relit le même
+ * préfixe (`case "K"` de `parseModelString`). Un préfixe `1_` — sans le
+ * tiret bas initial — laisse donc l'action **recevoir un formulaire vide** :
+ * elle s'exécute, mais sur des champs absents.
  *
  * @param session Session authentifiée du manager.
  * @param values Champs du formulaire de clôture.
@@ -398,7 +371,7 @@ async function callCloseAction(
   session: Session,
   values: Readonly<Record<string, string>>,
 ): Promise<string> {
-  const actionId = readCloseActionId();
+  const actionId = readActionId("closeShiftBlindAction", SHIFT_BUNDLE);
   const form = new FormData();
 
   /*
@@ -408,7 +381,7 @@ async function callCloseAction(
    * le client React (`encodeReply`).
    */
   for (const [key, value] of Object.entries(values)) {
-    form.set(`1_${key}`, value);
+    form.set(`_1_${key}`, value);
   }
 
   form.set("0", '["$K1"]');

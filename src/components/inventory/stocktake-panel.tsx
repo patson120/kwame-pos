@@ -94,7 +94,7 @@ export function StocktakePanel({ products }: StocktakePanelProps) {
    * @returns Le résultat de la Server Action.
    */
   async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
+    event: React.SubmitEvent<HTMLFormElement>,
   ): Promise<void> {
     event.preventDefault();
 

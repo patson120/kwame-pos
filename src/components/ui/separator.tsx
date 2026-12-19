@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * Séparateur horizontal ou vertical.
  */
 const Separator = React.forwardRef<
-  React.ElementRef<typeof SeparatorPrimitive.Root>,
+  React.ComponentRef<typeof SeparatorPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof SeparatorPrimitive.Root>
 >(
   (

@@ -18,7 +18,9 @@
 #
 # ## Protocole — une itération
 #
-# 1. arrêt du serveur de production (`next start`) ;
+# 1. arrêt du serveur de production (`next start`) — **ciblé sur le port de
+#    la campagne** : les serveurs Next des autres processus de la machine ne
+#    sont pas touchés ;
 # 2. réinitialisation de la base (`prisma migrate reset --force --skip-seed`)
 #    puis réamorçage (`prisma db seed`) — **état de référence identique** pour
 #    chaque preuve ;
@@ -60,6 +62,33 @@
 # | `KEEP_BASE` | `0` | `1` = ne restaure pas la base en fin de campagne |
 # | `PREBUILD` | `0` | `1` = reconstruit l'application avant la campagne |
 # | `CLOCKSHIFT` | `1` | `0` = ne joue pas les 4 décalages d'horloge |
+#
+# ### Propagation de `BASE_URL` vers les preuves
+#
+# Chaque preuve lit **sa propre** variable d'URL — `P21_HTTP_BASE`,
+# `P38C_TIMING_BASE`, `P61_RECETTE_BASE`, … — dont la valeur de repli est
+# `http://127.0.0.1:3000`. Le runner démarr pourtant le serveur de production
+# sur le port **déduit de `BASE_URL`** : sans propagation, une campagne jouée
+# sur un port ≠ 3000 échouerait **toutes** les preuves HTTP en
+# `ECONNREFUSED` (le serveur serait au bon port, les preuves parleraient à
+# 3000).
+#
+# Le runner propage donc `BASE_URL` vers ces variables — **sauf** si la
+# variable est **déjà définie** dans l'environnement : une variable
+# *explicite* reste **prioritaire**.
+#
+# ```bash
+# # port propagé à toutes les preuves
+# BASE_URL=http://127.0.0.1:3111 scripts/replay-proofs.sh P21 P83
+#
+# # la variable explicite l'emporte pour la preuve concerned (P21),
+# # les autres preuves suivent `BASE_URL`
+# P21_HTTP_BASE=http://127.0.0.1:3000 \
+#   BASE_URL=http://127.0.0.1:3111 scripts/replay-proofs.sh P21
+# ```
+#
+# Les variables concernées sont **découvertes dans les fichiers de preuve**
+# eux-mêmes : la liste ne peut pas diverger de l'inventaire des preuves.
 #
 # ## Code de sortie
 #
@@ -184,6 +213,80 @@ CLOCKSHIFT_VAR="P23_SCENARIO_PROOF"
 EXPECTED_DB_CHECKS=137
 
 # ---------------------------------------------------------------------------
+# Propagation de `BASE_URL` vers les variables d'URL des preuves
+# ---------------------------------------------------------------------------
+#
+# Chaque preuve lit **sa propre** variable d'URL — `P21_HTTP_BASE`,
+# `P38C_TIMING_BASE`, `P61_RECETTE_BASE`, … — avec la valeur de repli
+# `http://127.0.0.1:3000`. Le runner, lui, démarre le serveur de production
+# sur le port **déduit de `BASE_URL`**.
+#
+# Sans propagation, une campagne jouée sur un port ≠ 3000 échouerait
+# **toutes** les preuves HTTP en `ECONNREFUSED` : le serveur serait bien
+# démarré au bon port, mais les preuves parleraient toujours à 3000.
+#
+# `BASE_URL` est donc propagé vers ces variables — **sauf** si la variable
+# est **déjà définie** dans l'environnement : une variable *explicite* reste
+# prioritaire (usage courant : `P21_HTTP_BASE=… BASE_URL=…` → c'est
+# `P21_HTTP_BASE` qui l'emporte, pour cette preuve).
+#
+# Les variables concernées sont **découvertes dans les fichiers de preuve**
+# eux-mêmes (`process.env["P…_BASE"]`) : la liste ne peut donc pas diverger
+# de l'inventaire des preuves.
+
+HTTP_BASE_VARS=()
+PROPAGATED_VARS=()
+EXPLICIT_VARS=()
+
+collect_http_base_vars() {
+  local entry
+  local files
+  local file
+  local name
+  local -a file_list
+  local old_ifs
+
+  for entry in "${PROOFS[@]}"; do
+    IFS='|' read -r _ files _ <<< "${entry}"
+    old_ifs="${IFS}"
+    IFS=";"
+    read -r -a file_list <<< "${files}"
+    IFS="${old_ifs}"
+    for file in "${file_list[@]}"; do
+      [ -f "${file}" ] || continue
+      while IFS= read -r name; do
+        [ -n "${name}" ] && HTTP_BASE_VARS+=("${name}")
+      done < <(
+        grep -oE 'process\.env\["P[0-9]+[A-Z_]*_BASE"\]' "${file}" 2>/dev/null \
+          | grep -oE 'P[0-9]+[A-Z_]*_BASE' \
+          | sort -u
+      )
+    done
+  done
+}
+
+collect_http_base_vars
+
+# Propagation : une variable **déjà définie** dans l'environnement garde sa
+# valeur (priorité de l'explicite) ; sinon elle reçoit `BASE_URL`.
+while IFS= read -r name; do
+  [ -z "${name}" ] && continue
+  if [ -n "${!name:-}" ]; then
+    EXPLICIT_VARS+=("${name}")
+  else
+    export "${name}=${BASE_URL}"
+    PROPAGATED_VARS+=("${name}")
+  fi
+done < <(printf '%s\n' "${HTTP_BASE_VARS[@]}" | sort -u)
+
+# Récapitulatif de la propagation (toujours affiché, quel que soit le mode).
+explicit_detail=""
+for name in ${EXPLICIT_VARS[@]+"${EXPLICIT_VARS[@]}"}; do
+  explicit_detail+="${name}=${!name} "
+done
+echo "propagation BASE_URL=${BASE_URL} → ${#PROPAGATED_VARS[@]} variable(s) d'URL des preuves — variables explicites conservées : ${#EXPLICIT_VARS[@]} ${explicit_detail}"
+
+# ---------------------------------------------------------------------------
 # Utilitaires
 # ---------------------------------------------------------------------------
 
@@ -256,12 +359,43 @@ selected() {
   return 1
 }
 
-# Arrêt du serveur de production. Le motif est échappé (`[n]ext-…`) pour que
-# `pkill` ne se tue pas lui-même.
+# Arrêt du serveur de production — **ciblé sur le port de la campagne**.
+#
+# L'arrêt global (`pkill -f "next-server"`) tuerait **tous** les serveurs
+# Next de la machine : ceux des autres agents ou de l'outillage du poste.
+# Seuls les processus qui **écoutent sur `${PORT}`** sont arrêtés — plus le
+# processus `next start` correspondant, identifié par son port.
+#
+# Repli : si `ss` est indisponible, l'arrêt global historique est employé
+# (l'environnement de campagne est alors supposé dédié).
 stop_server() {
-  pkill -f "[n]ext-server" >/dev/null 2>&1
-  pkill -f "[n]ext start" >/dev/null 2>&1
-  sleep 1
+  local pid
+  local stopped=0
+
+  if command -v ss >/dev/null 2>&1; then
+    while IFS= read -r pid; do
+      [ -n "${pid}" ] || continue
+      if kill "${pid}" >/dev/null 2>&1; then
+        stopped=1
+      fi
+    done < <(
+      ss -ltnpH "sport = :${PORT}" 2>/dev/null \
+        | grep -oE 'pid=[0-9]+' \
+        | cut -d= -f2 \
+        | sort -u
+    )
+    # Le processus `next start` (parent du `next-server`) peut survivre à
+    # l'arrêt de son enfant : il est arrêté lui aussi, **par port**.
+    pkill -f "[n]ext start .*-p ${PORT}" >/dev/null 2>&1 || true
+  else
+    pkill -f "[n]ext-server" >/dev/null 2>&1 || true
+    pkill -f "[n]ext start" >/dev/null 2>&1 || true
+    stopped=1
+  fi
+
+  if [ "${stopped}" -eq 1 ]; then
+    sleep 1
+  fi
 }
 
 # Démarrage du serveur de production + attente de disponibilité.
@@ -488,6 +622,8 @@ fi
 
 echo "=== CAMPAGNE DE PREUVE — runner versionné ===" | tee -a "${CAMPAIGN_LOG}"
 echo "base=${BASE_URL} port=${PORT} contrôles db:verify attendus=${EXPECTED_DB_CHECKS}" | tee -a "${CAMPAIGN_LOG}"
+echo "propagation BASE_URL → ${#PROPAGATED_VARS[@]} variable(s) d'URL des preuves — variables explicites conservées : ${#EXPLICIT_VARS[@]}" \
+  | tee -a "${CAMPAIGN_LOG}"
 echo "début=$(date -Is)" | tee -a "${CAMPAIGN_LOG}"
 
 preflight_output=""

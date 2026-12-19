@@ -1,12 +1,11 @@
 import "dotenv/config";
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { Prisma, TicketStatus } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
+import { readActionResult } from "@/lib/__tests__/action-payload-reader";
 import { buildManagerAuthorizationPayload } from "@/lib/manager-authorization";
 import { signManagerAuthorization } from "@/server/sales/manager-authorization";
 
@@ -160,39 +159,10 @@ async function login(pin: string): Promise<Session> {
 }
 
 /**
- * Lit l'identifiant d'une Server Action dans le **build** de production.
- *
- * @param actionName Nom exporté de l'action.
- * @returns L'identifiant de l'action.
+ * Bundle serveur de la route `/pos` — il porte les Server Actions du
+ * terminal.
  */
-function readActionId(actionName: string): string {
-  const bundle = readFileSync(
-    resolve(process.cwd(), ".next/server/app/(pos)/pos/page.js"),
-    "utf8",
-  );
-
-  const marker = `.then(e=>e.${actionName})`;
-  const index = bundle.indexOf(marker);
-
-  if (index < 0) {
-    throw new Error(`action ${actionName} introuvable dans le build`);
-  }
-
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let match: RegExpExecArray | null = idPattern.exec(bundle.slice(0, index));
-
-  while (match !== null) {
-    actionId = match[1] ?? match[2] ?? null;
-    match = idPattern.exec(bundle.slice(0, index));
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant de l'action ${actionName} introuvable`);
-  }
-
-  return actionId;
-}
+const POS_BUNDLE = ".next/server/app/(pos)/pos/page.js";
 
 /**
  * Appelle une Server Action du terminal et renvoie son payload brut.
@@ -207,7 +177,7 @@ async function callAction(
   actionName: string,
   ...args: readonly unknown[]
 ): Promise<string> {
-  const actionId = readActionId(actionName);
+  const actionId = readActionId(actionName, POS_BUNDLE);
 
   const response = await session.fetch(`${BASE_URL}/pos`, {
     method: "POST",
@@ -219,22 +189,6 @@ async function callAction(
   });
 
   return response.text();
-}
-
-/**
- * Extrait le **résultat JSON** d'une réponse de Server Action.
- *
- * @param payload Corps brut de la réponse.
- * @returns Le résultat de l'action.
- */
-function parseActionResult(payload: string): Record<string, unknown> {
-  const match = /\d+:(\{.*\})/.exec(payload);
-
-  if (match === null || match[1] === undefined) {
-    throw new Error(`résultat d'action illisible : ${payload}`);
-  }
-
-  return JSON.parse(match[1]) as Record<string, unknown>;
 }
 
 /**
@@ -305,7 +259,7 @@ describe.skipIf(!enabled)(
         where: { details: { contains: shiftId } },
       });
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "authorizePosLineDetailPriceAction", {
           productId: lait,
           quantityMilli: 10_000,
@@ -329,7 +283,7 @@ describe.skipIf(!enabled)(
       const lait = await productId(LAIT_BARCODE);
       const reason = "Accord commercial exceptionnel";
 
-      const issued = parseActionResult(
+      const issued = readActionResult(
         await callAction(cashier, "requestPosManagerAuthorizationAction", {
           pin: MANAGER_PIN,
           scope: "DETAIL_PRICE",
@@ -345,7 +299,7 @@ describe.skipIf(!enabled)(
         return;
       }
 
-      const authorized = parseActionResult(
+      const authorized = readActionResult(
         await callAction(cashier, "authorizePosLineDetailPriceAction", {
           productId: lait,
           quantityMilli: 10_000,
@@ -372,7 +326,7 @@ describe.skipIf(!enabled)(
       const lait = await productId(LAIT_BARCODE);
       const reason = "Accord commercial exceptionnel";
 
-      const issued = parseActionResult(
+      const issued = readActionResult(
         await callAction(cashier, "requestPosManagerAuthorizationAction", {
           pin: MANAGER_PIN,
           scope: "DETAIL_PRICE",
@@ -387,7 +341,7 @@ describe.skipIf(!enabled)(
         return;
       }
 
-      const suspended = parseActionResult(
+      const suspended = readActionResult(
         await callAction(cashier, "suspendPosTicketAction", {
           shiftId,
           ticketName: "Preuve (c) dérogation autorisée",
@@ -458,7 +412,7 @@ describe.skipIf(!enabled)(
         secret,
       );
 
-      const wrongScope = parseActionResult(
+      const wrongScope = readActionResult(
         await callAction(cashier, "requestPosManagerAuthorizationAction", {
           pin: MANAGER_PIN,
           scope: "DISCOUNT",
@@ -477,7 +431,7 @@ describe.skipIf(!enabled)(
         ];
 
       for (const candidate of candidates) {
-        const refused = parseActionResult(
+        const refused = readActionResult(
           await callAction(cashier, "authorizePosLineDetailPriceAction", {
             productId: lait,
             quantityMilli: 10_000,
@@ -494,7 +448,7 @@ describe.skipIf(!enabled)(
        * Un jeton **rejoué** : la suspension qui a consommé le jeton ne peut
        * plus l'utiliser — la ligne est re-tarifiée au prix de gros.
        */
-      const issued = parseActionResult(
+      const issued = readActionResult(
         await callAction(cashier, "requestPosManagerAuthorizationAction", {
           pin: MANAGER_PIN,
           scope: "DETAIL_PRICE",
@@ -509,7 +463,7 @@ describe.skipIf(!enabled)(
         return;
       }
 
-      const first = parseActionResult(
+      const first = readActionResult(
         await callAction(cashier, "suspendPosTicketAction", {
           shiftId,
           ticketName: "Preuve (d) rejeu — premier usage",
@@ -529,7 +483,7 @@ describe.skipIf(!enabled)(
 
       expect(first.ok).toBe(true);
 
-      const second = parseActionResult(
+      const second = readActionResult(
         await callAction(cashier, "suspendPosTicketAction", {
           shiftId,
           ticketName: "Preuve (d) rejeu — second usage",
@@ -567,7 +521,7 @@ describe.skipIf(!enabled)(
       const lait = await productId(LAIT_BARCODE);
       const reason = "Quantité modifiée après validation";
 
-      const issued = parseActionResult(
+      const issued = readActionResult(
         await callAction(cashier, "requestPosManagerAuthorizationAction", {
           pin: MANAGER_PIN,
           scope: "DETAIL_PRICE",
@@ -582,7 +536,7 @@ describe.skipIf(!enabled)(
         return;
       }
 
-      const suspended = parseActionResult(
+      const suspended = readActionResult(
         await callAction(cashier, "suspendPosTicketAction", {
           shiftId,
           ticketName: "Preuve (e) quantité modifiée",
@@ -635,7 +589,7 @@ describe.skipIf(!enabled)(
       const lait = await productId(LAIT_BARCODE);
       const reason = "Accord commercial exceptionnel";
 
-      const issued = parseActionResult(
+      const issued = readActionResult(
         await callAction(cashier, "requestPosManagerAuthorizationAction", {
           pin: MANAGER_PIN,
           scope: "DETAIL_PRICE",
@@ -650,7 +604,7 @@ describe.skipIf(!enabled)(
         return;
       }
 
-      const suspended = parseActionResult(
+      const suspended = readActionResult(
         await callAction(cashier, "suspendPosTicketAction", {
           shiftId,
           ticketName: "Preuve (g) dérogation figée",
@@ -691,7 +645,7 @@ describe.skipIf(!enabled)(
 
       // La **reprise** restitue la dérogation : la ligne reste identifiable,
       // et le responsable est nommé.
-      const resumed = parseActionResult(
+      const resumed = readActionResult(
         await callAction(cashier, "resumePosTicketAction", suspended.data.saleId),
       ) as {
         readonly ok: boolean;

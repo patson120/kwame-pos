@@ -74,6 +74,11 @@ Un rapport sans ces 4 parties est rejeté par l'architecte.
 > **Complément `P9.2` (18/12/2026)** : `src/components/audit/**` (auteur : `p6-recette`) et
 > `src/components/analytics/**` (auteur : `p4-client`) n'étaient attribués à **aucun** dépôt —
 > ambiguïté levée avant la phase 9, qui les touche (`P9.5` : `startTransition(async …)`).
+>
+> **Complément `P9.5` (19/12/2026)** : `src/components/customers/**` · `src/components/expenses/**`
+> · `src/components/settings/**` n'étaient attribués à **aucun** dépôt — attribués à
+> **`p4-client`** (auteur : phases `P4.1`, `P4.2a`, `P4.3`, `P4.3 bis`), conformément au
+> précédent de `P9.1`.
 
 ## 6. Base de données locale
 

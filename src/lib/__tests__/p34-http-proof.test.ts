@@ -1,12 +1,11 @@
 import "dotenv/config";
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { Prisma, TicketStatus } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
+import { readActionResult } from "@/lib/__tests__/action-payload-reader";
 import { buildManagerAuthorizationPayload } from "@/lib/manager-authorization";
 import { signManagerAuthorization } from "@/server/sales/manager-authorization";
 
@@ -163,39 +162,10 @@ async function login(pin: string): Promise<Session> {
 }
 
 /**
- * Lit l'identifiant d'une Server Action dans le **build** de production.
- *
- * @param actionName Nom exporté de l'action.
- * @returns L'identifiant de l'action.
+ * Bundle serveur de la route `/pos` — il porte les Server Actions du
+ * terminal.
  */
-function readActionId(actionName: string): string {
-  const bundle = readFileSync(
-    resolve(process.cwd(), ".next/server/app/(pos)/pos/page.js"),
-    "utf8",
-  );
-
-  const marker = `.then(e=>e.${actionName})`;
-  const index = bundle.indexOf(marker);
-
-  if (index < 0) {
-    throw new Error(`action ${actionName} introuvable dans le build`);
-  }
-
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let match: RegExpExecArray | null = idPattern.exec(bundle.slice(0, index));
-
-  while (match !== null) {
-    actionId = match[1] ?? match[2] ?? null;
-    match = idPattern.exec(bundle.slice(0, index));
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant de l'action ${actionName} introuvable`);
-  }
-
-  return actionId;
-}
+const POS_BUNDLE = ".next/server/app/(pos)/pos/page.js";
 
 /**
  * Appelle une Server Action du terminal et renvoie son payload brut.
@@ -210,7 +180,7 @@ async function callAction(
   actionName: string,
   ...args: readonly unknown[]
 ): Promise<string> {
-  const actionId = readActionId(actionName);
+  const actionId = readActionId(actionName, POS_BUNDLE);
 
   const response = await session.fetch(`${BASE_URL}/pos`, {
     method: "POST",
@@ -222,22 +192,6 @@ async function callAction(
   });
 
   return response.text();
-}
-
-/**
- * Extrait le **résultat JSON** d'une réponse de Server Action.
- *
- * @param payload Corps brut de la réponse.
- * @returns Le résultat de l'action.
- */
-function parseActionResult(payload: string): Record<string, unknown> {
-  const match = /\d+:(\{.*\})/.exec(payload);
-
-  if (match === null || match[1] === undefined) {
-    throw new Error(`résultat d'action illisible : ${payload}`);
-  }
-
-  return JSON.parse(match[1]) as Record<string, unknown>;
 }
 
 /**
@@ -316,7 +270,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
       ],
     });
 
-    const result = parseActionResult(payload) as {
+    const result = readActionResult(payload) as {
       readonly ok: boolean;
       readonly code: string | null;
     };
@@ -331,7 +285,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
   it("(b) le PIN Manager refuse un PIN de caissier et émet un jeton pour un responsable", async () => {
     const cashier = await login(CASHIER_PIN);
 
-    const refused = parseActionResult(
+    const refused = readActionResult(
       await callAction(
         cashier,
         "requestPosManagerAuthorizationAction",
@@ -344,7 +298,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
     // compte sans permission (`A2`).
     expect(refused.code).toBe("manager-pin-invalid");
 
-    const issued = parseActionResult(
+    const issued = readActionResult(
       await callAction(
         cashier,
         "requestPosManagerAuthorizationAction",
@@ -366,7 +320,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
     const cashier = await login(CASHIER_PIN);
     const lait = await productId(LAIT_BARCODE);
 
-    const issued = parseActionResult(
+    const issued = readActionResult(
       await callAction(
         cashier,
         "requestPosManagerAuthorizationAction",
@@ -403,7 +357,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
       ],
     });
 
-    const result = parseActionResult(payload) as {
+    const result = readActionResult(payload) as {
       readonly ok: boolean;
       readonly data: { readonly saleId: string } | null;
     };
@@ -466,7 +420,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
       secret,
     );
 
-    const wrongScope = parseActionResult(
+    const wrongScope = readActionResult(
       await callAction(
         cashier,
         "requestPosManagerAuthorizationAction",
@@ -509,7 +463,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
         ],
       });
 
-      const result = parseActionResult(payload) as {
+      const result = readActionResult(payload) as {
         readonly ok: boolean;
         readonly code: string | null;
       };
@@ -524,7 +478,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
     const lait = await productId(LAIT_BARCODE);
     const riz = await productId(RIZ_BARCODE);
 
-    const suspended = parseActionResult(
+    const suspended = readActionResult(
       await callAction(cashier, "suspendPosTicketAction", {
         shiftId,
         ticketName: "Preuve (e) ticket à annuler",
@@ -546,7 +500,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
     const saleId = suspended.data.saleId;
 
     // Sans autorisation, l'annulation est **refusée**.
-    const refused = parseActionResult(
+    const refused = readActionResult(
       await callAction(cashier, "cancelPosTicketItemAction", {
         saleId,
         productId: lait,
@@ -559,7 +513,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
     expect(refused.code).toBe("manager-authorization-invalid");
 
     // Sans motif, l'annulation est **refusée**.
-    const issued = parseActionResult(
+    const issued = readActionResult(
       await callAction(
         cashier,
         "requestPosManagerAuthorizationAction",
@@ -577,7 +531,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
       return;
     }
 
-    const cancelled = parseActionResult(
+    const cancelled = readActionResult(
       await callAction(cashier, "cancelPosTicketItemAction", {
         saleId,
         productId: lait,
@@ -658,7 +612,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
     const lait = await productId(LAIT_BARCODE);
     const riz = await productId(RIZ_BARCODE);
 
-    const suspended = parseActionResult(
+    const suspended = readActionResult(
       await callAction(cashier, "suspendPosTicketAction", {
         shiftId,
         ticketName: "Preuve (h) motif divergent",
@@ -680,7 +634,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
     const saleId = suspended.data.saleId;
 
     // Le jeton est **émis** avec le motif A.
-    const issued = parseActionResult(
+    const issued = readActionResult(
       await callAction(
         cashier,
         "requestPosManagerAuthorizationAction",
@@ -707,7 +661,7 @@ describe.skipIf(!enabled)("PIN Manager et remises — preuve HTTP (P3.4)", () =>
 
     // L'action sensible est **présentée** avec le motif B : le motif signé
     // est le motif A.
-    const refused = parseActionResult(
+    const refused = readActionResult(
       await callAction(cashier, "cancelPosTicketItemAction", {
         saleId,
         productId: lait,

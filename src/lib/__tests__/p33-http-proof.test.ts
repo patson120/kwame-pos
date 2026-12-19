@@ -1,13 +1,13 @@
 import "dotenv/config";
 
 import { randomInt } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import { Prisma, TicketStatus } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
+import { readActionResult } from "@/lib/__tests__/action-payload-reader";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot `P3.3` — `FCT-307`, `FCT-309`,
@@ -243,50 +243,10 @@ async function login(pin: string): Promise<Session> {
 }
 
 /**
- * Lit l'identifiant d'une Server Action dans le **build** de production.
- *
- * @param actionName Nom exporté de l'action.
- * @returns L'identifiant de l'action.
+ * Bundle serveur de la route `/pos` — il porte les Server Actions du
+ * terminal.
  */
-function readActionId(actionName: string): string {
-  const bundle = readFileSync(
-    resolve(process.cwd(), ".next/server/app/(pos)/pos/page.js"),
-    "utf8",
-  );
-
-  /*
-   * Le bundle associe chaque identifiant à son action dans un **objet
-   * unique** : les entrées sont séparées par des virgules, et l'identifiant
-   * n'est cité que lorsqu'il commence par un chiffre (sinon c'est un
-   * identifiant JavaScript valide).
-   *
-   * L'identifiant recherché est donc celui qui **précède** l'action : on
-   * part de la position de l'action et on remonte au dernier identifiant
-   * rencontré. Une expression régulière tenant compte des virgules se
-   *Leave matcher la mauvaise entrée.
-   */
-  const marker = `.then(e=>e.${actionName})`;
-  const index = bundle.indexOf(marker);
-
-  if (index < 0) {
-    throw new Error(`action ${actionName} introuvable dans le build`);
-  }
-
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let match: RegExpExecArray | null = idPattern.exec(bundle.slice(0, index));
-
-  while (match !== null) {
-    actionId = match[1] ?? match[2] ?? null;
-    match = idPattern.exec(bundle.slice(0, index));
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant de l'action ${actionName} introuvable`);
-  }
-
-  return actionId;
-}
+const POS_BUNDLE = ".next/server/app/(pos)/pos/page.js";
 
 /**
  * Appelle une Server Action du terminal et renvoie son payload brut.
@@ -305,7 +265,7 @@ async function callAction(
   actionName: string,
   ...args: readonly unknown[]
 ): Promise<string> {
-  const actionId = readActionId(actionName);
+  const actionId = readActionId(actionName, POS_BUNDLE);
 
   const response = await session.fetch(`${BASE_URL}/pos`, {
     method: "POST",
@@ -317,26 +277,6 @@ async function callAction(
   });
 
   return response.text();
-}
-
-/**
- * Extrait le **résultat JSON** d'une réponse de Server Action.
- *
- * La réponse est un flux « flight » : chaque ligne porte un numéro de ligne
- * puis la valeur JSON. Le résultat de l'action est l'objet JSON de la ligne
- * qui suit la ligne d'en-tête.
- *
- * @param payload Corps brut de la réponse.
- * @returns Le résultat de l'action.
- */
-function parseActionResult(payload: string): Record<string, unknown> {
-  const match = /\d+:(\{.*\})/.exec(payload);
-
-  if (match === null || match[1] === undefined) {
-    throw new Error(`résultat d'action illisible : ${payload}`);
-  }
-
-  return JSON.parse(match[1]) as Record<string, unknown>;
 }
 
 describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
@@ -431,7 +371,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       ],
     });
 
-    const result = parseActionResult(payload) as {
+    const result = readActionResult(payload) as {
       readonly ok: boolean;
       readonly data: { readonly invoiceNo: string } | null;
     };
@@ -488,7 +428,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       ],
     });
 
-    const result = parseActionResult(payload) as {
+    const result = readActionResult(payload) as {
       readonly ok: boolean;
       readonly code: string | null;
     };
@@ -527,7 +467,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       sale.id,
     );
 
-    const result = parseActionResult(resumed) as {
+    const result = readActionResult(resumed) as {
       readonly ok: boolean;
       readonly data: {
         readonly invoiceNo: string;
@@ -594,7 +534,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
         ],
       });
 
-      const result = parseActionResult(payload) as {
+      const result = readActionResult(payload) as {
         readonly ok: boolean;
         readonly data: { readonly saleId: string; readonly invoiceNo: string } | null;
       };
@@ -607,7 +547,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
     const first = await suspend("Ticket fusion A");
     const second = await suspend("Ticket fusion B");
 
-    const merged = parseActionResult(
+    const merged = readActionResult(
       await callAction(cashier, "mergePosTicketsAction", first, second),
     ) as {
       readonly ok: boolean;
@@ -634,7 +574,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
     expect(mergedSale?.totalAmount.toFixed(2)).toBe("700.00");
 
     // La suppression est tracée dans le journal d'audit (`SEC-01`).
-    const deleted = parseActionResult(
+    const deleted = readActionResult(
       await callAction(cashier, "deletePosTicketAction", first),
     ) as { readonly ok: boolean };
 
@@ -677,7 +617,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       ],
     });
 
-    const result = parseActionResult(payload) as {
+    const result = readActionResult(payload) as {
       readonly ok: boolean;
       readonly data: { readonly invoiceNo: string } | null;
     };
@@ -721,7 +661,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
         ],
       });
 
-      const result = parseActionResult(payload) as {
+      const result = readActionResult(payload) as {
         readonly ok: boolean;
         readonly data: { readonly saleId: string } | null;
       };
@@ -734,7 +674,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
     const first = await suspend("Ticket fusion (apercu) A", 10_000);
     const second = await suspend("Ticket fusion (apercu) B", 3_000);
 
-    const preview = parseActionResult(
+    const preview = readActionResult(
       await callAction(cashier, "previewPosTicketMergeAction", first, second),
     ) as {
       readonly ok: boolean;
@@ -764,7 +704,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
     expect(previewLine?.totalAmount).toBe("4160");
     expect(preview.data?.combinedTotalAmount).toBe("4250");
 
-    const merged = parseActionResult(
+    const merged = readActionResult(
       await callAction(cashier, "mergePosTicketsAction", first, second),
     ) as { readonly ok: boolean };
 
@@ -835,7 +775,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       ],
     });
 
-    const result = parseActionResult(payload) as {
+    const result = readActionResult(payload) as {
       readonly ok: boolean;
       readonly data: {
         readonly lines: readonly {
@@ -891,7 +831,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       ],
     });
 
-    const suspendResult = parseActionResult(suspendPayload) as {
+    const suspendResult = readActionResult(suspendPayload) as {
       readonly ok: boolean;
       readonly data: { readonly saleId: string } | null;
     };
@@ -906,7 +846,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
      */
     const cashier = await login(CASHIER_PIN);
 
-    const removed = parseActionResult(
+    const removed = readActionResult(
       await callAction(cashier, "deletePosTicketAction", saleId),
     ) as { readonly ok: boolean };
 
@@ -987,7 +927,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
     // Le CASHIER est **refusé** : le ticket n'appartient pas au shift courant.
     const cashier = await login(CASHIER_PIN);
 
-    const refused = parseActionResult(
+    const refused = readActionResult(
       await callAction(cashier, "deletePosTicketAction", sale.id),
     ) as { readonly ok: boolean; readonly code: string | null };
 
@@ -1005,7 +945,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
     // Le MANAGER, porteur de `management`, peut le supprimer.
     const manager = await login(MANAGER_PIN);
 
-    const removed = parseActionResult(
+    const removed = readActionResult(
       await callAction(manager, "deletePosTicketAction", sale.id),
     ) as { readonly ok: boolean };
 
@@ -1050,7 +990,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       },
     );
 
-    const result = parseActionResult(payload) as {
+    const result = readActionResult(payload) as {
       readonly ok: boolean;
       readonly data: {
         readonly lines: readonly {
@@ -1097,7 +1037,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       ],
     });
 
-    const suspended = parseActionResult(suspendPayload) as {
+    const suspended = readActionResult(suspendPayload) as {
       readonly ok: boolean;
       readonly data: {
         readonly lines: readonly {
@@ -1146,7 +1086,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
         ],
       });
 
-      const result = parseActionResult(payload) as {
+      const result = readActionResult(payload) as {
         readonly ok: boolean;
         readonly data: { readonly saleId: string } | null;
       };
@@ -1167,7 +1107,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
         data: { sellPrice: originalPrice.mul(2) },
       });
 
-      const preview = parseActionResult(
+      const preview = readActionResult(
         await callAction(cashier, "previewPosTicketMergeAction", first, second),
       ) as {
         readonly ok: boolean;
@@ -1186,7 +1126,7 @@ describe.skipIf(!enabled)("tickets suspendus — preuve HTTP (P3.3)", () => {
       expect(preview.data?.totalAmount).toBe("5600");
       expect(preview.data?.combinedTotalAmount).toBe("2800");
 
-      const merged = parseActionResult(
+      const merged = readActionResult(
         await callAction(cashier, "mergePosTicketsAction", first, second),
       ) as { readonly ok: boolean; readonly code: string | null };
 

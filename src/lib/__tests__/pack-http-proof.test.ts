@@ -4,6 +4,7 @@ import { MovementType } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
 import { PACK_BREAKDOWN_REASON_CODE } from "@/lib/pack-reason";
 
 /**
@@ -51,11 +52,22 @@ const BASE_URL = process.env["P22_HTTP_BASE"] ?? "http://127.0.0.1:3000";
 const enabled = process.env["P22_HTTP_PROOF"] === "1";
 
 /**
- * Identifiant de la Server Action `breakdownPackAction`
- * (`src/server/stock/actions.ts`) — empreinte du module, stable tant que le
- * chemin du fichier et le nom de l'export ne changent pas.
+ * Bundle serveur de la route `/inventory` — il porte la Server Action de
+ * décomposition de carton.
  */
-const BREAKDOWN_ACTION_ID = "d03c9b8d7cef28fc56e1ab454467404d31088690";
+const INVENTORY_BUNDLE = ".next/server/app/(inventory)/inventory/page.js";
+
+/**
+ * Identifiant de la Server Action `breakdownPackAction`
+ * (`src/server/stock/actions.ts`) — il est **relu dans le build** à chaque
+ * appel, jamais recopié en dur : la preuve reste donc valide après un
+ * rebuild.
+ *
+ * @returns L'identifiant de l'action.
+ */
+function breakdownActionId(): string {
+  return readActionId("breakdownPackAction", INVENTORY_BUNDLE);
+}
 
 /** Code-barres du carton parent du §14. */
 const PARENT_BARCODE = "6134001234504";
@@ -156,7 +168,7 @@ function multipart(fields: Readonly<Record<string, string>>): {
 
   for (const [name, value] of Object.entries(fields)) {
     parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="1_${name}"\r\n\r\n${value}\r\n`,
+      `--${boundary}\r\nContent-Disposition: form-data; name="_1_${name}"\r\n\r\n${value}\r\n`,
     );
   }
 
@@ -196,7 +208,7 @@ async function callBreakdown(
     method: "POST",
     headers: {
       "content-type": contentType,
-      "next-action": BREAKDOWN_ACTION_ID,
+      "next-action": breakdownActionId(),
       "next-router-state-tree": "%5B%22__PAGE__%22%2C%7B%7D%2Cnull%2Cnull%5D",
       origin: BASE_URL,
       accept: "text/x-component",

@@ -33,11 +33,15 @@ export default defineConfig({
     },
   },
   /*
-   * Le `tsconfig.json` du projet déclare `"jsx": "preserve"` — c'est
-   * l'exigence de Next.js (le JSX est transpilé par le compilateur de
-   * Next, pas par TypeScript). Vitest n'hérite pas de ce réglage : sans
-   * instruction explicite, le JSX des composants importés par les tests
-   * n'est pas transpilé et l'analyse d'import échoue.
+   * Le `tsconfig.json` du projet déclare `"jsx": "react-jsx"`
+   * (`tsconfig.json:23`) — l'exigence de **Next.js 16** : le JSX est
+   * transpilé par le **runtime automatique**, et non par le compilateur de
+   * Next. (Avant `P9.4`, la valeur était `"jsx": "preserve"` : le
+   * commentaire ci-dessous est recalé sur la valeur **actuelle**.)
+   *
+   * Vitest n'hérite pas de ce réglage : sans instruction explicite, le JSX
+   * des composants importés par les tests n'est pas transpilé et l'analyse
+   * d'import échoue.
    *
    * Le runner applique donc lui-même la transformation JSX — avec le
    * runtime automatique, comme Next.js — pour les fichiers `.tsx` des

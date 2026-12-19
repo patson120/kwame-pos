@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +64,7 @@ export function ShiftHistoryTable({
   const locale = useLocale();
   const router = useRouter();
 
-  function applyFilters(event: FormEvent<HTMLFormElement>): void {
+  function applyFilters(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
 
     const data = new FormData(event.currentTarget);

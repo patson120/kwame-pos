@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
@@ -125,7 +125,7 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
    *
    * @param event Événement de soumission.
    */
-  async function handleSettlement(event: FormEvent<HTMLFormElement>) {
+  async function handleSettlement(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (target === null) {

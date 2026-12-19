@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 /**
  * **Lecture robuste de l'identifiant d'une Server Action dans le build** —
@@ -218,6 +218,67 @@ function findActionIdInManifest(actionName: string): string | null {
 }
 
 /**
+ * Recherche l'identifiant d'une action dans le **manifeste des références
+ * serveur d'une route** — l'artefact qui accompagne le bundle de la route.
+ *
+ * ## Ce que ce manifeste porte
+ *
+ * Sous `next@16.4.6`, chaque route publie son propre manifeste,
+ * `.next/server/<route>/<entrée>/server-reference-manifest.json` : il
+ * énumère les Server Actions **accessibles depuis cette route** — donc
+ * celles que la route **importe** — avec l'identifiant de chacune.
+ *
+ * C'est le manifeste qui porte l'action lorsqu'elle est appelée
+ * **directement** par un composant serveur : le bundle expose alors l'action
+ * sous son nom **minifié** (`export { recordDebtPaymentAction as 'l' }`), et
+ * l'identifiant n'y figure pas.
+ *
+ * @param actionName Nom exporté de l'action.
+ * @param bundlePath Chemin du bundle de la route.
+ * @returns L'identifiant de l'action, ou `null` si la route ne la porte pas.
+ */
+function findActionIdInRouteManifest(
+  actionName: string,
+  bundlePath: string,
+): string | null {
+  const bundle = resolve(process.cwd(), bundlePath);
+  const manifestPath = join(
+    dirname(bundle),
+    basename(bundle, ".js"),
+    "server-reference-manifest.json",
+  );
+
+  if (!existsSync(manifestPath)) {
+    return null;
+  }
+
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<
+    string,
+    unknown
+  >;
+
+  const sections: unknown[] = [manifest["node"], manifest["edge"]];
+
+  for (const section of sections) {
+    if (typeof section !== "object" || section === null) {
+      continue;
+    }
+
+    for (const [id, entry] of Object.entries(section)) {
+      if (
+        typeof entry === "object" &&
+        entry !== null &&
+        (entry as { exportedName?: unknown }).exportedName === actionName
+      ) {
+        return id;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
  * Recherche l'identifiant d'une action dans un contenu de bundle, sous
  * l'une des **deux** formes connues du marqueur.
  *
@@ -269,12 +330,22 @@ function listJavaScriptFiles(directory: string): string[] {
 
 /**
  * Lit l'identifiant d'une Server Action **dans un bundle unique**, sans
- * repli.
+ * repli sur les autres fichiers du build.
  *
  * Cette lecture est **stricte** : elle ne cherche que dans le bundle
- * indiqué. Elle sert à vérifier une **invariants de build** — par exemple
- * que la route `/debts` **porte elle-même** le manifeste de l'action
- * d'encaissement, et non qu'elle l'hériterait d'une autre route.
+ * indiqué **et** dans le manifeste qui l'accompagne. Elle sert à vérifier
+ * une **invariants de build** — par exemple que la route `/debts` **porte
+ * elle-même** le manifeste de l'action d'encaissement, et non qu'elle
+ * l'hériterait d'une autre route.
+ *
+ * ## Le nom exporté est *minifié* sous `next@16`
+ *
+ * Dans le bundle, une action appelée directement par un composant serveur
+ * est exposée sous son nom **minifié**
+ * (`export { recordDebtPaymentAction as 'l' }`) : la recherche par le nom
+ * lisible échoue donc. L'**identifiant** de l'action, lui, est porté par le
+ * **manifeste de la route** — `.next/server/<route>/<entrée>/server-reference-manifest.json`
+ * — qui énumère les actions **accessibles depuis cette route**.
  *
  * @param actionName Nom exporté de l'action.
  * @param bundlePath Chemin du bundle à inspecter.
@@ -290,7 +361,13 @@ export function findActionIdInBundle(
     return null;
   }
 
-  return findActionIdInBundleContent(readFileSync(bundle, "utf8"), actionName);
+  const found = findActionIdInBundleContent(readFileSync(bundle, "utf8"), actionName);
+
+  if (found !== null) {
+    return found;
+  }
+
+  return findActionIdInRouteManifest(actionName, bundlePath);
 }
 
 /**

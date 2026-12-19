@@ -7,6 +7,8 @@ import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
+import { readActionResult } from "@/lib/__tests__/action-payload-reader";
 import { composeReceiptDateCashierLine } from "@/lib/pos-receipt";
 
 /**
@@ -214,39 +216,10 @@ async function login(pin: string): Promise<Session> {
 }
 
 /**
- * Lit l'identifiant d'une Server Action dans le **build** de production.
- *
- * @param actionName Nom exporté de l'action.
- * @returns L'identifiant de l'action.
+ * Bundle serveur de la route `/pos` — il porte les Server Actions du
+ * terminal.
  */
-function readActionId(actionName: string): string {
-  const bundle = readFileSync(
-    resolve(process.cwd(), ".next/server/app/(pos)/pos/page.js"),
-    "utf8",
-  );
-
-  const marker = `.then(e=>e.${actionName})`;
-  const index = bundle.indexOf(marker);
-
-  if (index < 0) {
-    throw new Error(`action ${actionName} introuvable dans le build`);
-  }
-
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let match: RegExpExecArray | null = idPattern.exec(bundle.slice(0, index));
-
-  while (match !== null) {
-    actionId = match[1] ?? match[2] ?? null;
-    match = idPattern.exec(bundle.slice(0, index));
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant de l'action ${actionName} introuvable`);
-  }
-
-  return actionId;
-}
+const POS_BUNDLE = ".next/server/app/(pos)/pos/page.js";
 
 /**
  * Appelle une Server Action du terminal et renvoie son payload brut.
@@ -261,7 +234,7 @@ async function callAction(
   actionName: string,
   ...args: readonly unknown[]
 ): Promise<string> {
-  const actionId = readActionId(actionName);
+  const actionId = readActionId(actionName, POS_BUNDLE);
 
   const response = await session.fetch(`${BASE_URL}/pos`, {
     method: "POST",
@@ -275,143 +248,6 @@ async function callAction(
   return response.text();
 }
 
-/**
- * Découpe un **payload RSC** (React Server Components) en lignes.
- *
- * ## Le format
- *
- * Chaque ligne est `<id hexadécimal>:<contenu>`. Les contenus **longs**
- * (texte ou binaire) sont outliningés : ils portent alors un préfixe
- * `T<longueur hexadécimale>,` suivi du contenu exact. Les valeurs du JSON
- * qui pointent vers une ligne outliningée sont notées `$<id>`.
- *
- * @param payload Corps brut de la réponse.
- * @returns Les lignes, indexées par identifiant.
- */
-function parseFlightRows(payload: string): Map<number, string> {
-  const rows = new Map<number, string>();
-  let index = 0;
-
-  while (index < payload.length) {
-    const colon = payload.indexOf(":", index);
-
-    if (colon < 0) {
-      break;
-    }
-
-    const id = Number.parseInt(payload.slice(index, colon), 16);
-
-    if (Number.isNaN(id)) {
-      index = colon + 1;
-
-      continue;
-    }
-
-    const tag = payload.charAt(colon + 1);
-    let content = "";
-    let cursor = colon + 1;
-
-    if (tag === "T" || tag === "V") {
-      const comma = payload.indexOf(",", cursor);
-      const length = Number.parseInt(payload.slice(cursor + 1, comma), 16);
-
-      content = payload.slice(comma + 1, comma + 1 + length);
-      cursor = comma + 1 + length;
-
-      if (payload.charAt(cursor) === "\n") {
-        cursor += 1;
-      }
-    } else {
-      const newline = payload.indexOf("\n", cursor);
-
-      content = newline < 0 ? payload.slice(cursor) : payload.slice(cursor, newline);
-      cursor = newline < 0 ? payload.length : newline + 1;
-    }
-
-    rows.set(id, content);
-    index = cursor;
-  }
-
-  return rows;
-}
-
-/**
- * Résout les **références** `$<id>` d'un payload RSC.
- *
- * @param value Valeur à résoudre.
- * @param rows Lignes du payload.
- * @returns La valeur résolue.
- */
-function resolveFlightValue(
-  value: unknown,
-  rows: ReadonlyMap<number, string>,
-): unknown {
-  if (typeof value === "string" && value.startsWith("$")) {
-    const id = Number.parseInt(value.slice(1), 16);
-    const row = rows.get(id);
-
-    if (row === undefined) {
-      return value;
-    }
-
-    if (row.startsWith("{")) {
-      return resolveFlightValue(JSON.parse(row), rows);
-    }
-
-    return row;
-  }
-
-  if (Array.isArray(value)) {
-    return value.map((item) => resolveFlightValue(item, rows));
-  }
-
-  if (typeof value === "object" && value !== null) {
-    const resolved: Record<string, unknown> = {};
-
-    for (const [key, item] of Object.entries(value)) {
-      resolved[key] = resolveFlightValue(item, rows);
-    }
-
-    return resolved;
-  }
-
-  return value;
-}
-
-/**
- * Extrait le **résultat JSON** d'une réponse de Server Action.
- *
- * ## Pourquoi un décodeur RSC
- *
- * Le résultat d'une Server Action est sérialisé en **payload RSC** : les
- * valeurs longues (le flux ESC/POS, le lien WhatsApp) sont outliningées dans
- * des lignes dédiées, référencées par `$<id>`. Le navigateur résout ces
- * références ; le test les résout donc de la même façon.
- *
- * @param payload Corps brut de la réponse.
- * @returns Le résultat de l'action.
- */
-function parseActionResult(payload: string): Record<string, unknown> {
-  const rows = parseFlightRows(payload);
-  let result: Record<string, unknown> | null = null;
-
-  for (const row of rows.values()) {
-    if (row.startsWith("{")) {
-      result = resolveFlightValue(JSON.parse(row), rows) as Record<
-        string,
-        unknown
-      >;
-
-      break;
-    }
-  }
-
-  if (result === null) {
-    throw new Error(`résultat d'action illisible : ${payload}`);
-  }
-
-  return result;
-}
 
 /**
  * Compose la date de vente sur le fuseau de la boutique (UTC+01:00).
@@ -555,7 +391,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
   it("(a) encaisse une vente et sert son reçu relu en base (B10)", async () => {
     const cashier = await login(CASHIER_PIN);
 
-    const result = parseActionResult(
+    const result = readActionResult(
       await callAction(cashier, "validatePosSaleAction", {
         shiftId,
         sourceTicketId: null,
@@ -618,7 +454,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
     expect(result.data.totalAmount).toBe("11500.00");
     expect(result.data.loyaltyPointsEarned).toBe(11);
 
-    const receipt = parseActionResult(
+    const receipt = readActionResult(
       await callAction(cashier, "readPosReceiptAction", result.data.saleId),
     ) as {
       readonly ok: boolean;
@@ -718,7 +554,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
       select: { id: true },
     });
 
-    const receipt = parseActionResult(
+    const receipt = readActionResult(
       await callAction(cashier, "readPosReceiptAction", sale.id),
     ) as {
       readonly ok: boolean;
@@ -759,7 +595,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
       select: { id: true },
     });
 
-    const receipt = parseActionResult(
+    const receipt = readActionResult(
       await callAction(cashier, "readPosReceiptAction", sale.id),
     ) as {
       readonly ok: boolean;
@@ -805,7 +641,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
     });
 
     // La lecture du reçu **relit** la vente : elle n'écrit rien.
-    const receipt = parseActionResult(
+    const receipt = readActionResult(
       await callAction(cashier, "readPosReceiptAction", before.id),
     ) as { readonly ok: boolean };
 
@@ -840,7 +676,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
      */
     const cashier = await login(CASHIER_PIN);
 
-    const before = parseActionResult(
+    const before = readActionResult(
       await callAction(cashier, "readPosReceiptAction", firstSaleId),
     ) as {
       readonly ok: boolean;
@@ -862,7 +698,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
     expect(before.receipt.text).toContain("(Total : 47)");
 
     // Une **seconde** vente du même client : 1 100 FCFA encaissés, +1 point.
-    const second = parseActionResult(
+    const second = readActionResult(
       await callAction(cashier, "validatePosSaleAction", {
         shiftId,
         sourceTicketId: null,
@@ -909,7 +745,7 @@ describe.skipIf(!enabled)("Reçu de vente — preuve HTTP (P3.8b)", () => {
      * La **réimpression** du reçu de la première vente est **strictement**
      * identique : texte, flux ESC/POS et lien WhatsApp.
      */
-    const after = parseActionResult(
+    const after = readActionResult(
       await callAction(cashier, "readPosReceiptAction", firstSaleId),
     ) as {
       readonly ok: boolean;

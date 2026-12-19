@@ -1,11 +1,9 @@
 import "dotenv/config";
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId as readActionIdFromBuild } from "@/lib/__tests__/action-id-reader";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot **`P8.3`** — **audit du manifeste
@@ -204,7 +202,8 @@ async function login(pin: string): Promise<Session> {
 /**
  * Construit un corps `multipart/form-data` conforme au protocole React des
  * Server Actions (`encodeReply`) : les champs du formulaire sont numérotés
- * `1_<nom>`, et l'argument `0` désigne le `FormData` (`["$K1"]`).
+ * `_1_<nom>` (le **tiret bas initial** est requis par React 19), et l'argument
+ * `0` désigne le `FormData` (`["$K1"]`).
  *
  * @param fields Champs du formulaire.
  * @returns Le corps et le type MIME.
@@ -218,7 +217,7 @@ function multipart(fields: Readonly<Record<string, string>>): {
 
   for (const [name, value] of Object.entries(fields)) {
     parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="1_${name}"\r\n\r\n${value}\r\n`,
+      `--${boundary}\r\nContent-Disposition: form-data; name="_1_${name}"\r\n\r\n${value}\r\n`,
     );
   }
 
@@ -236,40 +235,25 @@ function multipart(fields: Readonly<Record<string, string>>): {
 /**
  * Lit l'identifiant d'une Server Action **dans le build de production**.
  *
- * L'identifiant n'existe que dans le build : il est lu au marqueur
- * `.then(<v>=><v>.<action>)`, suivi du dernier identifiant hexadécimal qui
- * le précède. La recherche est **stricte** : l'absence d'identifiant est
- * une **erreur**, jamais une chaîne vide (une comparaison à vide serait
- * toujours vraie).
+ * La lecture est déléguée au **lecteur robuste partagé**
+ * (`@/lib/__tests__/action-id-reader`), déjà utilisé par les preuves `P41`,
+ * `P42A` et `P72` : il reconnaît les **deux** formes du marqueur dans le
+ * build — `createServerReference("<id>", …, "<action>")` (`next@16.4.6`) et
+ * `.then(<v>=><v>.<action>)` (`next@14`).
+ *
+ * L'ancienne lecture locale — limitée à la forme `next@14` — ne trouvait
+ * plus rien dans le build `next@16.4.6` : la preuve était **inexécutable**
+ * (les six cas échouaient sur `action introuvable dans …`, avant même
+ * d'atteindre l'action). La recherche reste **stricte** : l'absence
+ * d'identifiant est une **erreur**, jamais une chaîne vide (une comparaison
+ * à vide serait toujours vraie).
  *
  * @param actionName Nom exporté de l'action.
  * @param bundlePath Bundle serveur qui porte le manifeste.
  * @returns L'identifiant de l'action.
  */
 function readActionId(actionName: string, bundlePath: string): string {
-  const content = readFileSync(resolve(process.cwd(), bundlePath), "utf8");
-  const marker = new RegExp(`\\.then\\(([A-Za-z_$][\\w$]*)=>\\1\\.${actionName}\\)`);
-  const match = marker.exec(content);
-
-  if (match === null) {
-    throw new Error(`action ${actionName} introuvable dans ${bundlePath}`);
-  }
-
-  const head = content.slice(0, match.index);
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let found: RegExpExecArray | null = idPattern.exec(head);
-
-  while (found !== null) {
-    actionId = found[1] ?? found[2] ?? actionId;
-    found = idPattern.exec(head);
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant d'action absent pour ${actionName}`);
-  }
-
-  return actionId;
+  return readActionIdFromBuild(actionName, bundlePath);
 }
 
 /**

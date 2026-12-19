@@ -3,6 +3,7 @@ import "dotenv/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
 import {
   STOCK_IN_AUDIT_ACTION,
   STOCK_IN_AUDIT_DETAIL_FIELDS,
@@ -54,16 +55,38 @@ const BASE_URL = process.env["P71_HTTP_BASE"] ?? "http://127.0.0.1:3000";
 const enabled = process.env["P71_HTTP_PROOF"] === "1";
 
 /**
- * Identifiants des Server Actions (extraits du bundle serveur du build de
- * production).
+ * Bundle serveur de la route `/inventory` — il porte les Server Actions du
+ * stock.
+ */
+const INVENTORY_BUNDLE = ".next/server/app/(inventory)/inventory/page.js";
+
+/**
+ * Bundle serveur de la route `/suppliers` — il porte les Server Actions des
+ * fournisseurs et des bons de commande.
+ */
+const SUPPLIERS_BUNDLE = ".next/server/app/(inventory)/suppliers/page.js";
+
+/**
+ * Identifiants des Server Actions — ils sont **relus dans le build** (jamais
+ * recopiés en dur) : la preuve reste donc valide après un rebuild.
  */
 const ACTION_IDS = {
-  receiveBatch: "f5d7223ac3b9b025a2af989cbdd18d189769e74e",
-  recordLoss: "bc2c665c2de9d713d789a8dcd1c0acbcff36fcab",
-  createSupplier: "aea0f9fd501336ec0b1f7d66f76b651a9f53b73b",
-  createPurchaseOrder: "b1e9d8bcd9d1d5f065a13a42a8046f503ca1b88d",
-  receivePurchaseOrder: "7fb5e3caf54426631fe365f28ebf63ac27984964",
-} as const;
+  get receiveBatch(): string {
+    return readActionId("receiveBatchAction", INVENTORY_BUNDLE);
+  },
+  get recordLoss(): string {
+    return readActionId("recordLossAction", INVENTORY_BUNDLE);
+  },
+  get createSupplier(): string {
+    return readActionId("createSupplierAction", SUPPLIERS_BUNDLE);
+  },
+  get createPurchaseOrder(): string {
+    return readActionId("createPurchaseOrderAction", SUPPLIERS_BUNDLE);
+  },
+  get receivePurchaseOrder(): string {
+    return readActionId("receivePurchaseOrderAction", SUPPLIERS_BUNDLE);
+  },
+};
 
 /** Code-barres du produit reçu par la preuve (produit du seed **avec** lot). */
 const RECEIVED_BARCODE = "6134001234502";
@@ -190,7 +213,7 @@ function multipart(fields: Readonly<Record<string, string>>): {
 
   for (const [name, value] of Object.entries(fields)) {
     parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="1_${name}"\r\n\r\n${value}\r\n`,
+      `--${boundary}\r\nContent-Disposition: form-data; name="_1_${name}"\r\n\r\n${value}\r\n`,
     );
   }
 

@@ -3,6 +3,7 @@ import "dotenv/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
 import {
   buildStockInAuditDetails,
   STOCK_IN_AUDIT_ACTION,
@@ -81,11 +82,21 @@ const BASE_URL = process.env["P23_HTTP_BASE"] ?? "http://127.0.0.1:3000";
 const enabled = process.env["P23_HTTP_PROOF"] === "1";
 
 /**
- * Identifiant de la Server Action `receiveBatchAction` (extrait du bundle
- * client du build de production).
+ * Bundle serveur de la route `/inventory` — il porte la Server Action de
+ * réception de lot.
  */
-const RECEIVE_BATCH_ACTION =
-  "f5d7223ac3b9b025a2af989cbdd18d189769e74e";
+const INVENTORY_BUNDLE = ".next/server/app/(inventory)/inventory/page.js";
+
+/**
+ * Identifiant de la Server Action `receiveBatchAction` — il est **relu dans
+ * le build** à chaque appel, jamais recopié en dur : la preuve reste donc
+ * valide après un rebuild.
+ *
+ * @returns L'identifiant de l'action.
+ */
+function receiveBatchActionId(): string {
+  return readActionId("receiveBatchAction", INVENTORY_BUNDLE);
+}
 
 /** Code-barres de la baguette de pain : produit du seed sans lot, stock 60. */
 const BAGUETTE_BARCODE = "6134001234510";
@@ -206,7 +217,7 @@ function multipart(fields: Readonly<Record<string, string>>): {
 
   for (const [name, value] of Object.entries(fields)) {
     parts.push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="1_${name}"\r\n\r\n${value}\r\n`,
+      `--${boundary}\r\nContent-Disposition: form-data; name="_1_${name}"\r\n\r\n${value}\r\n`,
     );
   }
 
@@ -507,7 +518,7 @@ describe.skipIf(!enabled)("lot d'ouverture — preuve HTTP (P2.3)", () => {
       where: { productId: baguetteId },
     });
 
-    const action = await callAction(admin, RECEIVE_BATCH_ACTION, {
+    const action = await callAction(admin, receiveBatchActionId(), {
       productId: baguetteId,
       quantity: "24",
       batchNumber: PROOF_BATCH_NUMBER,
@@ -535,7 +546,7 @@ describe.skipIf(!enabled)("lot d'ouverture — preuve HTTP (P2.3)", () => {
   it("(d) accepte la reception avec la date du stock existant", async () => {
     const admin = await login("1234");
 
-    const action = await callAction(admin, RECEIVE_BATCH_ACTION, {
+    const action = await callAction(admin, receiveBatchActionId(), {
       productId: baguetteId,
       quantity: "24",
       batchNumber: PROOF_BATCH_NUMBER,

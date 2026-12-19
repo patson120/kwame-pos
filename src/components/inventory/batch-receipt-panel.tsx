@@ -114,7 +114,7 @@ export function BatchReceiptPanel({ products }: BatchReceiptPanelProps) {
    * @returns Le résultat de la Server Action.
    */
   async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>,
+    event: React.SubmitEvent<HTMLFormElement>,
   ): Promise<void> {
     event.preventDefault();
 

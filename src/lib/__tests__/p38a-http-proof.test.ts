@@ -1,12 +1,11 @@
 import "dotenv/config";
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { readActionId } from "@/lib/__tests__/action-id-reader";
+import { readActionResult } from "@/lib/__tests__/action-payload-reader";
 
 /**
  * Preuve d'exécution **HTTP** du sous-lot `P3.8a` — `FCT-406` (volet
@@ -185,39 +184,10 @@ async function login(pin: string): Promise<Session> {
 }
 
 /**
- * Lit l'identifiant d'une Server Action dans le **build** de production.
- *
- * @param actionName Nom exporté de l'action.
- * @returns L'identifiant de l'action.
+ * Bundle serveur de la route `/pos` — il porte les Server Actions du
+ * terminal.
  */
-function readActionId(actionName: string): string {
-  const bundle = readFileSync(
-    resolve(process.cwd(), ".next/server/app/(pos)/pos/page.js"),
-    "utf8",
-  );
-
-  const marker = `.then(e=>e.${actionName})`;
-  const index = bundle.indexOf(marker);
-
-  if (index < 0) {
-    throw new Error(`action ${actionName} introuvable dans le build`);
-  }
-
-  const idPattern = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
-  let actionId: string | null = null;
-  let match: RegExpExecArray | null = idPattern.exec(bundle.slice(0, index));
-
-  while (match !== null) {
-    actionId = match[1] ?? match[2] ?? null;
-    match = idPattern.exec(bundle.slice(0, index));
-  }
-
-  if (actionId === null) {
-    throw new Error(`identifiant de l'action ${actionName} introuvable`);
-  }
-
-  return actionId;
-}
+const POS_BUNDLE = ".next/server/app/(pos)/pos/page.js";
 
 /**
  * Appelle une Server Action du terminal et renvoie son payload brut.
@@ -232,7 +202,7 @@ async function callAction(
   actionName: string,
   ...args: readonly unknown[]
 ): Promise<string> {
-  const actionId = readActionId(actionName);
+  const actionId = readActionId(actionName, POS_BUNDLE);
 
   const response = await session.fetch(`${BASE_URL}/pos`, {
     method: "POST",
@@ -244,22 +214,6 @@ async function callAction(
   });
 
   return response.text();
-}
-
-/**
- * Extrait le **résultat JSON** d'une réponse de Server Action.
- *
- * @param payload Corps brut de la réponse.
- * @returns Le résultat de l'action.
- */
-function parseActionResult(payload: string): Record<string, unknown> {
-  const match = /\d+:(\{.*\})/.exec(payload);
-
-  if (match === null || match[1] === undefined) {
-    throw new Error(`résultat d'action illisible : ${payload}`);
-  }
-
-  return JSON.parse(match[1]) as Record<string, unknown>;
 }
 
 /**
@@ -430,7 +384,7 @@ describe.skipIf(!enabled)(
     it("(b) encaisse une vente cash simple (RG-001, A3, A4)", async () => {
       const cashier = await login(CASHIER_PIN);
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -533,7 +487,7 @@ describe.skipIf(!enabled)(
         select: { momoFloat: true, orangeFloat: true },
       });
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -627,7 +581,7 @@ describe.skipIf(!enabled)(
         select: { loyaltyPoints: true },
       });
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -652,7 +606,7 @@ describe.skipIf(!enabled)(
       expect(result.ok).toBe(false);
       expect(result.code).toBe("credit-customer-required");
 
-      const credited = parseActionResult(
+      const credited = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -743,7 +697,7 @@ describe.skipIf(!enabled)(
         select: { loyaltyPoints: true },
       });
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -807,7 +761,7 @@ describe.skipIf(!enabled)(
     it("(f) persiste la remise de ticket et le prix de gros (FCT-308, RG-008)", async () => {
       const cashier = await login(CASHIER_PIN);
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -876,7 +830,7 @@ describe.skipIf(!enabled)(
         }),
       };
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -931,7 +885,7 @@ describe.skipIf(!enabled)(
         select: { loyaltyPoints: true },
       });
 
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
@@ -999,7 +953,7 @@ describe.skipIf(!enabled)(
        * crédit, pour un ticket de 3 800 FCFA. Seule la part **encaissée**
        * produit des points : `⌊2 000 ÷ 1 000⌋ = 2` points.
        */
-      const result = parseActionResult(
+      const result = readActionResult(
         await callAction(cashier, "validatePosSaleAction", {
           shiftId,
           sourceTicketId: null,
