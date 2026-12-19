@@ -28,12 +28,17 @@ const { cookieValueRef } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/headers", () => ({
-  cookies: () => ({
-    get: (name: string) =>
-      name === LOCALE_COOKIE_NAME && cookieValueRef.current !== null
-        ? { value: cookieValueRef.current }
-        : undefined,
-  }),
+  /*
+   * `cookies()` est **asynchrone** depuis `next@16` (CDC `v2.30` § 4.2,
+   * Règle 1) : le mock renvoie une **Promesse**, comme l'API réelle.
+   */
+  cookies: () =>
+    Promise.resolve({
+      get: (name: string) =>
+        name === LOCALE_COOKIE_NAME && cookieValueRef.current !== null
+          ? { value: cookieValueRef.current }
+          : undefined,
+    }),
 }));
 
 const { resolveActiveLocale } = await import("@/i18n/active-locale");

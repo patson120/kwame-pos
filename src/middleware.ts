@@ -59,13 +59,15 @@ import { readSessionClaims } from "@/server/auth/session-token";
  *
  * Le même raisonnement vaut pour le **volume** : le corps d'une requête
  * d'écriture est borné sur l'en-tête `Content-Length`, donc **avant** d'être
- * lu. La version de `next` employée (`14.2.35`) ne compare, elle, la taille
- * du corps à la limite du framework **qu'après** l'avoir chargé en mémoire
- * (`node_modules/next/dist/server/app-render/action-handler.js:488-499`) :
- * la borne du middleware est donc la seule qui borne la mémoire. Elle est
- * volontairement **plus haute** que la borne de traitement (256 Kio, posée
- * dans `next.config.mjs`) : la première arrête la **réception**, la seconde
- * arrête le **traitement**.
+ * lu. La version de `next` employée (`16.4.6`) compare, elle, la taille du
+ * corps à la limite du framework **pendant** la lecture — le corps est
+ * traversé par un `Transform` qui compte les **octets** et interrompt le flux
+ * au-delà de la limite
+ * (`node_modules/next/dist/server/app-render/action-handler.js:647-656`) :
+ * la borne du middleware reste donc la seule qui refuse **sans lire** quoi que
+ * ce soit. Elle est volontairement **plus haute** que la borne de traitement
+ * (256 Kio, posée dans `next.config.mjs`) : la première arrête la
+ * **réception**, la seconde arrête le **traitement**.
  *
  * Le refus `413` ne concerne que `POST` : les trois autres verbes d'écriture
  * sont **déjà** refusés en `405` par la décision précédente, ils n'atteignent
@@ -75,7 +77,7 @@ import { readSessionClaims } from "@/server/auth/session-token";
  * ## Les points d'entrée Auth.js sont **bornés eux aussi** — `P7.5`
  *
  * `/api/auth/**` est le point d'entrée **le plus exposé** de l'application :
- * il est **non authentifié** par nature, et `next@14.2.35` ne pose
+ * il est **non authentifié** par nature, et `next@16.4.6` ne pose
  * **aucune** borne de corps sur un route handler — le handler d'Auth.js lit
  * le corps de la requête de connexion **entièrement** et **sans limite**
  * (`@auth/core`, `getBody`). Un appareil du réseau local pouvait donc y
@@ -181,11 +183,12 @@ export async function middleware(
   /*
    * Même logique pour le **volume** : le corps d'une requête d'écriture est
    * borné **sur l'en-tête `Content-Length`**, donc **avant** d'être lu. La
-   * version de `next` employée (`14.2.35`) ne compare, elle, la taille du
-   * corps à la limite du framework **qu'après** l'avoir chargé en mémoire
-   * (`node_modules/next/dist/server/app-render/action-handler.js:488-499`) :
-   * cette borne est donc la seule qui borne la mémoire, et elle vaut
-   * volontairement plus que la borne de traitement (256 Kio, voir
+   * version de `next` employée (`16.4.6`) compare, elle, la taille du
+   * corps à la limite du framework **pendant** la lecture, en **octets**
+   * (`node_modules/next/dist/server/app-render/action-handler.js:647-656`) :
+   * cette borne arrête donc le **traitement**, mais **après** le début du
+   * transfert — la présente borne est la seule qui refuse **sans lire**.
+   * Elle vaut volontairement plus que la borne de traitement (256 Kio, voir
    * `next.config.mjs`). Seul `POST` est concerné : les autres verbes
    * d'écriture sont **déjà** refusés en `405` ci-dessus.
    */
@@ -204,7 +207,7 @@ export async function middleware(
    * surface ci-dessus, qui les concernent **comme toutes les autres
    * routes**.
    *
-   * C'est indispensable : `next@14.2.35` ne pose **aucune** borne de corps
+   * C'est indispensable : `next@16.4.6` ne pose **aucune** borne de corps
    * sur un route handler, et le handler d'Auth.js lit le corps de la requête
    * de connexion **entièrement** et **sans limite** (`@auth/core`,
    * `getBody`). Sans ce passage, un `POST /api/auth/callback/credentials`
@@ -296,7 +299,7 @@ export async function middleware(
  * exclus : ils traversent le middleware pour subir les **refus de surface**
  * (`405` sur les verbes non implémentés, `413` sur un corps trop volumineux)
  * — le point d'entrée de connexion est **non authentifié**, et son corps
- * n'est borné par **rien** dans `next@14.2.35`. Le middleware les laisse
+ * n'est borné par **rien** dans `next@16.4.6`. Le middleware les laisse
  * ensuite **passer** sans consulter la session ni les permissions : leur
  * comportement est donc **inchangé**.
  */

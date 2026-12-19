@@ -214,7 +214,7 @@ export default async function RootLayout({
 
   const locale = await getLocale();
   const messages = await getMessages();
-  const shellScope = headers().get(SHELL_SCOPE_HEADER);
+  const shellScope = (await headers()).get(SHELL_SCOPE_HEADER);
   const session = await auth();
   const sessionUser = session?.user;
 

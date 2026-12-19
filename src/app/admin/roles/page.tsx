@@ -114,7 +114,13 @@ function buildCapabilityRoutes(): Readonly<
 export default async function AdminRolesPage({
   searchParams,
 }: {
-  readonly searchParams: { readonly [key: string]: string | string[] | undefined };
+  /**
+   * `searchParams` est une **Promesse** depuis `next@16` (CDC `v2.30`
+   * § 4.2, Règle 1) : la compatibilité synchrone de `next@15` est retirée.
+   */
+  readonly searchParams: Promise<{
+    readonly [key: string]: string | string[] | undefined;
+  }>;
 }) {
   const session = await auth();
   const user = session?.user;
@@ -154,7 +160,8 @@ export default async function AdminRolesPage({
   }));
 
   const t = await getTranslations("roles");
-  const reportedError = readReportedError(searchParams["error"]);
+  const params = await searchParams;
+  const reportedError = readReportedError(params["error"]);
 
   return (
     <section className="flex flex-col gap-6">

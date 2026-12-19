@@ -43,7 +43,7 @@ import {
  *   `DELETE` : le refus `405` ne peut donc rien casser.
  * - **(g)** les points d'entrée **Auth.js** (`/api/auth/**`) ne sont **plus**
  *   exclus du middleware : ce point d'entrée est **non authentifié**, et
- *   `next@14.2.35` ne borne **aucun** corps de route handler — il doit donc
+ *   `next@16.4.6` ne borne **aucun** corps de route handler — il doit donc
  *   subir, lui aussi, les refus de surface.
 
  *
@@ -67,9 +67,10 @@ const MIDDLEWARE_PATH = join(ROOT, "src/middleware.ts");
 /**
  * Multiplicateurs de taille acceptés par la notation de Next.js.
  *
- * `next@14.2.35` convertit la valeur par
- * `require("next/dist/compiled/bytes").parse(...)` : le multiplicateur est
- * un exposant en base 2.
+ * `next@16.4.6` convertit la valeur par
+ * `require("next/dist/compiled/bytes").parse(...)` — mesuré :
+ * `parse("256kb")` → **262 144** octets. Le multiplicateur est un exposant
+ * en base 2.
  */
 const SIZE_MULTIPLIERS: Readonly<Record<string, number>> = {
   b: 1,
@@ -303,7 +304,7 @@ describe("surface d'attaque locale — contrat statique (P7.5)", () => {
 
     /*
      * `/api/auth/**` ne doit **plus** être exclu : ce point d'entrée est
-     * **non authentifié**, et `next@14.2.35` ne borne **aucun** corps de
+     * **non authentifié**, et `next@16.4.6` ne borne **aucun** corps de
      * route handler. Il doit donc subir les refus de surface du middleware
      * (405 sur les verbes non implémentés, 413 sur un corps volumineux).
      */

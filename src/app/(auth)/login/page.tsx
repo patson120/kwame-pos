@@ -23,10 +23,15 @@ import { LoginForm } from "./login-form";
  */
 export const dynamic = "force-dynamic";
 
-/** Paramètres de requête de la page de connexion. */
+/**
+ * Paramètres de requête de la page de connexion.
+ *
+ * `searchParams` est une **Promesse** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : la compatibilité synchrone de `next@15` est retirée.
+ */
 interface LoginPageProps {
-  readonly searchParams: Readonly<
-    Record<string, string | string[] | undefined>
+  readonly searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
   >;
 }
 
@@ -58,8 +63,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const t = await getTranslations("auth");
   const tErrors = await getTranslations("errors");
 
-  const callbackUrl = sanitizeCallbackUrl(firstValue(searchParams.callbackUrl));
-  const hasAuthError = firstValue(searchParams.error) !== null;
+  const params = await searchParams;
+  const callbackUrl = sanitizeCallbackUrl(firstValue(params.callbackUrl));
+  const hasAuthError = firstValue(params.error) !== null;
 
   return (
     <Card>

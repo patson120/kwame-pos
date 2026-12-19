@@ -27,6 +27,15 @@ import {
  * la durée de vie, le `path` ou les drapeaux de sécurité.
  *
  * Module **serveur uniquement** : il dépend de `next/headers`.
+ *
+ * ## API de requête **asynchrone** (`next@16`)
+ *
+ * `cookies()` est **asynchrone** : la compatibilité synchrone de `next@15`
+ * est retirée en 16 (CDC `v2.30` § 4.2, Règle 1 — « l'accès synchrone est
+ * un **défaut de compilation**, jamais un comportement toléré »). Les deux
+ * fonctions exportées sont donc **asynchrones**, et leurs appelants
+ * les **`await`** — c'est le seul changement de comportement apporté par la
+ * migration : la valeur retournée est identique.
  */
 
 /**
@@ -34,8 +43,10 @@ import {
  *
  * @returns `true` si l'utilisateur a déjà exprimé un choix de langue.
  */
-export function hasLocaleCookie(): boolean {
-  return cookies().get(LOCALE_COOKIE_NAME) !== undefined;
+export async function hasLocaleCookie(): Promise<boolean> {
+  const cookieStore = await cookies();
+
+  return cookieStore.get(LOCALE_COOKIE_NAME) !== undefined;
 }
 
 /**
@@ -44,8 +55,10 @@ export function hasLocaleCookie(): boolean {
  *
  * @param locale Locale à écrire (`fr` ou `en`).
  */
-export function writeLocaleCookie(locale: Locale): void {
-  cookies().set({
+export async function writeLocaleCookie(locale: Locale): Promise<void> {
+  const cookieStore = await cookies();
+
+  cookieStore.set({
     name: LOCALE_COOKIE_NAME,
     value: locale,
     path: "/",

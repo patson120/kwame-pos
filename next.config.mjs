@@ -1,18 +1,20 @@
 /**
- * Configuration Next.js 14 (App Router).
+ * Configuration Next.js 16 (App Router).
  *
  * Garde-fous §4.1 du CDC :
- *  - build webpack (comportement par défaut de `next build` sur Next 14 ; Turbopack
- *    n'est jamais activé, aucun flag `--turbo` n'est utilisé dans les scripts npm) ;
+ *  - build webpack (comportement imposé par le script npm `next build --webpack` ;
+ *    Turbopack n'est jamais activé, aucun flag `--turbo` n'est utilisé dans les
+ *    scripts npm) ;
  *  - le Service Worker est **compilé** au build par `@serwist/next` en stratégie
  *    `injectManifest` (`src/app/sw.ts`) : le précache est donc maîtrisé, exigence
  *    structurante du garde-fou §4.1 n° 1.
  *
- * `eslint.ignoreDuringBuilds` : le runner ESLint embarqué de Next 14 ne sait pas
- * piloter la configuration *flat* d'ESLint 9 (le projet utilise `eslint.config.js`
- * + `typescript-eslint` `strictTypeChecked`). Le lint est donc exécuté séparément
- * et de façon obligatoire via `npm run lint` (`eslint .`), qui est la commande de
- * référence du projet.
+ * `eslint.ignoreDuringBuilds` : l'option a été **supprimée** en `next@16`, et
+ * `next lint` est **retiré** — la clé produisait désormais deux avertissements
+ * (« Unrecognized key(s) in object: 'eslint' »). Le lint du projet reste
+ * exécuté séparément et de façon obligatoire via `npm run lint` (`eslint .`),
+ * qui est la commande de référence : le contrôle ne perd rien, il change de
+ * chemin.
  *
  * `createNextIntlPlugin` (P1.3) : le plugin publie la configuration de requête
  * i18n (`src/i18n/request.ts`) sous l'alias `next-intl/config`, ce qui permet à
@@ -80,26 +82,29 @@ const buildId = randomUUID();
  * **implicite** : le projet ne la maîtrisait pas. Elle est ici **explicite**,
  * et alignée sur le **volume réel** des payloads légitimes.
  *
- * ## Ce que fait réellement `next@14.2.35` (mesuré, pas supposé)
+ * ## Ce que fait réellement `next@16.4.6` (mesuré, pas supposé)
  *
- * La valeur est lue par le framework à trois endroits :
+ * La valeur est lue par le framework à quatre endroits :
  *
  * | Emplacement | Effet |
  * | :--- | :--- |
- * | `node_modules/next/dist/server/config.js:429-435` | **validation** de la configuration : la valeur est lue par `parseInt(...)` (ligne 431) et le build **échoue** si elle vaut `NaN` ou `< 1` (lignes 432-433). `"256kb"` → `parseInt` → `256` → **acceptée**. |
- * | `node_modules/next/dist/server/base-server.js:1312` | **remise** de la configuration au rendu : `serverActions: this.nextConfig.experimental.serverActions` — c'est donc bien **cette** valeur qui est lue à l'exécution, et non une valeur par défaut. |
- * | `node_modules/next/dist/server/app-render/action-handler.js:493-494` | **conversion** de la valeur : `require("next/dist/compiled/bytes").parse("256kb")` → **262 144** octets. |
+ * | `node_modules/next/dist/server/config.js:635-647` | **validation** de la configuration : la valeur est convertie par `bytes.parse(...)` (ligne 642) et le build **échoue** si elle vaut `null`, `NaN` ou `< 1` (ligne 644). `"256kb"` → **262 144** → **acceptée**. |
+ * | `node_modules/next/dist/build/templates/app-page-runtime.js:602` (runtime Node) et `node_modules/next/dist/build/templates/edge-ssr-app.js:179` (runtime Edge) | **remise** de la configuration au rendu : `serverActions: nextConfig.experimental.serverActions` — c'est donc bien **cette** valeur qui est lue à l'exécution, et non une valeur par défaut. Elle est reprise par `node_modules/next/dist/server/app-render/app-render.js:1724` puis `:1786`, et reçue par `handleAction` (`node_modules/next/dist/server/app-render/action-handler.js:376`). |
+ * | `node_modules/next/dist/server/app-render/action-handler.js:513-515` | **conversion** de la valeur : `require("next/dist/compiled/bytes").parse("256kb")` → **262 144** octets ; sans option, le framework retombe sur son défaut — la chaîne `"1 MB"` (ligne 513), soit **1 048 576 octets**. La valeur posée ici **divise donc par quatre** le plafond effectif. |
+ * | `node_modules/next/dist/server/app-render/action-handler.js:647-656` | **application** de la borne : le corps est traversé par un `Transform` qui cumule `Buffer.byteLength(chunk, encoding)` (ligne 650) et **interrompt la lecture** dès que le cumul dépasse la limite (`ApiError(413)`, ligne 653). |
  *
- * > Le message d'erreur de `config.js:433` (« … larger than 1MB ») est
- * > **trompeur** : le contrôle réel est `value < 1` (ligne 432), pas une
+ * > Le message d'erreur de `config.js:645` (« … larger than 1MB ») est
+ * > **trompeur** : le contrôle réel est `value < 1` (ligne 644), pas un
  * > plancher de 1 Mio. Une valeur en octets est donc acceptée telle quelle,
  * > et `"256kb"` est **validée** par le build — ce que vérifie la preuve
  * > `P7.5` (le build du projet passe, et `.next/required-server-files.json`
  * > porte exactement `{"bodySizeLimit":"256kb"}`).
  * >
- * > Sans cette option, le framework retombe sur son défaut — la chaîne
- * > `"1 MB"` (`action-handler.js:493`), soit **1 048 576 octets**. La valeur
- * > posée ici **divise donc par quatre** le plafond effectif.
+ * > **Écart avec `next@14.2.35`** : la validation lisait alors la valeur par
+ * > `parseInt(...)` — soit **256** pour `"256kb"`, une valeur sans unité, qui
+ * > était acceptée par hasard (256 ≥ 1). Sous `next@16.4.6`, la validation
+ * > lit la **même** conversion que l'exécution (`bytes.parse`, ligne 642) :
+ * > le verdict reste « acceptée », mais l'unité est désormais la bonne.
  *
  * ## Mesure du volume légitime (corps réellement envoyé par le navigateur)
  *
@@ -164,65 +169,73 @@ const buildId = randomUUID();
  * requête serait **une vente perdue en boutique**. Le risque principal de
  * ce lot n'est pas l'absence de borne, c'est une borne **trop basse**.
  *
- * ## Ce que la borne ne couvre pas (risque résiduel assumé)
+ * ## Ce que la borne couvre — et ce qu'elle ne couvre pas
+ * (risque résiduel assumé)
  *
  * - Elle ne s'applique qu'aux **Server Actions** : elle ne borne pas le corps
  *   d'une requête de navigation (`GET`).
- * - Elle borne le corps des requêtes **non `multipart`** — c'est-à-dire
- *   **exactement** le protocole des Server Actions du POS (arguments JSON,
- *   `text/plain`) : le corps y est lu **entièrement**, puis sa **longueur de
- *   chaîne** est comparée à la limite
- *   (`action-handler.js:488-495`).
- * - Pour les requêtes **`multipart/form-data`**, elle ne borne que
- *   **chaque champ** (`action-handler.js:412-432` : `busboy` borné par
- *   `fieldSize`) : le volume **total** d'une requête `multipart` n'est donc
- *   **pas** borné par cette option. Les écritures `multipart` du POS
- *   (création de produit, inventaire physique, remboursement de dette) ne
- *   portent que des **champs texte** — aucun fichier n'est téléversé — et
- *   pèsent **moins de 1 Kio**. Elles passent par la branche **`fetch`**
- *   (l'en-tête `Next-Action` est présent), donc par la branche bornée.
- *   La branche dite **« MPA »** — un `<form action={…}>` sans JavaScript,
- *   donc sans en-tête `Next-Action` (`action-handler.js:433-476`) — ne
- *   **connaît aucune** borne de champ : elle convertit le corps en
- *   `FormData` sans limite. **Le POS n'emploie pas ce chemin** : ses
- *   formulaires sont soumis par JavaScript, en appel de Server Action.
- * - **Elle compare une longueur de caractères, pas un nombre d'octets** :
- *   `action-handler.js:492-495` mesure `actionData.length`, la longueur de la
- *   chaîne **décodée** (unités de code UTF-16), et non la taille du corps
- *   reçue. Un corps dont les caractères occupent plusieurs octets est donc
- *   mesuré **plus court** que sa taille réelle : pour des caractères latins
- *   accentués (2 octets) le plafond effectif monte à ≈ **512 Kio**, pour des
- *   caractères hors du plan multilingue de base (4 octets) à ≈ **1 Mio**. La
- *   borne de **réception** du middleware (**1 Mio**, `src/middleware.ts`)
- *   borne, elle, le volume réel de mémoire chargé — **sauf** le corps en
- *   transfert par morceaux, qui échappe à toute borne de réception
- *   (`src/lib/access-protocol.ts`).
- * - Elle est vérifiée **après** lecture du corps en mémoire
- *   (`action-handler.js:488-492` : le corps est lu et concaténé **avant** la
- *   comparaison). La borne qui protège réellement la mémoire est donc celle
- *   du middleware, appliquée **sur l'en-tête `Content-Length`**, donc **avant**
- *   lecture. Les deux bornes sont complémentaires : la première arrête le
- *   **traitement**, la seconde arrête la **réception**.
+ * - Elle borne le **corps brut** de la requête, en **octets** — et le
+ *   cumule **pendant** la lecture : le corps est traversé par un `Transform`
+ *   qui compte `Buffer.byteLength(chunk, encoding)` et **interrompt** la
+ *   lecture dès que le cumul dépasse la limite
+ *   (`action-handler.js:647-656`). C'est un **changement de sémantique** par
+ *   rapport à `next@14.2.35`, qui lisait le corps **entièrement** puis
+ *   comparait `actionData.length`.
+ * - Elle s'applique **aussi** aux requêtes **`multipart/form-data`** : le
+ *   volume **total** est borné, et non plus seulement chaque champ. Mesuré
+ *   sous `next@16.4.6` : un `multipart` de **200 206 o** passe la borne et
+ *   échoue plus loin sur la charge utile, un `multipart` de **300 206 o** est
+ *   refusé **par la borne** (même signature d'erreur que le cas non
+ *   `multipart`). En `next@14.2.35`, le volume total d'un `multipart` n'était
+ *   **pas** borné (`action-handler.js:412-432` : `busboy` borné par
+ *   `fieldSize` seulement).
+ * - La branche dite **« MPA »** — un `<form action={…}>` sans JavaScript,
+ *   donc sans en-tête `Next-Action` — est également bornée : elle passe par
+ *   le même `Transform` (`action-handler.js:692-711`). **Le POS n'emploie pas
+ *   ce chemin** : ses formulaires sont soumis par JavaScript, en appel de
+ *   Server Action.
+ * - Elle s'applique **aussi** aux corps en **transfert par morceaux** : le
+ *   cumule porte sur le flux lui-même, indépendamment de l'en-tête
+ *   `Content-Length`. Mesuré : un corps de **2 Mio** en `chunked` (donc
+ *   **sans** `Content-Length`) est refusé **par la borne du framework**. Sous
+ *   `next@14.2.35`, ce vecteur — le seul que le middleware ne peut pas voir —
+ *   n'était arrêté qu'**après** lecture complète.
+ * - Elle compare un **nombre d'octets**, et non une longueur de caractères :
+ *   un corps dont les caractères occupent plusieurs octets est mesuré à sa
+ *   **taille réelle**. Mesuré : un corps de **140 375 caractères** (soit
+ *   **280 375 octets**, au-delà de la borne en octets, en dessous en
+ *   caractères) est **refusé**, tandis qu'un corps de **130 375 caractères**
+ *   (**260 375 octets**) est **accepté** et encaisse. `next@14.2.35`, qui
+ *   comparait `actionData.length`, aurait **accepté** le premier.
+ * - Le seuil est **exact** : mesuré, un corps de **262 144 octets** est
+ *   traité (`200`), un corps de **262 145 octets** est refusé.
  * - Elle ne s'applique **qu'aux Server Actions**. Les **route handlers**
- *   n'ont **aucune** borne de corps dans `next@14.2.35` : c'est pourquoi le
- *   middleware en pose une **de son côté** (`src/middleware.ts`), qui couvre
- *   **toutes** les routes servies — y compris les points d'entrée Auth.js,
- *   dont le handler lit le corps **entièrement** et **sans limite**
- *   (`@auth/core`, `getBody`).
+ *   n'ont **aucune** borne de corps du framework dans `next@16.4.6` — la
+ *   seule option nouvelle, `experimental.proxyClientMaxBodySize` (et son alias
+ *   `experimental.middlewareClientMaxBodySize`), est une borne
+ *   **middleware/proxy** (elle borne le corps *transmis* par le proxy), et
+ *   elle n'est **pas** renseignée. C'est pourquoi le middleware en pose une
+ *   **de son côté** (`src/middleware.ts`), qui couvre **toutes** les routes
+ *   servies — y compris les points d'entrée Auth.js, dont le handler lit le
+ *   corps **entièrement** et **sans limite** (`@auth/core`, `getBody`).
+ *   Mesuré : un `POST` de connexion de **1,2 Mio** est refusé en `413` par
+ *   le **middleware** (JSON `{"error":"payload-too-large"}`), non par le
+ *   framework.
  * - Le refus du framework est **effectif** mais son **statut HTTP** est
- *   **`500`**, pas `413` : `next@14.2.35` lève une `ApiError(413)`
- *   (`action-handler.js:495-499`) qu'il ne propage pas sur le chemin d'une
+ *   **`500`**, pas `413` : `next@16.4.6` lève une `ApiError(413)`
+ *   (`action-handler.js:653`) qu'il ne propage pas sur le chemin d'une
  *   Server Action appelée en `POST` : l'erreur remonte au rendu, qui
  *   **écrase** le statut par `500`
- *   (`node_modules/next/dist/server/app-render/app-render.js:842-844`).
+ *   (`node_modules/next/dist/server/app-render/app-render.js:2524`).
  *   L'action **n'est pas exécutée** : aucune écriture n'a lieu. C'est
  *   **mesuré** par la preuve `P7.5` (cas (c) : statut `500`, zéro écriture ;
  *   cas (e) : un `POST` dans la limite répond `200`).
- * - La migration de `next` vers `16.4.6` — seule façon de **fermer** la
- *   famille d'avis « déni de service non authentifié » — reste **hors pile**
- *   imposée par le CDC § 2 et **planifiée après le sign-off** (`P6.4`) : le
- *   risque résiduel est **assumé et documenté**, cette borne en **réduit** la
- *   surface sans pretendre le supprimer.
+ * - Le risque résiduel « déni de service non authentifié » est **assumé et
+ *   documenté**, cette borne en **réduit** la surface sans pretendre le
+ *   supprimer. La migration vers `next@16.4.6` — seule façon de **fermer**
+ *   la famille d'avis « déni de service non authentifié » — a été **faite**
+ *   (amendement CDC `v2.30`, ratifié le 18/12/2026) : les **2**
+ *   vulnérabilités runtime de `next@14.2.35` sont **closes**.
  *
  * ## `allowedOrigins` — volontairement **vide**
  *
@@ -230,9 +243,9 @@ const buildId = randomUUID();
  * doit pas l'être : cette option **contourne** le contrôle CSRF de Next.js
  * (elle déclare des origines *autorisées à outrepasser* la comparaison entre
  * l'en-tête `Origin` et l'hôte — le point de décision est
- * `node_modules/next/dist/server/app-render/action-handler.js:284-290`, et
+ * `node_modules/next/dist/server/app-render/action-handler.js:424-457`, et
  * la comparaison elle-même est faite par
- * `node_modules/next/dist/server/app-render/csrf-protection.js:86-88`),
+ * `node_modules/next/dist/server/app-render/csrf-protection.js:75-85`),
  * elle ne le **restreint** pas. La renseigner **affaiblirait** la protection
  * mesurée contre un appareil du réseau. Le contrôle CSRF reste donc celui de
  * Next.js, actif par défaut.
@@ -250,6 +263,26 @@ const SERVER_ACTIONS_BODY_SIZE_LIMIT = "256kb";
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  /*
+   * Racine de **traçage des fichiers** (`outputFileTracingRoot`).
+   *
+   * `next@16` infère la racine du projet en remontant les **fichiers de lock**
+   * depuis le répertoire courant. Le dépôt est imbriqué dans un répertoire qui
+   * porte lui-même un `package-lock.json` (`/home/patson/package-lock.json`) :
+   * cette inférence s'arrêtait sur la **limite du dépôt Git**, et Next
+   * signalait — mesuré sur `next@16.4.6` :
+   *
+   * > `Warning: Next.js ignored package-lock.json in /home/patson because it is
+   * > outside the current Git repository (/home/patson/patson-dev/kwame).`
+   *
+   * La valeur est donc **posée explicitement** sur la **racine du dépôt** — le
+   * répertoire qui contient ce fichier de configuration. `import.meta.dirname`
+   * est retenu (et non `process.cwd()`) parce qu'il ne dépend **pas** du
+   * répertoire depuis lequel la commande est lancée : `next build` accepte un
+   * argument de répertoire, et `process.cwd()` pourrait alors désigner un
+   * autre dossier que la racine du dépôt.
+   */
+  outputFileTracingRoot: import.meta.dirname,
   experimental: {
     serverActions: {
       bodySizeLimit: SERVER_ACTIONS_BODY_SIZE_LIMIT,
@@ -259,9 +292,6 @@ const nextConfig = {
        * contrôle CSRF au lieu de le restreindre.
        */
     },
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
   generateBuildId: () => buildId,
   env: {

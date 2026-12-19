@@ -19,6 +19,10 @@
  * jour la source de la langue (en-tête injecté par le middleware de P1.4,
  * par exemple) sans toucher au reste du code.
  *
+ * `cookies()` est **asynchrone** en `next@16` (CDC `v2.30` § 4.2, Règle 1) :
+ * `resolveActiveLocale()` l'attend — sa signature était déjà `async` avant la
+ * migration, donc **aucun appelant** n'a eu à changer.
+ *
  * La **seule** écriture du cookie est effectuée par la Server Action
  * `setLocaleAction` (`src/i18n/actions.ts`), côté serveur.
  *
@@ -45,7 +49,8 @@ import { readSessionLocale } from "./session-locale";
  * défaut, `I18N-01`).
  */
 export async function resolveActiveLocale(): Promise<Locale> {
-  const cookieLocale = cookies().get(LOCALE_COOKIE_NAME)?.value ?? null;
+  const cookieStore = await cookies();
+  const cookieLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value ?? null;
   const sessionLocale = await readSessionLocale();
 
   return resolveLocale({ cookieLocale, sessionLocale });

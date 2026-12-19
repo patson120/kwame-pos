@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * La Server Action est testée **isolément** : les API Next.js (`cookies()`,
  * `revalidatePath()`) sont simulées, de sorte que le comportement observable
  * (cookie écrit, cache invalidé, locale refusée) soit vérifié sans serveur.
+ *
+ * `cookies()` est **asynchrone** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : le mock renvoie donc une **Promesse**, comme l'API réelle —
+ * sinon le test simulerait une API qui n'existe plus.
  */
 
 /** Faux magasin de cookies + faux `revalidatePath`, créés avant les mocks. */
@@ -19,7 +23,7 @@ const { cookieStore, revalidatePathMock } = vi.hoisted(() => {
 });
 
 vi.mock("next/headers", () => ({
-  cookies: () => cookieStore,
+  cookies: () => Promise.resolve(cookieStore),
 }));
 
 vi.mock("next/cache", () => ({

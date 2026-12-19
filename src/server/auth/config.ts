@@ -91,11 +91,15 @@ function readString(value: unknown): string {
  * Autorise l'amorçage du cookie de langue sans jamais faire échouer une
  * connexion.
  *
+ * L'amorçage est **asynchrone** depuis la migration `next@16` : `cookies()`
+ * est une promesse (CDC `v2.30` § 4.2, Règle 1). La fonction reste donc
+ * `async` et le `try`/`catch` **attend** l'écriture.
+ *
  * @param language Langue de profil de l'utilisateur connecté.
  */
-function primeLocaleCookieSafely(language: Locale): void {
+async function primeLocaleCookieSafely(language: Locale): Promise<void> {
   try {
-    primeLocaleCookie(language);
+    await primeLocaleCookie(language);
   } catch {
     // L'amorçage du cookie de langue est un confort, pas une condition
     // d'accès : en cas d'échec, la langue par défaut (français) s'applique.
@@ -318,8 +322,8 @@ export const authConfig = {
      * Le cookie n'est écrit que s'il est **absent** : un choix explicite de
      * langue posé par l'utilisateur n'est jamais écrasé.
      */
-    signIn({ user }: { user: User }) {
-      primeLocaleCookieSafely(user.language);
+    async signIn({ user }: { user: User }) {
+      await primeLocaleCookieSafely(user.language);
       return true;
     },
   },

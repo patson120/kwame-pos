@@ -31,7 +31,7 @@
  *
  * Ils s'appliquent à **toutes** les routes servies, **y compris** les points
  * d'entrée Auth.js (`/api/auth/**`) : ceux-ci sont les plus exposés du
- * projet, puisqu'ils sont **non authentifiés** et que `next@14.2.35` ne
+ * projet, puisqu'ils sont **non authentifiés** et que `next@16.4.6` ne
  * borne **aucun** corps de route handler.
  *
  * ## Pourquoi la distinction `GET` / non-`GET`
@@ -159,12 +159,15 @@ export function surfaceRefusalBody(
  * - sur un **écran dynamique** — donc sur `/pos` et sur tous les autres
  *   écrans du POS — la branche `405` du framework n'est atteinte que pour
  *   une page **statique**
- *   (`node_modules/next/dist/server/base-server.js:1141-1149`) : la
+ *   (`node_modules/next/dist/server/base-server.js:1574-1586`) : la
  *   condition n'est pas remplie, la page est **rendue**, et la requête
  *   reçoit **`200`** avec le HTML de l'écran ;
  * - sur un **route handler** — le seul du dépôt est celui d'Auth.js — Next.js
  *   refuse bien le verbe non exporté, mais avec un **`405` sans corps** et
- *   **sans** en-tête `Allow`.
+ *   **sans** en-tête `Allow`
+ *   (`node_modules/next/dist/server/route-modules/app-route/helpers/auto-implement-methods.js:16-19` :
+ *   `new Response(null, { status: 405 })` ; le seul `Allow` produit par ce
+ *   fichier est celui de la réponse `OPTIONS`, ligne 64).
  *
  * Le refus du projet est donc **uniforme** : `405`, **JSON**, en-tête
  * `Allow`, et **avant** toute lecture de session.
@@ -206,21 +209,30 @@ export function isDisallowedMethod(method: string): boolean {
  * Action accepte de traiter. La présente borne est celle de la **réception** :
  * elle arrête la requête **avant** son transfert. Elle est donc
  * volontairement **supérieure** à la première : un corps entre 256 Kio et
- * 1 Mio est refusé par le framework (après lecture), un corps au-delà de
- * 1 Mio est refusé **ici**, sans lecture du tout.
+ * 1 Mio est refusé par le framework, un corps au-delà de 1 Mio est refusé
+ * **ici**, sans lecture du tout.
  *
  * Elle reprend la valeur par défaut des **Server Actions** de Next.js
- * (`"1 MB"`, `node_modules/next/dist/server/app-render/action-handler.js:493`)
+ * (`"1 MB"`, `node_modules/next/dist/server/app-render/action-handler.js:513`)
  * : elle ne réduit donc **rien** de ce que l'application traiterait par
  * Server Action — elle rend la limite **explicite** et **appliquée avant**
- * le chargement en mémoire, là où la version de `next` employée (`14.2.35`)
- * ne compare la taille du corps **qu'après** l'avoir lu en mémoire
- * (`node_modules/next/dist/server/app-render/action-handler.js:488-499`).
+ * le chargement en mémoire.
+ *
+ * > **Écart avec `next@14.2.35`, mesuré sous `next@16.4.6`** : la borne du
+ * > framework ne compare plus la taille du corps **qu'après** l'avoir lu en
+ * > mémoire (`action-handler.js:488-499` en 14). Elle compte désormais les
+ * > **octets** au fil de la lecture et **interrompt** le flux au-delà de la
+ * > limite (`action-handler.js:647-656`). La présente borne de réception
+ * > **reste** la seule qui refuse **sans lire** quoi que ce soit : elle
+ * > s'appuie sur l'en-tête `Content-Length`, donc avant toute lecture.
  *
  * Sur les **route handlers**, elle est en revanche une **vraie** borne :
- * `next@14.2.35` n'en pose **aucune** — le handler d'Auth.js lit le corps de
+ * `next@16.4.6` n'en pose **aucune** — le handler d'Auth.js lit le corps de
  * la requête de connexion **entièrement** et **sans limite** (`@auth/core`,
- * `getBody`). C'est donc la seule borne qui protège ce point d'entrée, qui
+ * `getBody`). La seule option nouvelle du framework sur ce sujet,
+ * `experimental.proxyClientMaxBodySize`, est une borne **middleware/proxy**
+ * (elle borne le corps *transmis* par le proxy) et n'est **pas**
+ * renseignée. C'est donc la seule borne qui protège ce point d'entrée, qui
  * est **non authentifié**.
  *
  * ## Pourquoi cet **ordre**, et non l'inverse
@@ -230,9 +242,10 @@ export function isDisallowedMethod(method: string): boolean {
  *
  * | Classe de requête | Borne qui l'arrête | Pourquoi l'autre ne peut pas |
  * | :--- | :--- | :--- |
- * | corps entre 256 Kio et 1 Mio, sur une Server Action | **traitement** (framework) | le framework la compare **après** lecture, en unités de code — il ne peut donc pas l'arrêter **avant** |
+ * | corps entre 256 Kio et 1 Mio, sur une Server Action | **traitement** (framework) | le framework l'arrête **pendant** la lecture, en **octets** — il borne donc la mémoire, mais pas **avant** le début du transfert |
  * | corps au-delà de 1 Mio, sur **n'importe quelle** route | **réception** (middleware) | le framework ne pose **aucune** borne sur un route handler |
- * | corps en **transfert par morceaux** | **aucune** des deux, en réception | `Content-Length` est absent : c'est le risque résiduel assumé |
+ * | corps en **transfert par morceaux**, sur une Server Action | **traitement** (framework) | `Content-Length` est absent : la borne de réception ne peut pas le voir — mais le framework, lui, compte le flux (mesuré : un corps `chunked` de 2 Mio est refusé) |
+ * | corps en **transfert par morceaux**, sur un route handler | **aucune** des deux | `Content-Length` est absent **et** le framework ne borne pas les route handlers : c'est le risque résiduel assumé |
  *
  * Inverser l'ordre — poser la borne de réception **sous** la borne de
  * traitement — rendrait la borne de traitement **inatteignable** : le
@@ -244,11 +257,12 @@ export function isDisallowedMethod(method: string): boolean {
  * arrête la **réception**.
  *
  * > **Le compromis assumé** : entre 256 Kio et 1 Mio, le corps est **lu** par
- * > le runtime avant d'être refusé. La borne de réception est donc, en
- * > pratique, le **plafond de mémoire** charged par requête (1 Mio) — la
- * > borne de traitement ne réduit pas ce plafond, elle empêche
- * > l'**exécution** de l'action. Abaisser la borne de réception (512 Kio,
- * > par exemple) réduirait ce plafond, mais rendrait la borne de traitement
+ * > le runtime — mais, sous `next@16.4.6`, la borne de traitement
+ * > **interrompt** la lecture au-delà de 256 Kio : le plafond mémoire réel
+ * > d'une Server Action est donc ramené à **256 Kio**, et non plus à 1 Mio.
+ * > La borne de réception reste, elle, la seule qui refuse **sans lire** quoi
+ * > que ce soit. Abaisser la borne de réception (512 Kio, par exemple)
+ * > réduirait encore ce plafond, mais rendrait la borne de traitement
  * > inatteignable : c'est un arbitrage **d'architecte**, et la valeur
  * > retenue ici est celle qui **préserve les deux bornes** et **n'introduit
  * > aucune régression** sur le trafic légitime (dont le pire cas mesuré
@@ -268,16 +282,21 @@ export function isDisallowedMethod(method: string): boolean {
  *
  * - Un corps envoyé en **transfert par morceaux** (`Transfer-Encoding:
  *   chunked`) ne déclare pas sa longueur : il **échappe** à cette borne. Sur
- *   une **Server Action**, le framework la refuse ensuite, mais **après**
- *   lecture — le risque résiduel assumé, propre à `next@14.2.35`. Sur un
- *   **route handler** — le point d'entrée Auth.js — **aucune** autre borne
- *   n'existe : le corps est lu **entièrement**. C'est le seul vecteur qui
- *   reste **non couvert** par le sous-lot.
+ *   une **Server Action**, le framework la refuse désormais **pendant** la
+ *   lecture (`action-handler.js:647-656`) — mesuré : un corps `chunked` de
+ *   2 Mio est refusé, et la mémoire chargée est plafonnée par la borne de
+ *   traitement. Sur un **route handler** — le point d'entrée Auth.js —
+ *   **aucune** autre borne n'existe : le corps est lu **entièrement**. C'est
+ *   le seul vecteur qui reste **non couvert** par le sous-lot.
  * - Un corps dont les caractères occupent **plusieurs octets** est mesuré par
- *   le framework sur la longueur de la chaîne **décodée**
- *   (`action-handler.js:492-495`), non sur le nombre d'octets reçus : la
- *   borne de traitement est donc, en octets, plus permissive que 256 Kio
- *   (≈ 512 Kio pour des caractères latins accentués). La présente borne de
+ *   le framework sur le **nombre d'octets reçus**
+ *   (`action-handler.js:650` : `Buffer.byteLength(chunk, encoding)`), et non
+ *   sur une longueur de caractères : la borne de traitement est donc
+ *   exactement de **256 Kio**, quelle que soit l'encodage du corps. C'est un
+ *   **changement** par rapport à `next@14.2.35`, qui mesurait
+ *   `actionData.length` — la longueur de la chaîne décodée — et laissait donc
+ *   passer des corps jusqu'à ≈ 512 Kio (caractères latins accentués) voire
+ *   ≈ 1 Mio (hors plan multilingue de base). La présente borne de
  *   **réception** borne, elle, le volume réel de mémoire chargé.
  */
 export const MAX_REQUEST_BODY_BYTES = 1_048_576;
@@ -290,11 +309,12 @@ export const MAX_REQUEST_BODY_BYTES = 1_048_576;
  * Elle est lue sur l'en-tête `Content-Length` : une requête envoyée en
  * **transfert par morceaux** (`Transfer-Encoding: chunked`), qui ne déclare
  * pas sa longueur, **échappe** donc à cette borne — le framework la refuse
- * ensuite, mais **après** lecture. Ce cas est **assumé et documenté** : il
- * est propre à la version de `next` employée (`14.2.35`), qui ne compare
- * elle-même la taille du corps **qu'après** l'avoir lu en mémoire. Sur un
- * **route handler** — le point d'entrée Auth.js — il n'y a **aucune** autre
- * borne : c'est le vecteur **non couvert** que le sous-lot assume.
+ * ensuite, mais **pendant** la lecture et non après. Ce cas est **assumé et
+ * documenté** : sous `next@16.4.6`, le framework compte les **octets** au
+ * fil du flux et interrompt la lecture au-delà de sa propre borne
+ * (`action-handler.js:647-656`). Sur un **route handler** — le point d'entrée
+ * Auth.js — il n'y a **aucune** autre borne : c'est le vecteur **non
+ * couvert** que le sous-lot assume.
  *
  * ## Les verbes concernés
  *

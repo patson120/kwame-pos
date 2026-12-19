@@ -37,10 +37,17 @@ import {
  * chemin indirect.
  */
 
-/** Paramètres de requête de la page. */
+/**
+ * Paramètres de requête de la page.
+ *
+ * `searchParams` est une **Promesse** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : la compatibilité synchrone de `next@15` est retirée.
+ */
 interface ShiftPageProps {
   /** Paramètres d'URL de la requête courante. */
-  readonly searchParams: Readonly<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
+  >;
 }
 
 /**
@@ -89,7 +96,8 @@ export default async function ShiftPage({ searchParams }: ShiftPageProps) {
 
   const t = await getTranslations("pos.shift");
   const registers = await listRegisters();
-  const requested = readParam(searchParams["register"]);
+  const resolvedSearchParams = await searchParams;
+  const requested = readParam(resolvedSearchParams["register"]);
   const selected =
     registers.find((register) => register.id === requested) ??
     registers[0] ??

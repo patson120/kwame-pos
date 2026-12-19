@@ -74,9 +74,9 @@ export const dynamic = "force-dynamic";
  */
 interface DebtsPageProps {
   /** Paramètres de la requête. */
-  readonly searchParams: {
+  readonly searchParams: Promise<{
     readonly [key: string]: string | string[] | undefined;
-  };
+  }>;
 }
 
 /**
@@ -86,6 +86,7 @@ interface DebtsPageProps {
  * @returns L'écran.
  */
 export default async function DebtsPage({ searchParams }: DebtsPageProps) {
+  const resolvedSearchParams = await searchParams;
   const session = await auth();
   const user = session?.user;
 
@@ -113,7 +114,7 @@ export default async function DebtsPage({ searchParams }: DebtsPageProps) {
    * est retenue : la recherche et la pagination appartiennent au carnet
    * `/customers`.
    */
-  const state = parseCustomersQuery(searchParams);
+  const state = parseCustomersQuery(resolvedSearchParams);
 
   const debts = await listCustomerDebts({ sort: state.sort });
 

@@ -37,10 +37,17 @@ import {
  * que les lignes demandées.
  */
 
-/** Paramètres de requête de la page. */
+/**
+ * Paramètres de requête de la page.
+ *
+ * `searchParams` est une **Promesse** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : la compatibilité synchrone de `next@15` est retirée.
+ */
 interface RefundsPageProps {
   /** Paramètres d'URL de la requête courante. */
-  readonly searchParams: Readonly<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
+  >;
 }
 
 /**
@@ -71,7 +78,8 @@ export default async function RefundsPage({ searchParams }: RefundsPageProps) {
 
   const t = await getTranslations("refunds");
 
-  const rawQuery = searchParams["q"];
+  const resolvedSearchParams = await searchParams;
+  const rawQuery = resolvedSearchParams["q"];
   const query = parseRefundSearch(
     typeof rawQuery === "string" ? rawQuery : undefined,
   );

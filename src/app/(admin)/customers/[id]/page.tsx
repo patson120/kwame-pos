@@ -59,14 +59,14 @@ const CUSTOMER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
  */
 interface CustomerHistoryPageProps {
   /** Paramètres de route. */
-  readonly params: {
+  readonly params: Promise<{
     /** Identifiant du client (`Customer.id`). */
     readonly id: string;
-  };
+  }>;
   /** Paramètres de requête. */
-  readonly searchParams: {
+  readonly searchParams: Promise<{
     readonly [key: string]: string | string[] | undefined;
-  };
+  }>;
 }
 
 /**
@@ -79,11 +79,13 @@ export default async function CustomerHistoryPage({
   params,
   searchParams,
 }: CustomerHistoryPageProps) {
+  const resolvedParams = await params;
+  const resolvedSearchParams = await searchParams;
   const session = await auth();
   const user = session?.user;
 
   if (!user) {
-    redirect(`/login?callbackUrl=/customers/${params.id}`);
+    redirect(`/login?callbackUrl=/customers/${resolvedParams.id}`);
   }
 
   // Défense en profondeur : le middleware exige déjà la permission `debts`
@@ -92,18 +94,18 @@ export default async function CustomerHistoryPage({
     redirect("/unauthorized");
   }
 
-  if (!CUSTOMER_ID_PATTERN.test(params.id)) {
+  if (!CUSTOMER_ID_PATTERN.test(resolvedParams.id)) {
     notFound();
   }
 
-  const state = parseCustomerHistoryQuery(searchParams);
+  const state = parseCustomerHistoryQuery(resolvedSearchParams);
 
   /*
    * La fiche est **relue en base** par le serveur : le composant ne reçoit
    * que des données déjà calculées (`D2`, `D4`).
    */
   const result = await getCustomerHistory({
-    customerId: params.id,
+    customerId: resolvedParams.id,
     salesPage: state.salesPage,
     debtsPage: state.debtsPage,
   });

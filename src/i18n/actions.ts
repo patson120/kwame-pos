@@ -43,10 +43,6 @@ import { selectLocale, type LocaleSelectionResult } from "./locale-action";
  *          `error = "unsupported-locale"` si la valeur demandée n'est pas
  *          supportée — dans ce cas, **aucun cookie n'est écrit**.
  */
-// Le contrat des Server Actions impose une fonction `async` : l'écriture du
-// cookie est pourtant synchrone (`cookies().set`), d'où la désactivation
-// ponctuelle de `require-await` (la Server Action reste bien `async`).
-// eslint-disable-next-line @typescript-eslint/require-await
 export async function setLocaleAction(
   requested: string,
 ): Promise<LocaleSelectionResult> {
@@ -56,7 +52,7 @@ export async function setLocaleAction(
     return selection;
   }
 
-  writeLocaleCookie(selection.locale);
+  await writeLocaleCookie(selection.locale);
 
   // Invalidation globale du rendu mis en cache : la nouvelle langue est
   // prise en compte par le prochain rendu serveur, sans rechargement de page.

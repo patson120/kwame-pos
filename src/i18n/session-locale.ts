@@ -28,7 +28,8 @@
  *
  * À la connexion, P1.4 doit **amorcer** le cookie `KWAME_LOCALE` depuis
  * `User.language` (écriture serveur, via la même Server Action ou l'API de
- * session) :
+ * session). Depuis la migration `next@16`, `cookies()` est **asynchrone**
+ * (CDC `v2.30` § 4.2, Règle 1) : l'écriture est donc **attendue** —
  *
  * ```ts
  * import { cookies } from "next/headers";
@@ -38,7 +39,9 @@
  *   LOCALE_COOKIE_NAME,
  * } from "@/i18n/config";
  *
- * cookies().set({
+ * const cookieStore = await cookies();
+ *
+ * cookieStore.set({
  *   name: LOCALE_COOKIE_NAME,
  *   value: session.user.language === "EN" ? "en" : "fr",
  *   path: "/",
@@ -47,6 +50,9 @@
  *   httpOnly: true,
  * });
  * ```
+ *
+ * (C'est exactement ce que fait le module livré `src/lib/locale-cookie.ts`,
+ * via `writeLocaleCookie(locale)` — également asynchrone.)
  *
  * Le cookie devient alors le choix explicite de l'utilisateur pour la durée de
  * la session : sur un poste de caisse partagé, la langue du poste précédent

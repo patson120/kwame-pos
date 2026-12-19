@@ -22,14 +22,40 @@ import { join, resolve } from "node:path";
  * manifeste de `/customers` a quitté son bundle, et les preuves `P41` et
  * `P42A` sont devenues **inexécutables**.
  *
+ * ## Les **deux** formes du marqueur — `next@14` et `next@16`
+ *
+ * Le format de la référence serveur **a changé** avec la migration de la
+ * pile (CDC `v2.30` § 4). Les deux formes sont reconnues :
+ *
+ * | Version | Forme dans le bundle | Exemple (mesuré) |
+ * | :--- | :--- | :--- |
+ * | `next@14` | le manifeste précède le marqueur `.then(e=>e.<action>)` | `…"405e80…fb184":[…]… .then(e=>e.validatePosSaleAction)` |
+ * | `next@16` | la référence est créée par `createServerReference("<id>", …, "<action>")` | `d.createServerReference("405e80193c9ab6ef406690996511e8013a962fb184",d.callServer,void 0,d.findSourceMapURL,"validatePosSaleAction")` |
+ *
+ * Sous `next@16.4.6`, la forme `.then(e=>e.<action>)` a **complètement
+ * disparu** du build serveur (mesuré : **0** occurrence dans `.next/server`),
+ * et `createServerReference` y apparaît **55** fois. La lecture des actions
+ * repose donc aujourd'hui sur la seconde forme.
+ *
+ * ## La **troisième** forme — le manifeste des références serveur
+ *
+ * Une Server Action **jamais importée par un composant client** (ici :
+ * `recordDebtPaymentAction`, appelée par une Server Action et non par un
+ * composant) ne produit **aucune** référence `createServerReference` : sous
+ * `next@16.4.6`, elle n'apparaît alors que dans le **manifeste** des
+ * références serveur, `.next/server/server-reference-manifest.json`, sous la
+ * forme `{ "<identifiant>": { "workers": {…}, "filename": "…",
+ * "exportedName": "<nom de l'action>" } }`.
+ *
  * ## La stratégie de recherche
  *
  * | Étape | Emplacement | Pourquoi |
  * | :--- | :--- | :--- |
- * | `1` | le **bundle de la route** | cas nominal : le manifeste est inliné dans la route |
- * | `2` | les **chunks référencés** par ce bundle | le manifeste a été extrait dans un chunk |
+ * | `1` | le **bundle de la route** | cas nominal : la référence est inlinée dans la route |
+ * | `2` | les **chunks référencés** par ce bundle | la référence a été extraite dans un chunk |
  * | `3` | **tous** les chunks serveur | le chunk n'est plus listé par la route |
- * | `4` | **tout** le build serveur | dernier filet : le manifeste a migré ailleurs |
+ * | `4` | **tout** le build serveur | dernier filet : la référence a migré ailleurs |
+ * | `5` | le **manifeste** des références serveur | action **serveur seule** : aucune référence n'est émise dans les bundles |
  *
  * L'échec reste un **échec franc** : si l'action est introuvable **partout**,
  * la fonction **lève** — elle ne renvoie jamais une chaîne vide, qui
@@ -42,11 +68,22 @@ const SERVER_BUILD_DIR = resolve(process.cwd(), ".next/server");
 /** Dossier des chunks serveur. */
 const CHUNKS_DIR = join(SERVER_BUILD_DIR, "chunks");
 
+/** Manifeste des références serveur produit par le build. */
+const SERVER_REFERENCE_MANIFEST_PATH = join(
+  SERVER_BUILD_DIR,
+  "server-reference-manifest.json",
+);
+
 /**
- * Motif d'un identifiant d'action : 40 caractères hexadécimaux, **quoted** ou
- * non, suivis du deux-points de l'entrée de l'objet manifeste.
+ * Motif d'un identifiant d'action : caractères hexadécimaux, **quoted** ou non,
+ * suivis du deux-points de l'entrée de l'objet manifeste.
+ *
+ * La longueur **n'est pas fixée** : elle vaut **40** caractères sous
+ * `next@14` et **42** sous `next@16.4.6` (mesuré : les **59** identifiants
+ * du manifeste `node` de `.next/server/server-reference-manifest.json` font
+ * tous **42** caractères). Le motif accepte donc **40 ou plus**.
  */
-const ACTION_ID_PATTERN = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
+const ACTION_ID_PATTERN = /(?:"([a-f0-9]{40,})"|([a-f0-9]{40,})):/g;
 
 /**
  * Motif de la **liste des chunks** référencés par un bundle de route.
@@ -58,11 +95,58 @@ const ACTION_ID_PATTERN = /(?:"([a-f0-9]{40})"|([a-f0-9]{40})):/g;
 const CHUNK_LIST_PATTERN = /\.X\(\s*\d+\s*,\s*\[([0-9,\s]+)\]/;
 
 /**
+ * Motif d'une **référence serveur** — la forme du build `next@16`.
+ *
+ * `createServerReference("<identifiant>", …, "<nom de l'action>")` : le nom
+ * de la fonction exportée est le **dernier** argument littéral de l'appel.
+ *
+ * L'appel est **minifié** de deux façons selon le bundle : soit
+ * `createServerReference("…", …)`, soit `(0,p.createServerReference)("…", …)`
+ * — le second cas est la forme **réellement mesurée** sous `next@16.4.6`.
+ * Le motif accepte donc les **deux** (`\)?`).
+ */
+const SERVER_REFERENCE_PATTERN =
+  /createServerReference\)?\s*\(\s*["']([a-f0-9]{40,})["']([^)]*)\)/g;
+
+/**
+ * Recherche l'identifiant d'une action dans un appel
+ * `createServerReference` — forme du build `next@16`.
+ *
+ * @param content Contenu du bundle.
+ * @param actionName Nom exporté de l'action.
+ * @returns L'identifiant de l'action, ou `null` si la forme est absente.
+ */
+function findActionIdInServerReference(
+  content: string,
+  actionName: string,
+): string | null {
+  SERVER_REFERENCE_PATTERN.lastIndex = 0;
+
+  let match: RegExpExecArray | null = SERVER_REFERENCE_PATTERN.exec(content);
+
+  while (match !== null) {
+    const argumentsText = match[2] ?? "";
+
+    if (
+      argumentsText.includes(`"${actionName}"`) ||
+      argumentsText.includes(`'${actionName}'`)
+    ) {
+      return match[1] ?? null;
+    }
+
+    match = SERVER_REFERENCE_PATTERN.exec(content);
+  }
+
+  return null;
+}
+
+/**
  * Recherche l'identifiant d'une action **dans un contenu** de bundle.
  *
  * Le marqueur `.then(e=>e.<action>)` est cherché ; l'identifiant est
  * l'**dernier** identifiant hexadécimal qui le **précède** : c'est la clé
- * de l'entrée du manifeste qui porte l'action.
+ * de l'entrée du manifeste qui porte l'action. C'est la forme du build
+ * `next@14`.
  *
  * @param content Contenu du bundle.
  * @param actionName Nom exporté de l'action.
@@ -94,6 +178,64 @@ function findActionId(content: string, actionName: string): string | null {
   }
 
   return actionId;
+}
+
+/**
+ * Recherche l'identifiant d'une action dans le **manifeste** des références
+ * serveur — la forme du build `next@16` pour une action **serveur seule**.
+ *
+ * @param actionName Nom exporté de l'action.
+ * @returns L'identifiant de l'action, ou `null` si elle n'y figure pas.
+ */
+function findActionIdInManifest(actionName: string): string | null {
+  if (!existsSync(SERVER_REFERENCE_MANIFEST_PATH)) {
+    return null;
+  }
+
+  const manifest = JSON.parse(
+    readFileSync(SERVER_REFERENCE_MANIFEST_PATH, "utf8"),
+  ) as Record<string, unknown>;
+
+  const sections: unknown[] = [manifest["node"], manifest["edge"]];
+
+  for (const section of sections) {
+    if (typeof section !== "object" || section === null) {
+      continue;
+    }
+
+    for (const [id, entry] of Object.entries(section)) {
+      if (
+        typeof entry === "object" &&
+        entry !== null &&
+        (entry as { exportedName?: unknown }).exportedName === actionName
+      ) {
+        return id;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Recherche l'identifiant d'une action dans un contenu de bundle, sous
+ * l'une des **deux** formes connues du marqueur.
+ *
+ * @param content Contenu du bundle.
+ * @param actionName Nom exporté de l'action.
+ * @returns L'identifiant de l'action, ou `null` si aucune forme n'est présente.
+ */
+function findActionIdInBundleContent(
+  content: string,
+  actionName: string,
+): string | null {
+  const inServerReference = findActionIdInServerReference(content, actionName);
+
+  if (inServerReference !== null) {
+    return inServerReference;
+  }
+
+  return findActionId(content, actionName);
 }
 
 /**
@@ -148,7 +290,7 @@ export function findActionIdInBundle(
     return null;
   }
 
-  return findActionId(readFileSync(bundle, "utf8"), actionName);
+  return findActionIdInBundleContent(readFileSync(bundle, "utf8"), actionName);
 }
 
 /**
@@ -169,7 +311,7 @@ export function readActionId(actionName: string, bundlePath: string): string {
   const routeContent = readFileSync(routeBundle, "utf8");
 
   /* Étape 1 — le bundle de la route. */
-  const inRoute = findActionId(routeContent, actionName);
+  const inRoute = findActionIdInBundleContent(routeContent, actionName);
 
   if (inRoute !== null) {
     return inRoute;
@@ -190,7 +332,10 @@ export function readActionId(actionName: string, bundlePath: string): string {
       continue;
     }
 
-    const inChunk = findActionId(readFileSync(chunkPath, "utf8"), actionName);
+    const inChunk = findActionIdInBundleContent(
+      readFileSync(chunkPath, "utf8"),
+      actionName,
+    );
 
     if (inChunk !== null) {
       return inChunk;
@@ -199,7 +344,10 @@ export function readActionId(actionName: string, bundlePath: string): string {
 
   /* Étape 3 — tous les chunks serveur. */
   for (const chunkPath of listJavaScriptFiles(CHUNKS_DIR)) {
-    const inChunk = findActionId(readFileSync(chunkPath, "utf8"), actionName);
+    const inChunk = findActionIdInBundleContent(
+      readFileSync(chunkPath, "utf8"),
+      actionName,
+    );
 
     if (inChunk !== null) {
       return inChunk;
@@ -208,14 +356,24 @@ export function readActionId(actionName: string, bundlePath: string): string {
 
   /* Étape 4 — tout le build serveur : dernier filet. */
   for (const filePath of listJavaScriptFiles(SERVER_BUILD_DIR)) {
-    const inFile = findActionId(readFileSync(filePath, "utf8"), actionName);
+    const inFile = findActionIdInBundleContent(
+      readFileSync(filePath, "utf8"),
+      actionName,
+    );
 
     if (inFile !== null) {
       return inFile;
     }
   }
 
+  /* Étape 5 — le manifeste des références serveur. */
+  const inManifest = findActionIdInManifest(actionName);
+
+  if (inManifest !== null) {
+    return inManifest;
+  }
+
   throw new Error(
-    `action ${actionName} introuvable dans le build (bundle ${bundlePath}, chunks serveur inclus)`,
+    `action ${actionName} introuvable dans le build (bundle ${bundlePath}, chunks serveur et manifeste inclus)`,
   );
 }

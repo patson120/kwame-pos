@@ -63,8 +63,13 @@ type DiscountMode = "amount" | "percent";
 export interface CartLinePopoverProps {
   /** Ligne éditée. */
   readonly line: CartLine;
-  /** Élément d'ancrage (la ligne du panier). */
-  readonly anchorRef: RefObject<HTMLElement>;
+  /**
+   * Élément d'ancrage (la ligne du panier).
+   *
+   * Depuis React 19, `RefObject<T>` n'est plus nullable : la référence d'un
+   * élément pas encore monté reste `null` à l'exécution.
+   */
+  readonly anchorRef: RefObject<HTMLElement | null>;
   /**
    * Ferme le popover.
    *

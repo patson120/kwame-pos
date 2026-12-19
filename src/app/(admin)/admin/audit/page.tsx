@@ -53,9 +53,9 @@ export const dynamic = "force-dynamic";
  */
 interface AdminAuditPageProps {
   /** Paramètres de la requête. */
-  readonly searchParams: {
+  readonly searchParams: Promise<{
     readonly [key: string]: string | string[] | undefined;
-  };
+  }>;
 }
 
 /**
@@ -67,6 +67,7 @@ interface AdminAuditPageProps {
 export default async function AdminAuditPage({
   searchParams,
 }: AdminAuditPageProps) {
+  const resolvedSearchParams = await searchParams;
   const session = await auth();
   const user = session?.user;
 
@@ -80,7 +81,7 @@ export default async function AdminAuditPage({
     redirect("/unauthorized");
   }
 
-  const state = parseAuditQuery(searchParams);
+  const state = parseAuditQuery(resolvedSearchParams);
 
   const [page, users, actions, report] = await Promise.all([
     listAuditEntries({ filters: toAuditFilters(state), page: state.page }),

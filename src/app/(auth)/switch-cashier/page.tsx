@@ -29,10 +29,15 @@ import { SwitchCashierForm } from "./switch-cashier-form";
  */
 export const dynamic = "force-dynamic";
 
-/** Paramètres de requête de l'écran de bascule. */
+/**
+ * Paramètres de requête de l'écran de bascule.
+ *
+ * `searchParams` est une **Promesse** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : la compatibilité synchrone de `next@15` est retirée.
+ */
 interface SwitchCashierPageProps {
-  readonly searchParams: Readonly<
-    Record<string, string | string[] | undefined>
+  readonly searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
   >;
 }
 
@@ -66,9 +71,8 @@ export default async function SwitchCashierPage({
   const t = await getTranslations("auth");
   const session = await auth();
 
-  const callbackUrl = sanitizeCallbackUrl(
-    firstValue(searchParams.callbackUrl),
-  );
+  const params = await searchParams;
+  const callbackUrl = sanitizeCallbackUrl(firstValue(params.callbackUrl));
 
   return (
     <Card>

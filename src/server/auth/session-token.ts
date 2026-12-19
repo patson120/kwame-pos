@@ -33,6 +33,28 @@ import { isAppRole, type AppRole } from "./permissions";
  * Auth.js chiffre les sessions en `A256CBC-HS512`, **sans compression** — mais
  * Next.js signale sa présence lors du build Edge. L'avertissement est donc
  * sans effet sur le comportement du middleware.
+ *
+ * ### Ce qui a été **mesuré** sous `next@16.4.6`
+ *
+ * Le build émet deux avertissements (`CompressionStream`,
+ * `DecompressionStream` — API Node non supportées en runtime `edge`), par la
+ * chaîne `next-auth/jwt` → `@auth/core/jwt.js` → `jose/webapi/deflate.js`.
+ * La **garantie Edge** du middleware (`SEC-01`, `SEC-05`) a été **éprouvée**
+ * contre l'application servie, et non supposée :
+ *
+ * | Mesure | Résultat |
+ * | :--- | :--- |
+ * | `GET /pos` avec un cookie de session valide | **`200`** — le middleware a déchiffré le JWE et laissé passer |
+ * | `GET /inventory` (permission `stock` refusée au `CASHIER`) | **`403`** + réécriture vers `/unauthorized` — les **claims** (rôle, snapshot des permissions) ont donc été **lus** en Edge |
+ * | `GET /pos` **sans** session | **`307`** vers `/login?callbackUrl=/pos` |
+ * | `GET /pos` avec un cookie de session **corrompu** | **`307`** vers `/login` — échec propre, sans exception |
+ *
+ * Dans le bundle Edge produit (`.next/server/src/middleware.js`, **191 341 o**),
+ * la référence `DecompressionStream` subsiste — **1** occurrence — mais elle est
+ * confinée à la fonction de décompression « zip », qui n'est atteinte que si
+ * le JWE porte l'en-tête de compression (`JWE "zip" (Compression Algorithm)
+ * Header Parameter`) : jamais dans le cas d'Auth.js. `CompressionStream`,
+ * lui, a été **élagué** du bundle (**0** occurrence).
  */
 
 /** Claims de session exposées par l'application. */

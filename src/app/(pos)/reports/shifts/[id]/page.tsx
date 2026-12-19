@@ -27,10 +27,15 @@ import { buildZReport } from "@/server/cash/report-z";
  * alertes.
  */
 
-/** Paramètres de la route. */
+/**
+ * Paramètres de la route.
+ *
+ * `params` est une **Promesse** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : la compatibilité synchrone de `next@15` est retirée.
+ */
 interface ZReportPageProps {
   /** Paramètres de la route dynamique. */
-  readonly params: { readonly id: string };
+  readonly params: Promise<{ readonly id: string }>;
 }
 
 /**
@@ -58,7 +63,8 @@ export default async function ZReportPage({ params }: ZReportPageProps) {
     redirect("/unauthorized");
   }
 
-  const report = await buildZReport(params.id);
+  const resolvedParams = await params;
+  const report = await buildZReport(resolvedParams.id);
 
   if (report === null) {
     notFound();

@@ -36,12 +36,17 @@ import { readSessionClaims } from "./session-token";
  * Node : `next/headers`) et renvoie la langue de profil de l'utilisateur
  * authentifié, ou `null` si aucune session n'est active.
  *
+ * `headers()` est **asynchrone** en `next@16` (CDC `v2.30` § 4.2, Règle 1) :
+ * le fournisseur l'attend. Le fournisseur reste **synchrone** du point de vue
+ * de son installation (`setSessionLocaleProvider` est inchangé) — seule la
+ * *lecture* des en-têtes est devenue asynchrone.
+ *
  * L'enregistrement est **idempotent** : il peut être appelé plusieurs fois
  * (le module de configuration Auth.js est chargé à chaque requête serveur).
  */
 export function registerSessionLocaleProvider(): void {
   setSessionLocaleProvider(async () => {
-    const requestHeaders = headers();
+    const requestHeaders = await headers();
     const claims = await readSessionClaims({ headers: requestHeaders });
 
     return claims?.language ?? null;
@@ -56,10 +61,10 @@ export function registerSessionLocaleProvider(): void {
  *
  * @param language Langue de profil (`User.language`).
  */
-export function primeLocaleCookie(language: Locale): void {
-  if (hasLocaleCookie()) {
+export async function primeLocaleCookie(language: Locale): Promise<void> {
+  if (await hasLocaleCookie()) {
     return;
   }
 
-  writeLocaleCookie(language);
+  await writeLocaleCookie(language);
 }

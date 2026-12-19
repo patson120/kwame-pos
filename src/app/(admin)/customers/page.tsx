@@ -73,9 +73,9 @@ export const dynamic = "force-dynamic";
  */
 interface CustomersPageProps {
   /** Paramètres de la requête. */
-  readonly searchParams: {
+  readonly searchParams: Promise<{
     readonly [key: string]: string | string[] | undefined;
-  };
+  }>;
 }
 
 /**
@@ -87,6 +87,7 @@ interface CustomersPageProps {
 export default async function CustomersPage({
   searchParams,
 }: CustomersPageProps) {
+  const resolvedSearchParams = await searchParams;
   const session = await auth();
   const user = session?.user;
 
@@ -107,7 +108,7 @@ export default async function CustomersPage({
    * revérifie de toute façon (`NFR-03`).
    */
   const canRefund = canRecordDebtPayment(user.capabilities);
-  const state = parseCustomersQuery(searchParams);
+  const state = parseCustomersQuery(resolvedSearchParams);
 
   const [customers, debts] = await Promise.all([
     listCustomers({ search: state.search, page: state.page }),

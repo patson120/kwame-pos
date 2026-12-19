@@ -16,8 +16,11 @@
  * ## Emplacement du Service Worker
  *
  * Le Service Worker est écrit dans `src/app/sw.ts` et **non** dans `app/sw.ts`
- * : Next 14 recherche le dossier `app` **à la racine du projet avant**
- * `src/app` (`findDir`, dans `next/dist/lib/find-pages-dir.js`). Un dossier
+ * : `next@16.4.6` recherche le dossier `app` **à la racine du projet avant**
+ * `src/app` (`findDir`, dans
+ * `node_modules/next/dist/lib/find-pages-dir.js:30-38` — « prioritize
+ * ./${name} over ./src/${name} », ligne 31 ; le comportement est **inchangé**
+ * par rapport à `next@14.2.35`). Un dossier
  * `app/` à la racine — même ne contenant que le Service Worker — prendrait
  * donc la place de `src/app/` et **supprimerait toutes les routes App
  * Router** de l'application. Le fichier vit donc à côté des layouts, dans le

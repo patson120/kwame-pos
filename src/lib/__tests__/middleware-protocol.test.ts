@@ -192,7 +192,7 @@ describe("middleware — surface d'attaque locale (P7.5)", () => {
 
   it("borne le corps du point d'entrée Auth.js non authentifié", async () => {
     /*
-     * `next@14.2.35` ne pose **aucune** borne de corps sur un route
+     * `next@16.4.6` ne pose **aucune** borne de corps sur un route
      * handler : le handler d'Auth.js lit le corps de la requête de
      * connexion **entièrement**. C'est le point d'entrée le plus exposé du
      * projet — il est **non authentifié**.

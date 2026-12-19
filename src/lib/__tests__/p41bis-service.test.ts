@@ -99,9 +99,12 @@ vi.mock("next-intl/server", async () => {
 /**
  * La lecture des cookies n'a pas lieu ici : la locale est toujours
  * imposée par le test.
+ *
+ * `cookies()` est **asynchrone** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : le mock renvoie une **Promesse**, comme l'API réelle.
  */
 vi.mock("next/headers", () => ({
-  cookies: () => ({ get: () => undefined }),
+  cookies: () => Promise.resolve({ get: () => undefined }),
 }));
 
 const { prisma: testClient } = await import("@/lib/db");

@@ -44,7 +44,7 @@ import { prisma } from "@/lib/db";
  *   flux de connexion reste **intact** ;
  * - (j) le point d'entrée Auth.js **non authentifié** est lui aussi **borné** :
  *   un `POST` de connexion au-delà de 1 Mio est refusé en `413` **JSON**,
- *   alors que `next@14.2.35` ne borne **aucun** corps de route handler.
+ *   alors que `next@16.4.6` ne borne **aucun** corps de route handler.
  *
  * ## Les deux bornes, et pourquoi elles sont deux
  *
@@ -53,18 +53,20 @@ import { prisma } from "@/lib/db";
  * | **256 Kio** | `experimental.serverActions.bodySizeLimit` (`next.config.mjs`) | le **traitement** : le corps qu'une Server Action accepte de traiter |
  * | **1 Mio** | middleware (`src/middleware.ts`, sur `Content-Length`) | la **réception** : le corps que le serveur accepte de charger en mémoire |
  *
- * La borne du framework est vérifiée par `next@14.2.35` **après** lecture du
- * corps en mémoire ; la borne du middleware est vérifiée **avant**. Les deux
- * sont donc nécessaires : la seconde protège la mémoire, la première protège
- * le traitement. Un corps entre les deux bornes est refusé par le framework,
- * un corps au-delà est refusé **ici**.
+ * La borne du framework est vérifiée par `next@16.4.6` **pendant** la
+ * lecture du corps — en **octets**, le flux étant interrompu au-delà de la
+ * limite (`action-handler.js:647-656`) ; la borne du middleware est vérifiée
+ * **avant** toute lecture. Les deux sont donc nécessaires : la seconde
+ * protège la mémoire, la première protège le traitement. Un corps entre les
+ * deux bornes est refusé par le framework, un corps au-delà est refusé
+ * **ici**.
  *
  * ### Le statut observé pour un corps au-delà de la borne de traitement
  *
- * Le framework lève une `ApiError(413)`, mais `next@14.2.35` **ne propage
+ * Le framework lève une `ApiError(413)`, mais `next@16.4.6` **ne propage
  * pas** ce statut sur le chemin d'une Server Action appelée en `POST` :
  * l'erreur remonte au rendu, qui répond **`500`**
- * (`node_modules/next/dist/server/app-render/app-render.js:842-844`).
+ * (`node_modules/next/dist/server/app-render/app-render.js:2524`).
  * Le refus est donc **effectif** — l'action **n'est pas exécutée**, aucune
  * écriture n'a lieu — mais son statut HTTP est `500`, et non `413`. La
  * preuve le **mesure** : le cas (c) attend `500`, et le cas (e) — un `POST`
@@ -544,7 +546,7 @@ describe.skipIf(!enabled)(
       expect(action.status).not.toBe(200);
 
       /*
-       * Le statut **mesuré** : `next@14.2.35` lève une `ApiError(413)` mais
+       * Le statut **mesuré** : `next@16.4.6` lève une `ApiError(413)` mais
        * **ne propage pas** ce statut sur le chemin d'une Server Action
        * appelée en `POST` — l'erreur remonte au rendu, qui répond `500`.
        * Ce que la preuve atteste est le refus **effectif** : l'action
@@ -708,7 +710,7 @@ describe.skipIf(!enabled)(
 
     it("(j) borne le corps du point d'entrée Auth.js non authentifié", async () => {
       /*
-       * `next@14.2.35` ne pose **aucune** borne de corps sur un route
+       * `next@16.4.6` ne pose **aucune** borne de corps sur un route
        * handler : le handler d'Auth.js (`@auth/core`, `getBody`) lit le
        * corps de la requête de connexion **entièrement** et **sans limite**.
        * Un `POST` volumineux sur ce point d'entrée était donc le vecteur

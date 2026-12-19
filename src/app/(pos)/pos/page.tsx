@@ -63,10 +63,15 @@ import { listPosCategories, listPosProducts } from "@/server/sales/catalog";
 
 /**
  * Paramètres de requête de la page.
+ *
+ * `searchParams` est une **Promesse** depuis `next@16` (CDC `v2.30` § 4.2,
+ * Règle 1) : la compatibilité synchrone de `next@15` est retirée.
  */
 interface PosPageProps {
   /** Paramètres d'URL de la requête courante. */
-  readonly searchParams: Readonly<Record<string, string | string[] | undefined>>;
+  readonly searchParams: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
+  >;
 }
 
 /**
@@ -97,7 +102,8 @@ export default async function PosPage({ searchParams }: PosPageProps) {
 
   const rawLocale = await getLocale();
   const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
-  const state = parsePosQuery(searchParams);
+  const resolvedSearchParams = await searchParams;
+  const state = parsePosQuery(resolvedSearchParams);
 
   const [catalog, categories, openShift] = await Promise.all([
     listPosProducts({
@@ -118,7 +124,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
    * `?pay=1` ouvre l'écran d'encaissement sans navigation. L'état de la
    * modale reste **côté client** : la fermer ne réécrit pas l'URL.
    */
-  const rawPay = searchParams["pay"];
+  const rawPay = resolvedSearchParams["pay"];
   const payValue = Array.isArray(rawPay) ? (rawPay[0] ?? "") : (rawPay ?? "");
   const paymentOpen = payValue === "1";
 
