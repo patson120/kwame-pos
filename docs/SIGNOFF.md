@@ -7,13 +7,13 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Dossier de sign-off de la recette (CDC livrable **6.9**) |
-| **Sous-lot** | `P6.4` — documentation & dossier de sign-off · **mis à jour par `P8.1`** (protocole de recette terrain) · **mis à jour par `P8.3`** (audit du manifeste d'actions partagé + passe de mise en cohérence documentaire) · **mis à jour par `P8.4`** (traçabilité de la décomposition de carton + passe de mise en cohérence documentaire) |
+| **Sous-lot** | `P6.4` — documentation & dossier de sign-off · **mis à jour par `P8.1`** (protocole de recette terrain) · **mis à jour par `P8.3`** (audit du manifeste d'actions partagé + passe de mise en cohérence documentaire) · **mis à jour par `P8.4`** (traçabilité de la décomposition de carton + passe de mise en cohérence documentaire) · **mis à jour par `P9.8`** (documentation, levée du risque résiduel `next@14.2.35` et reprise du dossier de sign-off) |
 | **Projet** | Kwamé POS Super-App — version applicative **1.0.0** (`package.json`) |
 | **Cahier des charges de référence** | `CAHIER_DES_CHARGES.md` — **v2.31** consolidée & complète |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
-| **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-12** (sous-lot `P8.4` — traçabilité de la décomposition de carton, puis passe de mise en cohérence documentaire) |
-| **Mise à jour** | sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* (livré par `p2-stock`), puis **passe de mise en cohérence documentaire** : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs — la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (`docs/DURCISSEMENT.md` § 7, `docs/RECETTE.md` § 4.9) ; § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-12** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une* trace par opération ; ligne d'historique du **12/12/2026**). Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* puis **passe de mise en cohérence documentaire** : la réserve **`AN-P8.3-1`** (manifeste d'actions partagé) est **clôturée** (issue **B**), et la clôture est **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, intégré à la chaîne unique `quality:all`, qui enchaîne désormais les **huit** garde-fous) ; § 4, § 5.1 et § 6 **re-mesurés** le **2026-12-11** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
+| **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-20** (sous-lot `P9.8` — documentation, levée du risque résiduel `next@14.2.35` et reprise du dossier de sign-off avec les valeurs du jour) |
+| **Mise à jour** | sous-lot **`P9.8`** — *documentation, levée du risque résiduel et re-sign-off* : la pile **livrée** est désormais **`next@16.4.6` + React 19.3.1** (migration **exécutée**, phase 9 : `P9.3` → `P9.8` ; build **webpack explicite**), et la pile **imposée** par le CDC depuis `v2.30` (§ 4) est **atteinte** ; le **risque résiduel `next@14.2.35` est LEVÉ** — les **2** vulnérabilités runtime sont **fermées**, et les **4** restantes sont **hors exposition runtime** (§ 6) ; § 3, § 5.1 et § 6 **re-mesurés** le **2026-12-20** (`npm run quality:docs` : **0** anomalie ; `npm run quality:all` : **exit 0** sur les **huit** garde-fous ; `npm test` : **1 423** verts / **0** échec ; `npm run db:verify` : **137/137** ; `npm run build` : **exit 0**, `public/sw.js` **43 004 o** ; `npm audit` : **4** vulnérabilités, **506** dépendances inspectées) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**, leur **relevé « avant » n'ayant jamais été produit** (§ 3.2). Le **bloc de signature § 7** reste **intact**. Mise à jour antérieure : sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* (livré par `p2-stock`), puis **passe de mise en cohérence documentaire** : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs — la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (`docs/DURCISSEMENT.md` § 7, `docs/RECETTE.md` § 4.9) ; § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-12** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une* trace par opération ; ligne d'historique du **12/12/2026**). Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* puis **passe de mise en cohérence documentaire** : la réserve **`AN-P8.3-1`** (manifeste d'actions partagé) est **clôturée** (issue **B**), et la clôture est **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, intégré à la chaîne unique `quality:all`, qui enchaîne désormais les **huit** garde-fous) ; § 4, § 5.1 et § 6 **re-mesurés** le **2026-12-11** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
 | **État de la recette** | **16** critères : **14 ✅** · **2 ⚠️** · **0 ❌** |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128 ✅** · **5 ⚠️** · **0 ❌** |
 
@@ -32,7 +32,7 @@
 | :--- | :--- |
 | **Nom** | KWAMÉ POS Super-App |
 | **Nature** | Application de caisse (POS) hors-ligne, bilingue FR/EN, pour commerce de quartier au Cameroun |
-| **Pile technique** | Next.js 14 (App Router) · React 18 · TypeScript strict · Prisma 5.22 · PostgreSQL 16 embarqué · Dexie 4 · Serwist 9 · next-intl 4 · next-auth 5 |
+| **Pile technique** | Next.js 16.4.6 (App Router) · React 19.3.1 · TypeScript strict · Prisma 5.22 · PostgreSQL 16 embarqué · Dexie 4 · Serwist 9 · next-intl 4 · next-auth 5 |
 | **Base de données** | PostgreSQL 16.16 embarqué (binaires `.pg/`, cluster `.pgdata/`) — aucun service externe, aucun droit `root` |
 | **Périmètre** | CDC **§3.1** — les **13** items *inclus* de la Version 1 ; **§3.2** — les **6** items *exclus* assumés |
 | **Écrans livrés** | **22** pages servies par `src/app/**/page.tsx`, plus `/api/auth/[...nextauth]`, `/manifest.webmanifest` et `/sw.js` |
@@ -99,6 +99,32 @@
 | **`AC-01`** — vente complète en moins de 30 s | **Chronométrer le geste humain** : scan physique, saisie clavier, choix du terminal MoMo, impression. Aucun temps humain n'a été simulé ; seule la part serveur est mesurée (médiane **165,3 ms**, pire cas **413,4 ms**) | Poste de caisse réel | Un chronomètre et un relevé de **3 ventes** complètes ; le total doit rester **< 30 000 ms** | **Recette terrain** (campagne de validation sur poste) |
 | **`AC-13`** — PWA installée sur Android + mode ENEO Outage | **Installer la PWA** sur un appareil Android (ajout à l'écran d'accueil : icône + splash) et **vérifier le lancement hors-ligne** (couper le réseau, recharger, catalogue/clients/ventes opérationnels). Le **Mode ENEO Outage** est déjà conforme et vérifié | Poste Android réel | Le manifeste `/manifest.webmanifest` et le Service Worker `/sw.js` sont déjà livrés ; il faut un **appareil réel** et un **coupure réseau physique** | **Recette terrain** |
 
+> **État des deux réserves après la migration `next@16.4.6` — consigné, non
+> tranché.** Le **relevé de terrain** sur la pile **avant** migration
+> (`next@14.2.35`) **n'a jamais été produit** : le poste n'était pas
+> instrumenté, et aucune campagne de terrain n'a été jouée avant la fenêtre de
+> migration. La **base de comparaison « avant »** manque donc, sur ces **deux**
+> points.
+>
+> - **Ce qui est établi** : la pile livrée est `next@16.4.6` + React 19.3.1 ;
+>   le **protocole** de terrain est écrit et exécutable
+>   ([docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md)) ; les **préalables
+>   vérifiables par la machine** sont satisfaits sur la pile livrée
+>   (manifeste, icônes, Service Worker produit par le build — **43 004 o**,
+>   **75** entrées de précache, repli `/pos`, chemins d'API non mis en cache) ; le
+>   seuil des **30 000 ms** et les **6** gestes du protocole sont des faits
+>   humains, **indépendants de la pile**.
+> - **Ce qui n'est pas établi** : la **base de comparaison** elle-même. Deux
+>   issues sont possibles — **(A)** un relevé de terrain sur la **seule pile
+>   migrée**, qui donne un état des lieux mais **pas** de comparaison ; ou
+>   **(B)** une campagne de terrain sur l'**ancienne pile**, qui donne la
+>   comparaison mais suppose de revenir à `next@14.2.35`.
+> - **La décision appartient au chef de projet** : elle **n'est pas prise**
+>   ici, et ce dossier **ne la simule pas**. Les deux réserves restent
+>   **entières** (`⚠️`) jusqu'à ce que le relevé soit **exécuté et
+>   renseigné** sur un poste réel — la levée est une **décision humaine**.
+>   Relevé de référence : [docs/REVALIDATION_P9_7.md](REVALIDATION_P9_7.md) § 5.
+
 ### 3.2 Les 5 réserves d'exigences
 
 | Exigence | Ce qui reste à faire | Où | Avec quoi | Qui |
@@ -108,6 +134,16 @@
 | **`FCT-902`** — lancement hors-ligne | **Vérifier le fonctionnement hors-ligne** après une **coupure brutale** du réseau (et non un mode simulé) | Poste Android réel | Coupure réseau physique ; le repli du Service Worker sur la coquille `/pos` est déjà livré et testé (12/12 garde-fous) | **Recette terrain** |
 | **`NFR-02`** — persistance hors-ligne | **Confirmer 5 ventes hors-ligne** synchronisées sans perte sur poste réel (le seuil est déjà tenu côté serveur : `pushed = 5`, `synced = 5`, 0 perte) | Poste Android réel | 5 ventes complètes en mode hors-ligne, puis rétablissement du réseau | **Recette terrain** |
 | **`AC-01`** + **`AC-13`** — recette terrain | **Consigner** les relevés des deux campagnes ci-dessus au journal de recette (`CRITERES_ACCEPTATION.md` § 4) | Journal de recette | Relevés de temps et captures | **Recette terrain** |
+
+> **Les 5 réserves d'exigences sont inchangées** — leur état, leur seuil et
+> leur propriétaire sont ceux du tableau ci-dessus. Comme les **2** réserves
+> `AC` (§ 3.1), elles **ne peuvent pas être levées par une machine** : elles
+> demandent un **geste humain** et un **appareil réel**. Leur **relevé de
+> terrain** reste **à produire par le receveur**, sur un poste réel, à partir
+> du protocole [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) — et, pour les
+> **deux** points `AC-01` / `AC-13`, la **base de comparaison « avant »**
+> n'ayant jamais été produite (§ 3.1). **Aucun verdict** n'est modifié par ce
+> dossier.
 
 ### 3.3 La réserve d'ergonomie `AN-P6.2BIS-1` — **levée** par `P7.2` (plus de réserve)
 
@@ -236,6 +272,39 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 ### 5.1 Qualité — `docs/QUALITE.md`
 
+> **Re-mesure `P9.8` (2026-12-20)** — `npm run quality:todos` → **0
+> occurrence** ; `npm run quality:code` → **613** fichiers parcourus, **579**
+> fichiers de code, **7** contrôles, **0** anomalie ; `npm run quality:deadcode`
+> → **570** modules, **1 927** exports, **484** exports sans consommateur,
+> **124** exports superflus, **360** types exportés par convention, **code mort
+> : 0** ; `npm run quality:security` → **0** anomalie (**411** modules, **59**
+> Server Actions, **51** sites d'écriture d'audit, **46** actions d'audit
+> distinctes, inventaire **41** lignes) ; `npm run quality:a11y` → **0**
+> anomalie (**284** cibles relevées, **280** conformes, **4** exemptées, **22**
+> couples de contraste) ; `npm run quality:coverage` → **133** exigences
+> (**128 ✅ / 5 ⚠️ / 0 ❌**), **192** fichiers de preuve ; `npm run
+> quality:docs` → **0** anomalie (**16** documents analysés, **424** commandes,
+> **126** liens) ; `npm run quality:actions` → **0** action à durcir (**555**
+> modules analysés, **55** actions exposées) ; `npm run quality:all` → **exit
+> 0**, **0** anomalie sur les **huit** garde-fous ; `npm test` → **1 423**
+> verts / **248** ignorés / **1 671** tests, **0** échec ; `npm run build` →
+> **exit 0** (**25** entrées de route, `public/sw.js` **43 004 o**) ;
+> `npx tsc --noEmit` → **0** erreur ; `npm run lint` → **0** erreur / **0**
+> avertissement ; `npx prisma validate` → **valide** ; `npm run db:verify` →
+> **137/137** ; `npm audit` → **4** vulnérabilités (**1 critique**, **2
+> modérées**, **1 faible**), **506** dépendances inspectées.
+>
+> **L'écart de volume** par rapport au relevé du **2026-12-12** porte sur les
+> **livraisons de la phase 9** (deux fichiers de code nouveaux dans
+> `src/lib/__tests__/**` : `action-payload-reader.ts` et
+> `chunk-reference-reader.ts`) et sur les **artefacts de build** désormais
+> présents dans l'arbre de travail (`.env`, `next-env.d.ts`, `public/sw.js`,
+> `tsconfig.tsbuildinfo`). **Aucun fichier livré n'a été supprimé ni
+> modifié** par le présent lot, qui est **documentaire**. Le **nombre de
+> garde-fous** (**8**) est inchangé ; le **nombre de vulnérabilités** reste
+> **4**, mais **leur composition** a changé : les **2** avis runtime de
+> `next@14.2.35` sont **fermées** (§ 6).
+
 | Mesure | Valeur |
 | :--- | :---: |
 | Garde-fous enchaînés par `npm run quality:all` | **8** — `quality:todos` · `quality:coverage` · `quality:security` · `quality:a11y` · `quality:code` · `quality:deadcode` · `quality:docs` · `quality:actions` |
@@ -244,9 +313,9 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Type dynamique explicite en position de type | **0** |
 | Instructions de débogage hors zone d'exception | **0** |
 | Fichiers vides ou vides de code | **0** |
-| Code mort | **0** — **567** modules, **1 925** exports, **484** exports sans consommateur |
+| Code mort | **0** — **570** modules, **1 927** exports, **484** exports sans consommateur |
 | Manifeste d'actions partagé (`quality:actions`) | **0** action exposée sans re-vérification — **34** composants clients · **22** modules `"use server"` · **55** actions exposées (cf. `docs/MANIFESTE_ACTIONS.md`) |
-| Vulnérabilités (`npm audit`) | **4** — **2 critiques**, **1 haute**, **1 faible** (cf. § 6) |
+| Vulnérabilités (`npm audit`) | **4** — **1 critique**, **2 modérées**, **1 faible** — **0** sur le paquet `next` (cf. § 6) |
 | Preuves de qualité (`npm run test:quality`) | **25** tests verts |
 
 > **Re-mesure `P8.4` (2026-12-12)** — `npm run quality:todos` → **0
@@ -436,29 +505,40 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 ---
 
-## 6. Risque résiduel accepté — `next@14.2.35`
+## 6. Risque résiduel `next@14.2.35` — **levé** par la migration `next@16.4.6`
 
-### 6.1 Le constat
+> **Ce que ce chapitre décrit, et ce qu'il ne décrit plus.** Jusqu'au
+> **2026-12-20**, ce chapitre décrivait un **risque résiduel assumé** et une
+> **décision de migration en attente**. La migration décidée par le chef de
+> projet a été **exécutée** (phase 9 : `P9.3` → `P9.8`) : la pile **livrée**
+> est **`next@16.4.6` + React 19.3.1**, et c'est la pile **imposée** par le CDC
+> depuis `v2.30` (§ 4). Le **§ 6.4** conserve, **inchangé**, le dossier de
+> décision **daté du 12/12/2026** : c'est la **trace** de la décision, pas son
+> état courant.
+>
+> **Aucun verdict** de critère ni d'exigence n'est modifié par cette mise à
+> jour : les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133**
+> exigences **128 ✅ / 5 ⚠️ / 0 ❌**. Le **bloc de signature § 7** reste
+> **intact** — il n'est ni complété, ni corrigé, ni coché. Son point **3**
+> renvoie au risque résiduel *tel qu'il était décrit à l'établissement du
+> dossier* : l'état **courant** est celui du présent § 6.
 
-`npm audit` signale **4 vulnérabilités** : **2 critiques**, **1 haute**, **1
-faible**. Les **deux** qui portent sur **`next@14.2.35`** (la dépendance
-`postcss` vulnérable est **imbriquée** dans `next` ; le `postcss` de premier
-niveau du projet est à `8.5.34` et n'est **pas** vulnérable) ; la
-**troisième** porte sur `cross-spawn@7.0.6` — une dépendance de
-**développement** tirée par `eslint`, dont l'avis ne vise que **Windows** :
-elle est **sans exposition** pour le POS, déployé sur **Linux** ; la
-**quatrième** porte sur `minimatch@11.0.9` — **faible**, atteinte au
-**build** (Serwist, via `glob@14.0.6`) et par des outils de
-**développement** (`@typescript-eslint/typescript-estree`) : le serveur du POS
-**n'exécute jamais** de recherche de motifs, elle est donc **sans exposition**
-elle aussi.
+### 6.1 Le constat — `npm audit` du 2026-12-20
 
-Les **26** avis couvrent la plage `<= 16.3.0-preview.10` : **aucune version
-14.x n'est corrigée**. Le correctif exige la **majoration** — `npm audit`
-propose aujourd'hui `next@16.5.1` ; la cible de migration retenue par
-l'architecte est **`next@16.4.6`**, qui corrige la même plage — et l'**arbitrage
-précis** entre les deux versions candidates est rendu au chef de projet dans
-le dossier de décision (voir § 6.4).
+**4 vulnérabilités** : **1 critique** · **2 modérées** · **1 faible**.
+**Aucune ne porte sur le paquet `next`** : les **2** vulnérabilités runtime de
+`next@14.2.35` sont **fermées** par la montée en `16.4.6` (le `postcss`
+embarqué est passé de `8.4.31` à `8.5.23`). Les **4** qui restent sont
+**hors exposition runtime** :
+
+| Paquet | Version installée | Gravité | Chemin d'atteinte | Nature | Exposition |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `cross-spawn` | **7.0.6** | **critique** | **développement** — tiré par `eslint` | injection de commande et d'argument sur **Windows** à l'exécution de lots via `spawn` | **sans exposition** — avis **Windows** uniquement, déploiement **Linux** |
+| `@serwist/next` | **9.5.15** | **modérée** | **build** — pipeline PWA | dépend d'une version vulnérable de `semver` | **sans exposition runtime** — le paquet n'est **pas** embarqué dans le serveur |
+| `semver` (imbriqué dans `@serwist/next`) | **7.x** | **modérée** | **build** — résolution des plages de versions au build | ReDoS dans le parsing d'une plage de versions | **sans exposition runtime** |
+| `minimatch` | **11.0.9** | **faible** | **build** (`glob@14.0.6` ← `@serwist/next`) et **développement** (`@typescript-eslint/typescript-estree`) | contournement de la pondération de clé de cache | **sans exposition runtime** — le serveur du POS **n'exécute jamais** de recherche de motifs |
+
+**506** dépendances inspectées (218 production · 225 développement · 118 optionnelles · 1 pair) · `npm ls --all` → **898** lignes, sortie **0**.
 
 ### 6.2 L'analyse d'exposition (configuration réelle et mesurée)
 
@@ -467,40 +547,39 @@ le dossier de décision (voir § 6.4).
 | RCE via l'optimiseur d'images (AVIF, SVG) | exige un fichier `.avif` ou `.svg` servi par l'optimiseur ; **aucun** des deux n'existe dans `public/`, et `next.config.mjs` ne définit **aucune** section `images` | **fermée** |
 | RCE non authentifiée sur serveur Windows | cible une installation Windows ; le déploiement est **Linux** | **non applicable** |
 | Payload Server Action non borné en runtime Edge | exige une Server Action en `runtime: "edge"` ; **aucune** route n'en déclare | **fermée** |
-| Divulgation de points d'accès « Server Function » | fonctionnalité **Next 15+** ; le projet est en **Next 14** | **non applicable** |
+| Divulgation de points d'accès « Server Function » | fonctionnalité **Next 15+** — **désormais activée**, donc **à considérer** | **couverte** : le point d'accès divulgué est un **identifiant d'action**, et **aucune** action exposée ne s'exécute sans re-vérifier la **session** et la **permission** côté serveur (`npm run quality:actions` : **55** actions exposées, **0** sans re-vérification) ; l'exécution reste en outre **bornée** (§ 6.3) |
 | **Déni de service non authentifié** (Server Components / Server Actions) | atteint le serveur Next sans authentification ; **59** Server Actions, **38** en écriture | **bornée — risque résiduel réduit, non supprimé** (bornage § 6.3) |
 
-### 6.3 Le risque résiduel, son bornage, la décision et la suite
+> **Ce qui a changé pour la famille « Server Function »** : elle n'est plus
+> « non applicable » — la pile livrée est en `next@16`. Elle n'est pas non plus
+> « ouverte » : ce qui est divulgué est un **identifiant d'action**, et aucune
+> action exposée ne s'exécute sans re-vérifier la **session** et la
+> **permission** côté serveur.
+
+### 6.3 Le bornage — ce qui reste, et ce qui ne reste plus
 
 | Élément | Contenu |
 | :--- | :--- |
-| **Risque résiduel assumé** | La famille « **déni de service non authentifié** » sur les Server Components / Server Actions, plus la divulgation, le SSRF et l'empoisonnement de cache associés. **Les deux chemins d'exécution de code à distance sont fermés** dans la configuration réelle du projet |
-| **Bornage en place (sous-lot `P7.5`)** | **Deux bornes complémentaires** : la borne de **traitement** (**256 Kio**, `experimental.serverActions.bodySizeLimit`) arrête l'**exécution** de l'action ; la borne de **réception** (**1 Mio**, middleware, sur l'en-tête `Content-Length`) arrête la requête **avant** le chargement du corps. S'y ajoute un **refus de méthode** : `PUT`, `PATCH` et `DELETE` sont refusés **avant** l'application, en **`405`** **JSON**, avec l'en-tête **`Allow: GET, HEAD, POST`**, **indépendamment** de la session et de la permission. La borne de traitement est justifiée par le **pire cas légitime mesuré** (**43 814 octets**, marge **5,98×**) : une valeur plus basse **casserait une vente en boutique** |
-| **Ce qui reste non couvert** | Le **corps en transfert par morceaux** (`Transfer-Encoding: chunked`) ne déclare pas de longueur : il **échappe** à la borne de réception. Sur une Server Action, le framework la refuse ensuite, mais **après** lecture ; sur le route handler d'Auth.js, **aucune** autre borne n'existe — c'est le **seul** vecteur non couvert. Le refus du framework est **effectif** (aucune écriture) mais son statut est **`500`**, non `413`. La borne de traitement ne s'applique **ni** aux route handlers, **ni** à la branche « MPA » |
-| **Exposition de déploiement** | Le POS tourne **sur le poste du commerçant**, sur un **réseau local** : il **n'est pas exposé à Internet**. L'instance de production n'expose aucune route d'écriture sur le journal d'audit |
-| **Décision** | **Ne pas** majorer dans le cadre de la recette. `next@16.4.6` est **deux versions majeures** au-dessus : il emporte React 19, change le contrat de `next-intl`, `next-auth` et Serwist, et exige de reprendre les **26** routes, la suite des tests, le middleware et les RSC. La pile imposée par le CDC est « **Next.js 14 App Router** » : la majoration est une **sortie de pile**, pas une mise à jour. **Aucun verdict** des **16 `AC`** ni des **133 exigences** n'est modifié : le risque résiduel est **borné** (deux bornes et refus de méthode, § 6.3) et la **décision de migration est en attente** du chef de projet |
-| **Dossier de décision (`P8.5`)** | Le dossier **docs/MIGRATION_NEXT_16.md** — état des lieux **sourcé et mesuré** de ce qui casse (points de contact réels, `fichier:ligne`), **coût de revalidation mesuré dans ce dépôt** (**43** fichiers de preuve, **1 671** tests, **26** routes, **59** Server Actions, **8** garde-fous, campagne « une par une » : **10 min 06 s**), **arbitrage** `16.4.6` vs `16.5.0`, **coût du statu quo**, **recommandation** et **conditions**, **plan de migration proposé** (non exécuté) et **questions ouvertes**. **Aucune migration n'a été exécutée** ; aucune dépendance n'a été modifiée ; le bloc de signature § 7 reste **intact** |
-| **Sous-lot proposé après le sign-off** | **Migration `next`** (cible recommandée : **`16.4.6`**), avec revalidation complète : `npx tsc --noEmit`, `npm run lint`, `npm run build`, suite de tests complète, rejeu des **43** fichiers de preuve, `npm run db:verify`, **campagne de terrain rejouée**, et **amendement du CDC** (v2.30) si la migration est retenue. Les **conditions** et les **critères de go / no-go** sont énoncés dans le dossier |
-| **Propriétaire** | Chef de projet (arbitrage de pile) — dossier **prêt**, **décision en attente** |
+| **Ce qui ne reste plus** | Le **risque porté par le paquet `next@14.2.35`** : les **2** vulnérabilités runtime sont **fermées**. Le risque résiduel du § 6.1 ne porte plus sur le paquet `next`. |
+| **Ce qui reste borné — et par quoi** | La famille « **déni de service non authentifié** » sur les Server Components / Server Actions, au niveau du **framework**. Elle est **bornée** par **deux bornes complémentaires** : la borne de **traitement** (**256 Kio** = 262 144 o, `experimental.serverActions.bodySizeLimit`) arrête l'**exécution** de l'action ; la borne de **réception** (**1 Mio**, middleware, sur l'en-tête `Content-Length`) arrête la requête **avant** le chargement du corps. S'y ajoute un **refus de méthode** : `PUT`, `PATCH` et `DELETE` sont refusés **avant** l'application, en **`405`** **JSON**, avec l'en-tête **`Allow: GET, HEAD, POST`**, **indépendamment** de la session et de la permission. La borne de traitement est justifiée par le **pire cas légitime mesuré** (**43 814 octets**, marge **5,98×**) : une valeur plus basse **casserait une vente en boutique**. |
+| **Ce que la pile livrée change, mesuré** | Sous `next@16.4.6`, la borne de traitement compare une taille **en octets** (`Buffer.byteLength`) et non plus une longueur de caractères ; elle s'applique au **corps brut total**, `multipart` compris, et **pendant** la lecture — le framework **interrompt** le flux. Seuil **exact** : **262 144 o acceptés**, **262 145 o refusés**. Le refus reste **effectif** (aucune écriture) mais son statut HTTP reste **`500`**, non `413`. Les **route handlers** restent **sans aucune borne** : la nouvelle option `experimental.proxyClientMaxBodySize` (une borne *middleware/proxy*) n'est **pas** renseignée. |
+| **Ce qui reste non couvert** | Le **corps en transfert par morceaux** (`Transfer-Encoding: chunked`) sur un **route handler** : il ne déclare pas de longueur, il **échappe** à la borne de réception, et le framework ne pose **aucune** borne sur les route handlers. C'est le **seul** vecteur non couvert — et il est **désormais limité aux route handlers** (sur une Server Action, le framework refuse le corps **pendant** la lecture). |
+| **Exposition de déploiement** | Le POS tourne **sur le poste du commerçant**, sur un **réseau local** : il **n'est pas exposé à Internet**. L'instance de production n'expose aucune route d'écriture sur le journal d'audit. |
+| **Décision — prise et exécutée** | La **décision de pile** a été prise par le **chef de projet** (cible gelée `16.4.6`, `webpack` conservé, `middleware` conservé) et **exécutée** par la phase 9 (`P9.3` → `P9.8`). La revalidation complète est consignée dans [docs/REVALIDATION_P9_7.md](REVALIDATION_P9_7.md). **Aucun verdict** des **16 `AC`** ni des **133 exigences** n'est modifié : les deux réserves de terrain (`AC-01`, `AC-13`) **restent entières** (§ 3.1 et § 3.2). |
+| **Ce qui n'appartient pas à ce dossier** | La **levée** des deux réserves de terrain : elle dépend d'un **relevé humain** sur un poste réel, et la **décision A/B** — relevé sur la **seule pile migrée** ou campagne de terrain sur l'**ancienne pile** — **appartient au chef de projet**. Ce dossier **consigne** l'état ; il ne **tranche pas**. |
 
-> **Re-mesure `P8.3` (2026-12-11)** — `npm audit` → **4** vulnérabilités
-> (**2 critiques**, **1 haute**, **1 faible**) : `next@14.2.35` (**26** avis,
-> plage `<= 16.3.0-preview.10`, correctif proposé `next@16.5.1`), `postcss`
-> **imbriqué** dans `next` (**4** avis — le `postcss` de premier niveau du
-> projet est en **8.5.34** et **n'est pas** vulnérable), `cross-spawn@7.0.6`
-> (dépendance de **développement**, avis visant **Windows**) et
-> `minimatch@11.0.9` (**faible**, **build** Serwist via `glob@14.0.6` et
-> **développement** via `@typescript-eslint/typescript-estree` — le serveur du
-> POS **n'exécute jamais** de recherche de motifs). **482** dépendances
-> inspectées (220 production · 227 développement · 90 optionnelles · 1 pair).
-> **La décision du § 6.3 est inchangée** : ne pas majorer dans le cadre de la
-> recette, migration **planifiée après le sign-off**. La passe documentaire
-> **n'apporte aucune** réduction du risque résiduel : elle **ne produit aucun
-> code**.
+### 6.4 Dossier de décision « migration `next` 16.x » — sous-lot `P8.5` *(relevé daté du 2026-12-12 — conservé tel quel)*
 
-### 6.4 Dossier de décision « migration `next` 16.x » — sous-lot `P8.5`
-
-> **État** : le risque résiduel `next@14.2.35` n'est **plus une exposition
+> **Suite donnée le 2026-12-20** : ce dossier a été **produit** le
+> **2026-12-12**, puis **exécuté**. La pile **livrée** est désormais
+> **`next@16.4.6` + React 19.3.1** (phase 9 : `P9.3` → `P9.8`), le risque
+> résiduel du paquet `next@14.2.35` est **levé** (§ 6.1) et la revalidation
+> complète est consignée dans [docs/REVALIDATION_P9_7.md](REVALIDATION_P9_7.md).
+> **Le dossier ci-dessous est conservé inchangé** : il est le **relevé daté**
+> de la décision, et son état (« aucune migration exécutée », « décision en
+> attente ») décrit la situation **au 12/12/2026**, pas celle du jour.
+>
+> **État au 12/12/2026** : le risque résiduel `next@14.2.35` n'est **plus une exposition
 > ouverte** : il est **borné** (§ 6.3) et sa **décision de migration est en
 > attente** d'un arbitrage humain. Le dossier qui porte cet arbitrage est
 > **docs/MIGRATION_NEXT_16.md**.
@@ -584,3 +663,5 @@ En signant, le receveur :
 | Contrôles automatisés, code mort, risque résiduel | `docs/QUALITE.md` |
 | Audit du **manifeste d'actions partagé** (`SEC-01`, `SEC-04`, `NFR-05`) | `docs/MANIFESTE_ACTIONS.md` |
 | **Dossier de décision** « migration `next` 16.x » (`P8.5`) | `docs/MIGRATION_NEXT_16.md` |
+| **Cadrage de la migration `next` 16.x** (`P9.1` — relevé daté du 12/12/2026) | [docs/MIGRATION_CADRAGE.md](MIGRATION_CADRAGE.md) |
+| **Revalidation de la pile livrée `next@16.4.6`** (`P9.7` — relevé du 20/12/2026) | [docs/REVALIDATION_P9_7.md](REVALIDATION_P9_7.md) |

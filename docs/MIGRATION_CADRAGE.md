@@ -19,6 +19,29 @@
 > a bougé depuis (`P8.3`, `P8.4`). **Chaque point de contact a été re-mesuré** ;
 > les écarts sont listés au § 3.
 >
+> **Suite du 2026-12-20 (sous-lot `P9.8`)** — ce document est un **relevé
+> daté du 12/12/2026** : il décrit l'état **avant** migration et son contenu
+> n'est **pas** réécrit. La **décision de pile** qu'il arbitrage a été **prise
+> par le chef de projet** et la migration a été **exécutée** (phase 9 :
+> `P9.3` → `P9.8`) : la pile **livrée** est désormais **`next@16.4.6` +
+> React 19.3.1** (build **webpack explicite**), et la pile **imposée** par le
+> CDC `v2.30` (§ 4) est **atteinte**. Les **deux arbitrages** ont été
+> **appliqués tels quels** : le build reste en **`webpack`** (§ 4) et
+> `src/middleware.ts` est **conservé** en runtime `edge` — la dépréciation de
+> `middleware` est **assumée et consignée** (CDC `v2.30` § 4.1 n° 8) (§ 5).
+> Le **risque `R3`** (§ 9) a été **re-mesuré** sous `next@16.4.6` : la
+> comparaison se fait en **`Buffer.byteLength`** (**octets**), sur le **corps
+> brut total**, `multipart` compris, et **pendant** la lecture ; le seuil est
+> **exact** — **262 144 o acceptés**, **262 145 o refusés** ; le statut d'erreur
+> reste **`500`** ; les route handlers restent **sans borne**
+> (`experimental.proxyClientMaxBodySize` non renseignée) ; les corps en
+> **transfert par morceaux** sont désormais **bornés par le framework pendant**
+> la lecture. La preuve `P7.5` est **verte** (**17/17** cas : **10** en HTTP
+> + **7** en contrat) et **aucun verdict de preuve** n'a changé. La
+> revalidation complète est consignée dans
+> [`docs/REVALIDATION_P9_7.md`](REVALIDATION_P9_7.md) ; l'analyse d'exposition
+> courante est dans [`docs/QUALITE.md`](QUALITE.md) § 6.2.
+>
 > **Documents liés** : [SIGNOFF.md](SIGNOFF.md) (bloc de signature § 7 —
 > **intact**) · [RECETTE.md](RECETTE.md) · [RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) ·
 > [QUALITE.md](QUALITE.md) · [COUVERTURE.md](COUVERTURE.md) ·

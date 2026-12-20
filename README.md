@@ -13,7 +13,7 @@
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128** ✅ · **5** ⚠️ · **0** ❌ |
-| **Pile** | Next.js 14 (App Router) · React 18 · TypeScript strict · Prisma 5 · PostgreSQL 16 embarqué · Dexie · Serwist · next-intl |
+| **Pile** | Next.js 16.4.6 (App Router) · React 19.3.1 · TypeScript strict · Prisma 5 · PostgreSQL 16 embarqué · Dexie · Serwist · next-intl |
 
 ---
 
@@ -180,8 +180,8 @@ Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
 
 | Commande | Effet |
 | :--- | :--- |
-| `npm run dev` | Serveur de développement (rechargement à chaud) |
-| `npm run build` | Build de production |
+| `npm run dev` | Serveur de développement (rechargement à chaud) — `next dev --webpack` |
+| `npm run build` | Build de production — `next build --webpack` (le drapeau **explicite** est imposé par le garde-fou § 4.1 n° 8 du CDC : le Service Worker est produit **au build**) |
 | `npm run start` | Démarre l'application servie par le build de production |
 | `npm run lint` | ESLint — doit sortir à **0 erreur / 0 avertissement** |
 | `npm run typecheck` | TypeScript strict (`tsc --noEmit`) — doit sortir à **0 erreur** |
@@ -219,7 +219,7 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
-| `npm run quality:deadcode` | Audit du code mort : **567** modules, **1 925** exports, **0** code mort |
+| `npm run quality:deadcode` | Audit du code mort : **570** modules, **1 927** exports, **484** sans consommateur, **0** code mort |
 | `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
 | `npm run quality:actions` | **Manifeste d'actions partagé** : tout composant client exposant un module `"use server"` est audité, et toute action exposée qui n'écrit pas sans relire session et permission **côté serveur** est signalée (`SEC-01`, `SEC-04`) |
 
@@ -262,7 +262,7 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
 └───────────────┬──────────────────────────────────────────────┘
                 │ Server Actions (écritures) / RSC (lectures)
 ┌───────────────▼──────────────────────────────────────────────┐
-│  Next.js 14 — App Router                                      │
+│  Next.js 16.4.6 — App Router                                 │
 │  ├─ 22 pages servies (src/app/**/page.tsx)                   │
 │  ├─ Middleware : route → permission (src/middleware.ts)      │
 │  ├─ Journal d'audit append-only (tx.auditLog.create)         │
@@ -277,7 +277,7 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
 
 | Couche | Choix | Pourquoi |
 | :--- | :--- | :--- |
-| **Framework** | Next.js 14, App Router, Server Components | Rendu serveur par défaut ; le HTML des pages métier n'est pas mis en cache |
+| **Framework** | Next.js 16.4.6, App Router, Server Components | Rendu serveur par défaut ; le HTML des pages métier n'est pas mis en cache |
 | **Écritures** | **Server Actions** exclusivement | Jamais de SQL artisanal : les règles, les permissions et la trace d'audit passent par un seul chemin |
 | **Base** | Prisma 5 + PostgreSQL 16 embarqué | Montants en `Decimal(12, 2)` — jamais en flottant ; base locale, sans serveur à héberger |
 | **Hors-ligne** | Dexie (IndexedDB) + Serwist | Catalogue, ventes en attente et synchronisation ; le Service Worker ne sert **que** la coquille |
@@ -344,6 +344,9 @@ Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
 | [Accessibilité](docs/ACCESSIBILITE.md) | Les **284** cibles tactiles relevées, les **22** couples de contraste mesurés, et ce qui relève de l'ergonomie humaine |
 | [Qualité](docs/QUALITE.md) | Les sept contrôles du garde-fou `quality:code`, l'audit du code mort, l'hygiène des dépendances et l'analyse du risque résiduel |
 | [Dossier de sign-off](docs/SIGNOFF.md) | L'état des **16** critères, les **2** réserves et les **5** réserves terrain, le risque résiduel accepté et le **bloc de signature vide** |
+| [Revalidation de la pile livrée](docs/REVALIDATION_P9_7.md) | Le relevé du **20/12/2026** sur la pile `next@16.4.6` : les invariants re-mesurés un par un, la campagne de preuve, et l'état des **2** réserves de terrain |
+| [Cadrage de la migration `next` 16.x](docs/MIGRATION_CADRAGE.md) | Le relevé **daté du 12/12/2026** : les deux arbitrages (`webpack` / `middleware`) et les invariants gelés qui ont servi de base de comparaison |
+| [Dossier de décision « migration `next` 16.x »](docs/MIGRATION_NEXT_16.md) | Le relevé **daté du 12/12/2026** : ce qui casse, le coût de revalidation mesuré et la recommandation de version |
 
 ---
 
@@ -369,6 +372,14 @@ un poste réel**.
 > **0,003 ms** et **4,95 ms** de médiane, pour les mêmes verdicts. Le
 > **60 FPS**, lui, ne s'observe que dans un moteur de rendu réel — aucun
 > chiffre n'est avancé à ce sujet.
+>
+> **État des deux réserves `AC` après la migration.** Le **relevé de terrain**
+> sur l'ancienne pile (`next@14.2.35`) **n'a jamais été produit** : le poste
+> n'était pas instrumenté. La **base de comparaison « avant »** manque donc
+> sur `AC-01` et `AC-13`, et le choix entre (A) un relevé sur la seule pile
+> migrée et (B) une campagne de terrain sur l'ancienne pile **appartient au
+> chef de projet** : il n'est **pas** pris ici. Les deux réserves restent
+> **entières** — voir [le dossier de sign-off](docs/SIGNOFF.md) § 3.2.
 
 ### 8.2 La réserve d'ergonomie `AN-P6.2BIS-1` — **levée**
 
@@ -383,29 +394,32 @@ Réserve **levée** par le sous-lot `P7.2` (preuve `P72` **6/6**). Détail dans
 [le guide de l'administrateur](docs/GUIDE_ADMIN.md) et dans
 [le journal de recette](docs/RECETTE.md).
 
-### 8.3 Le risque résiduel `next@14.2.35`
+### 8.3 Le risque résiduel `next@14.2.35` — **levé** par la migration `next@16.4.6`
 
-`npm audit` signale **3 vulnérabilités** : **2 critiques** et **1 haute**, dont
-**2** portées par `next@14.2.35` ; la troisième (`cross-spawn`) est une
-dépendance de **développement** (`eslint`) dont l'avis ne vise que **Windows**,
-alors que le déploiement est **Linux** — elle n'a donc **aucune exposition**
-ici.
+> **Ce que ce paragraphe décrit.** Il décrivait, jusqu'au **20/12/2026**, un
+> risque **assumé**. La migration de pile décidée par le chef de projet a été
+> **exécutée** (phase 9 : `P9.3` → `P9.8`) : la pile **livrée** est désormais
+> **`next@16.4.6` + React 19.3.1**, et c'est la pile **imposée** par le CDC
+> depuis `v2.30` (§ 4). La revalidation complète est consignée dans
+> [le relevé du 20/12/2026](docs/REVALIDATION_P9_7.md).
 
-- **Deux chemins d'exécution de code à distance sont fermés** dans la
-  configuration réelle du projet : l'optimiseur d'images n'expose aucun
-  format `.avif` ni `.svg` et aucune section `images` n'est configurée ; le
-  second vise une installation Windows, or le déploiement est **Linux**.
-- **Aucun Server Action ne s'exécute en runtime Edge** : la famille
-  « payload non borné » ne s'applique pas.
-- **Le risque résiduel assumé** est donc la famille « **déni de service non
-  authentifié** » sur les Server Components / Server Actions, plus la
-  divulgation et l'empoisonnement de cache associés.
-- **Décision assumée** : le correctif (`next@16.4.6`) est **deux versions
-  majeures** au-dessus et emporte React 19, ce qui constitue une **sortie de
-  la pile imposée par le CDC**. La migration est **planifiée après le
-  sign-off**, avec revalidation complète.
+- **Les 2 vulnérabilités runtime de `next@14.2.35` sont fermées** :
+  `npm audit` ne remonte **plus aucun avis** sur le paquet `next`.
+- `npm audit` remonte encore **4** vulnérabilités — **aucune n'est exposée à
+  l'exécution** : `cross-spawn@7.0.6` (**critique**) est une dépendance de
+  **développement** tirée par `eslint`, et son avis ne vise que **Windows**
+  (le déploiement est **Linux**) ; `semver` et `@serwist/next@9.5.15`
+  (**modérées**) ne sont atteintes qu'au **build** (pipeline PWA) ; et
+  `minimatch@11.0.9` (**faible**) n'est atteinte qu'au **build** et par des
+  outils de **développement** — le serveur du POS **n'exécute jamais** de
+  recherche de motifs.
+- **Ce qui reste borné, ce n'est plus le paquet : c'est le framework.** La
+  famille « **déni de service non authentifié** » sur les Server Components /
+  Server Actions subsiste au niveau du framework, et reste **bornée** par les
+  **deux** bornes du § 8.3.1 et par le **refus de méthode** — le risque est
+  **réduit**, non **supprimé**.
 
-#### 8.3.1 La surface d'attaque locale est **bornée** (sous-lot `P7.5`)
+#### 8.3.1 La surface d'attaque locale est **bornée** (sous-lot `P7.5`, re-mesurée sous `next@16.4.6`)
 
 Le POS tourne sur le **réseau local** de la boutique : un appareil de ce réseau
 peut interroger le serveur **directement**, sans navigateur et sans session.
@@ -414,13 +428,29 @@ non supprimé :
 
 | Borne | Porteur | Ce qu'elle arrête | Valeur |
 | :--- | :--- | :--- | :---: |
-| **Traitement** | `experimental.serverActions.bodySizeLimit` (`next.config.mjs`) | le corps qu'une Server Action accepte de **traiter** | **256 Kio** |
+| **Traitement** | `experimental.serverActions.bodySizeLimit` (`next.config.mjs`) | le corps qu'une Server Action accepte de **traiter** | **256 Kio** (262 144 o) |
 | **Réception** | middleware (`src/middleware.ts`, sur l'en-tête `Content-Length`) | le corps que le serveur accepte de **charger en mémoire** | **1 Mio** |
 
 - Les deux bornes sont **complémentaires** : la borne de réception arrête la
   requête **avant** la lecture du corps, la borne de traitement arrête
   l'**exécution** de l'action. L'ordre est intentionnel — une borne de
   réception *sous* la borne de traitement rendrait celle-ci inatteignable.
+- **Ce que la pile livrée change, mesuré sous `next@16.4.6`** : la borne de
+  traitement compare désormais une taille **en octets**
+  (`Buffer.byteLength`), et non plus une longueur de caractères ; elle
+  s'applique au **corps brut total**, `multipart` compris, et **pendant** la
+  lecture (le framework **interrompt** le flux). Le seuil est **exact** :
+  **262 144 octets acceptés**, **262 145 octets refusés**. Le refus reste
+  **effectif** — l'action n'est pas exécutée, aucune écriture n'a lieu — mais
+  son statut HTTP est toujours **`500`**, et non `413`.
+- Les **route handlers** restent **sans aucune borne** : la nouvelle option
+  `experimental.proxyClientMaxBodySize` (une borne *middleware/proxy*) n'est pas
+  renseignée. Le point d'entrée non authentifié (le flux de connexion) reste
+  donc couvert par la **seule** borne de réception.
+- Un corps envoyé en **transfert par morceaux** (`Transfer-Encoding: chunked`)
+  échappe à la borne de réception — mais il est désormais **borné par le
+  framework pendant** la lecture : ce vecteur, qui était le **seul** non
+  couvert, ne l'est plus que sur les **route handlers**.
 - La valeur `256 Kio` est **calée sur le volume réel** des requêtes légitimes :
   le pire cas mesuré est de **43 814 octets** (panier de 120 lignes annotées),
   soit une marge de **5,98×**. Une borne plus basse casserait une vente en
@@ -429,11 +459,11 @@ non supprimé :
   sont **refusés en `405`** avec un corps **JSON** et l'en-tête `Allow` —
   **avant** toute lecture de session, donc **indépendamment** de la session
   et de la permission.
-- **Ce qui reste non couvert** : un corps envoyé en **transfert par morceaux**
-  (`Transfer-Encoding: chunked`) ne déclare pas sa longueur et échappe à la
-  borne de réception ; le framework le refuse ensuite, mais **après** lecture.
-  Sur un route handler — le point d'entrée de connexion — **aucune** autre
-  borne n'existe. C'est le **seul vecteur non couvert** par le sous-lot.
+- **Ce qui reste non couvert** : sur un **route handler** — le point d'entrée
+  de connexion — **aucune** borne du framework n'existe : un corps en
+  **transfert par morceaux** y échappe à la borne de réception et y est lu
+  **entièrement**. C'est le **seul vecteur non couvert** par le sous-lot, et il
+  est désormais **limité aux route handlers**.
 
 Les **deux** preuves (`p75-local-surface.test.ts` — 10 cas HTTP ;
 `p75-surface-contract.test.ts` — 7 cas statiques) et le détail chiffre sont
@@ -443,6 +473,25 @@ dans [le journal de recette](docs/RECETTE.md) et
 L'analyse complète, avec les chiffres et les identifiants d'avis, est dans
 [le dossier de qualité](docs/QUALITE.md) et reprise dans
 [le dossier de sign-off](docs/SIGNOFF.md).
+
+### 8.4 La dette React 19 — **supportée**, traitée hors fenêtre de migration
+
+Deux constructions de React 18 sont **dépréciées** en React 19 — sans être
+**supprimées**, et **sans aucun changement de comportement** ni de résultat de
+test. Elles sont **consignées**, pas corrigées : le CDC `v2.30` § 4.2 (règle 3)
+les classe en **dette** à traiter hors fenêtre de migration.
+
+| Construction dépréciée | Portée **mesurée** | Où | État |
+| :--- | :--- | :--- | :--- |
+| `forwardRef` | **9** fichiers | `src/components/ui/**` (`amount`, `badge`, `button`, `card`, `dialog`, `input`, `label`, `select`, `separator`) | **supportée** en React 19 — `ref` y est une prop ordinaire ; le passage à la forme moderne est une **correction facultative**, hors périmètre livré |
+| `<Context.Provider>` | **7** éléments distincts | **5** dans `src/components/pos/**` (`pin-manager`, `pos-selection`, `pos-payment`, `pos-cart`, `pos-tickets`) · **2** dans `src/components/offline/**` (`offline-sync`, `offline-catalog`) | **supportée** en React 19 — la forme `<Context value={…}>` est possible ; le passage à la forme moderne est une **correction facultative**, hors périmètre livré |
+
+> **Ce que la migration React 19 a réellement changé** : la **sémantique** de
+> `startTransition(async …)` — en React 19, la transition **reste en attente**
+> jusqu'à la résolution de la promesse, l'indicateur « en cours » reste donc
+> affiché un peu plus longtemps. C'est un **changement d'affichage** mesuré et
+> consigné par le sous-lot `P9.5`, pas une régression. Aucun de ces fichiers
+> n'a été modifié par le présent lot documentaire.
 
 ---
 

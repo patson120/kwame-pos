@@ -1,9 +1,9 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.31 (`CAHIER_DES_CHARGES.md` §16). **56 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.31 (`CAHIER_DES_CHARGES.md` §16). **58 sous-lots** répartis
 > sur 9 phases, chacun validé explicitement avant de passer au suivant.
 > **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
-> projet : **8** sous-lots supplémentaires, **8** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ le 20/12/2026).
+> projet : **8** sous-lots supplémentaires, **10** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ · `P9.7 bis` ✅ · `P9.8` ✅ le 20/12/2026 — **phase 9 clôturée**.
 > La **phase 8** (« Fiabilisation & closure ») a été ouverte le **03/12/2026** sur mandat du
 > chef de projet, après la **clôture de la gate P7** : le plan d'exécution produit étant
 > **entièrement livré (43/43)**, elle traite ce qui reste **hors périmètre d'un sous-lot
@@ -38,7 +38,7 @@
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
-| **Total** | — | **56** (48 + 8 en phase 9) | **10** | **133** |
+| **Total** | — | **58** (48 + 10 en phase 9) | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -358,15 +358,17 @@ régression : suite complète (**1 423 / 0 échec**), **8** garde-fous à **0**,
 | `P9.6` | **PWA / Serwist** : maintien du pipeline `injectManifest` **au build** (**webpack**, via le drapeau explicite `next build --webpack` — arbitrage A de `P9.1`) · re-contrôle des **12** garde-fous Service Worker (precache borné au shell · `NetworkFirst` + repli `/pos` · `NetworkOnly` sur les écritures · cache versionné par `buildId`) · icônes PNG / manifest Android OLED · **réserve maintenue** : installation + lancement hors-ligne sur poste Android réel (`AC-13`) | `p5-offline` | `P9.5` | ✅ |
 | `P9.7` | **Revalidation complète** : les **8** garde-fous · `npm test` (**1 671** tests · **1 423** verts / **248** ignorés) · campagne **complète** via le runner versionné (`scripts/replay-proofs.sh`) : **42** entrées `*_PROOF` + **4** décalages d'horloge = **46** itérations (**9 min 49 s** mesurées) · `db:verify` **137/137** après **chacune** · **base de comparaison** : re-contrôle des **2** réserves de terrain (`AC-01` geste humain · `AC-13` poste Android) — **relevé par le gérant**, **jamais** simulé | `p6-recette` (+ `architecte` pour la campagne) | `P9.4` `P9.5` `P9.6` | ✅ |
 | `P9.7 bis` | **Alignement des 3 sondes de preuve** devenues obsolètes par la migration (`P51` (c) · `P52` (a) · `P72` (a)) : chunk de page désormais référencé par la **charge utile RSC** (et non par un attribut `src`) · manifeste des références serveur devenu **global** (table `workers`) — **sondes alignées sur la pile livrée**, **0** assertion affaiblie (`git diff -U0` → **0** ligne `expect(` modifiée), **preuve de discrimination** (mutation du manifeste → assertion rouge → restauration à l'octet près) | — | `p1-socle` | `P9.7` | ✅ |
-| `P9.8` | **Documentation, levée du risque résiduel et re-sign-off** : le risque `next@14.2.35` est **levé** (les **2** vulnérabilités runtime) · amendement `v2.30` ratifié et appliqué · dossier de sign-off **repris** avec les valeurs du jour · **bloc de signature § 7 laissé INTACT** (la signature reste **humaine**) | `p6-recette` + **architecte** | `P9.7` | ☐ |
+| `P9.8` | **Documentation, levée du risque résiduel et re-sign-off** : le risque `next@14.2.35` est **levé** (les **2** vulnérabilités runtime) · amendement `v2.30` ratifié et appliqué · dossier de sign-off **repris** avec les valeurs du jour · **bloc de signature § 7 laissé INTACT** (la signature reste **humaine**) | `p6-recette` + **architecte** | `P9.7` | ✅ |
 
-**Gate P9** — ▶ — [ ] `tsc` **0** · `lint` **0** · build **OK** · `prisma validate` **valide** ·
-[ ] `npm test` **1 671 / 0 échec** · les **8** garde-fous à **0** · `db:verify` **137/137** ·
-[ ] campagne **46/46** verte (`scripts/replay-proofs.sh`, `db:verify` **137/137** après **chaque**
-itération) · [ ] `AC-01` et `AC-13` **relevées sur la nouvelle pile**
-[ ] **sign-off re-signé** (humain) · [ ] **0** régression de fonctionnalité (les **133** exigences et
-les **16** `AC` **inchangés**) · [ ] `public/sw.js` **présent** après build (pipeline `injectManifest`
-au build, webpack)
+**Gate P9** — ✅ **8/9 lots livrés et validés** — [x] `tsc` **0** · `lint` **0** · build **OK** ·
+`prisma validate` **valide** · [x] `npm test` **1 671 / 0 échec** · les **8** garde-fous à **0** ·
+`db:verify` **137/137** · [x] campagne **46/46** verte (`scripts/replay-proofs.sh`, `db:verify`
+**137/137** après **chaque** itération — **11 min 17 s**, rejouée par l'architecte) · [x] **0**
+régression de fonctionnalité (les **133** exigences et les **16** `AC` **inchangés**) · [x]
+`public/sw.js` **présent** après build (pipeline `injectManifest` au build, webpack — **43 004 o**) ·
+[ ] `AC-01` et `AC-13` **relevées sur la nouvelle pile** — **humain** (le relevé « avant » sur
+`next@14.2.35` **n'a jamais été produit** : **décision A/B** du chef de projet attendue) ·
+[ ] **sign-off re-signé** — **humain** (bloc § 7 **intact**, non coché)
 
 > **Ce que la phase 9 ne fait pas** : elle ne crée **aucune fonctionnalité** — elle change la pile et
 > **revalide** ce qui existe. Toute **nouvelle** exigence discovered par la migration serait

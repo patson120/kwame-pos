@@ -9,7 +9,7 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Matrice de couverture** | `docs/COUVERTURE.md` — **133 exigences** |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
-| **Mise à jour** | sous-lot **`P8.4`** (*traçabilité de la décomposition de carton*, livré par `p2-stock`) : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs ; la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (§ 4.9) ; l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** ; le § 5 est **re-mesuré** le **2026-12-12** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **192** fichiers de preuve ; `npm run quality:security` : **51** sites d'audit · **46** actions · **41** lignes). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.3`** (2ᵉ passe — **mise en cohérence documentaire**) : l'architecte a **câblé** le garde-fou de l'audit du manifeste d'actions (`quality:actions`) et l'a **ajouté à la chaîne unique** `quality:all`, qui enchaîne désormais les **huit** garde-fous ; le § 4.8 renvoie au garde-fou désormais **câblé** ; le § 5 est **re-mesuré** le **2026-12-11** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **190** fichiers de preuve). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) ne sont pas des **exigences de code** — ce sont des **décisions humaines** : le sous-lot produit le **protocole** (`docs/RECETTE_TERRAIN.md`) qui permet à un tiers de **produire la preuve** sur un poste réel (grille de chronométrage à 6 lignes, grille de saisie, captures attendues, diagnostic). Les **2** réserves sont **rendues exécutables**, **pas levées** : `AC-01` et `AC-13` **restent en réserve** jusqu'à l'**exécution et le renseignement** du protocole, et la décision de levée est **humaine** (§ 4.7). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌) ; § 5 **re-mesuré** le **2026-12-03** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137**). Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : la réserve **`AN-P6.2`** (surface d'attaque locale — un appareil **malveillant** du **réseau local** pouvait interroger le serveur sans session et charger un corps **volumineux** en mémoire) passe de « **ouverte** » à « **bornée — risque résiduel réduit, non supprimé** » (§ 4.6) : **deux bornes complémentaires** — traitement **256 Kio**, réception **1 Mio** — et un **refus de méthode** (`405` JSON + en-tête `Allow`) **avant** l'application ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌), la réserve des **60 FPS** (`NFR-01`, `CTX-08`) restant **entière**. Mise à jour antérieure : sous-lot **`P7.4`** — *propreté de l'inventaire anti-fraude* : la réserve **`AN-P6.2-2`** (le téléchargement du catalogue hors-ligne était classé « **en écriture** » à cause d'un `upsert` **technique** de la ligne de paramètres) est **levée** (§ 4.2 et § 4.5) — l'`upsert` **technique** a été **supprimé de la lecture** (`getShopSettings()` est **purement lecteur**) et la **création** de la ligne revient au **chemin qui écrit**, déjà sensible et déjà tracé ; l'inventaire anti-fraude passe de **39 ✅ / 2 ⚠️** à **40 ✅ / 1 ⚠️** (`docs/DURCISSEMENT.md` § 2 et § 3) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** (3 largeurs non garanties) est **levée** (§ 4.2 et § 4.4) ; le garde-fou `npm run quality:a11y` est **durci** (une largeur non garantie est désormais une **anomalie**, sortie **1** — `docs/ACCESSIBILITE.md` § 7.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). |
+| **Mise à jour** | sous-lot **`P9.8`** (*documentation, levée du risque résiduel et re-sign-off*, **2026-12-20**) : la pile **livrée** est désormais **`next@16.4.6` + React 19.3.1** (migration **exécutée**, phase 9 : `P9.3` → `P9.8`) ; le **§ 4.11** consigne la **revalidation de la pile livrée** (sous-lots `P9.7` et `P9.7 bis`) — campagne **46/46 verte**, `db:verify` **137/137** après **chacune**, **11 min 17 s** ; les **3** sondes de preuve alignées (**P51** (c), **P52** (a), **P72** (a)) avec leur **cause mesurée** ; les **écarts de durée** consignés et classés ; le **risque runtime `next@14.2.35`** **levé** (les **2** vulnérabilités runtime **fermées**, les **4** restantes **hors exposition runtime**) ; le **§ 5.0** porte le **relevé des commandes du jour** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**, leur **relevé « avant » n'ayant jamais été produit** et la **décision A/B** appartenant au **chef de projet**. Mise à jour antérieure : sous-lot **`P8.4`** (*traçabilité de la décomposition de carton*, livré par `p2-stock`) : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs ; la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (§ 4.9) ; l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** ; le § 5 est **re-mesuré** le **2026-12-12** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **192** fichiers de preuve ; `npm run quality:security` : **51** sites d'audit · **46** actions · **41** lignes). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.3`** (2ᵉ passe — **mise en cohérence documentaire**) : l'architecte a **câblé** le garde-fou de l'audit du manifeste d'actions (`quality:actions`) et l'a **ajouté à la chaîne unique** `quality:all`, qui enchaîne désormais les **huit** garde-fous ; le § 4.8 renvoie au garde-fou désormais **câblé** ; le § 5 est **re-mesuré** le **2026-12-11** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **190** fichiers de preuve). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) ne sont pas des **exigences de code** — ce sont des **décisions humaines** : le sous-lot produit le **protocole** (`docs/RECETTE_TERRAIN.md`) qui permet à un tiers de **produire la preuve** sur un poste réel (grille de chronométrage à 6 lignes, grille de saisie, captures attendues, diagnostic). Les **2** réserves sont **rendues exécutables**, **pas levées** : `AC-01` et `AC-13` **restent en réserve** jusqu'à l'**exécution et le renseignement** du protocole, et la décision de levée est **humaine** (§ 4.7). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌) ; § 5 **re-mesuré** le **2026-12-03** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137**). Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : la réserve **`AN-P6.2`** (surface d'attaque locale — un appareil **malveillant** du **réseau local** pouvait interroger le serveur sans session et charger un corps **volumineux** en mémoire) passe de « **ouverte** » à « **bornée — risque résiduel réduit, non supprimé** » (§ 4.6) : **deux bornes complémentaires** — traitement **256 Kio**, réception **1 Mio** — et un **refus de méthode** (`405` JSON + en-tête `Allow`) **avant** l'application ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌), la réserve des **60 FPS** (`NFR-01`, `CTX-08`) restant **entière**. Mise à jour antérieure : sous-lot **`P7.4`** — *propreté de l'inventaire anti-fraude* : la réserve **`AN-P6.2-2`** (le téléchargement du catalogue hors-ligne était classé « **en écriture** » à cause d'un `upsert` **technique** de la ligne de paramètres) est **levée** (§ 4.2 et § 4.5) — l'`upsert` **technique** a été **supprimé de la lecture** (`getShopSettings()` est **purement lecteur**) et la **création** de la ligne revient au **chemin qui écrit**, déjà sensible et déjà tracé ; l'inventaire anti-fraude passe de **39 ✅ / 2 ⚠️** à **40 ✅ / 1 ⚠️** (`docs/DURCISSEMENT.md` § 2 et § 3) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** (3 largeurs non garanties) est **levée** (§ 4.2 et § 4.4) ; le garde-fou `npm run quality:a11y` est **durci** (une largeur non garantie est désormais une **anomalie**, sortie **1** — `docs/ACCESSIBILITE.md` § 7.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). |
 
 > **Statut binaire** (`CRITERES_ACCEPTATION.md` §1) : chaque critère est
 > **conforme** ou **non conforme**. Aucun « conforme à 80 % ». Les **seuils
@@ -60,10 +60,10 @@
 
 | Élément | Valeur |
 | :--- | :--- |
-| **Base** | PostgreSQL 16 embarqué (`.pg/`) — `npm run db:verify` : **137/137** avant et après **chacune** des **36** preuves rejouées |
+| **Base** | PostgreSQL 16 embarqué (`.pg/`) — `npm run db:verify` : **137/137** avant et après **chacune** des **36** preuves rejouées (campagne `P6.1`) **et** des **46** itérations de la campagne du **2026-12-20** (§ 4.11) |
 | **Serveur** | Build de production (`npm run build` → succès) puis `npm run start` (`.opencode/serve.sh`, HTTP 200 sur `/login`) |
-| **Preuves HTTP rejouées** | **36** fichiers de preuve rejoués **une par une** : les **21** du brief + **14** supplémentaires (scénarios, performance, timing, réconciliation) + **1** preuve complémentaire `P6.1` — `npm run db:verify` relancé après **chacune** (**137/137** à chaque fois). **Passe de correction** : **4** preuves rejouées (`P35`, `P32`, `P21`, `P61`), **9 exécutions** au total (mutations comprises), `db:verify` **137/137** après **chacune** |
-| **Tests unitaires** | `npm test` → **1 423 réussis / 1 423** (**102** fichiers passés, **38** fichiers de preuve volontairement ignorés — **39** preuves HTTP et mesures opt-in — faute de variable d'environnement, **242** tests ignorés) |
+| **Preuves HTTP rejouées** | **36** fichiers de preuve rejoués **une par une** : les **21** du brief + **14** supplémentaires (scénarios, performance, timing, réconciliation) + **1** preuve complémentaire `P6.1` — `npm run db:verify` relancé après **chacune** (**137/137** à chaque fois). **Passe de correction** : **4** preuves rejouées (`P35`, `P32`, `P21`, `P61`), **9 exécutions** au total (mutations comprises), `db:verify` **137/137** après **chacune**. **Campagne de la pile livrée (2026-12-20)** : **46** itérations via le runner versionné `scripts/replay-proofs.sh` — **46** vertes, **0** rouge, `db:verify` **137/137** après **chacune** (§ 4.11) |
+| **Tests unitaires** | `npm test` → **1 423 réussis / 1 423** (**102** fichiers passés, **39** fichiers de preuve volontairement ignorés — **39** preuves HTTP et mesures opt-in — faute de variable d'environnement, **248** tests ignorés) |
 | **Qualité** | `npx tsc --noEmit` **0 erreur** · `npm run lint` **0 erreur / 0 avertissement** · `npm run build` **succès** · `npx prisma validate` **schéma valide** · `npm run quality:todos` **0 occurrence** · `npm run quality:coverage` **0 anomalie** · `npm run quality:all` **0 anomalie** sur les **huit** garde-fous |
 | **i18n** | **2 083 clés FR = 2 083 clés EN** |
 
@@ -499,7 +499,126 @@ revalidation** et la **campagne de terrain** post-migration relèvent du
 
 ---
 
+### 4.11 Migration `next@16.4.6` — **revalidation de la pile livrée** (sous-lots `P9.7` et `P9.7 bis`)
+
+> **Ce que ces sous-lots ont fait, et ce qu'ils n'ont pas fait.** La pile
+> **`next@16.4.6` + React 19.3.1** a été livrée (migration exécutée, phase 9 :
+> `P9.3` → `P9.8`). Le sous-lot **`P9.7`** a **revalidé** cette pile en
+> rejouant **integralement** la base de comparaison gelée le **12/12/2026**
+> (`docs/MIGRATION_CADRAGE.md` § 6) ; le sous-lot **`P9.7 bis`** a **aligné
+> les 3 sondes de preuve** devenues obsolètes par la nouvelle forme du build.
+> **Aucun verdict** de la checklist des **16 `AC`** ni des **133 exigences**
+> n'est modifié : les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133**
+> exigences **128 ✅ / 5 ⚠️ / 0 ❌**. Les **deux réserves de terrain**
+> (`AC-01`, `AC-13`) **restent entières** : leur **relevé de terrain** n'a
+> jamais été produit, et la **décision A/B** (relevé sur la pile migrée seule
+> / campagne de terrain sur l'ancienne pile) **appartient au chef de projet**.
+
+**Les 3 sondes de preuve — cause mesurée, puis alignement.**
+
+| Preuve | Assertion rouge | Cause **mesurée** | Ce qui a été fait |
+| :--- | :--- | :--- | :--- |
+| `P51_HTTP_PROOF` (c) | le chunk client doit contenir `kwame-offline` | sous `next@16.4.6`, le chunk de page n'est **plus** référencé par un attribut `src` de `<script>` dans le HTML servi : il est référencé dans la **charge utile RSC** (`self.__next_f.push`). La sonde ne lisait plus que les attributs `src` | **extraction** alignée sur la charge utile RSC — l'**extraction HTML** existante est conservée ; **aucune assertion** n'est modifiée ni affaiblie (`P9.7 bis`) |
+| `P52_HTTP_PROOF` (a) | le chunk client doit contenir `offlineLocalId` | **même cause** que `P51` | idem — **extraction** corrigée, assertion **inchangée** (`P9.7 bis`) |
+| `P72_HTTP_PROOF` (a) | le manifeste de route doit porter l'action | sous `next@16.4.6`, le build ne produit **plus** de manifeste **par route** : il produit un **manifeste global** (`server-reference-manifest.json`), dont la table **`workers`** rattache l'action aux routes (`customers/page` **et** `debts/page`) | le **lecteur partagé** `src/lib/__tests__/action-id-reader.ts` lit le manifeste **global** et **vérifie** que la route figure dans `workers` — il **renvoie `null`** sinon, donc l'assertion **rougit** si la route n'y est pas : la **striceté** est préservée (`P9.7 bis`) |
+
+> **Ce qui n'a pas changé : l'invariant produit.** Dans les **trois** cas,
+> l'invariant **tenait** déjà sur la pile migrée — c'est la **sonde**, et non
+> le produit, qui ne suivait plus. Aucun fichier de `src/**` hors
+> `src/lib/__tests__/**` n'a été modifié, **aucune assertion** n'a été
+> affaiblie, et le détail des mesures figure dans
+> `docs/REVALIDATION_P9_7.md` § 4.
+
+**La campagne de preuve — rejouée sur la pile livrée.**
+
+| Mesure | Valeur mesurée (2026-12-20) |
+| :--- | :--- |
+| Runner | `scripts/replay-proofs.sh` — **versionné** ; base réinitialisée et rejouée **avant chaque** preuve, `db:verify` **relancé après chacune** |
+| Itérations | **46** (42 entrées de preuve + 4 décalages d'horloge) |
+| Vertes / rouges | **46** / **0** |
+| `db:verify` après chaque itération | **137/137** à chaque fois — **0** non conforme |
+| Durée | **11 min 17 s** (03:05:10 → 03:16:27), **reconstruction incluse** |
+| Base en fin de campagne | **restaurée** (reset + amorçage + serveur redémarré, HTTP **200**) |
+
+> **Deux campagnes, deux états — la trace est conservée.** La **première**
+> campagne du **20/12/2026** (02:20:47 → 02:32:18) s'était jouée **avant**
+> l'alignement des sondes : **43** vertes, **3** rouges — les **3** sondes
+> ci-dessus, dont la cause a été **mesurée** et consignée dans
+> `docs/REVALIDATION_P9_7.md` § 4. La **seconde** campagne, jouée **après**
+> l'alignement, est **46/46 verte**. Le **relevé de la première** est
+> **conservé tel quel** : c'est lui qui établit la cause des trois échecs.
+
+**Les écarts de durée — mesurés, et classified.**
+
+| Mesure | Référence `P9.1` (12/12/2026) | Mesure `P9.7` (20/12/2026) | Écart | Classement |
+| :--- | ---: | ---: | ---: | :--- |
+| `npm test` — durée Vitest (3 exécutions) | médiane **68,75 s** · amplitude **6,64 s** | médiane **74,77 s** · amplitude **5,66 s** | médiane **+6,02 s** (**+8,8 %**) | **variation d'environnement** — l'écart est **inférieur** à l'amplitude de référence (**6,64 s**) |
+| Campagne de **46** itérations | **9 min 49 s**, sans reconstruction | **10 min 51 s** sans reconstruction · **11 min 17 s** avec reconstruction | **+1 min 28 s** (**+11,5 %**) avec reconstruction | **écart de contexte** — la reconstruction du build est **incluse** dans la mesure du jour |
+
+> **Règle de comparaison** (`docs/MIGRATION_CADRAGE.md` § 6.2) : un écart de
+> durée n'est un écart de migration que s'il **excède l'amplitude** mesurée
+> **et** s'écarte de la médiane. Ici le décalage médian (**+6,02 s**) reste
+> **inférieur** à l'amplitude de référence (**6,64 s**) : c'est une **variation
+> d'environnement**. Le poste de référence du 12/12/2026 n'étant pas
+> documenté, l'amplitude reste la seule référence opposable. **Les comptes de
+> tests, eux, sont identiques** au compte près — c'est le seul écart qui
+> serait un écart de migration, et il n'y en a pas.
+
+**Ce qui reste à faire — et à qui.**
+
+| # | Point | Propriétaire | Nature |
+| :--- | :--- | :--- | :--- |
+| 1 | **`AC-01` et `AC-13`** : **aucun relevé de terrain** n'a jamais été produit — la base de comparaison de l'ancienne pile **manque** sur ces deux points. La **décision A/B** (relevé sur la pile migrée seule / campagne de terrain sur l'ancienne pile) **n'est pas prise** | **chef de projet** / receveur | **réserve humaine** — les deux `⚠️` **restent entiers** |
+| 2 | La **durée** de la suite est **+6 s** au-dessus de la médiane de référence — **dans** l'amplitude mesurée, donc **pas** un écart de migration ; le poste de référence n'étant pas documenté, l'amplitude reste la seule référence opposable | architecte | **point à valider** (non bloquant) |
+| 3 | Les **3** sondes de preuve ont été **alignées** (sous-lot `P9.7 bis`) : la correction porte sur la **sonde**, **jamais** sur l'assertion | **clos** | — |
+
+---
+
 ## 5. Commandes exécutées et résultats
+
+### 5.0 Relevé du **2026-12-20** — pile livrée `next@16.4.6` (sous-lots `P9.7`, `P9.7 bis`, `P9.8`)
+
+> **Ce que ce relevé est.** Le passage du **20/12/2026**, sur la pile
+> **livrée** (`next@16.4.6` + React 19.3.1, build **webpack explicite**), après
+> la montée de la phase 9 et l'alignement des **3** sondes de preuve
+> (`P9.7 bis`). Les lignes **antérieures** de ce § 5 conservent le relevé de
+> leur campagne : **rien n'est effacé**.
+>
+> **Commande de la campagne** :
+> `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh`
+> (le runner **propage `BASE_URL`** vers les **36** variables d'URL des
+> preuves ; variables explicites conservées : **0**).
+
+| Commande | Résultat | Sortie |
+| :--- | :--- | :--- |
+| `npm run build` | ✅ | **exit 0** · **39,30 s** · **25** entrées de route · `ƒ Proxy (Middleware)` · `public/sw.js` produit (**43 004 o**) |
+| `npx tsc --noEmit` | ✅ | **0** erreur |
+| `npm run lint` | ✅ | **0** erreur, **0** avertissement (**72,44 s**) |
+| `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
+| `npm test` | ✅ | **1 423** verts · **248** ignorés · **1 671** tests · **0** échec · **102** fichiers passés + **39** ignorés = **141** fichiers · **73,98 s** (Vitest) / **74,97 s** (horloge) |
+| `npm run quality:todos` | ✅ | `quality:todos — 0 occurrence (code livré propre)` |
+| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **192** fichiers de preuve cités, **192** présents, **0** introuvable |
+| `npm run quality:security` | ✅ | **0** anomalie — **411** modules · **59** Server Actions (**38** en écriture · **21** en lecture seule) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes (**41 ✅ · 0 ⚠️ · 0 ❌**) · **5** opérations de mutation du journal contrôlées |
+| `npm run quality:a11y` | ✅ | **0** anomalie — **284** cibles relevées · **280** conformes · **4** exemptées · **0** réserve de largeur · **22** couples de contraste · **5** primitives ≥ 48 px |
+| `npm run quality:code` | ✅ | **0** anomalie — **613** fichiers parcourus · **579** fichiers de code · **7** contrôles |
+| `npm run quality:deadcode` | ✅ | **0** anomalie — **570** modules · **1 927** exports · **484** sans consommateur · **124** exports superflus · **360** types par convention · **code mort : 0** |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **16** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **424** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **126** liens vérifiés |
+| `npm run quality:actions` | ✅ | **0** anomalie — **555** modules analysés · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission |
+| `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
+| `npm run db:verify` | ✅ | **137/137** — et **137/137** après **chacune** des **46** itérations de la campagne |
+| `npm audit` | ✅ | **4** vulnérabilités (**1** critique `cross-spawn` — développement, avis Windows · **2** modérées `semver` + `@serwist/next` — build · **1** faible `minimatch` — build/développement) · **0** sur le paquet `next` · **506** dépendances inspectées (218 prod · 225 dev · 118 optionnelles · 1 pair) |
+| `npm ls` / `npm ls --all` | ✅ | **sortie 0** · **0** `invalid` · **0** `missing` · **898** lignes d'arbre |
+| `rg -n "TODO\|FIXME\|placeholder" src prisma public` | ✅ | **0** occurrence |
+| `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **11 min 17 s** (03:05:10 → 03:16:27) · base **restaurée** en fin de campagne |
+
+> **Les compteurs des trois lignes `quality:docs`, `quality:code` et
+> `quality:deadcode`** sont **re-mesurés** le jour : ils suivent l'état
+> livré. L'écart avec le relevé du **2026-12-12** porte sur les **livraisons
+> de la phase 9** et sur les **artefacts de build** présents dans l'arbre de
+> travail — **aucun** fichier livré n'a été supprimé ni modifié par le lot
+> documentaire. Détail : `docs/QUALITE.md` § 1.1.
+
+
 
 > **Relevé du jour — 2026-12-12** (sous-lot `P8.4` — *traçabilité de la
 > décomposition de carton*, puis passe de mise en cohérence documentaire) :
@@ -621,7 +740,19 @@ revalidation** et la **campagne de terrain** post-migration relèvent du
 | `NFR-01` / `CTX-08` | Mesurer le **60 FPS** sur smartphone d'entrée de gamme | Poste Android réel | Sous-lot **P6.2** (durcissement performance) | Mesure FPS relevée pendant une vente, consignée au journal |
 | `FCT-902` / `NFR-02` | Confirmer le fonctionnement hors-ligne et la **coupure brutale** sur poste réel | Poste Android réel | Recette terrain — [protocole de recette terrain](RECETTE_TERRAIN.md) (sous-lot **`P8.1`**, § 4.7) | 5 ventes hors-ligne + arrêt du poste, puis synchronisation sans perte constatée |
 | ~~`FCT-501`~~ | ~~Durcir l'assertion textuelle du cas (c) de la preuve `P2.1`~~ | `src/lib/__tests__/product-http-proof.test.ts` | Sous-lot **P6.3** — **LEVÉE** | ✅ **Résolue** : cas (c) durci (liste filtrée isolée + identité par code-barres), mutation **prouvée** (1 cas en échec), preuve **6/6** — § 4.1 |
-| `AN-P6.2` | **Migration `next`** — le risque résiduel « **déni de service non authentifié** » est **borné** depuis le sous-lot `P7.5` (deux bornes + refus de méthode), mais il n'est **pas supprimé** : le **corps en transfert par morceaux** reste le **seul** vecteur non couvert. **Suite `P8.5` (§ 4.10)** : le risque est désormais une **exposition bornée dont la décision de migration est en attente** — le dossier de décision est **prêt**, la **décision** n'est pas prise | `package.json` | **Chef de projet** — arbitrage de pile, **après** le sign-off | Majoration de `next` vers **`16.4.6`** (**cible recommandée** par le dossier `P8.5` ; `npm audit` propose aujourd'hui `16.5.1`, qui corrige la **même plage** — l'arbitrage `16.4.6` vs `16.5.0` est documenté dans `docs/MIGRATION_NEXT_16.md` § 4), avec **revalidation complète** (build, suite des tests, rejeu des **43** fichiers de preuve, `db:verify`, **campagne de terrain rejouée**) et **amendement du CDC** (v2.30) si la migration est retenue — `docs/QUALITE.md` § 6.2.1 et § 6.2.2 · `docs/RECETTE.md` § 4.6 et § 4.10 · `docs/MIGRATION_NEXT_16.md` |
+| `AN-P6.2` | **Surface d'attaque locale — bornée, et risque runtime du paquet `next` levé.** Le risque résiduel « **déni de service non authentifié** » était **borné** depuis le sous-lot `P7.5` (deux bornes + refus de méthode) ; il ne l'est **pas supprimé** : sur un **route handler**, le **corps en transfert par morceaux** reste le **seul** vecteur non couvert (sur une Server Action, le framework le borne désormais **pendant** la lecture). **Suite `P8.5` puis phase 9** : la **décision de pile** a été prise par le **chef de projet** (cible `16.4.6`) et la migration **exécutée** (`P9.3` → `P9.8`) ; les **2** vulnérabilités runtime de `next@14.2.35` sont **fermées** et les **4** restantes sont **hors exposition runtime** (§ 4.11) | `package.json` · `src/middleware.ts` · `next.config.mjs` | **Chef de projet** (arbitrage de pile — **fait**) · **Receveur** (relevé de terrain, pour la levée complète) | La **migration** est **faite** ; il reste à **documenter** l'exposition résiduelle du framework (fait : `docs/QUALITE.md` § 6.2.1) et à **relever** le vecteur `chunked` sur un **route handler** — ce qui suppose un **relevé de terrain** ou une **preuve HTTP** dédiée (décision du receveur). La **levée complète** de la réserve dépend du relevé de terrain des deux réserves `AC` : voir `docs/QUALITE.md` § 6.2.1 · `docs/RECETTE.md` § 4.6, § 4.10 et § 4.11 · `docs/MIGRATION_CADRAGE.md` § 9 |
+
+> **Les 2 réserves de terrain après la migration — état, pas verdict.** Le
+> **relevé de terrain** sur l'ancienne pile (`next@14.2.35`) **n'a jamais été
+> produit** : le poste n'était pas instrumenté. La **base de comparaison
+> « avant »** manque donc sur `AC-01` et `AC-13`. Deux issues sont possibles —
+> **(A)** un relevé sur la **seule pile migrée** (état des lieux, sans
+> comparaison) ou **(B)** une campagne de terrain sur l'**ancienne pile**
+> (comparaison, mais retour à `next@14.2.35`). **La décision appartient au
+> chef de projet : elle n'est pas prise ici, et ce journal ne la simule pas.**
+> Les **deux** `⚠️` **restent entiers** tant que le protocole n'a pas été
+> **exécuté et renseigné** sur un poste réel. Détail :
+> `docs/SIGNOFF.md` § 3.1 et `docs/REVALIDATION_P9_7.md` § 5.
 
 > **Point de méthode (`P8.1`)** : les réserves de terrain ne se lèvent plus
 > par une **intention** (« on le fera en boutique »), mais par un

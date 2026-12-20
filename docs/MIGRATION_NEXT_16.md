@@ -20,6 +20,16 @@
 > `next@16.4.6` + React 19 (§ 4), la pile **livrée** restant `next@14.2.35`
 > jusqu'à la montée de dépendance (`P9.3`).
 >
+> **Suite du 2026-12-20 (sous-lot `P9.8`)** : ce dossier est un **relevé daté
+> du 12/12/2026** — il est **conservé tel quel**, **rien n'y est effacé**.
+> La **décision de pile** qu'il portait a été **prise par le chef de projet**
+> et la migration a été **exécutée** (phase 9 : `P9.3` → `P9.8`) : la pile
+> **livrée** est désormais **`next@16.4.6` + React 19.3.1** (build **webpack
+> explicite**), et le **risque runtime** porté par `next@14.2.35` est **levé** —
+> les **2** vulnérabilités runtime sont **fermées**. La revalidation complète
+> est consignée dans [docs/REVALIDATION_P9_7.md](REVALIDATION_P9_7.md) ; l'état
+> courant de l'analyse d'exposition est dans [docs/QUALITE.md](QUALITE.md) § 6.2.
+>
 > **Relevé vérifié le 12/12/2026** par le sous-lot `P9.1` (cadrage de la
 > migration) : les volumes et comptes de ce dossier ont été **contrôlés** sur
 > le code courant — un **compte** était faux (**19** → **12** citations

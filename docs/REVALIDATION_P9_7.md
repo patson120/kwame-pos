@@ -9,6 +9,22 @@
 > [`docs/SIGNOFF.md`](SIGNOFF.md) § 7 reste **intact** (non coché). Ce document
 > **constate** : il ne corrige pas, il ne valide rien à la place d'un humain.
 >
+> **Suite du 2026-12-20 (sous-lot `P9.7 bis` puis `P9.8`)** : ce document est
+> un **relevé daté du 20/12/2026** — il est **conservé tel quel**, **rien n'y
+> est effacé**. Les **3** sondes rouges qu'il constate (§ 4) ont été **alignées**
+> sur la pile livrée par le sous-lot **`P9.7 bis`** (`P51` (c), `P52` (a),
+> `P72` (a)) — **sans affaiblir la moindre assertion** ; la **cause** de
+> chacune est celle mesurée au § 4. La **campagne complète a ensuite été
+> rejouée** sur la pile livrée : **46** itérations, **46** vertes, **0** rouge,
+> `db:verify` **137/137** après **chacune**, **11 min 17 s** (03:05:10 →
+> 03:16:27), base **restaurée** en fin de campagne. **Aucun verdict** d'`AC` ni
+> d'exigence n'a été modifié, et le **bloc de signature**
+> [`docs/SIGNOFF.md`](SIGNOFF.md) § 7 reste **intact**. Les **2** réserves de
+> terrain (`AC-01`, `AC-13`) **restent entières** : leur **relevé « avant »**
+> n'a jamais été produit, et la **décision A/B** (relevé sur la pile migrée
+> seule / campagne de terrain sur l'ancienne pile) **appartient au chef de
+> projet**.
+>
 > **La base de comparaison** : le cadrage
 > [`docs/MIGRATION_CADRAGE.md`](MIGRATION_CADRAGE.md) § 6 — les invariants
 > gelés le **12/12/2026** sur la pile `next@14.2.35` (sous-lot `P9.1`).
