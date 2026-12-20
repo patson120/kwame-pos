@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { listScriptSources } from "@/lib/__tests__/chunk-reference-reader";
 import { prisma } from "@/lib/db";
 import { createOfflineSyncLock } from "@/lib/offline/offline-sync";
 import { createMemoryOfflineStore } from "@/lib/offline/memory-store";
@@ -187,18 +188,6 @@ async function login(pin: string): Promise<Session> {
   });
 
   return session;
-}
-
-/**
- * Liste les **scripts** référencés par une page HTML.
- *
- * @param html Page HTML.
- * @returns Les URL des scripts.
- */
-function listScriptSources(html: string): string[] {
-  return [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(
-    (match) => match[1] ?? "",
-  );
 }
 
 /**
@@ -407,9 +396,22 @@ describe.skipIf(!enabled)("preuve HTTP — synchronisation des ventes hors-ligne
     expect(sources.length).toBeGreaterThan(0);
 
     const bundles = await Promise.all(
-      sources.map(async (source) =>
-        fetch(`${BASE_URL}${source}`).then((response) => response.text()),
-      ),
+      sources.map(async (source) => {
+        const response = await fetch(`${BASE_URL}${source}`);
+
+        /*
+         * **Échec franc** : un chunk qui n'est pas servi ne peut pas être
+         * compté comme livré — son corps (page d'erreur) ne prouverait
+         * rien.
+         */
+        if (!response.ok) {
+          throw new Error(
+            `chunk client non servi (${String(response.status)}) : ${source}`,
+          );
+        }
+
+        return response.text();
+      }),
     );
 
     const shipped = bundles.join("\n");

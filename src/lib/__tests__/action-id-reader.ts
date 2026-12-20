@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 
 /**
  * **Lecture robuste de l'identifiant d'une Server Action dans le build** —
@@ -47,6 +47,25 @@ import { basename, dirname, join, resolve } from "node:path";
  * forme `{ "<identifiant>": { "workers": {…}, "filename": "…",
  * "exportedName": "<nom de l'action>" } }`.
  *
+ * ## Le manifeste **global** et la table `workers`
+ *
+ * Sous `next@16.4.6`, le build ne produit **plus** de manifeste **par
+ * route** (`.next/server/<route>/<entrée>/server-reference-manifest.json`) :
+ * il ne produit **qu'un manifeste global**. L'équivalent exact de
+ * l'invariant « *le manifeste de la route porte l'action* » est alors
+ * « *le manifeste global porte l'action **et** sa table `workers` la
+ * rattache à la route* ».
+ *
+ * La table `workers` d'une entrée porte les routes qui **utilisent**
+ * l'action, sous la forme `{ "app/(admin)/debts/page": { "moduleId": "…",
+ * "async": false } }` — c'est-à-dire le chemin du bundle **relatif** à
+ * `.next/server/`, sans extension.
+ *
+ * Le lecteur est donc **strict** : si la route ne figure **pas** dans
+ * `workers`, il **renvoie `null`** — la preuve rougit. C'est ce qui la rend
+ * **discriminante** : une action présente dans le build mais **non**
+ * rattachée à la route ne peut pas la faire passer.
+ *
  * ## La stratégie de recherche
  *
  * | Étape | Emplacement | Pourquoi |
@@ -56,6 +75,10 @@ import { basename, dirname, join, resolve } from "node:path";
  * | `3` | **tous** les chunks serveur | le chunk n'est plus listé par la route |
  * | `4` | **tout** le build serveur | dernier filet : la référence a migré ailleurs |
  * | `5` | le **manifeste** des références serveur | action **serveur seule** : aucune référence n'est émise dans les bundles |
+ *
+ * Pour la **forme stricte** — « *la route porte l'action* » — la lecture
+ * passe par le manifeste **global** et sa table `workers` (voir
+ * `findActionIdInGlobalManifest`).
  *
  * L'échec reste un **échec franc** : si l'action est introuvable **partout**,
  * la fonction **lève** — elle ne renvoie jamais une chaîne vide, qui
@@ -223,7 +246,7 @@ function findActionIdInManifest(actionName: string): string | null {
  *
  * ## Ce que ce manifeste porte
  *
- * Sous `next@16.4.6`, chaque route publie son propre manifeste,
+ * Chaque route publie son propre manifeste,
  * `.next/server/<route>/<entrée>/server-reference-manifest.json` : il
  * énumère les Server Actions **accessibles depuis cette route** — donc
  * celles que la route **importe** — avec l'identifiant de chacune.
@@ -232,6 +255,16 @@ function findActionIdInManifest(actionName: string): string | null {
  * **directement** par un composant serveur : le bundle expose alors l'action
  * sous son nom **minifié** (`export { recordDebtPaymentAction as 'l' }`), et
  * l'identifiant n'y figure pas.
+ *
+ * ## Ce que le build `next@16.4.6` produit **réellement**
+ *
+ * Le build courant **ne produit pas** cet artefact : mesuré sur le build
+ * de production, le dossier `.next/server` ne contient **aucun**
+ * `server-reference-manifest.json` en dehors de la racine, et le manifeste
+ * **global** `.next/server/server-reference-manifest.json` est le **seul**
+ * manifeste du build. La lecture est **conservée** — elle reste la forme
+ * du build `next@14` — et la forme `next@16` est lue par
+ * `findActionIdInGlobalManifest`.
  *
  * @param actionName Nom exporté de l'action.
  * @param bundlePath Chemin du bundle de la route.
@@ -270,6 +303,93 @@ function findActionIdInRouteManifest(
         entry !== null &&
         (entry as { exportedName?: unknown }).exportedName === actionName
       ) {
+        return id;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Déduit la **clé de route** d'un bundle serveur — la forme employée par la
+ * table `workers` du manifeste global des références serveur.
+ *
+ * Sous `next@16.4.6`, la clé est le chemin du bundle **relatif** à
+ * `.next/server/`, extension retirée :
+ * `.next/server/app/(admin)/debts/page.js` ⇒ `app/(admin)/debts/page`.
+ *
+ * @param bundlePath Chemin du bundle de la route.
+ * @returns La clé de route, telle que la table `workers` l'écrit.
+ */
+function routeKeyFromBundlePath(bundlePath: string): string {
+  const bundle = resolve(process.cwd(), bundlePath);
+
+  return relative(SERVER_BUILD_DIR, bundle).replace(/\.js$/, "");
+}
+
+/**
+ * Recherche l'identifiant d'une action dans le **manifeste global** des
+ * références serveur, **à condition** que sa table `workers` la rattache à
+ * la route concernée — la forme du build `next@16` pour une action
+ * **serveur seule**.
+ *
+ * ## L'invariant vérifié
+ *
+ * « *le manifeste de la route porte l'action* » — l'invariant de build
+ * vérifié par la preuve `P7.2`. Sous `next@16.4.6`, le manifeste **de
+ * route** n'existe plus : l'équivalent exact est « *le manifeste global
+ * porte l'action **et** sa table `workers` la rattache à la route* ».
+ *
+ * ## La striceté
+ *
+ * Si la route **ne** figure pas dans `workers`, la fonction **renvoie
+ * `null`** : la preuve rougit. C'est ce qui la rend **discriminante** —
+ * une action présente dans le build mais **non** rattachée à la route ne
+ * peut pas la faire passer.
+ *
+ * @param actionName Nom exporté de l'action.
+ * @param routeKey Clé de route attendue (forme de la table `workers`).
+ * @returns L'identifiant de l'action, ou `null` si la route ne la porte pas.
+ */
+function findActionIdInGlobalManifest(
+  actionName: string,
+  routeKey: string,
+): string | null {
+  if (!existsSync(SERVER_REFERENCE_MANIFEST_PATH)) {
+    return null;
+  }
+
+  const manifest = JSON.parse(
+    readFileSync(SERVER_REFERENCE_MANIFEST_PATH, "utf8"),
+  ) as Record<string, unknown>;
+
+  const sections: unknown[] = [manifest["node"], manifest["edge"]];
+
+  for (const section of sections) {
+    if (typeof section !== "object" || section === null) {
+      continue;
+    }
+
+    for (const [id, entry] of Object.entries(section)) {
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
+
+      const { exportedName, workers } = entry as {
+        readonly exportedName?: unknown;
+        readonly workers?: unknown;
+      };
+
+      if (exportedName !== actionName) {
+        continue;
+      }
+
+      if (typeof workers !== "object" || workers === null) {
+        continue;
+      }
+
+      if (Object.hasOwn(workers, routeKey)) {
         return id;
       }
     }
@@ -344,8 +464,8 @@ function listJavaScriptFiles(directory: string): string[] {
  * est exposée sous son nom **minifié**
  * (`export { recordDebtPaymentAction as 'l' }`) : la recherche par le nom
  * lisible échoue donc. L'**identifiant** de l'action, lui, est porté par le
- * **manifeste de la route** — `.next/server/<route>/<entrée>/server-reference-manifest.json`
- * — qui énumère les actions **accessibles depuis cette route**.
+ * **manifeste** — `.next/server/server-reference-manifest.json` — dont la
+ * table `workers` rattache l'action aux routes qui l'utilisent.
  *
  * @param actionName Nom exporté de l'action.
  * @param bundlePath Chemin du bundle à inspecter.
@@ -367,7 +487,22 @@ export function findActionIdInBundle(
     return found;
   }
 
-  return findActionIdInRouteManifest(actionName, bundlePath);
+  const inRouteManifest = findActionIdInRouteManifest(actionName, bundlePath);
+
+  if (inRouteManifest !== null) {
+    return inRouteManifest;
+  }
+
+  /*
+   * Sous `next@16.4.6`, le manifeste **de route** n'existe plus : le
+   * manifeste **global** porte l'action, et sa table `workers` la rattache
+   * à la route. La route **doit** y figurer — sinon l'action n'est **pas**
+   * portée par la route, et la preuve doit rougir.
+   */
+  return findActionIdInGlobalManifest(
+    actionName,
+    routeKeyFromBundlePath(bundlePath),
+  );
 }
 
 /**

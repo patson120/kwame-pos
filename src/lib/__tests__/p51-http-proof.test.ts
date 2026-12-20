@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { listScriptSources } from "@/lib/__tests__/chunk-reference-reader";
 import { prisma } from "@/lib/db";
 import { POS_PAGE_SIZE } from "@/lib/pos-query";
 import { listPosProducts } from "@/server/sales/catalog";
@@ -191,30 +192,6 @@ function countRenderedTiles(html: string): number {
   return (html.slice(start, end).match(/<li/g) ?? []).length;
 }
 
-/**
- * Liste les **scripts** référencés par une page HTML.
- *
- * @param html Page HTML.
- * @returns Les URL des scripts.
- */
-function listScriptSources(html: string): string[] {
-  const sources: string[] = [];
-  const pattern = /<script[^>]+src="([^"]+)"/g;
-  let match: RegExpExecArray | null = pattern.exec(html);
-
-  while (match !== null) {
-    const source = match[1];
-
-    if (source !== undefined) {
-      sources.push(source);
-    }
-
-    match = pattern.exec(html);
-  }
-
-  return sources;
-}
-
 describe.skipIf(!enabled)(
   "caisse hors-ligne — preuve HTTP (P5.1)",
   () => {
@@ -350,9 +327,22 @@ describe.skipIf(!enabled)(
       expect(sources.length).toBeGreaterThan(0);
 
       const bundles = await Promise.all(
-        sources.map(async (source) =>
-          fetch(`${BASE_URL}${source}`).then((response) => response.text()),
-        ),
+        sources.map(async (source) => {
+          const response = await fetch(`${BASE_URL}${source}`);
+
+          /*
+           * **Échec franc** : un chunk qui n'est pas servi ne peut pas
+           * être compté comme livré — son corps (page d'erreur) ne
+           * prouverait rien.
+           */
+          if (!response.ok) {
+            throw new Error(
+              `chunk client non servi (${String(response.status)}) : ${source}`,
+            );
+          }
+
+          return response.text();
+        }),
       );
 
       const shipped = bundles.join("\n");
