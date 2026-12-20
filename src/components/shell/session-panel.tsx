@@ -37,12 +37,12 @@ export function SessionPanel({ user }: { readonly user: ShellUser }) {
   const tShell = useTranslations("shell");
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-clay-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+    <div className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-1 p-4 shadow-elev-1">
+      <p className="type-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground">
         {tShell("sessionPanel")}
       </p>
-      <p className="text-sm font-semibold leading-tight">{user.name}</p>
-      <p className="text-xs text-muted-foreground">
+      <p className="type-body font-semibold">{user.name}</p>
+      <p className="type-caption text-muted-foreground">
         <span className="sr-only">{tShell("role")} : </span>
         {t(`role.${ROLE_LABEL_KEYS[user.role]}`)}
       </p>

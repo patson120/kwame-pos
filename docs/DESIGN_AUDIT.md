@@ -12,7 +12,8 @@
 > n'ont pas été rendus plus moderne et attrayant* » — en produisant la **base de
 > décision** de la phase 10 : un inventaire chiffré des **22 écrans**, **3 directions**
 > arbitrées, une **spécification cible** en valeurs réelles, l'analyse de **ce qui
-> casse**, le **plan de la phase 10** et le **projet d'amendement CDC `v2.32`**.
+> casse**, le **plan de la phase 10** et le **projet d'amendement CDC `v2.32`**
+> — **ratifié et appliqué le 20/12/2026** (note de ratification, § 9).
 >
 > **Aucune capture d'écran n'est produite** : le projet ne comporte **aucun
 > navigateur piloté** (ni `jsdom`, ni `happy-dom`, ni Playwright) et `D17` de `P5.1`
@@ -31,7 +32,7 @@
 6. [Spécification cible — valeurs réelles](#6-spécification-cible--valeurs-réelles)
 7. [Ce qui casse — mécanisme et correctif](#7-ce-qui-casse--mécanisme-et-correctif)
 8. [Plan de la phase 10 — 5 sous-lots](#8-plan-de-la-phase-10--5-sous-lots)
-9. [Amendement CDC `v2.32` à préparer](#9-amendement-cdc-v232-à-préparer)
+9. [Amendement CDC `v2.32` — projet, ratifié et appliqué](#9-amendement-cdc-v232--projet-ratifié-et-appliqué)
 10. [Contrôles exécutés et résultats chiffrés](#10-contrôles-exécutés-et-résultats-chiffrés)
 11. [Écarts et points à valider](#11-écarts-et-points-à-valider)
 
@@ -73,8 +74,10 @@ La mesure est faite **sur le code livré et sur les jetons réellement servis** 
 
 - Ce n'est **pas** une implémentation : aucune classe n'est écrite, aucun
   composant n'est modifié. Le § 6 décrit des **valeurs**, pas du code.
-- Ce n'est **pas** une modification du CDC : le § 9 prépare un **projet**
-  d'amendement `v2.32` que l'architecte soumet au chef de projet.
+- Ce n'est **pas** une modification du CDC : le § 9 porte le **projet**
+  d'amendement `v2.32` que l'architecte a soumis au chef de projet, **ratifié
+  et appliqué le 20/12/2026** (note de ratification, § 9) — **ce dossier**, lui,
+  n'a modifié **aucun** fichier contractuel.
 - Ce n'est **pas** un réexamen des verdicts : les **16 `AC`** et les **133**
   exigences gardent leur statut ; le bloc de signature `docs/SIGNOFF.md` § 7
   reste **intact**.
@@ -788,11 +791,26 @@ P10.1 (fondations)  ──►  P10.2 (caisse & stock)  ──►  P10.4 (non-ré
 
 ---
 
-## 9. Amendement CDC `v2.32` à préparer
+## 9. Amendement CDC `v2.32` — projet, ratifié et appliqué
 
-> **Ce projet n'est **pas** appliqué** : il est remis à l'architecte, qui le
-> soumet au chef de projet (protocole `AGENTS.md` § 1 et § 7). Aucun fichier
-> contractuel n'a été modifié par ce dossier.
+> **Note de ratification — 20/12/2026.** L'amendement CDC **`v2.32`** (« design
+> system — claymorphic modernisé ») est **ratifié et appliqué** le **20/12/2026**,
+> sur **mandat** du chef de projet (« *fais le meilleur choix pour le projet* »).
+> La **direction `A` — Surfaces hiérarchisées** (§ 5) est **retenue**, et le
+> présent dossier `docs/DESIGN_AUDIT.md` devient la **référence de la phase 10**.
+> L'amendement appliqué est le **§ 4.3** du CDC : **8** mécanismes opposables et
+> **5** patterns d'interface ; **aucune** exigence n'y est créée, modifiée ou
+> supprimée (`UI-01`, `UI-03`, `UI-04`, `UI-07`, `UI-09`, `NFR-07`, `CTX-08`
+> **conservés**). Les **16** `AC` et les **133** exigences sont **inchangés**, et
+> le **bloc de signature § 7** de `docs/SIGNOFF.md` reste **intact**.
+>
+> **Ce que le présent § 9 est, et ce qu'il n'est pas.** Il porte le **projet**
+> d'amendement (`V1` → `V12`) tel que l'architecte l'a soumis au chef de
+> projet ; il est **ratifié et appliqué** depuis le **20/12/2026**. Le **présent
+> dossier**, lui, n'a modifié **aucun** fichier contractuel (protocole
+> `AGENTS.md` § 1 et § 7) : la rédaction et l'application de l'amendement
+> relèvent de l'architecte. Les **valeurs opposables** sont celles du **§ 4.3**
+> du CDC, qui fait foi.
 
 ### 9.1 Ce qui est **conservé** (aucune exigence n'est créée, modifiée ou retirée)
 
@@ -806,10 +824,17 @@ P10.1 (fondations)  ──►  P10.2 (caisse & stock)  ──►  P10.4 (non-ré
 | **Cibles tactiles ≥ 48 × 48 px**, utilisable à une main | `NFR-07`, `UI-07` | ✅ **conservé** — **280/280** |
 | **Contrastes AA** (4,5:1 texte · 3:1 composants) | `NFR-07`, `UI-07` | ✅ **conservé** — **36** paires mesurées |
 | **Mode ENEO Outage OLED pur** (`#09090B`), bascule 1 clic, sans flash | `UI-09`, `CTX-01`, `FCT-905` | ✅ **conservé** — le bloc `.dark` est **inchangé** |
-| **Mode sombre complet** | `UI-09` | ✅ **conservé** — et **étendu** : un mode sombre « jour » **s'ajoute** (§ 9.3) |
+| **Mode sombre complet** | `UI-09` | ✅ **conservé** — et **inchangé** : le Mode ENEO reste un **OLED pur**, distinct ; le mode sombre d'usage (`V11`) **n'est pas** repris par l'amendement appliqué (note de lecture ci-dessous) |
 | **Précache borné au shell**, `NetworkOnly` sur les écritures, caches versionnés | `§4.1` (8 garde-fous) | ✅ **conservé** |
 | **Terminal d'impression** et **format de reçu** § 13.1 (42 colonnes / 42 tirets) | `FCT-407`, `TEMPLATE_RECU.md` | ✅ **conservé** — **hors périmètre** de la phase 10 |
 | **Shadcn UI + Lucide Icons** comme base technique | `§4` | ✅ **conservé** |
+
+> **Note de lecture (§ 9.1, ligne « Mode sombre complet »).** La ligne ci-dessus
+> reflétait le **projet** d'amendement (`V11`, § 9.2). L'amendement **appliqué**
+> (§ 4.3) **n'ajoute pas** de mode sombre d'usage : le Mode ENEO reste un
+> **OLED pur** et distinct (`UI-09`, `CTX-01`), et c'est lui qui reste le thème
+> sombre du produit. `V11` reste un **arbitrage de périmètre non repris** — voir
+> § 11, `V5`.
 
 ### 9.2 Ce qui **change** (le mécanisme d'élévation et les plans de surfaces)
 
@@ -897,12 +922,12 @@ quality:a11y — garde-fou d'accessibilité tactile
 | `V2` | Le chiffre « **14/14** contrastes OLED » du brief est un **relevé historique** de `P5.3` (SUIVI #122). La mesure **reproductible** du jour est **11 paires** (garde-fou) + **7 assertions** (`shell-dark-theme.test.ts`) = **18** | **Correction factuelle** (§ 3.4, `C3`) | Prendre acte de la correction. La cible § 6.5.4 porte les **17** paires OLED inchangées |
 | `V3` | La valeur « `rounded-2xl` = **16 px** » du brief est **inexacte** : c'est **24 px** (et `rounded-3xl` = **32 px**) | **Correction factuelle** (§ 3.4, `C1`) | Prendre acte de la correction ; la spécification § 6.4 est recalculée sur les **vraies** valeurs |
 | `V4` | `src/components/ui/reveal.tsx` est le **seul** usage de Framer Motion (**450 ms**), sur la **page vitrine** uniquement | **Décision** | **Trancher** : (a) aligner sur `--dur-slow` (240 ms), (b) retirer `Reveal` et le remplacer par une transition CSS. La recommandation `p6-recette` est **(b)** : un composant de plus, une dépendance de moins sur le chemin critique du premier écran, et `H7` (`NFR-01`) servi. **Décision de l'architecte** |
-| `V5` | Le **mode sombre « jour »** (`V11`) **ajoute** un 3ᵉ jeu de jetons et une bascule | **Arbitrage de périmètre** | Le CDC `v2.31` n'impose pas de mode sombre d'usage. **Recommandation** : l'**ajouter** en `P10.1` (coût marginal : un bloc de jetons + un sélecteur), mais **seulement** si le chef de projet le souhaite — sinon il reste **hors périmètre** de la phase 10 et l'amendement `v2.32` **ne mentionne** que la conservation de `UI-09`. **Décision du chef de projet** |
+| `V5` | Le **mode sombre « jour »** (`V11`) **ajoute** un 3ᵉ jeu de jetons et une bascule | **Arbitrage de périmètre** | Le CDC `v2.31` n'impose pas de mode sombre d'usage. **Recommandation** : l'**ajouter** en `P10.1` (coût marginal : un bloc de jetons + un sélecteur), mais **seulement** si le chef de projet le souhaite — sinon il reste **hors périmètre** de la phase 10 et l'amendement `v2.32` **ne mentionne** que la conservation de `UI-09`. **Décision du chef de projet** — **tranchée le 20/12/2026** : l'amendement **appliqué** (§ 4.3) **n'ajoute pas** de mode sombre d'usage ; le Mode ENEO reste l'**OLED pur** du produit (`UI-09`, `CTX-01`). Le point reste **ouvert** pour la phase 10 : un mode sombre d'usage, s'il est voulu, devra **revenir** par un amendement ultérieur |
 | `V6` | La **densité compacte** (36 px) n'est **pas** visible par le garde-fou `quality:a11y`, qui est **statique** | **Écart de garde-fou** | `P10.4` ajoute le contrôle dédié (`A6`). Tant qu'il n'existe pas, la densité compacte **doit** être appliquée **uniquement** à des lignes **non interactives** |
 | `V7` | L'échelle typographique cible utilise des **classes arbitraires** (`text-[15px]`), que la **table de hauteurs de ligne** du garde-fou (`scripts/check-a11y.ts:311-327`) ne sait pas résoudre | **Régression prévisible** sur le `textarea` de la note de ligne | `P10.1` pose `leading-*` **explicite** sur toutes les classes arbitraires ; `P10.4` étend la table du garde-fou aux classes arbitraires (`A7`). **Sans** cette double action, `quality:a11y` sort en **1** |
 | `V8` | Les **28** occurrences de couleur Tailwind brute (dans **10** fichiers) sont hors jetons ; la preuve `shell-dark-theme.test.ts` interdit déjà les families `gray-*`/`slate-*` **dans le shell** | **Écart** | `P10.2` / `P10.3` remplacent ces **28** occurrences par des **jetons** (`--brand-emerald`, `--destructive`, `--accent`, `--warning`, `--success`). Les **variantes `Badge`** (`bg-emerald-100` / `dark:bg-emerald-500/20`) sont à **re-tokeniser** en priorité (couples non couverts par le garde-fou) |
-| `V9` | Les **3** directions ne sont pas **équivalentes** en coût : `A` = **~140** fichiers, `B` = **~40**, `C` = **~300** | **Point d'arbitrage** | Le chef de projet **ratifie** `A` (recommandée), `B` (repli, sans amendement CDC) ou `C` (déconseillée). La ratification **conditionne** `P10.1` |
-| `V10` | L'amendement `v2.32` **n'est pas rédigé** : seul le **projet** est fourni (§ 9) | **Règle protocolaire** (`AGENTS.md` § 1 et § 7) | L'architecte le rédige et le soumet à validation humaine. **Aucun** fichier contractuel n'a été modifié |
+| `V9` | Les **3** directions ne sont pas **équivalentes** en coût : `A` = **~140** fichiers, `B` = **~40**, `C` = **~300** | **Point d'arbitrage — tranché** | **Tranché le 20/12/2026** : le chef de projet a **ratifié** `A` (sur mandat « *fais le meilleur choix pour le projet* ») ; `B` (repli, sans amendement CDC) et `C` (déconseillée) sont **écartées**. La ratification **conditionne** `P10.1` — désormais **débloqué** |
+| `V10` | L'amendement `v2.32` **n'est pas rédigé** : seul le **projet** est fourni (§ 9) | **Règle protocolaire** (`AGENTS.md` § 1 et § 7) | **Clos** : l'amendement a été **rédigé et appliqué par l'architecte** le **20/12/2026**, après ratification par le chef de projet (note de ratification, § 9) ; il est publié au **§ 4.3** du CDC. **Aucun** fichier contractuel n'a été modifié **par ce dossier** |
 | `V11` | La perception du « clay » dépend de l'**écran** et de la **lumière** : le rendu des ombres et des dégradés de fond n'est pas mesurable ici (`L2`) | **Limite de mesure** | Une **revue sur poste** (2 écrans cibles : `/pos` et `/inventory`, en plein soleil et en intérieur) est nécessaire **après** `P10.1`, **avant** `P10.2` — c'est le test de sortie de `P10.1` |
 | `V12` | Le nombre de **chunks statiques** peut varier après la refonte : le précache (**75** entrées) et l'empreinte de `public/sw.js` (**43 004 o**) **changent** | **Attendu** | `P10.4` **constate** et **consigne** la nouvelle valeur ; le garde-fou n° 8 (`service-worker-guardrails.test.ts`, **12/12**) est rejoué sur le fichier **produit** |
 | `V13` | La banque de visuels 3D ne contient que **2** fichiers (`public/visuals/`) ; le CDC `UI-01` en **énumère** bien davantage (catégories, carton 3D vide, pièce de succès, coffre-fort des dettes) | **Manque d'actifs** — pas un manque de code | Les patterns « **état vide illustré** » et « **tuile KPI** » supposent un **travail d'actifs** (WebP pré-rendu, **sans** moteur 3D, `UI-02`/`CTX-08`) **hors** du périmètre des agents `p2`…`p5`. **Commande à passer par l'architecte** avant `P10.2` / `P10.3`, faute de quoi ces deux patterns se dégradent en **aplats sans illustration** |
@@ -919,10 +944,11 @@ quality:a11y — garde-fou d'accessibilité tactile
 | **Aucun verdict d'`AC` ni d'exigence modifié** ; `docs/SIGNOFF.md` § 7 **intact** | ce dossier est une **base de décision**, pas une décision |
 | **Aucun commit, aucun push** | protocole : réservés à l'architecte (`AGENTS.md` § 2 n° 7) |
 | **Aucune capture d'écran** | `L1` — aucun navigateur piloté dans le projet |
-| **Aucun amendement CDC appliqué** | `V10` — le projet d'amendement est remis à l'architecte |
+| **Aucun amendement CDC appliqué par ce dossier** | le § 9 porte le **projet** d'amendement ; sa **rédaction** et son **application** relèvent de l'architecte (`V10` — ratifié et appliqué le **20/12/2026**, hors de ce dossier) |
 | **Aucune preuve rejouée contre un serveur** | les preuves HTTP sont **opt-in** et exigent un serveur de production démarré ; elles sont rejouées par la **campagne 46/46** de `P10.4` |
 
 ---
 
 *Fin du dossier — lot de mesure `p6-recette`, étape 1/5 de la phase 10.*
 *Aucun fichier de code n'a été modifié ; seul `docs/DESIGN_AUDIT.md` a été **créé** et les **compteurs** de `docs/QUALITE.md` et `docs/RECETTE.md` ont été **recalés**.*
+*Mise à jour du **20/12/2026** (passe documentaire `p6-recette` — *recalage des renvois de version du CDC*) : l'amendement `v2.32` a été **ratifié et appliqué** (§ 9) ; les renvois de version de `docs/**` et de `README.md` ont été **recalés** sur `v2.32` ; les **compteurs** de `docs/QUALITE.md` § 3.1 / § 7.1 et de `docs/RECETTE.md` § 5.0 ont été **re-mesurés**. **Aucun** verdict d'`AC` ni d'exigence n'est modifié, et le **bloc de signature § 7** de `docs/SIGNOFF.md` reste **intact**.*

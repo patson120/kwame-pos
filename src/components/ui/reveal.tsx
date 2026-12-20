@@ -4,10 +4,13 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 
 /**
- * Révélation progressive des blocs du design system.
+ * Révélation progressive des blocs du design system — `CDC v2.32` § 4.3,
+ * n° 7 (mouvement).
  *
- * Utilise Framer Motion (stack §4) et respecte le réglage système
- * `prefers-reduced-motion` (accessibilité NFR-07).
+ * La durée est celle du dialogue (`--dur-slow`, **240 ms**) et la courbe est
+ * l'unique courbe d'entrée du design system (`--ease-out`,
+ * `cubic-bezier(0.16, 1, 0.3, 1)`). Sous `prefers-reduced-motion`, le bloc est
+ * rendu **sans animation** : la durée est nulle (accessibilité `NFR-07`).
  */
 export interface RevealProps {
   readonly children: ReactNode;
@@ -15,7 +18,11 @@ export interface RevealProps {
   readonly delay?: number;
 }
 
-const CLAY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+/** Courbe d'entrée du design system — `--ease-out`. */
+const DESIGN_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+/** Durée de la révélation — `--dur-slow` (240 ms). */
+const DESIGN_DURATION = 0.24;
 
 export function Reveal({ children, className, delay = 0 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -29,7 +36,7 @@ export function Reveal({ children, className, delay = 0 }: RevealProps) {
       className={className}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, delay, ease: CLAY_EASE }}
+      transition={{ duration: DESIGN_DURATION, delay, ease: DESIGN_EASE }}
     >
       {children}
     </motion.div>

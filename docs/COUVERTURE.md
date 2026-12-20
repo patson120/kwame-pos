@@ -4,12 +4,12 @@
 | :--- | :--- |
 | **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
 | **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.31 — §16.9 (matrice de couverture) |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.32 — §16.9 (matrice de couverture) |
 | **Périmètre** | **133 exigences** (univers extrait du CDC) |
 | **Date de recette** | 2026-11-26 |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
-| **Mise à jour** | sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* : les cellules « Preuve » des exigences **`SEC-01`**, **`FCT-503`** et **`RG-002`** citent désormais la preuve `src/lib/__tests__/p84-pack-breakdown-proof.test.ts` (**6/6**, `P84_HTTP_PROOF=1`) et l'action d'audit **`STOCK_PACK_BREAKDOWN`** (§ 16) ; la **répartition** de l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** (`docs/DURCISSEMENT.md` § 2). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **190** à **192**. Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* : **index** du nouvel audit (§ 15) et **cellules de preuve** complétées pour **`SEC-01`**, **`SEC-04`** et **`NFR-05`** (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts` — **6/6**, `docs/MANIFESTE_ACTIONS.md`). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **187** à **190**. |
+| **Mise à jour** | **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* : les cellules « Preuve » des exigences **`SEC-01`**, **`FCT-503`** et **`RG-002`** citent désormais la preuve `src/lib/__tests__/p84-pack-breakdown-proof.test.ts` (**6/6**, `P84_HTTP_PROOF=1`) et l'action d'audit **`STOCK_PACK_BREAKDOWN`** (§ 16) ; la **répartition** de l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** (`docs/DURCISSEMENT.md` § 2). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **190** à **192**. Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* : **index** du nouvel audit (§ 15) et **cellules de preuve** complétées pour **`SEC-01`**, **`SEC-04`** et **`NFR-05`** (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts` — **6/6**, `docs/MANIFESTE_ACTIONS.md`). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **187** à **190**. |
 
 > **Aucun angle mort** : chaque exigence du CDC est routée vers un **test**
 > (fichier + cas), une **preuve HTTP** rejouée, ou une **démonstration de
@@ -460,9 +460,13 @@ npm run quality:a11y
 > **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une*
 > trace par opération de décomposition ; ligne d'historique du **12/12/2026**) :
 > la preuve est **adossée au code livré** et à l'amendement ratifié.
-> L'amendement **courant** est `v2.31` (`P9.2 bis`, **appliqué et ratifié le
-> 18/12/2026**) : corrections **documentation seule** d'anomalies
-> préexistantes du CDC — **aucune** exigence nouvelle, **aucun** compteur
-> modifié, **aucun** verdict d'exigence touché. La **pile imposée**
+> L'amendement **courant** est `v2.32` (**appliqué et ratifié le 20/12/2026**) :
+> « design system — claymorphic modernisé » (§ 4.3) — **documentation seule** :
+> **aucune** exigence créée, modifiée ou supprimée, **aucun** compteur modifié,
+> **aucun** verdict d'exigence touché. L'amendement précédent `v2.31`
+> (`P9.2 bis`, **appliqué et ratifié le 18/12/2026**) : corrections
+> **documentation seule** d'anomalies préexistantes du CDC — **aucune**
+> exigence nouvelle, **aucun** compteur modifié, **aucun** verdict d'exigence
+> touché. La **pile imposée**
 > (`next@16.4.6` + React 19, § 4) reste celle fixée par l'amendement `v2.30`
 > (`P9.2`, même date).

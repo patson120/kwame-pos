@@ -857,7 +857,7 @@ runner : **0 j** → **8** tests · **1 j** → **8** · **45 j** → **8** ·
   de matrice de couverture (§ 16.9) ;
 - **aucune** modification du **bloc de signature § 7** de [SIGNOFF.md](SIGNOFF.md).
 
-> **Amendement suivant — `v2.31` (`P9.2 bis`, 18/12/2026)** : le CDC est désormais
+> **Amendement suivant — `v2.31` (`P9.2 bis`, 18/12/2026)** : le CDC est devenu
 > en **`v2.31`** — corrections **documentation seule** de **10** anomalies
 > **préexistantes** (compteurs périmés, doublon de critère, versions de schéma,
 > feuille de route « PHASES 1 → 9 », numérotation des sections 14 et 16, version
@@ -866,6 +866,12 @@ runner : **0 j** → **8** tests · **1 j** → **8** · **45 j** → **8** ·
 > (§ 12, Prisma **v2.14**, `AuditLog` append-only) sont **inchangés**. La
 > **pile imposée** reste `next@16.4.6` + React 19 (§ 4) : rien de ce que décrit
 > ce § 7 n'est modifié.
+>
+> **Version courante du CDC — `v2.32`** : le CDC est désormais en **`v2.32`**
+> (« design system — claymorphic modernisé », § 4.3 — **appliqué et ratifié le
+> 20/12/2026**) : **aucune** exigence créée, modifiée ou supprimée, **aucun**
+> compteur modifié, **aucun** verdict touché ; la **pile imposée** reste
+> `next@16.4.6` + React 19 (§ 4).
 
 ### 7.4 Point à valider par l'architecte — **tranché et appliqué**
 

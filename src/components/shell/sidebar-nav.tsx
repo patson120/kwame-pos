@@ -46,8 +46,8 @@ export function SidebarNav({ primary, admin }: SidebarNavProps) {
   return (
     <aside
       className={cn(
-        "hidden shrink-0 border-r border-border bg-card/40 md:sticky md:top-16 md:flex md:h-[calc(100dvh-4rem)] md:flex-col md:gap-4 md:overflow-y-auto md:p-3",
-        "md:transition-[width] md:duration-300 md:ease-clay",
+        "hidden shrink-0 border-r border-border-subtle bg-surface-1 md:sticky md:top-16 md:flex md:h-[calc(100dvh-4rem)] md:flex-col md:gap-4 md:overflow-y-auto md:p-3",
+        "md:transition-[width] md:duration-base md:ease-clay",
         isCollapsed ? "md:w-16" : "md:w-64",
       )}
     >
@@ -61,7 +61,7 @@ export function SidebarNav({ primary, admin }: SidebarNavProps) {
         aria-label={
           isCollapsed ? tShell("expandSidebar") : tShell("collapseSidebar")
         }
-        className="flex min-h-touch min-w-touch items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground shadow-clay-sm transition-colors hover:text-foreground"
+        className="flex min-h-touch min-w-touch items-center justify-center rounded-control border border-border-subtle bg-surface-1 text-muted-foreground shadow-elev-1 transition-colors duration-fast ease-clay enabled:hover:text-foreground"
       >
         {isCollapsed ? (
           <PanelLeftOpen className="size-5" aria-hidden="true" />
@@ -89,7 +89,7 @@ export function SidebarNav({ primary, admin }: SidebarNavProps) {
             className="flex flex-col gap-1"
           >
             {isCollapsed ? null : (
-              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+              <p className="px-3 pb-1 type-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 {t("admin")}
               </p>
             )}
@@ -138,11 +138,11 @@ function SidebarLink({ entry, isCollapsed }: SidebarLinkProps) {
       aria-label={isCollapsed ? t(entry.labelKey) : undefined}
       title={isCollapsed ? t(entry.labelKey) : undefined}
       className={cn(
-        "flex min-h-touch items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium transition-colors duration-200 ease-clay",
+        "flex min-h-touch items-center gap-3 rounded-control px-3 py-2 type-body font-medium transition-colors duration-fast ease-clay",
         isCollapsed && "justify-center px-0",
         isActive
-          ? "bg-primary text-primary-foreground shadow-clay-primary"
-          : "text-foreground hover:bg-secondary",
+          ? "bg-primary text-primary-foreground"
+          : "text-foreground enabled:hover:bg-surface-2 enabled:active:bg-surface-sunken",
       )}
     >
       <Icon className="size-5 shrink-0" aria-hidden="true" />

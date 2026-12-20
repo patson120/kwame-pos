@@ -7,30 +7,51 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 /**
- * Bouton claymorphic.
+ * Bouton du design system « claymorphic modernisé » — `CDC v2.32` § 4.3.
  *
- * NFR-07 : toutes les tailles guarantees une cible tactile d'au moins 48×48 px
- * (`min-h-touch` / `min-w-touch` = 3rem), utilisable à une main.
+ * ## États (`§ 4.3` n° 6)
+ *
+ * | État | Traitement |
+ * | :--- | :--- |
+ * | `hover` | la surface **monte en clarté** (+3 points sur les aplats de marque, +2 sur les surfaces neutres) ; jamais de `transform`, jamais d'ombre |
+ * | `active` | la surface **redescend** (−2 points) — l'appui est perçu |
+ * | `focus-visible` | anneau de 2 px + halo de 4 px — règle **globale** (`globals.css`), aucune classe par composant |
+ * | `disabled` | `surface-2` + texte atténué + `cursor-not-allowed` — **rendu visible**, jamais masqué |
+ *
+ * Les transitions ne portent que sur les **couleurs** (`transition-colors`) :
+ * le survol ne déplace pas l'élément (`NFR-01`, 60 FPS sur smartphone d'entrée
+ * de gamme).
+ *
+ * ## Ergonomie tactile — `NFR-07`, `UI-07`
+ *
+ * Toutes les tailles garantissent une cible d'au moins 48 × 48 px
+ * (`min-h-touch` / `min-w-touch` = 3rem) : les classes `touch` sont un
+ * **mécanisme**, lues par le garde-fou `quality:a11y` et par la preuve
+ * `p73-tactile-width.test.ts` — elles ne sont ni supprimées ni renommées.
  */
 const buttonVariants = cva(
   [
     "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap",
-    "rounded-2xl font-medium transition-[transform,box-shadow,background-color,color]",
-    "duration-200 ease-clay active:translate-y-px",
-    "disabled:pointer-events-none disabled:opacity-55",
+    "rounded-control font-medium transition-colors duration-fast ease-clay",
+    "disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted-foreground",
+    "disabled:opacity-55",
     "[&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0",
   ],
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-clay hover:bg-primary/90",
-        accent: "bg-accent text-accent-foreground shadow-clay-accent hover:bg-accent/90",
-        secondary: "bg-secondary text-secondary-foreground shadow-clay-sm hover:bg-secondary/80",
+        default:
+          "bg-primary text-primary-foreground enabled:hover:bg-primary-hover enabled:active:bg-primary-active",
+        accent:
+          "bg-accent text-accent-foreground enabled:hover:bg-accent-hover enabled:active:bg-accent-active",
+        secondary:
+          "border border-border-subtle bg-surface-2 text-secondary-foreground enabled:hover:bg-surface-2-hover enabled:active:bg-surface-2-active",
         outline:
-          "border border-border bg-card text-foreground shadow-clay-inset hover:bg-secondary",
-        ghost: "text-foreground hover:bg-secondary",
+          "border border-border bg-surface-1 text-foreground enabled:hover:bg-surface-2 enabled:active:bg-surface-sunken",
+        ghost:
+          "text-foreground enabled:hover:bg-surface-2 enabled:active:bg-surface-sunken",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-clay hover:bg-destructive/90",
+          "bg-destructive text-destructive-foreground enabled:hover:bg-destructive-hover enabled:active:bg-destructive-active",
       },
       size: {
         default: "min-h-touch min-w-touch px-6 py-3",

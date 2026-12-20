@@ -18,6 +18,14 @@ import type { ReactNode } from "react";
  * livré par la phase 3 (`P3.1`) : le shell ne fournit ici que la
  * **structure** responsive et les libellés accessibles des deux régions.
  *
+ * ## Plans de surfaces (`CDC v2.32` § 4.3)
+ *
+ * Les deux panneaux reposent sur le **plan 0** (le fond de l'application) :
+ * les surfaces qu'ils contiennent — cartes, panneaux de session — portent
+ * elles-mêmes leur plan (`surface-1`) et leur bordure de 1 px. Aucun panneau
+ * ne porte d'ombre : l'ombre ne sert qu'aux surfaces **hors plan** (dialogue,
+ * feuille basse).
+ *
  * ## Accessibilité
  *
  * Chaque région porte un libellé accessible (`aria-label`) : un lecteur

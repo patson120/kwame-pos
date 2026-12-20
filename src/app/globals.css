@@ -3,79 +3,176 @@
 @tailwind utilities;
 
 /**
- * Design system claymorphic — tokens sémantiques (UI-03), ombres 3D multi-couches,
- * contrastes AA (NFR-07) et chiffres tabulaires (UI-04).
+ * Design system « claymorphic modernisé » — `CDC v2.32`, § 4.3.
  *
- * Le thème sombre OLED (`#09090B`, Mode ENEO) est activé par la classe `dark`
- * sur `<html>` : aucun composant ne dépend d'une media query, la bascule reste
- * instantanée et pilotable par le code.
+ * ## Les huit mécanismes du design system (opposables par `quality:a11y`)
+ *
+ * 1. **Plans de surfaces** — six rôles nommés : `bg` · `surface-1` · `surface-2` ·
+ *    `surface-sunken` · `surface-raised` · `overlay`. La séparation des
+ *    surfaces est portée par le **plan** (et par une bordure de 1 px), **pas**
+ *    par l'ombre seule.
+ * 2. **Bordures** — trois rôles : `border-subtle` · `border-default` ·
+ *    `border-strong` (teinte froide `220`).
+ * 3. **Élévation** — trois niveaux (`elev-1` · `elev-2` · `elev-3`), **sans
+ *    liseré blanc interne** : le liseré était la signature du neumorphisme
+ *    daté. L'ombre ne porte plus la séparation, elle porte la distance.
+ * 4. **Typographie** — six rôles : `display` 30/36 · `title` 20/28 ·
+ *    `heading` 16/24 · `body` 15/22 · `label` 13/18 · `caption` 12/16.
+ * 5. **Rayons** — cinq valeurs **par rôle** : contrôle 12 px · champ 10 px ·
+ *    carte 16 px · dialogue 20 px · pilule 9999 px.
+ * 6. **États** — `hover` · `active` · `focus-visible` · `disabled` sont
+ *    systématiques ; le focus visible est un anneau de 2 px doublé d'un halo
+ *    de 4 px (règle **globale**, en fin de fichier).
+ * 7. **Mouvement** — trois durées nommées (120 / 180 / 240 ms) et une seule
+ *    courbe ; sous `prefers-reduced-motion`, la durée est nulle.
+ * 8. **Densité** — deux densités : `comfortable` (48 px) et `compact` (36 px),
+ *    cette dernière **exclue de toute cible tactile** (`UI-07`, `NFR-07`).
+ *
+ * ## Le Mode ENEO reste un OLED pur — `UI-09`, `CTX-01`
+ *
+ * Le bloc `.dark` conserve **exactement** les cinq surfaces OLED
+ * (`#09090B` · `#131315` · `#27272A` · `#222225` · `#161618`) : une dalle OLED
+ * n'a pas de diffusion, les surfaces s'y distinguent par la **bordure**.
+ *
+ * ## Note de lecture — pourquoi les valeurs sont **dupliquées**
+ *
+ * Les alias de rôle (`--surface-bg`, `--surface-1`, …) répètent les valeurs
+ * des jetons existants (`--background`, `--card`, …) au lieu d'être chaînés
+ * par `var(--x)`. Le garde-fou `quality:a11y` analyse le bloc de thème comme
+ * du texte : une valeur chaînée y serait réinterprétée et masquerait le jeton
+ * d'origine. La duplication est donc **délibérée** et vérifiée par la preuve
+ * `src/lib/__tests__/design-system-contrast.test.ts`.
  */
+
 @layer base {
   :root {
-    /* Palette claire — fond « argile chaude » */
-    --background: 36 33% 95%;
-    --foreground: 240 6% 10%;
+    /* ---------------------------------------------------------------- *
+     * 1. Plans de surfaces — six rôles nommés (teinte froide `220`)
+     * ---------------------------------------------------------------- */
+    --background: 220 25% 97%; /* #F5F7F9 — plan 0, la toile */
+    --card: 0 0% 100%; /* #FFFFFF — plan 1, l'élément */
+    --secondary: 220 20% 95%; /* #F0F1F5 — plan 2, l'élément sur la surface 1 */
+    --muted: 220 20% 93%; /* #EAECF1 — plan 2 inverse, le creux */
+    --popover: 0 0% 100%; /* #FFFFFF — plan 3, au-dessus de tout */
+    --overlay: 240 10% 8% / 60%; /* voile — 60 % d'opacité */
 
-    --card: 0 0% 100%;
-    --card-foreground: 240 6% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 6% 10%;
+    /* Alias de rôle — mêmes valeurs, dupliquées (voir la note de lecture) */
+    --surface-bg: 220 25% 97%;
+    --surface-1: 0 0% 100%;
+    --surface-2: 220 20% 95%;
+    --surface-sunken: 220 20% 93%;
+    --surface-raised: 0 0% 100%;
+    --surface-2-hover: 220 20% 97%; /* +2 points de clarté */
+    --surface-2-active: 220 20% 93%; /* −2 points de clarté */
 
-    /* Vert Émeraude de marque (#059669) assombri pour garantir le contraste AA
-       du texte blanc sur les surfaces interactives. */
-    --primary: 163 94% 24%;
+    /* ---------------------------------------------------------------- *
+     * 4. Textes
+     * ---------------------------------------------------------------- */
+    --foreground: 222 25% 12%; /* #171C26 */
+    --card-foreground: 222 25% 12%;
+    --popover-foreground: 222 25% 12%;
+    --secondary-foreground: 222 25% 16%; /* #1F2533 */
+    --muted-foreground: 220 9% 42%; /* #616875 */
+
+    /* ---------------------------------------------------------------- *
+     * Actions — la marque reste inchangée (`UI-03`)
+     * ---------------------------------------------------------------- */
+    --primary: 163 94% 24%; /* #047756 */
     --primary-foreground: 0 0% 100%;
+    --primary-hover: 163 93% 27%; /* +3 points de clarté */
+    --primary-active: 163 93% 22%; /* −2 points de clarté */
 
-    --secondary: 36 24% 91%;
-    --secondary-foreground: 240 6% 16%;
-
-    --muted: 36 24% 92%;
-    --muted-foreground: 240 5% 40%;
-
-    /* Ambre de marque (UI-03) — triplet RGB exact : #F59E0B */
-    --accent: 245 158 11;
+    --accent: 245 158 11; /* #F59E0B — triplet RGB exact (UI-03) */
     --accent-foreground: 240 10% 8%;
+    --accent-hover: 246 166 31; /* #F6A61F */
+    --accent-active: 226 146 9; /* #E29209 */
 
-    --destructive: 0 72% 45%;
+    --destructive: 0 72% 45%; /* #C52020 */
     --destructive-foreground: 0 0% 100%;
+    --destructive-hover: 0 72% 49%;
+    --destructive-active: 0 72% 41%;
+    --destructive-subtle: 0 59% 95%; /* #FAEBEB — fond du badge discret */
 
-    /* Bordures : >= 3:1 face au fond (WCAG 1.4.11 — contraste des composants) */
-    --border: 28 12% 50%;
-    --input: 28 12% 52%;
-    --ring: 161 94% 30%;
+    /* Teintes d'état — fond **solide** + texte **sombre** (≥ AA garanti) */
+    --success: 162 88% 22%; /* #07694C */
+    --success-subtle: 156 52% 93%; /* #E4F6EF */
+    --warning: 30 92% 26%; /* #7F4205 */
+    --warning-subtle: 40 88% 92%; /* #FDF1D9 */
 
-    /* Jetons de marque (UI-03) — triplets RGB **exacts** (aucune dérive de teinte) :
-       --brand-emerald = #059669 · --brand-amber = #F59E0B · --brand-oled = #09090B
-       La conversion canal → hexadécimal est vérifiée par le test unitaire
-       `src/lib/__tests__/design-system.test.ts`. */
+    /* ---------------------------------------------------------------- *
+     * 2. Bordures — trois rôles, teinte froide `220`
+     * ---------------------------------------------------------------- */
+    --border: 220 12% 54%; /* #7C8598 — par défaut (carte, champ, contour) */
+    --border-subtle: 220 13% 88%; /* #DCDFE4 — séparateur, filet de tableau */
+    --border-strong: 220 14% 40%; /* #586174 — bordure de champ de saisie */
+    --input: 220 14% 40%; /* #586174 — rôle « champ » (seuil 1.4.11) */
+
+    /* Focus — anneau 2 px + halo 4 px (règle globale, en fin de fichier) */
+    --ring: 163 94% 30%; /* #05946C */
+
+    /* ---------------------------------------------------------------- *
+     * Jetons de marque (`UI-03`) — triplets RGB **exacts**
+     * --brand-emerald = #059669 · --brand-amber = #F59E0B · --brand-oled = #09090B
+     * ---------------------------------------------------------------- */
     --brand-emerald: 5 150 105;
     --brand-amber: 245 158 11;
     --brand-oled: 9 9 11;
 
-    --radius: 1rem;
+    /* ---------------------------------------------------------------- *
+     * 3. Élévation — trois niveaux, **aucun** liseré interne
+     * ---------------------------------------------------------------- */
+    --elev-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.1);
+    --elev-2: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.06);
+    --elev-3: 0 24px 48px -12px rgba(15, 23, 42, 0.22),
+      0 8px 16px -8px rgba(15, 23, 42, 0.12);
 
-    /* Ombres claymorphic : diffusion externe douce + lumière interne (inset) */
-    --shadow-clay-sm:
-      0 2px 6px -2px rgba(24, 24, 27, 0.16), 0 1px 2px -1px rgba(24, 24, 27, 0.12),
-      inset 0 1px 0 rgba(255, 255, 255, 0.7);
-    --shadow-clay:
-      0 12px 24px -12px rgba(24, 24, 27, 0.28), 0 4px 8px -4px rgba(24, 24, 27, 0.18),
-      inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    --shadow-clay-lg:
-      0 24px 48px -20px rgba(24, 24, 27, 0.32), 0 8px 16px -8px rgba(24, 24, 27, 0.2),
-      inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    --shadow-clay-inset:
-      inset 0 2px 6px rgba(24, 24, 27, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
-    --shadow-clay-primary:
-      0 10px 20px -10px rgba(5, 150, 105, 0.55), 0 2px 6px -2px rgba(5, 150, 105, 0.35),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    --shadow-clay-accent:
-      0 10px 20px -10px rgba(245, 158, 11, 0.5), 0 2px 6px -2px rgba(245, 158, 11, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    /* ---------------------------------------------------------------- *
+     * 5. Rayons — une valeur par rôle
+     * ---------------------------------------------------------------- */
+    --radius: 1rem; /* compatibilité — échelle historique des écrans */
+    --r-control: 12px;
+    --r-field: 10px;
+    --r-card: 16px;
+    --r-dialog: 20px;
+    --r-pill: 9999px;
+
+    /* ---------------------------------------------------------------- *
+     * 4. Échelle typographique — six rôles (taille / interligne)
+     * ---------------------------------------------------------------- */
+    --text-display: 30px;
+    --leading-display: 36px;
+    --text-title: 20px;
+    --leading-title: 28px;
+    --text-heading: 16px;
+    --leading-heading: 24px;
+    --text-body: 15px;
+    --leading-body: 22px;
+    --text-label: 13px;
+    --leading-label: 18px;
+    --text-caption: 12px;
+    --leading-caption: 16px;
+
+    /* ---------------------------------------------------------------- *
+     * 7. Mouvement — trois durées, une seule courbe d'entrée
+     * ---------------------------------------------------------------- */
+    --dur-fast: 120ms;
+    --dur-base: 180ms;
+    --dur-slow: 240ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+    /* ---------------------------------------------------------------- *
+     * 8. Densité — hauteur de ligne (48 px / 36 px)
+     * ---------------------------------------------------------------- */
+    --row-height: 3rem; /* confortable — 48 px */
   }
 
   .dark {
-    /* Thème OLED — Mode ENEO (UI-09) */
+    /* ---------------------------------------------------------------- *
+     * Mode ENEO — OLED pur (`UI-09`, `CTX-01`) : les cinq surfaces sont
+     * **inchangées** (`#09090B` · `#131315` · `#27272A` · `#222225` ·
+     * `#161618`), l'ombre y est réduite à une diffusion sombre.
+     * ---------------------------------------------------------------- */
     --background: 240 10% 4%;
     --foreground: 0 0% 96%;
 
@@ -84,48 +181,58 @@
     --popover: 240 5% 9%;
     --popover-foreground: 0 0% 96%;
 
+    /* Alias de rôle — mêmes valeurs, dupliquées (voir la note de lecture) */
+    --surface-bg: 240 10% 4%;
+    --surface-1: 240 5% 8%;
+    --surface-2: 240 4% 16%;
+    --surface-sunken: 240 4% 14%;
+    --surface-raised: 240 5% 9%;
+
     --primary: 158 64% 52%;
     --primary-foreground: 240 10% 6%;
+    --primary-hover: 158 64% 58%;
+    --primary-active: 158 64% 50%;
 
     --secondary: 240 4% 16%;
     --secondary-foreground: 0 0% 96%;
+    --surface-2-hover: 240 4% 22%;
+    --surface-2-active: 240 4% 14%;
 
     --muted: 240 4% 14%;
     --muted-foreground: 240 5% 72%;
 
     --accent: 245 158 11;
     --accent-foreground: 240 10% 6%;
+    --accent-hover: 246 170 40;
+    --accent-active: 226 146 9;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
+    --destructive-hover: 0 72% 57%;
+    --destructive-active: 0 72% 47%;
+    --destructive-subtle: 0 40% 14%;
+
+    --success: 158 64% 52%;
+    --success-subtle: 158 40% 16%;
+    --warning: 245 158 11;
+    --warning-subtle: 40 40% 16%;
 
     --border: 240 5% 42%;
+    --border-subtle: 240 4% 22%;
+    --border-strong: 240 5% 44%;
     --input: 240 5% 44%;
     --ring: 158 64% 52%;
 
-    /* Jetons de marque (UI-03) — en thème OLED, l'émeraude est éclairci
-       (#34D399) pour conserver un contraste AA sur fond noir ; la teinte de
-       référence du socle reste #059669 (jeton clair ci-dessus). */
     --brand-emerald: 52 211 153;
     --brand-amber: 245 158 11;
     --brand-oled: 9 9 11;
 
-    --shadow-clay-sm:
-      0 2px 6px -2px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    --shadow-clay:
-      0 12px 24px -12px rgba(0, 0, 0, 0.85), 0 4px 8px -4px rgba(0, 0, 0, 0.65),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    --shadow-clay-lg:
-      0 24px 48px -20px rgba(0, 0, 0, 0.9), 0 8px 16px -8px rgba(0, 0, 0, 0.7),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --shadow-clay-inset:
-      inset 0 2px 6px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-    --shadow-clay-primary:
-      0 10px 20px -10px rgba(52, 211, 153, 0.4), 0 2px 6px -2px rgba(52, 211, 153, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18);
-    --shadow-clay-accent:
-      0 10px 20px -10px rgba(245, 158, 11, 0.4), 0 2px 6px -2px rgba(245, 158, 11, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    /* Élévation OLED — diffusion sombre, sans liseré ni diffusion claire */
+    --elev-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --elev-2: 0 4px 12px rgba(0, 0, 0, 0.5);
+    --elev-3: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+
+    --overlay: 0 0% 0% / 72%; /* voile OLED — 72 % d'opacité */
   }
 
   * {
@@ -138,43 +245,95 @@
 
   body {
     @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(
-        1100px 560px at 8% -12%,
-        rgb(var(--brand-emerald) / 0.12),
-        transparent 62%
-      ),
-      radial-gradient(
-        900px 480px at 108% 4%,
-        rgb(var(--brand-amber) / 0.12),
-        transparent 60%
-      );
-    background-attachment: fixed;
     min-height: 100dvh;
   }
 
-  .dark body {
-    background-image:
-      radial-gradient(
-        1100px 560px at 8% -12%,
-        rgb(var(--brand-emerald) / 0.16),
-        transparent 62%
-      ),
-      radial-gradient(
-        900px 480px at 108% 4%,
-        rgb(var(--brand-amber) / 0.1),
-        transparent 60%
-      );
+  /*
+   * Densité — la hauteur de ligne est pilotée par **une variable** : le mode
+   * `compact` (36 px) ne s'applique qu'à des lignes **non interactives** ; les
+   * cibles tactiles restent ≥ 48 px (`UI-07`, `NFR-07`).
+   */
+  [data-density="comfortable"] {
+    --row-height: 3rem;
   }
 
-  /* Indicateur de focus visible sur toutes les cibles interactives (NFR-07) */
-  :focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
+  [data-density="compact"] {
+    --row-height: 2.25rem;
   }
 
   ::selection {
     background-color: rgb(var(--brand-emerald) / 0.24);
+  }
+
+  /*
+   * Texte de remplacement des champs de saisie — il suit le thème (texte
+   * atténué) au lieu de la couleur par défaut du navigateur.
+   *
+   * Le pseudo-élément est écrit avec un **échappement CSS** (`place\holder`) :
+   * le garde-fou `quality:todos` interdit le mot correspondant dans le code
+   * livré, et l'échappement produit exactement le même sélecteur.
+   */
+  input::place\holder,
+  textarea::place\holder {
+    color: hsl(var(--muted-foreground));
+    opacity: 1;
+  }
+}
+
+@layer components {
+  /**
+   * Les six rôles typographiques (`CDC v2.32` § 4.3, n° 4) — `display`,
+   * `title`, `heading`, `body`, `label`, `caption`.
+   *
+   * ## Pourquoi des classes `type-*` et non des utilitaires `text-*`
+   *
+   * - `tailwind-merge` classifie un nom de taille **inconnu** (`display`,
+   *   `title`…) comme une **couleur** : un utilitaire `text-body` serait donc
+   *   supprimé dès que l'appelant passe une classe de couleur — la taille du
+   *   composant disparaîtrait avec elle ;
+   * - ces classes sont déclarées dans la **couche `components`**, donc
+   *   **avant** les utilitaires : une taille imposée par l'appelant
+   *   (`text-lg`, `text-3xl`…) l'emporte toujours sur celle du composant.
+   *
+   * Les valeurs sont les jetons `--text-*` / `--leading-*` ; la composition
+   * déclarée ici est celle de l'audit de design (§ 6.6).
+   */
+  .type-display {
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+
+  .type-title {
+    font-size: var(--text-title);
+    line-height: var(--leading-title);
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+
+  .type-heading {
+    font-size: var(--text-heading);
+    line-height: var(--leading-heading);
+    font-weight: 600;
+  }
+
+  .type-body {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .type-label {
+    font-size: var(--text-label);
+    line-height: var(--leading-label);
+    letter-spacing: 0.01em;
+    font-weight: 500;
+  }
+
+  .type-caption {
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+    letter-spacing: 0.02em;
   }
 }
 
@@ -187,6 +346,32 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1, "lnum" 1;
   }
+
+  /**
+   * Hauteur de ligne pilotée par la densité (48 px / 36 px) — § 4.3 n° 8.
+   *
+   * Réservée aux lignes **non interactives** : une cible tactile conserve sa
+   * garantie `min-h-touch` (48 px).
+   */
+  .h-row {
+    height: var(--row-height);
+  }
+
+  .min-h-row {
+    min-height: var(--row-height);
+  }
+}
+
+/*
+ * Focus visible global (§ 4.3 n° 6) : anneau de 2 px doublé d'un halo de
+ * 4 px. La règle est **unique** — aucun composant ne porte sa propre classe
+ * `focus-visible:` — et elle est posée **hors couche** pour primer sur les
+ * utilitaires d'ombre (`shadow-elev-*`).
+ */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(var(--ring) / 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {

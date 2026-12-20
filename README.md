@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **Projet** | Kwamé POS Super-App |
 | **Version applicative** | 1.0.0 (`package.json`) |
-| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.31** consolidée |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.32** consolidée |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128** ✅ · **5** ⚠️ · **0** ❌ |

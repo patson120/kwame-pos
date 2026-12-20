@@ -7,9 +7,13 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Liste déroulante claymorphic (Radix Select).
+ * Liste déroulante du design system « claymorphic modernisé » — `CDC v2.32` § 4.3.
  *
- * Déclencheur et options respectent la cible tactile ≥ 48 px (NFR-07).
+ * - le **déclencheur** est un champ : rayon `r-field`, `surface-1`, bordure
+ *   forte, hauteur **≥ 48 px** (`min-h-touch`) ;
+ * - le **panneau** est une surface **surélevée** (plan 3) : `surface-raised`,
+ *   bordure `border-subtle`, élévation `elev-2` ;
+ * - chaque **option** est une cible tactile de 48 px (`min-h-touch`).
  */
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
@@ -21,10 +25,12 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex min-h-touch w-full items-center justify-between gap-2 rounded-2xl",
-      "border border-input bg-card px-4 py-3 text-base shadow-clay-inset",
-      "transition-colors duration-200 ease-clay",
-      "disabled:cursor-not-allowed disabled:opacity-60",
+      "flex min-h-touch w-full items-center justify-between gap-2 rounded-field",
+      "border border-input bg-surface-1 px-4 py-3 text-base",
+      "transition-colors duration-fast ease-clay",
+      "focus:border-primary",
+      "disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted-foreground",
+      "disabled:opacity-55",
       "[&>span]:line-clamp-1",
       className,
     )}
@@ -47,8 +53,8 @@ const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        "relative z-50 max-h-72 min-w-[10rem] overflow-hidden rounded-2xl",
-        "border border-border bg-popover text-popover-foreground shadow-clay-lg",
+        "relative z-50 max-h-72 min-w-[10rem] overflow-hidden rounded-card",
+        "border border-border-subtle bg-surface-raised text-popover-foreground shadow-elev-2",
         "data-[state=closed]:animate-out data-[state=open]:animate-in",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -78,8 +84,8 @@ const SelectItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex min-h-touch w-full cursor-default select-none items-center gap-2",
-      "rounded-xl py-2 pl-8 pr-3 text-base outline-none",
-      "data-[highlighted]:bg-secondary data-[highlighted]:text-secondary-foreground",
+      "rounded-field py-2 pl-8 pr-3 text-base outline-none",
+      "data-[highlighted]:bg-surface-2 data-[highlighted]:text-secondary-foreground",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className,
     )}

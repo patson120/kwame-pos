@@ -5,6 +5,21 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 11** — établie le **2026-12-20** par la **passe documentaire**
+> (*recalage des renvois de version du CDC*, sous-lot `p6-recette`) : le CDC
+> est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 —
+> **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** de
+> `docs/**` et de `README.md` qui désignaient la **version courante** du CDC
+> sont **recalés** sur `v2.32`, les **mentions historiques** (`v2.29`, `v2.30`,
+> `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du
+> **12/12/2026**) sont **conservées telles quelles** ; une **note de
+> ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9 ; les **compteurs** de
+> `quality:docs` sont **re-mesurés** et **recalés** au § 3.1 et au § 7.1 ;
+> **aucun** verdict n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ;
+> **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) : les **2** réserves de
+> terrain (`AC-01`, `AC-13`) **restent entières** — la passe est **documentaire**,
+> elle ne produit **aucun** code.
+>
 > **Révision 10** — établie le **2026-12-20** par l'**étape 1/5 de la phase 10**
 > (*audit de design*, sous-lot `p6-recette` — dossier `docs/DESIGN_AUDIT.md`) :
 > (1) le dossier d'audit de design est **ajouté** aux documents du dépôt ; (2)
@@ -424,7 +439,7 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | Accessibilité | `quality:a11y` | **284** cibles interactives relevées · **22/22** couples de couleur ≥ AA | **0** |
 | Qualité élargie | `quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | **0** |
 | Code mort | `quality:deadcode` | **570** modules · **1 927** exports · **484** exports sans consommateur · **124** exports superflus · **360** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **17** documents analysés · **26** routes servies · **24** routes citées · **435** commandes vérifiées · **678** clés i18n · **57** titres par guide · **147** liens vérifiés · **6** contrôles | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **17** documents analysés · **26** routes servies · **24** routes citées · **435** commandes vérifiées · **678** clés i18n · **57** titres par guide · **147** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-20** (passe *recalage des renvois de version*) : **aucun** compteur ne bouge | **0** |
 | Manifeste d'actions partagé | `quality:actions` | **555** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
@@ -1163,7 +1178,7 @@ cas (a) à (g) : **7/7**), soit **17/17**. Les **dents** sont prouvées par
 retiré ⇒ **3** tests rouges ; `M-P75-M2` : restriction de méthode
 neutralisée ⇒ **4** tests rouges), **toutes retirées**.
 
-**La pile imposée par le CDC (`v2.31`, § 4) EST la pile livrée** :
+**La pile imposée par le CDC (`v2.32`, § 4) EST la pile livrée** :
 `next@16.4.6` + React 19.3.1, build **webpack explicite**. La montée a été
 **exécutée** par la phase 9 (`P9.3` → `P9.8`) : elle a repris les **26**
 routes, les **1 423** tests, le **middleware** et les **RSC**, et la
@@ -1412,7 +1427,7 @@ une **décision humaine**.
 | Qualité élargie | `npm run quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
 | Code mort | `npm run quality:deadcode` | **570** modules · **1 927** exports · **484** sans consommateur · **124** superflus · **360** types par convention · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **17** documents analysés · 26 routes servies · 24 routes citées · **435** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **147** liens vérifiés | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **17** documents analysés · 26 routes servies · 24 routes citées · **435** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **147** liens vérifiés — **re-mesuré le 2026-12-20** (passe *recalage des renvois de version*) : **aucun** compteur ne bouge | 0 |
 | Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **555** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **898** lignes d'arbre (**2** entrées `extraneous` — binaires de plateforme de `sharp`, hors exposition) | **0** |
@@ -1433,6 +1448,20 @@ une **décision humaine**.
 > **uniquement** sur le document ajouté (**+9** citations de commandes npm,
 > **+11** liens markdown) — **aucun** autre compteur n'a bougé (**678** clés
 > i18n, **24** routes citées, **26** routes documentées, **57** titres parités).
+>
+> **Re-mesure du 2026-12-20 — passe documentaire (*recalage des renvois de
+> version du CDC*)** : le CDC est passé en **`v2.32`** (amendement « design
+> system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le
+> 20/12/2026**) ; la ligne `quality:docs` a été **re-mesurée** : **0**
+> anomalie, et **aucun** compteur ne bouge — **435** citations de commandes
+> npm, **147** liens markdown vérifiés, **17** documents Markdown analysés,
+> **24** routes citées, **26** routes documentées, **678** clés i18n, **57**
+> titres par guide. Les valeurs ci-dessus sont donc **inchangées**, mais
+> **confirmées** à la date du jour. La passe est **documentaire** : elle ne
+> produit **aucun** code et **ne modifie aucun verdict** — les **16** `AC`
+> restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ /
+> 0 ❌**, et les **2** réserves de terrain (`AC-01`, `AC-13`) **restent
+> entières**.
 >
 > La **campagne de preuve** a été jouée le **2026-12-20**, sur la pile livrée,
 > **après** l'alignement des **3** sondes de preuve (`P9.7 bis` : `P51` (c),

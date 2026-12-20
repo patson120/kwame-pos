@@ -32,6 +32,14 @@ export interface AppShellProps {
  * | Navigation | barre basse (Caisse / Stock / Dettes / Plus) | barre latérale repliable |
  * | Contenu | colonne unique | dual-panel (contenu + panneau latéral) |
  *
+ * ## Plans de surfaces (`CDC v2.32` § 4.3)
+ *
+ * L'application est bâtie sur trois plans : le **fond** (`surface-bg`), les
+ * **éléments** (`surface-1` — barre basse, barre latérale, cartes) et les
+ * **surfaces surélevées** (`surface-raised` — dialogues, feuilles). Les
+ * surfaces se distinguent par leur **plan** et par une bordure de 1 px, pas
+ * par une ombre double à liseré blanc interne.
+ *
  * ## Sélecteur de langue toujours visible — `CTX-07`, `I18N-02`
  *
  * Le sélecteur de langue est présent dans l'en-tête, sur **tous** les
@@ -69,12 +77,15 @@ export async function AppShell({ user, children }: AppShellProps) {
   const navigation = resolveShellNavigation(user.capabilities);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
+    <div
+      data-density="comfortable"
+      className="flex min-h-dvh flex-col bg-background text-foreground"
+    >
+      <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface-1/95 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <Link
             href="/"
-            className="font-display text-lg font-semibold tracking-tight text-foreground"
+            className="font-display type-title text-foreground"
           >
             {t("appName")}
           </Link>

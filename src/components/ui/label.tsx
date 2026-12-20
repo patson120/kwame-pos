@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils";
 /**
  * Étiquette de formulaire associée à un champ via `htmlFor`.
  *
+ * L'étiquette porte le rôle typographique `label` (13/18, graisse moyenne,
+ * interlettrage `+0,01em`) : elle est le plus souvent au-dessus d'un champ de
+ * 48 px, elle doit donc rester **compacte** et lisible.
+ *
  * La cible tactile est le champ associé (≥ 48 px), l'étiquette reste un texte
  * d'accessibilité (NFR-07).
  */
@@ -18,7 +22,7 @@ const Label = React.forwardRef<
   <LabelPrimitive.Root
     ref={ref}
     className={cn(
-      "text-sm font-medium leading-none text-foreground",
+      "type-label text-foreground",
       "peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
       className,
     )}

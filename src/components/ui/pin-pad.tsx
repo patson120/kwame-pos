@@ -10,10 +10,21 @@ import { cn } from "@/lib/utils";
  *
  * ## Ergonomie
  *
- * Le pavé est **géant** : chaque touche mesure au moins 80 px de côté (la
+ * Le pavé est **giant** : chaque touche mesure au moins 80 px de côté (la
  * contrainte du CDC est de 48 px minimum) et est utilisable à une main, sans
  * clavier physique. Les chiffres sont rendus en **chiffres tabulaires** pour
  * que la saisie reste stable à l'œil.
+ *
+ * ## Design system « claymorphic modernisé » (`CDC v2.32` § 4.3)
+ *
+ * - **plan** : l'afficheur est un **creux** (`surface-sunken`), les touches
+ *   chiffres sont des **éléments** (`surface-1` + `elev-1`), les touches de
+ *   commande sont des **surfaces secondaires** (`surface-2`) ;
+ * - **rayon** : `r-control` (12 px) — un rayon de contrôle, pas de carte ;
+ * - **états** : le survol éclaircit la surface, l'appui l'assombrit ; **aucun
+ *   déplacement** de la touche (le `transform` au survol était un artefact
+ *   neumorphique) ;
+ * - **mouvement** : transition limitée aux couleurs, durée `--dur-fast`.
  *
  * ## Sécurité
  *
@@ -99,7 +110,7 @@ export function PinPad({
       <div
         role="group"
         aria-label={t("pinPad")}
-        className="flex min-h-16 items-center justify-center gap-3 rounded-3xl bg-card px-4 py-4 shadow-clay-inset"
+        className="flex min-h-16 items-center justify-center gap-3 rounded-card border border-border-subtle bg-surface-sunken px-4 py-4"
       >
         <span
           role="status"
@@ -109,7 +120,7 @@ export function PinPad({
               ? t("pinEmpty")
               : t("pinFilled", { count: value.length })
           }
-          className="text-4xl font-semibold tracking-[0.35em] text-foreground"
+          className="type-display tracking-[0.35em] text-foreground"
         >
           <span aria-hidden="true">
             {value.length === 0 ? "—" : "●".repeat(value.length)}
@@ -147,11 +158,12 @@ export function PinPad({
                 appendDigit(key);
               }}
               className={cn(
-                "flex min-h-20 w-full items-center justify-center rounded-3xl text-3xl font-semibold text-foreground transition-[transform,box-shadow] duration-200 ease-clay active:translate-y-px",
+                "flex min-h-20 w-full items-center justify-center rounded-control type-display text-foreground",
+                "transition-colors duration-fast ease-clay",
                 "disabled:pointer-events-none disabled:opacity-55",
                 isCommand
-                  ? "bg-secondary text-secondary-foreground shadow-clay-sm"
-                  : "bg-card shadow-clay",
+                  ? "bg-surface-2 text-secondary-foreground enabled:hover:bg-surface-2-hover enabled:active:bg-surface-2-active"
+                  : "border border-border-subtle bg-surface-1 shadow-elev-1 enabled:hover:bg-surface-2 enabled:active:bg-surface-sunken",
               )}
             >
               {isCommand ? (
