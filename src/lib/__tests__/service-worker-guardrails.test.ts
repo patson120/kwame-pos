@@ -144,8 +144,18 @@ describe("Service Worker — garde-fous §4.1 du CDC", () => {
     const scripts = Object.values(packageJson.scripts);
 
     expect(scripts.some((script) => script.includes("turbo"))).toBe(false);
-    expect(packageJson.scripts.build).toBe("next build");
-    expect(packageJson.scripts.dev).toBe("next dev");
+    // CDC v2.30 § 4.1 n° 8 et § 4.2 Règle 4 : sous `next@16`, Turbopack est le
+    // moteur par défaut et ne produit pas le Service Worker (le pipeline PWA
+    // `injectManifest` s'exécute au build) — le drapeau `--webpack` porté par
+    // les scripts npm est la garantie explicite de ce garde-fou.
+    expect(packageJson.scripts.build).toBe("next build --webpack");
+    expect(packageJson.scripts.dev).toBe("next dev --webpack");
+    // Renfort : tout script invoquant `next build` ou `next dev` porte le drapeau.
+    for (const script of scripts) {
+      if (script.includes("next build") || script.includes("next dev")) {
+        expect(script).toContain("--webpack");
+      }
+    }
   });
 
   it("n° 8 — n'enregistre pas le Service Worker en développement", () => {
