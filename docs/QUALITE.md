@@ -5,6 +5,19 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 10** — établie le **2026-12-20** par l'**étape 1/5 de la phase 10**
+> (*audit de design*, sous-lot `p6-recette` — dossier `docs/DESIGN_AUDIT.md`) :
+> (1) le dossier d'audit de design est **ajouté** aux documents du dépôt ; (2)
+> **trois** compteurs de `quality:docs` sont **recalés** — documents Markdown
+> analysés **16 → 17**, citations de commandes npm **426 → 435**, liens markdown
+> vérifiés **136 → 147** ; (3) **aucun** autre compteur n'a bougé (**678** clés
+> i18n, **24** routes citées, **26** routes documentées, **57** titres parités) ;
+> (4) **aucun** verdict n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** /
+> **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) : les **2**
+> réserves de terrain (`AC-01`, `AC-13`) **restent entières** — la phase 10 est
+> **une mesure**, elle ne livre **aucune** fonctionnalité et ne modifie
+> **aucun** code.
+>
 > **Révision 9** — établie par la **passe d'alignement documentaire** du
 > **2026-12-20** (décision du **chef de projet** sur la **base de
 > comparaison** des **2** réserves de terrain — **option A**, relevé sur la
@@ -411,7 +424,7 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | Accessibilité | `quality:a11y` | **284** cibles interactives relevées · **22/22** couples de couleur ≥ AA | **0** |
 | Qualité élargie | `quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | **0** |
 | Code mort | `quality:deadcode` | **570** modules · **1 927** exports · **484** exports sans consommateur · **124** exports superflus · **360** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **16** documents analysés · **26** routes servies · **24** routes citées · **426** commandes vérifiées · **678** clés i18n · **57** titres par guide · **136** liens vérifiés · **6** contrôles | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **17** documents analysés · **26** routes servies · **24** routes citées · **435** commandes vérifiées · **678** clés i18n · **57** titres par guide · **147** liens vérifiés · **6** contrôles | **0** |
 | Manifeste d'actions partagé | `quality:actions` | **555** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
@@ -1399,7 +1412,7 @@ une **décision humaine**.
 | Qualité élargie | `npm run quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
 | Code mort | `npm run quality:deadcode` | **570** modules · **1 927** exports · **484** sans consommateur · **124** superflus · **360** types par convention · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **16** documents analysés · 26 routes servies · 24 routes citées · **426** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **136** liens vérifiés | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **17** documents analysés · 26 routes servies · 24 routes citées · **435** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **147** liens vérifiés | 0 |
 | Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **555** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **898** lignes d'arbre (**2** entrées `extraneous` — binaires de plateforme de `sharp`, hors exposition) | **0** |
@@ -1407,12 +1420,19 @@ une **décision humaine**.
 | Campagne de preuve | `scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **11 min 17 s** | 0 |
 
 > Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
-> (**426** et **136**) est celui de la **passe d'alignement du 2026-12-20**
-> (décision d'**option A** du **chef de projet** : § 6.2.1 et § 7 de ce
-> dossier, § 4.10 de `docs/RECETTE.md`) : il dépend du contenu des documents
-> eux-mêmes, il est donc **re-mesuré** à chaque modification de `docs/**` —
-> c'est le **seul** compteur de ce tableau qui bouge avec la documentation. Les
-> autres sont des compteurs de **code livré**, insensibles à la rédaction.
+> (**435** et **147**) est celui du **relevé du 2026-12-20**, après l'ajout de
+> `docs/DESIGN_AUDIT.md` (audit de design — étape 1/5 de la phase 10) : il
+> dépend du contenu des documents eux-mêmes, il est donc **re-mesuré** à chaque
+> modification de `docs/**` — c'est le **seul** compteur de ce tableau qui bouge
+> avec la documentation. Les autres sont des compteurs de **code livré**,
+> insensibles à la rédaction.
+>
+> La valeur précédente (**426** et **136**) était celle de la **passe
+> d'alignement du 2026-12-20** (décision d'**option A** du **chef de projet** :
+> § 6.2.1 et § 7 de ce dossier, § 4.10 de `docs/RECETTE.md`) : l'écart porte
+> **uniquement** sur le document ajouté (**+9** citations de commandes npm,
+> **+11** liens markdown) — **aucun** autre compteur n'a bougé (**678** clés
+> i18n, **24** routes citées, **26** routes documentées, **57** titres parités).
 >
 > La **campagne de preuve** a été jouée le **2026-12-20**, sur la pile livrée,
 > **après** l'alignement des **3** sondes de preuve (`P9.7 bis` : `P51` (c),

@@ -700,7 +700,7 @@ reste **à produire** sur la pile livrée (protocole `docs/RECETTE_TERRAIN.md`).
 | `npm run quality:a11y` | ✅ | **0** anomalie — **284** cibles relevées · **280** conformes · **4** exemptées · **0** réserve de largeur · **22** couples de contraste · **5** primitives ≥ 48 px |
 | `npm run quality:code` | ✅ | **0** anomalie — **613** fichiers parcourus · **579** fichiers de code · **7** contrôles |
 | `npm run quality:deadcode` | ✅ | **0** anomalie — **570** modules · **1 927** exports · **484** sans consommateur · **124** exports superflus · **360** types par convention · **code mort : 0** |
-| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **16** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **426** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **136** liens vérifiés |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **435** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **147** liens vérifiés |
 | `npm run quality:actions` | ✅ | **0** anomalie — **555** modules analysés · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission |
 | `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
 | `npm run db:verify` | ✅ | **137/137** — et **137/137** après **chacune** des **46** itérations de la campagne |
@@ -748,6 +748,20 @@ reste **à produire** sur la pile livrée (protocole `docs/RECETTE_TERRAIN.md`).
 > verdict** — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133**
 > exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **2** réserves de terrain
 > (`AC-01`, `AC-13`) **restent entières**.
+>
+> **Étape 1/5 de la phase 10 — audit de design (2026-12-20, sous-lot
+> `p6-recette`)** — le dossier `docs/DESIGN_AUDIT.md` est **ajouté** au dépôt.
+> C'est un **lot de mesure** : **aucun** fichier de code n'a été modifié,
+> **aucun** fichier contractuel n'a été touché, **aucun** verdict d'`AC` ni
+> d'exigence n'a été changé. La ligne `quality:docs` est **re-mesurée** : **0**
+> anomalie, et **trois** compteurs bougent — documents Markdown analysés
+> **16 → 17**, citations de commandes npm **426 → 435** (les **9** commandes
+> citées dans le dossier d'audit), liens markdown vérifiés **136 → 147** (les
+> **11** renvois ajoutés). Les compteurs d'**i18n** (**678**), de **routes
+> citées** (**24**), de **routes documentées** (**26**) et de **titres parités**
+> (**57**) ne bougent **pas**. Les **2** réserves de terrain (`AC-01`, `AC-13`)
+> **restent entières** : la phase 10 est une **mesure**, elle ne lève aucune
+> réserve.
 
 
 

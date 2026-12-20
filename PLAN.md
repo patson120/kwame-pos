@@ -376,6 +376,46 @@ régression de fonctionnalité (les **133** exigences et les **16** `AC` **incha
 
 ---
 
+### Phase 10 — Modernisation de l'interface (« plus moderne et attrayant ») · ouverte le 20/12/2026
+
+> **Ouverte le 20/12/2026** sur le reproche du chef de projet : « *les designs des interfaces
+> n'ont pas été rendus plus moderne et attrayant* ». Reproche **fondé** (constat de l'architecte
+> puis audit chiffré de `p6-recette` : `docs/DESIGN_AUDIT.md`, **928** lignes) : le design system
+> livré reposait sur un langage **neumorphique daté** — **6** ombres à double diffusion avec
+> **liseré blanc interne**, **3** niveaux de surface seulement (la séparation se faisait **par
+> l'ombre**), **aucune** échelle typographique, **171** occurrences de **2** rayons, **33** états
+> interactionnels dispersionnés et **un seul** `focus-visible`, et **aucun** des **5** patterns
+> d'interface attendus d'une caisse (« de classe mondiale ») — tuile KPI, squelette, état vide
+> illustré, toast, en-tête collant.
+>
+> **Principe directeur — moderniser le mécanisme sans dissoudre l'identité** : l'identité
+> **claymorphic 3D** (`UI-01`, `UI-02`) et la **palette de marque** (`UI-03`) sont **conservées
+> à l'identique** ; c'est le **mécanisme** qui change (plan de surfaces, élévation en **accent**,
+> échelle typographique, rayons par rôle, états systématiques, mouvement borné, **2** densités,
+> **5** patterns créés). **Amendement CDC `v2.32`** : **préparé**
+> (`.opencode/p101-cdc-v232-draft.md`), **ratification humaine requise** avant application.
+>
+> **Contraintes non négociables** : cibles **≥ 48 px** (`UI-07`, `NFR-07`) · contrastes **AA** ·
+> Mode ENEO **OLED pur** (`UI-09`, `CTX-01`) · WebP/PNG (`UI-01`) · **60 FPS** (`CTX-08`) ·
+> i18n FR/EN · **0** assertion de preuve affaiblie · **0** régression sur les **133** exigences
+> et les **16** `AC**.
+
+| ID | Intitulé | Agent | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- |
+| `P10.1` | **Fondations** : jetons de design (`globals.css` + `tailwind.config.ts`) · **12 primitives** `ui/**` (button, card, input, select, dialog, badge, separator, label, skeleton, pin-pad, amount, reveal) · **shell** (barre basse, en-tête) · **focus global** · **densité** | `p1-socle` | `P9.8` ✅ | ☐ |
+| `P10.2` | **Écrans caisse & stock** : `/pos` · `/pos/shift` · `/pos/refunds` · `/inventory` · `/inventory/movements` · `/suppliers` — tuiles KPI, squelettes, états vides, en-têtes collants | `p3-caisse` · `p2-stock` | `P10.1` | ☐ |
+| `P10.3` | **Écrans clients & admin** : `/customers` · `/customers/[id]` · `/debts` · `/admin/users` · `/admin/roles` · `/admin/settings` · `/admin/expenses` · `/analytics` · `/admin/audit` — graphiques Recharts thémés, toasts | `p4-client` · `p1-socle` | `P10.2` | ☐ |
+| `P10.4` | **Non-régression & accessibilité** : les **8** garde-fous · **campagne 46/46** · **192** preuves · contrôles a11y **étendus** (densité compacte, `text-[15px]`) · **18** mesures OLED | `p6-recette` | `P10.3` | ☐ |
+| `P10.5` | **Documentation & CDC** : CDC **`v2.32`** appliqué · `docs/DESIGN_AUDIT.md` versé · `README.md` · `docs/GUIDE_ADMIN.md` | **architecte** + `p6-recette` | `P10.4` | ☐ |
+
+**Gate P10** — ▶ — [ ] `tsc` **0** · `lint` **0** · build **OK** · [ ] `quality:a11y` **0**
+(**280** cibles, **36** paires ≥ AA, **18** OLED) · [ ] les **8** garde-fous à **0** ·
+[ ] `npm test` **1 423 / 0 échec** · [ ] campagne **46/46** verte · [ ] **0** régression sur les
+**133** exigences et les **16** `AC` · [ ] **revue perceptive humaine** sur poste réel
+(`/pos` + `/inventory`, plein soleil **et** intérieur) · [ ] CDC **`v2.32`** ratifié et appliqué
+
+---
+
 ## 5. Points de validation — récapitulatif
 
 | Gate | Critères cumulés | Sous-lot de clôture | Statut |
