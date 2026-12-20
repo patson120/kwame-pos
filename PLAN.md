@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.31 (`CAHIER_DES_CHARGES.md` §16). **58 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **58 sous-lots** répartis
 > sur 9 phases, chacun validé explicitement avant de passer au suivant.
 > **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
 > projet : **8** sous-lots supplémentaires, **10** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ · `P9.7 bis` ✅ · `P9.8` ✅ le 20/12/2026 — **phase 9 clôturée**.
@@ -392,8 +392,12 @@ régression de fonctionnalité (les **133** exigences et les **16** `AC` **incha
 > **claymorphic 3D** (`UI-01`, `UI-02`) et la **palette de marque** (`UI-03`) sont **conservées
 > à l'identique** ; c'est le **mécanisme** qui change (plan de surfaces, élévation en **accent**,
 > échelle typographique, rayons par rôle, états systématiques, mouvement borné, **2** densités,
-> **5** patterns créés). **Amendement CDC `v2.32`** : **préparé**
-> (`.opencode/p101-cdc-v232-draft.md`), **ratification humaine requise** avant application.
+> **5** patterns créés). **Direction retenue : `A` — surfaces hiérarchisées** (décision de
+> l'architecte, **20/12/2026**, sur mandat du chef de projet : « *fais le meilleur choix pour
+> le projet* ») · **amendement CDC `v2.32`** : **ratifié et appliqué** (documentation seule ;
+> `UI-01` `UI-03` `UI-04` `UI-07` `UI-09` `NFR-07` `CTX-08` **conservés** ; **mécanisme**
+> d'élévation, plan de surfaces, échelles typographique et de rayons, états, mouvement, densités
+> et **5** patterns **introduits** ; aucune exigence créée, modifiée ou supprimée).
 >
 > **Contraintes non négociables** : cibles **≥ 48 px** (`UI-07`, `NFR-07`) · contrastes **AA** ·
 > Mode ENEO **OLED pur** (`UI-09`, `CTX-01`) · WebP/PNG (`UI-01`) · **60 FPS** (`CTX-08`) ·
@@ -402,6 +406,7 @@ régression de fonctionnalité (les **133** exigences et les **16** `AC` **incha
 
 | ID | Intitulé | Agent | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- |
+| `P10.0` | **Audit de design et direction** : inventaire des **22** écrans et des **124** composants, défauts classés par famille et **comptés** (`couleur` 28 · `typographie` 76 · `espace` 14 · `rayon` 171 · `élévation` 64 · `état` 33 · `mouvement` 34 · `pattern` 0 · `densité` 1) · **3** directions chiffrées (**A** surfaces hiérarchisées ≈ **136** fichiers / **≈ 420** occurrences · **B** clay raffiné ≈ **40** fichiers · **C** refonte ≈ **300** fichiers, **déconseillée**) · **spécification cible** en valeurs réelles (**36** paires de contraste recalculées, toutes ≥ AA) · analyse de **ce qui casse** · plan de la phase · **amendement `v2.32`** préparé puis **ratifié et appliqué** — **documentation seule** (`docs/DESIGN_AUDIT.md`, **928** l.) | — | `p6-recette` (audit) + **architecte** (décision) | `P9.8` ✅ | ✅ |
 | `P10.1` | **Fondations** : jetons de design (`globals.css` + `tailwind.config.ts`) · **12 primitives** `ui/**` (button, card, input, select, dialog, badge, separator, label, skeleton, pin-pad, amount, reveal) · **shell** (barre basse, en-tête) · **focus global** · **densité** | `p1-socle` | `P9.8` ✅ | ☐ |
 | `P10.2` | **Écrans caisse & stock** : `/pos` · `/pos/shift` · `/pos/refunds` · `/inventory` · `/inventory/movements` · `/suppliers` — tuiles KPI, squelettes, états vides, en-têtes collants | `p3-caisse` · `p2-stock` | `P10.1` | ☐ |
 | `P10.3` | **Écrans clients & admin** : `/customers` · `/customers/[id]` · `/debts` · `/admin/users` · `/admin/roles` · `/admin/settings` · `/admin/expenses` · `/analytics` · `/admin/audit` — graphiques Recharts thémés, toasts | `p4-client` · `p1-socle` | `P10.2` | ☐ |

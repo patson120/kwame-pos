@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.31 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.32 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.31** — Consolidée, Complète & Valide |
+| **Version** | **2.32** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -50,6 +50,7 @@
 | **2.29** | 12/12/2026 | **Traçabilité des décomposition de carton** | La décomposition de carton (`PACK_BREAKDOWN`) transforme un lot-parent en unités-détail — dans un autre lot, avec un autre stock — et déplace donc de la marchandise. Ses **mouvements** de stock la portaient (auteur, horodatage, motif), mais elle **n'apparaissait pas** dans le journal d'audit : c'était le **dernier écart** de l'inventaire anti-fraude, symétrique de celui que `v2.28` avait corrigé pour la **réception**. La question du gérant — « qui a décomposé quoi, quand et pourquoi ? » — restait **sans réponse** dans l'écran `/admin/audit`. `FCT-503` et `RG-002` exigeaient la décomposition et son mouvement, sans rien dire de sa **traçabilité** | `SEC-01` `FCT-503` `RG-002` `RG-001` `NFR-03` | **Documentation seule** : ① `SEC-01` est complété — la journalisation inaltérable couvre désormais aussi la « **décomposition de carton** » ; ② `FCT-503` et `RG-002` reçoivent une **règle normative** : toute décomposition est tracée dans `AuditLog` **dans la même transaction** que les mouvements `PACK_BREAKDOWN` qu'elle produit (`RG-001`, `NFR-03`), et elle est **consultable** dans le journal d'audit (`FCT-805`) — « une décomposition n'est **jamais** une transformation de stock silencieuse » ; **une seule** trace par **opération** (jamais de doublon : une décomposition manuelle de **N** cartons produit **une** entrée, `packCount = N`), détail en **liste blanche** ; ③ **précision de périmètre** : la décomposition n'est **pas** une **entrée de valeur** — la précision de `v2.28` **reste vraie**, elle n'appelle donc **pas** d'entrée `STOCK_IN`, mais elle porte **sa propre** action **`STOCK_PACK_BREAKDOWN`** ; ④ la décomposition **déclenchée par une vente** est tracée **dans la transaction de la vente**, et son détail porte le `saleId` — la vente conserve **sa** trace propre (une vente, une trace de vente, **et** sa trace de décomposition) ; ⑤ **aucun changement de schéma** (le vocabulaire des actions d'audit est ouvert, `CDC v2.12` ; `AuditLog.action` reste un `String` libre) · **aucune exigence nouvelle** (`SEC-01`, `FCT-503` et `RG-002` sont *complétés*, pas étendus — même démarche que les amendements `v2.25` et `v2.28`) · **aucun compteur global modifié** (133 exigences · 16 `AC`) · **livré par le sous-lot `P8.4`** (phase 8 — « Fiabilisation & closure », lot `AN-P6.2-1b`) | La **composition** du stock devient **imputable** comme l'est son **entrée** : chaque décomposition porte l'auteur, le motif, les lots et les stocks avant/après, **dans la même transaction** que les mouvements qu'elle produit — un écart de comptage en fin de mois est **imputable** au lieu d'être **constaté** |
 | **2.30** | 18/12/2026 | **Migration de la pile imposée — `next@16.4.6` + React 19** | Le CDC imposait « Next.js 14+ » au § 4 et « Next.js 14 App Router » au § 17 — une pile **définitivement non corrigeable** : `14.2.35` est la **dernière** version `14.x` jamais publiée, et les **26** avis de la série couvrent une plage (`<= 16.3.0-preview.10`) qu'aucune `14.x` ne franchit. Le **chef de projet** a tranché le **12/12/2026** : « je choisis la migration planifiée vers une version plus stable de `next` », cible gelée **`next@16.4.6`** + **React 19**. Le relevé des points de contact réels, les **deux** arbitrages ouverts (`webpack` vs Turbopack · `middleware` vs `proxy`) et les **invariants gelés** de revalidation sont consignés dans [docs/MIGRATION_CADRAGE.md](MIGRATION_CADRAGE.md) ; le dossier de décision est [docs/MIGRATION_NEXT_16.md](MIGRATION_NEXT_16.md) | `NFR-01` `NFR-05` `SEC-01` `SEC-05` §4 §4.1 §16.1 §17 | **Documentation seule** — **aucun** changement de schéma (Prisma reste **v2.14** ; `AuditLog` reste append-only) ; **aucune** exigence nouvelle (`NFR-01`, `NFR-05`, `SEC-01`, `SEC-05` sont **invoquées**, pas modifiées) ; **aucun** compteur global modifié (**133** exigences · **16** `AC`) ; **aucun** changement de comportement métier (`RG-001` → `RG-030` intacts) ; **aucun** changement du format de reçu (§ 13.1), du seed (§ 14) ni de la matrice de couverture (§ 16.9). **Conséquences normatives consignées** : ① **API de requête asynchrones** — `params`, `searchParams`, `cookies()`, `headers()` ne sont plus accessibles **synchrone** (la compatibilité temporaire de la 15 est retirée) ; la correction est **obligatoire** à la compilation ; ② **middleware conservé, `proxy` écarté** — `next@16` **déprécie** le nom `middleware` et l'export `middleware` sans les **supprimer**, et son guide prescrit de **conserver `middleware`** pour rester en runtime **`edge`** : le projet conserve `src/middleware.ts` en **Edge**, et la **contrainte d'imports** (« ni Prisma, ni `bcryptjs`, ni la configuration Auth.js ») est **préservée** — la garantie de sécurité de `SEC-01`/`SEC-05` n'est pas affaiblie ; le renommage en `proxy` (runtime `nodejs` **non configurable**) est **écarté** et **consigné** ; ③ **dépréciations React 19** — `forwardRef` (**9** fichiers, **19** sites) et `<Context.Provider>` (**7** éléments dans **7** fichiers) restent **supportés** : leur traitement est une **dette**, pas un blocage ; le **seul** changement de **comportement** est celui de `startTransition(async …)` (**3** emplacements), dont l'indicateur d'« en cours » doit être **re-mesuré** ; ④ **Serwist — pipeline inchangé** — `@serwist/next` + `injectManifest` **au build**, `swDest: "public/sw.js"`, `swUrl: "/sw.js"` : les **8** garde-fous du § 4.1 sont **préservés** tels quels, le garde-fou n° 8 étant désormais garanti par le drapeau explicite `--webpack` ; ⑤ **`experimental.serverActions.bodySizeLimit`** (borne de traitement **256 Kio**) et **`generateBuildId`** (versionnage des caches du Service Worker, garde-fou n° 5) sont **conservés** en 16 ; ⑥ les **suppressions dures** de React 19 (`ReactDOM.render`, `propTypes`, `defaultProps`, `useRef()` sans argument, `element.ref`, `createFactory`, `useFormState`, `string refs`, `react-dom/test-utils`) sont **absentes** du code livré (**0** occurrence mesurée) | La pile imposée devient **corrigeable** et **reproductible** ; la migration est **une opération rejouable et comparable** : les invariants gelés (les **8** garde-fous, la suite, les **42** entrées de campagne re-mesurées une par une, `db:verify` **137/137** après chacune) fournissent la **base de comparaison** de la revalidation, et **aucun** comportement métier n'a bougé |
 | **2.31** | 18/12/2026 | **Correction des compteurs, de la numérotation et de la feuille de route** | Le CDC portait **10** anomalies **préexistantes**, révélées par la vérification exhaustive de l'amendement `v2.30` (`P9.2`) : ① **compteurs périmés** — « Rappel des **14** critères de recette » (§ 15) et « Sign-off de la recette … **14/14** » (livrable `6.9`) alors qu'il existe **16** critères (`AC-01` → `AC-16`) ; « la matrice de couverture des **120** exigences » alors que le § 16.9 en énumère **133** ; et, dans la vue d'ensemble § 16.2, la phase 1 à **37** exigences au lieu de **32** (déjà rectifié au § 16.9 par l'amendement `v2.27`) ; ② **doublon** de ligne `AC-15` dans le tableau du § 15 ; ③ **versions de schéma périmées** — « Prisma **v2.5** » (sommaire) et « Schéma Prisma **v2.2** » (livrable `1.2`) alors que le § 12 est en **Prisma v2.14** ; ④ **feuille de route arrêtée aux phases 1 → 6** alors que le projet est en **phase 9** — les phases **7**, **8** et **9** (ouvertes sur mandat du chef de projet) étaient **absentes** du § 16 ; ⑤ **numérotation** — le § 16.11 était **placé avant** le § 16.9 et le **§ 16.10 était vacant** ; ⑥ **doublon de numérotation** dans le § 14 — `14.4` désignait **deux** contenus (matrice de permissions / fournisseurs) ; ⑦ **version de fichier** fausse dans l'annexe (`CRITERES_ACCEPTATION.md` annoncé en `v1.2`, le fichier se déclarant `v1.0`) ; ⑧ **en-tête** de l'historique des révisions à **4 colonnes** pour des lignes à **6** colonnes | `§12` `§14.4` `§16.2` `§16.9` `§16.10` `§16.11` `§4.1` `AC-15` `AC-16` | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (les **133** exigences et les **16** `AC` sont **inchangés**, aucun verdict touché) ; **aucun** changement de schéma (§ 12 intact, Prisma **v2.14**, `AuditLog` append-only) ; **aucun** renvoi cassé — `§ 16.9` (**36** renvois), `§ 16.11` (**116**), `§ 14.4` (**74**), `§ 4.1` (**93**), `§ 12` (**155**) sont **tous préservés** : **aucune section existante n'est renumérotée** (le `16.10`, vacant, est comblé ; le `14.4` est conservé pour la matrice de permissions, seul `14.10` — cité **0** fois — est ajouté) ; la numérotation du § 16 devient **strictement croissante** (`16.1` → `16.11`) et celle du § 14 **dérenkée d'un doublon** (`14.10` pour les fournisseurs) | Le CDC ne se contredit plus : ses **compteurs**, ses **versions de schéma** et sa **feuille de route** disent la même chose que le code livré et que le plan d'exécution ; les renvois internes restent **valides** |
+| **2.32** | 20/12/2026 | **Modernisation du design system — surfaces hiérarchisées, élévation 3D en accent** | Le design system livré reposait sur un langage **neumorphique** daté : **6** ombres à double diffusion avec **liseré blanc interne**, **3** niveaux de surface seulement (la séparation se faisait **par l'ombre**), **aucune** échelle typographique (`font-medium` uniforme, `text-sm` et `text-xs` représentant **87 %** des **725** occurrences de taille), **171** occurrences de deux rayons seulement, **33** états interactionnels dispersionnés et **un seul** `focus-visible`, des **mouvements** sans durées nommées, et **aucun** des **5** patterns d'interface attendus sur un produit de caisse (tuile KPI, squelette, état vide illustré, toast, en-tête collant). Le reproche du chef de projet — « *les designs n'ont pas été rendus plus moderne et attrayant* » — était fondé. L'amendement **modernise le mécanisme sans dissoudre l'identité** : l'identité **claymorphic 3D** (`UI-01`, `UI-02`) et la **palette de marque** (`UI-03`) sont **conservées à l'identique** ; c'est le **mécanisme** qui change — **6** plans de surfaces et **3** rôles de bordure (la séparation passe de l'ombre à la **surface**), **3** élévations **sans** liseré interne (l'ombré 3D devient un **accent**, non la séparation), **5** rayons **par rôle**, une **échelle typographique** de **6** rôles avec `tabular-nums` **généralisés**, des **états** systématiques avec un **focus visible** à anneau **2 px** + halo **4 px**, un **mouvement** borné à **3** durées (120 / 180 / 240 ms) annulé sous `prefers-reduced-motion`, **2** densités dont la compacte (**36 px**) **exclue** des cibles tactiles, et les **5** patterns d'interface créés. Les **36** paires de contraste (**19** clair + **17** OLED) ont été **recalculées** : toutes **≥ AA**, le Mode ENEO restant un **OLED pur** (`UI-09`) | `UI-01` `UI-03` `UI-04` `UI-07` `UI-09` `NFR-07` `CTX-08` §4 §4.1 | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (les **133** exigences et les **16** `AC` sont **inchangés**) ; **aucun** changement de schéma ; **aucun** changement de comportement métier ; les contraintes **inchangées** : cibles **≥ 48 px**, contrastes **AA**, OLED **pur**, WebP/PNG, **60 FPS**, i18n FR/EN | Le POS gagne en **modernité** et en **lisibilité** sans perdre son identité : la hiérarchie des surfaces se lit sur un écran **bas de gamme** en plein soleil là où une ombre douce ne suffisait pas, et les **5** patterns d'interface manquants font enfin de la caisse un produit « de classe mondiale » |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -297,6 +298,52 @@ Worker est produit par le pipeline webpack et non par une route handler Turbopac
 Le chemin Turbopack — qui déplacerait le Service Worker en route handler,
 supprimerait `swDest` et changerait l'URL du Service Worker — est **écarté** pour
 cette fenêtre de migration.
+
+### 4.3. Design system — « claymorphic modernisé » (`CDC v2.32`)
+
+> L'identité visuelle du produit reste **claymorphic 3D** (`UI-01`, `UI-02`) et la palette
+> de marque reste **inchangée** (`UI-03` : Vert Émeraude `#059669`, Ambre `#F59E0B`, Noir OLED
+> `#09090B`). Ce qui change est le **mécanisme** de séparation des surfaces, refinés en
+> **plan de surfaces** et en **bordures** — l'ombré 3D devient un **accent**, il ne porte plus
+> la séparation. Les **36** paires de contraste du design system (19 clair + 17 OLED) ont été
+> **recalculées** : toutes restent **≥ AA** (`NFR-07`), et le Mode ENEO reste un **OLED pur**
+> (`UI-09`, `CTX-01`).
+
+**Règle normative — design system.** Le design system livré expose **les huit** mécanismes
+ci-dessous ; ils sont **opposables** (garde-fou `quality:a11y`) :
+
+1. **Plans de surfaces** — **six** rôles nommés : `bg` · `surface-1` · `surface-2` ·
+   `surface-sunken` · `surface-raised` · `overlay`. La **séparation** des surfaces est portée
+   par le **plan** (et par une **bordure** de 1 px), **pas** par l'ombre seule.
+2. **Bordures** — **trois** rôles : `border-subtle` · `border-default` · `border-strong`.
+3. **Élévation** — **trois** niveaux (`elev-1` · `elev-2` · `elev-3`), **sans liseré interne** ;
+   l'ombre 3D reste un **accent** de profondeur, compatible avec l'identité `UI-01`.
+4. **Typographie** — **six** rôles : `display` 30/36 · `title` 20/28 · `heading` 16/24 ·
+   `body` 15/22 · `label` 13/18 · `caption` 12/16, avec `tracking` ; les **montants** sont
+   **tabulaires** **partout** (`UI-04`), et non par le seul composant de montant.
+5. **Rayons** — **cinq** valeurs **par rôle** : contrôle 12 px · champ 10 px · carte 16 px ·
+   dialogue 20 px · pilule 9999 px ; un rayon unique n'est **pas** admis sur tous les rôles.
+6. **États** — `hover` · `active` · `focus-visible` · `disabled` sont **systématiques** sur
+   **toute** surface interactive ; le **focus visible** est un anneau de **2 px** doublé d'un
+   halo de **4 px**.
+7. **Mouvement** — **trois** durées nommées (**120 / 180 / 240 ms**) et **une** courbe ; sous
+   `prefers-reduced-motion`, la durée est **nulle**. Les transitions portent sur les
+   **couleurs** et les **bordures** ; le survol **ne déplace** pas l'élément.
+8. **Densité** — **deux** densités : `comfortable` (**48 px**) et `compact` (**36 px**) ; la
+   densité **compacte** est **exclue** de toute cible tactile — les cibles restent **≥ 48 px**
+   en hauteur **comme** en largeur (`UI-07`, `NFR-07`).
+
+**Patterns d'interface.** Cinq patterns sont **exigés** des écrans métier, faute de quoi le
+produit reste un formulaire : **tuile KPI** (indicateur + sparkline) · **squelette** de
+chargement · **état vide illustré** · **toast** (succès, erreur, information) · **en-tête de
+tableau collant**. Les illustrations d'**état vide** sont rendues en **SVG inline** : le format
+**WebP** reste réservé aux **visuels 3D in-app** (`UI-01`).
+
+**Ce que cette règle ne change pas.** Le Mode ENEO reste un **OLED pur** et distinct
+(`UI-09`, `CTX-01`) : un mode sombre d'usage ne s'y substitue pas. Les **icônes
+d'installation** restent en **PNG** (`UI-01`). La **palette de marque** reste celle de `UI-03`.
+Les **cibles tactiles** restent **≥ 48 px** (`UI-07`, `NFR-07`) et les **contrastes** restent
+**≥ AA** (`NFR-07`). Aucune exigence n'est créée, modifiée ou supprimée par cette règle.
 
 ---
 
@@ -1852,7 +1899,7 @@ phase n'est engagée sans validation humaine explicite (§ 16.1, règle 1).
 | 6 | **ZÉRO placeholder, ZÉRO `// TODO`. Code de production complet uniquement** |
 
 **Règle de sources**
-> Le Cahier des Charges de Référence v2.31 fait FOI. Chaque exigence y est identifiée
+> Le Cahier des Charges de Référence v2.32 fait FOI. Chaque exigence y est identifiée
 > (`RG-xxx`, `FCT-xxx`, `NFR-xx`, `UI-xx`, `I18N-xx`, `SEC-xx`, `CTX-xx`).
 > En cas de doute, applique **la règle citée**, jamais une interprétation personnelle.
 
@@ -1869,7 +1916,7 @@ phase n'est engagée sans validation humaine explicite (§ 16.1, règle 1).
 
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
-| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.31 |
+| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.32 |
 | `CRITERES_ACCEPTATION.md` | 16 critères de recette, journal, sign-off | v1.0 — ☐ non validé |
 | `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
 | `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |
