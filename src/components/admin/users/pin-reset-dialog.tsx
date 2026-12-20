@@ -133,7 +133,7 @@ export function PinResetDialog({
               value={pin}
               onChange={(event) => { setPin(event.target.value); }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("fields.pinHint")}
             </p>
           </div>
@@ -141,7 +141,7 @@ export function PinResetDialog({
           {errorCode !== null ? (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(USER_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

@@ -112,17 +112,17 @@ export function DeactivateDialog({
             void handleSubmit(event);
           }}
         >
-          <p className="text-sm text-foreground">
+          <p className="type-body text-foreground">
             <span className="font-semibold">{user?.name ?? ""}</span>
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="type-caption text-muted-foreground">
             {t("dialogs.deactivateWarning")}
           </p>
 
           {errorCode !== null ? (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(USER_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

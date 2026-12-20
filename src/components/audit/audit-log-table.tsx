@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { IllustratedEmptyState } from "@/components/analytics/illustrated-empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buildAuditHref, type AuditQueryState } from "@/lib/audit-query";
@@ -12,7 +13,8 @@ import {
 
 /**
  * Table du **journal d'audit** — `FCT-805`, `SEC-01`, décisions `D5`, `D6`,
- * `D7` et `D14` de l'architecte (sous-lot `P4.4`).
+ * `D7` et `D14` de l'architecte (sous-lot `P4.4`), et `CDC v2.32` § 4.3
+ * (phase `P10.3`).
  *
  * ## La lecture est **pure** (`D5`)
  *
@@ -28,6 +30,19 @@ import {
  *
  * Le contenu de l'entrée est une **liste blanche** (`SEC-01`) : ni PIN, ni
  * mot de passe, ni hash d'identifiant n'y figure.
+ *
+ * ## La restructuration de la table (`P10.3`)
+ *
+ * - **en-tête collant** : le `thead` est `sticky` dans une zone de défilement
+ *   bornée — la colonne d'en-tête reste lisible quand on parcourt les
+ *   vingt entrées ;
+ * - **densité compacte** : `data-density="compact"` porte la hauteur de ligne
+ *   à **36 px** (`§ 4.3` n° 8). La zone est **non interactive** : aucune
+ *   cible tactile n'y vit, et la garantie des 48 px reste intacte ;
+ * - **typographie** : les en-têtes de colonnes portent le rôle `type-label`,
+ *   les cellules le rôle `type-body` ;
+ * - **bordures** : le filet de tableau est `border-subtle` (1 px) — il
+ *   sépare, il ne souligne pas.
  */
 
 /** Propriétés de la table du journal. */
@@ -51,47 +66,63 @@ export async function AuditLogTable({ page, state }: AuditLogTableProps) {
     <Card>
       <CardHeader>
         <CardTitle>{t("table.title")}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
+        <p className="type-body text-muted-foreground" aria-live="polite">
           {t("table.total", { count: page.total })}
         </p>
+      </CardHeader>
 
+      <CardContent className="flex flex-col gap-4">
         {page.items.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t("table.empty")}
-          </p>
+          <IllustratedEmptyState
+            variant="ledger"
+            title={t("table.title")}
+            description={t("table.empty")}
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
+          /*
+           * La zone de défilement est **bornée** : le `thead` collant n'a de
+           * sens que si la table défile sous son propre en-tête. La densité
+           * est **compacte** — 36 px — car aucune ligne n'est une cible
+           * tactile (`§ 4.3` n° 8).
+           */
+          <div
+            data-density="compact"
+            className="max-h-[36rem] overflow-auto rounded-card border border-border-subtle"
+          >
+            <table className="w-full border-collapse">
               <caption className="sr-only">{t("table.title")}</caption>
-              <thead>
-                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th scope="col" className="py-2 pr-3 font-medium">
+              <thead className="sticky top-0 z-10 bg-surface-1">
+                <tr className="border-b border-border-subtle text-left">
+                  <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                     {t("table.date")}
                   </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
+                  <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                     {t("table.user")}
                   </th>
-                  <th scope="col" className="py-2 pr-3 font-medium">
+                  <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                     {t("table.action")}
                   </th>
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                     {t("table.details")}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {page.items.map((entry) => (
-                  <tr key={entry.id} className="border-b border-border align-top">
-                    <td className="py-2 pr-3 whitespace-nowrap text-muted-foreground">
+                  <tr
+                    key={entry.id}
+                    className="min-h-row border-b border-border-subtle align-top last:border-b-0"
+                  >
+                    <td className="px-3 py-2 whitespace-nowrap type-body text-muted-foreground">
                       {formatCameroonDateTime(new Date(entry.createdAt))}
                     </td>
-                    <td className="py-2 pr-3 whitespace-nowrap font-medium">
+                    <td className="px-3 py-2 whitespace-nowrap type-body font-medium text-foreground">
                       {entry.userName}
                     </td>
-                    <td className="py-2 pr-3 font-mono text-xs">{entry.action}</td>
-                    <td className="py-2 font-mono text-xs break-all">
+                    <td className="px-3 py-2 font-mono type-caption text-foreground">
+                      {entry.action}
+                    </td>
+                    <td className="px-3 py-2 font-mono type-caption break-all text-muted-foreground">
                       {entry.details}
                     </td>
                   </tr>
@@ -119,7 +150,7 @@ export async function AuditLogTable({ page, state }: AuditLogTableProps) {
             <span />
           )}
 
-          <span className="text-sm text-muted-foreground">
+          <span className="type-body text-muted-foreground">
             {t("pagination.info", {
               page: page.page,
               count: page.pageCount,

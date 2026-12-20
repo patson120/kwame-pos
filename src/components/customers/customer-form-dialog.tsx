@@ -169,102 +169,106 @@ export function CustomerFormDialog({
         </DialogHeader>
 
         <form
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             void handleSubmit(event);
           }}
         >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="customer-name">{t("form.name")}</Label>
-            <Input
-              id="customer-name"
-              name="name"
-              autoComplete="off"
-              required
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="customer-name">{t("form.name")}</Label>
+              <Input
+                id="customer-name"
+                name="name"
+                autoComplete="off"
+                required
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+              />
+            </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="customer-phone">{t("form.phone")}</Label>
-            <Input
-              id="customer-phone"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              required
-              value={phone}
-              onChange={(event) => {
-                setPhone(event.target.value);
-              }}
-            />
-            <p className="text-xs text-muted-foreground">{t("form.phoneHint")}</p>
-          </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="customer-address">{t("form.address")}</Label>
+              <Input
+                id="customer-address"
+                name="address"
+                autoComplete="off"
+                value={address}
+                onChange={(event) => {
+                  setAddress(event.target.value);
+                }}
+              />
+            </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="customer-address">{t("form.address")}</Label>
-            <Input
-              id="customer-address"
-              name="address"
-              autoComplete="off"
-              value={address}
-              onChange={(event) => {
-                setAddress(event.target.value);
-              }}
-            />
-          </div>
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Label htmlFor="customer-phone">{t("form.phone")}</Label>
+              <Input
+                id="customer-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                required
+                value={phone}
+                onChange={(event) => {
+                  setPhone(event.target.value);
+                }}
+              />
+              <p className="type-caption text-muted-foreground">
+                {t("form.phoneHint")}
+              </p>
+            </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="customer-preferred-lang">
-              {t("form.preferredLang")}
-            </Label>
-            <Select
-              value={preferredLang}
-              onValueChange={(value) => {
-                setPreferredLang(value);
-              }}
-            >
-              <SelectTrigger id="customer-preferred-lang">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CUSTOMER_PREFERRED_LANGS.map((lang) => (
-                  <SelectItem key={lang} value={lang}>
-                    {t(CUSTOMER_LANGUAGE_LABEL_KEYS[lang])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {t("form.preferredLangHint")}
-            </p>
-          </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="customer-preferred-lang">
+                {t("form.preferredLang")}
+              </Label>
+              <Select
+                value={preferredLang}
+                onValueChange={(value) => {
+                  setPreferredLang(value);
+                }}
+              >
+                <SelectTrigger id="customer-preferred-lang">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CUSTOMER_PREFERRED_LANGS.map((lang) => (
+                    <SelectItem key={lang} value={lang}>
+                      {t(CUSTOMER_LANGUAGE_LABEL_KEYS[lang])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="type-caption text-muted-foreground">
+                {t("form.preferredLangHint")}
+              </p>
+            </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="customer-credit-limit">{t("form.creditLimit")}</Label>
-            <Input
-              id="customer-credit-limit"
-              name="creditLimit"
-              inputMode="decimal"
-              autoComplete="off"
-              value={creditLimit}
-              onChange={(event) => {
-                setCreditLimit(event.target.value);
-              }}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("form.creditLimitHint")}
-            </p>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="customer-credit-limit">{t("form.creditLimit")}</Label>
+              <Input
+                id="customer-credit-limit"
+                name="creditLimit"
+                inputMode="decimal"
+                autoComplete="off"
+                value={creditLimit}
+                onChange={(event) => {
+                  setCreditLimit(event.target.value);
+                }}
+              />
+              <p className="type-caption text-muted-foreground">
+                {t("form.creditLimitHint")}
+              </p>
+            </div>
           </div>
 
           {errorCode === null ? null : (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(CUSTOMER_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

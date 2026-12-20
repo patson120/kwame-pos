@@ -130,7 +130,7 @@ export function PasswordResetDialog({
               value={password}
               onChange={(event) => { setPassword(event.target.value); }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("fields.passwordHint")}
             </p>
           </div>
@@ -138,7 +138,7 @@ export function PasswordResetDialog({
           {errorCode !== null ? (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(USER_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

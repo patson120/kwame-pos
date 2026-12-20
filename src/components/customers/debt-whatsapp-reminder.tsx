@@ -67,7 +67,7 @@ export function DebtWhatsAppReminder({
   const t = useTranslations("customers");
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/40 p-4">
+    <div className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-sunken p-4">
       <div className="flex flex-wrap items-center gap-2">
         {/*
          * Le caractère urgent est porté par le **libellé**, pas seulement
@@ -76,7 +76,7 @@ export function DebtWhatsAppReminder({
         <Badge variant={reminder.kind === "urgent" ? "destructive" : "warning"}>
           {t(WHATSAPP_REMINDER_KIND_LABEL_KEYS[reminder.kind])}
         </Badge>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-caption text-muted-foreground">
           {t("reminder.clientLanguage", {
             language:
               reminder.lang === "EN"
@@ -91,7 +91,7 @@ export function DebtWhatsAppReminder({
        * pré-rempli (`FCT-705`, `§13.2` règle 2).
        */}
       <div>
-        <Button asChild>
+        <Button variant="outline" asChild>
           <a href={reminder.link} target="_blank" rel="noopener noreferrer">
             <MessageCircle aria-hidden="true" />
             {t("reminder.action")}
@@ -99,19 +99,19 @@ export function DebtWhatsAppReminder({
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">{t("reminder.hint")}</p>
+      <p className="type-caption text-muted-foreground">{t("reminder.hint")}</p>
 
-      <p className="text-sm font-medium">{t("reminder.title")}</p>
+      <p className="type-body font-medium">{t("reminder.title")}</p>
 
       {/*
        * Le message est affiché **en lecture seule** (`D13`) : le caissier
        * sait ce que le client va lire, sans pouvoir le modifier.
        */}
-      <pre className="overflow-x-auto whitespace-pre-wrap rounded-2xl bg-card p-4 text-sm">
+      <pre className="overflow-x-auto whitespace-pre-wrap rounded-field border border-border-subtle bg-surface-1 p-4 type-body">
         {reminder.message}
       </pre>
 
-      <p className="text-xs text-muted-foreground">{t("reminder.readOnly")}</p>
+      <p className="type-caption text-muted-foreground">{t("reminder.readOnly")}</p>
     </div>
   );
 }

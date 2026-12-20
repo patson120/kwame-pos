@@ -16,7 +16,8 @@ import { formatFCFA } from "@/lib/format";
 
 /**
  * Graphique des **marges par catégorie** de produit — `FCT-803`, décisions
- * `D2`, `D3` et `D11` de l'architecte (sous-lot `P4.4`).
+ * `D2`, `D3` et `D11` de l'architecte (sous-lot `P4.4`), et `CDC v2.32`
+ * § 4.3 (phase `P10.3`).
  *
  * ## Un composant **client**, des données **serveur** (`D2`)
  *
@@ -29,7 +30,18 @@ import { formatFCFA } from "@/lib/format";
  *
  * Chaque catégorie est nommée et chiffrée dans le **résumé textuel** rendu
  * par le composant serveur.
+ *
+ * ## Le thème est **entièrement porté par les jetons** (`P10.3`)
+ *
+ * La série est la **série 2** du tableau de bord — l'ambre de marque
+ * (`--brand-amber`). L'infobulle reprend le rayon `--r-dialog` et l'ombre
+ * `--elev-3` ; les axes et la grille lisent `--border-subtle`.
  */
+
+/**
+ * Corps des axes — la valeur du jeton `--text-caption` (12 px).
+ */
+const AXIS_FONT_SIZE = 12;
 
 /** Propriétés du graphique des marges par catégorie. */
 export interface CategoryMarginChartProps {
@@ -59,35 +71,50 @@ export function CategoryMarginChart({ categories }: CategoryMarginChartProps) {
     >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="hsl(var(--border-subtle))"
+          />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-            stroke="hsl(var(--border))"
+            tick={{
+              fontSize: AXIS_FONT_SIZE,
+              fill: "hsl(var(--muted-foreground))",
+            }}
+            stroke="hsl(var(--border-subtle))"
+            tickLine={false}
             interval={0}
           />
           <YAxis
             tickFormatter={(value: number) =>
               formatFCFA(value, { withCurrency: false })
             }
-            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-            stroke="hsl(var(--border))"
+            tick={{
+              fontSize: AXIS_FONT_SIZE,
+              fill: "hsl(var(--muted-foreground))",
+            }}
+            stroke="hsl(var(--border-subtle))"
+            tickLine={false}
             width={72}
           />
           <Tooltip
             formatter={(value) => formatFCFA(Number(value))}
             labelFormatter={(label) => String(label)}
             contentStyle={{
-              borderRadius: "1rem",
-              border: "1px solid hsl(var(--border))",
-              background: "hsl(var(--popover))",
-              color: "hsl(var(--popover-foreground))",
+              borderRadius: "var(--r-dialog)",
+              border: "1px solid hsl(var(--border-subtle))",
+              background: "hsl(var(--surface-raised))",
+              color: "hsl(var(--foreground))",
+              boxShadow: "var(--elev-3)",
+              fontVariantNumeric: "tabular-nums",
             }}
+            labelStyle={{ color: "hsl(var(--muted-foreground))" }}
           />
           <Bar
             dataKey="value"
             name={t("charts.categoryAxisAmount")}
-            fill="hsl(var(--primary))"
+            fill="rgb(var(--brand-amber))"
             radius={[8, 8, 0, 0]}
           />
         </BarChart>

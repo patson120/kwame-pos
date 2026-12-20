@@ -2,7 +2,15 @@
 
 import { useTranslations } from "next-intl";
 
+import { AdminEmptyState } from "@/components/admin/illustrated-empty-state";
 import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   ROLE_CAPABILITY_DESCRIPTION_KEYS,
   ROLE_CAPABILITY_LABEL_KEYS,
@@ -18,7 +26,8 @@ import { APP_ROLES, type AppRole } from "@/server/auth/permissions";
 import { updateRolePermissionAction } from "@/server/auth/role-permissions-actions";
 
 /**
- * Matrice des permissions par rôle — `FCT-119`.
+ * Matrice des permissions par rôle — `FCT-119`, et `CDC v2.32` § 4.3
+ * (phase `P10.3`).
  *
  * ## Ce que fait l'écran
  *
@@ -41,11 +50,31 @@ import { updateRolePermissionAction } from "@/server/auth/role-permissions-actio
  * de leur connexion (`FCT-116`, cohérent avec `FCT-113`). L'écran le
  * rappelle explicitement.
  *
+ * ## Le garde-fou d'auto-protection est **explicite** (`FCT-117`)
+ *
+ * La matrice **ne peut pas** être modifiée de telle sorte qu'aucun `ADMIN`
+ * actif ne conserve **à la fois** les permissions `management` **et**
+ * `users`. Ce refus est **tracé** (`FCT-118`) et son message est
+ * **annoncé** en tête d'écran : l'`ADMIN` sait *avant* de décocher qu'il
+ * s apprête à rendre l'application ingérable. **Aucun comportement** de la
+ * matrice n'est modifié : seule sa lisibilité l'est.
+ *
  * ## Accessibilité — `NFR-07`
  *
  * Chaque case est une cible tactile d'au moins 48 × 48 px (la étiquette qui
  * l'entoure), porte un `aria-label` explicite (permission + rôle) et le
  * tableau expose des en-têtes de portée (`scope`).
+ *
+ * ## La restructuration (`P10.3`)
+ *
+ * - **en-tête collant** : la ligne d'en-tête reste lisible pendant le
+ *   défilement des dix permissions ;
+ * - **matrice lisible** : ligne = permission, colonne = rôle ; la première
+ *   colonne porte le libellé **et** la description métier de la permission ;
+ * - **densité confortable** : les lignes portent des cases à cocher — des
+ *   cibles tactiles — la densité compacte est donc exclue (`§ 4.3` n° 8) ;
+ * - **journal d'audit** : tableau à en-tête collant, densité compacte (liste
+ *   non interactive) et **état vide illustré**.
  */
 
 /** Propriétés de l'écran de la matrice des permissions. */
@@ -94,8 +123,8 @@ function PermissionCell({
       <input type="hidden" name="capability" value={capability} />
       <label
         className={cn(
-          "flex min-h-touch min-w-touch items-center justify-center rounded-2xl transition-colors",
-          disabled ? "opacity-55" : "cursor-pointer hover:bg-secondary",
+          "flex min-h-touch min-w-touch items-center justify-center rounded-control transition-colors",
+          disabled ? "opacity-55" : "cursor-pointer hover:bg-surface-2",
         )}
       >
         <input
@@ -157,103 +186,161 @@ export function RoleMatrix({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="overflow-x-auto rounded-3xl border border-border bg-card shadow-clay">
-        <table className="w-full min-w-[46rem] border-collapse text-left">
-          <caption className="px-6 pt-6 text-left text-sm text-muted-foreground">
-            {t("nextLoginNotice")}
-          </caption>
-          <thead>
-            <tr className="border-b border-border">
-              <th scope="col" className="px-6 py-4 text-sm font-semibold">
-                {t("columns.permission")}
-              </th>
-              <th scope="col" className="px-6 py-4 text-sm font-semibold">
-                {t("columns.routes")}
-              </th>
-              {APP_ROLES.map((role) => (
-                <th
-                  key={role}
-                  scope="col"
-                  className="px-4 py-4 text-center text-sm font-semibold"
-                >
-                  {t(ROLE_LABEL_KEYS[role])}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {CAPABILITIES.map((capability) => {
-              const capabilityRoutes = routes[capability];
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("matrixTitle")}</CardTitle>
+          <CardDescription>{t("nextLoginNotice")}</CardDescription>
+        </CardHeader>
 
-              return (
-                <tr key={capability} className="border-b border-border last:border-0">
-                  <th scope="row" className="px-6 py-4 font-normal">
-                    <span className="block text-sm font-semibold">
-                      {t(ROLE_CAPABILITY_LABEL_KEYS[capability])}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {t(ROLE_CAPABILITY_DESCRIPTION_KEYS[capability])}
-                    </span>
+        <CardContent>
+          {/*
+           * La zone de défilement est **bornée** : l'en-tête collant n'a de
+           * sens que si la table défile sous son propre en-tête. La densité
+           * est **confortable** : les lignes portent des cases à cocher, donc
+           * des cibles tactiles — la densité compacte est exclue de toute cible
+           * tactile (`§ 4.3` n° 8).
+           */}
+          <div className="max-h-[36rem] overflow-auto rounded-card border border-border-subtle">
+            <table className="w-full min-w-[46rem] border-collapse">
+              <caption className="sr-only">{t("matrixTitle")}</caption>
+
+              <thead className="sticky top-0 z-10 bg-surface-1">
+                <tr className="border-b border-border-subtle text-left">
+                  <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                    {t("columns.permission")}
                   </th>
-                  <td className="px-6 py-4 text-xs text-muted-foreground">
-                    {capabilityRoutes.length > 0
-                      ? capabilityRoutes.join(" · ")
-                      : t("noRoute")}
-                  </td>
+                  <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                    {t("columns.routes")}
+                  </th>
                   {APP_ROLES.map((role) => (
-                    <td key={role} className="px-2 py-2 text-center">
-                      <PermissionCell
-                        role={role}
-                        capability={capability}
-                        granted={matrix[role].includes(capability)}
-                        disabled={!canEdit}
-                      />
-                    </td>
+                    <th
+                      key={role}
+                      scope="col"
+                      className="px-3 py-2 text-center type-label text-muted-foreground"
+                    >
+                      {t(ROLE_LABEL_KEYS[role])}
+                    </th>
                   ))}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
 
-      <section className="flex flex-col gap-3">
-        <h3 className="font-display text-lg font-semibold tracking-tight">
-          {t("audit.title")}
-        </h3>
-        <p className="text-sm text-muted-foreground">{t("audit.description")}</p>
+              <tbody>
+                {CAPABILITIES.map((capability) => {
+                  const capabilityRoutes = routes[capability];
 
-        {auditEntries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("audit.empty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {auditEntries.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm shadow-clay-sm"
-              >
-                <span className="font-medium">{entry.actorName}</span>
-                <span className="text-muted-foreground">
-                  {entry.role === null
-                    ? t("audit.role")
-                    : t(ROLE_LABEL_KEYS[entry.role])}
-                </span>
-                <span className="text-muted-foreground">
-                  {entry.capability === null
-                    ? t("audit.capability")
-                    : t(ROLE_CAPABILITY_LABEL_KEYS[entry.capability])}
-                </span>
-                <Badge variant={auditBadgeVariant(entry)}>
-                  {t(rolePermissionAuditStateKey(entry.action, entry.granted))}
-                </Badge>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {entry.createdAtLabel}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  return (
+                    <tr
+                      key={capability}
+                      className="min-h-row border-b border-border-subtle last:border-b-0"
+                    >
+                      <th scope="row" className="px-3 py-2 text-left font-normal">
+                        <span className="block type-body font-semibold text-foreground">
+                          {t(ROLE_CAPABILITY_LABEL_KEYS[capability])}
+                        </span>
+                        <span className="block type-caption text-muted-foreground">
+                          {t(ROLE_CAPABILITY_DESCRIPTION_KEYS[capability])}
+                        </span>
+                      </th>
+                      <td className="px-3 py-2 type-caption text-muted-foreground">
+                        {capabilityRoutes.length > 0
+                          ? capabilityRoutes.join(" · ")
+                          : t("noRoute")}
+                      </td>
+                      {APP_ROLES.map((role) => (
+                        <td key={role} className="px-2 py-2 text-center">
+                          <PermissionCell
+                            role={role}
+                            capability={capability}
+                            granted={matrix[role].includes(capability)}
+                            disabled={!canEdit}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("audit.title")}</CardTitle>
+          <CardDescription>{t("audit.description")}</CardDescription>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          {auditEntries.length === 0 ? (
+            <AdminEmptyState
+              variant="permissions"
+              title={t("audit.title")}
+              description={t("audit.empty")}
+            />
+          ) : (
+            <div
+              data-density="compact"
+              className="max-h-[28rem] overflow-auto rounded-card border border-border-subtle"
+            >
+              <table className="w-full border-collapse">
+                <caption className="sr-only">{t("audit.title")}</caption>
+
+                <thead className="sticky top-0 z-10 bg-surface-1">
+                  <tr className="border-b border-border-subtle text-left">
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("audit.date")}
+                    </th>
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("audit.actor")}
+                    </th>
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("audit.role")}
+                    </th>
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("audit.capability")}
+                    </th>
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("audit.state")}
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {auditEntries.map((entry) => (
+                    <tr
+                      key={entry.id}
+                      className="min-h-row border-b border-border-subtle last:border-b-0"
+                    >
+                      <td className="px-3 py-2 whitespace-nowrap type-caption text-muted-foreground">
+                        {entry.createdAtLabel}
+                      </td>
+                      <td className="px-3 py-2 type-body font-medium text-foreground">
+                        {entry.actorName}
+                      </td>
+                      <td className="px-3 py-2 type-body text-muted-foreground">
+                        {entry.role === null
+                          ? t("audit.role")
+                          : t(ROLE_LABEL_KEYS[entry.role])}
+                      </td>
+                      <td className="px-3 py-2 type-body text-muted-foreground">
+                        {entry.capability === null
+                          ? t("audit.capability")
+                          : t(ROLE_CAPABILITY_LABEL_KEYS[entry.capability])}
+                      </td>
+                      <td className="px-3 py-2">
+                        <Badge variant={auditBadgeVariant(entry)}>
+                          {t(rolePermissionAuditStateKey(entry.action, entry.granted))}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

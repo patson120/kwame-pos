@@ -44,18 +44,18 @@ export async function PaymentMethodsCard({
       </CardHeader>
       <CardContent>
         {methods.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("paymentMethods.empty")}
           </p>
         ) : (
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse">
             <caption className="sr-only">{t("paymentMethods.title")}</caption>
             <thead>
-              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th scope="col" className="py-2 pr-3 font-medium">
+              <tr className="border-b border-border-subtle text-left">
+                <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                   {t("paymentMethods.method")}
                 </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
+                <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                   {t("paymentMethods.countLabel")}
                 </th>
                 <th scope="col" className="py-2 text-right font-medium">
@@ -65,14 +65,14 @@ export async function PaymentMethodsCard({
             </thead>
             <tbody>
               {methods.map((method) => (
-                <tr key={method.method} className="border-b border-border">
-                  <th scope="row" className="py-2 pr-3 text-left font-medium">
+                <tr key={method.method} className="border-b border-border-subtle">
+                  <th scope="row" className="px-3 py-2 text-left type-body font-medium text-foreground">
                     {t(ANALYTICS_PAYMENT_METHOD_LABEL_KEYS[method.method])}
                   </th>
-                  <td className="py-2 pr-3 text-muted-foreground">
+                  <td className="px-3 py-2 type-body text-muted-foreground">
                     {t("paymentMethods.count", { count: method.count })}
                   </td>
-                  <td className="py-2 text-right">
+                  <td className="px-3 py-2 text-right">
                     <Amount value={method.amount} />
                   </td>
                 </tr>

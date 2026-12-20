@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 
 import { AnomalyReport } from "@/components/audit/anomaly-report";
 import { AuditExportButtons } from "@/components/audit/audit-export-buttons";
-import { AuditFilters } from "@/components/audit/audit-filters";
+import { AuditLogSection } from "@/components/audit/audit-log-section";
 import { AuditLogTable } from "@/components/audit/audit-log-table";
+import { KpiTile } from "@/components/analytics/pattern-kit";
 import { parseAuditQuery, toAuditFilters } from "@/lib/audit-query";
 import { auth } from "@/server/auth/config";
 import { readWeeklyAnomalyReport } from "@/server/audit/anomalies";
@@ -17,7 +18,7 @@ import {
 /**
  * Écran du **journal d'audit** — `FCT-805`, `SEC-01`, `SEC-04`, `RG-029`,
  * `I18N-03`, `NFR-03`, décisions `D4` à `D11` de l'architecte (sous-lot
- * `P4.4`).
+ * `P4.4`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Ce que porte l'écran
  *
@@ -45,6 +46,18 @@ import {
  *
  * L'écran dépend de la session et de l'état de la base : le rendu est donc
  * **dynamique**.
+ *
+ * ## La restructuration de l'écran (`P10.3`)
+ *
+ * - **en-tête collant** : le titre et la mention « lecture seule » restent
+ *   lisibles pendant le défilement du journal ;
+ * - **tuiles KPI** : entrées du journal · anomalies de la période ;
+ * - **grappe des filtres** : les filtres et les exports partagent la même
+ *   carte — ils portent le même état ;
+ * - **table à en-tête collant** et **densité compacte** (36 px) : le journal
+ *   est une **liste longue** de consultation, et aucune de ses lignes n'est
+ *   une cible tactile ;
+ * - **squelette** pendant le rechargement du journal.
  */
 export const dynamic = "force-dynamic";
 
@@ -92,21 +105,63 @@ export default async function AdminAuditPage({
 
   const t = await getTranslations("audit");
 
+  /*
+   * Les **anomalies** de la période sont comptées **à partir du rapport**
+   * relu par le serveur : les écarts de caisse et les dépassements de seuil.
+   * L'interface ne redérive aucun seuil (`SEC-04`, `D8`).
+   */
+  const anomalyCount =
+    report.cashDifferences.length +
+    report.cancellations.filter((entry) => entry.isFrequent).length +
+    report.excessiveDiscounts.filter((entry) => entry.isFrequent).length;
+
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre et la mention « lecture
+       * seule » restent lisibles pendant le défilement du journal.
+       */}
+      <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-1 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
+        <p className="type-caption text-muted-foreground">{t("readOnly")}</p>
       </header>
 
-      <AuditFilters state={state} users={users} actions={actions} />
+      {/*
+       * Les **tuiles KPI** (`P10.3`) : le volume des entrées consultées et
+       * le nombre d'anomalies relevées sur la période.
+       */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <KpiTile
+          label={t("table.title")}
+          value={<span className="tabular-nums">{String(page.total)}</span>}
+          hint={t("readOnly")}
+        />
 
-      <AuditExportButtons state={state} />
+        <KpiTile
+          label={t("anomalies.title")}
+          value={<span className="tabular-nums">{String(anomalyCount)}</span>}
+          hint={t("anomalies.period", {
+            start: report.startCivil,
+            end: report.endCivil,
+          })}
+          tone={anomalyCount > 0 ? "warning" : "primary"}
+        />
+      </div>
 
-      <AuditLogTable page={page} state={state} />
+      {/*
+       * La **grappe de consultation** : les filtres, les exports et le
+       * journal. Le tableau est rendu par le serveur ; le composant client
+       * qui l'encadre affiche le **squelette** pendant le rechargement.
+       */}
+      <AuditLogSection
+        state={state}
+        users={users}
+        actions={actions}
+        exports={<AuditExportButtons state={state} />}
+      >
+        <AuditLogTable page={page} state={state} />
+      </AuditLogSection>
 
       <AnomalyReport report={report} />
     </section>

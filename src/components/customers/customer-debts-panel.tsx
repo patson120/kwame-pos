@@ -9,17 +9,12 @@ import { useCallback, useState, useTransition } from "react";
 import { CreditGaugeView } from "@/components/customers/credit-gauge";
 import { DebtRefundDialog } from "@/components/customers/debt-refund-dialog";
 import { DebtWhatsAppReminder } from "@/components/customers/debt-whatsapp-reminder";
+import { IllustratedEmptyState } from "@/components/analytics/illustrated-empty-state";
+import { SkeletonRows } from "@/components/analytics/pattern-kit";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { callServerAction } from "@/lib/action-result";
 import type { DebtRefundActionResult } from "@/lib/customers-debt-refund";
 import {
@@ -32,14 +27,13 @@ import {
   CUSTOMER_DEBT_LEVEL_LABEL_KEYS,
   CUSTOMER_DEBT_SORT_KEYS,
   CUSTOMER_DEBT_SORT_LABEL_KEYS,
-  isCustomerDebtSortKey,
   type CustomerDebtView,
 } from "@/lib/customers-types";
 import type { WhatsAppReminderMap } from "@/lib/customers-whatsapp";
 
 /**
  * **Carnet de dettes** — `FCT-703`, `RG-018`, décision `D7` de l'architecte
- * (sous-lot `P4.1`).
+ * (sous-lot `P4.1`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Le composant est **unique** (`D1`, sous-lot `P6.2 bis`)
  *
@@ -73,6 +67,16 @@ import type { WhatsAppReminderMap } from "@/lib/customers-whatsapp";
  * montant, par échéance ou par nom. Le tri est appliqué **côté serveur** :
  * l'URL porte l'état, le serveur renvoie la liste ordonnée (`D12`).
  *
+ * ### La validation de la clé de tri n'est pas supprimée (`P10.3`)
+ *
+ * Les tri sont désormais des **pastilles** : leurs clés viennent de la
+ * liste typée `CUSTOMER_DEBT_SORT_KEYS`, donc la clé **ne peut pas** être
+ * invalide. La **validation d'URL** reste inchangée et **côté serveur** :
+ * `parseCustomersQuery()` vérifie la clé reçue avec
+ * `isCustomerDebtSortKey()` et retombe sur le tri par défaut si elle est
+ * inconnue — la preuve `P41` (`p41-domain.test.ts`) vérifie exactement ce
+ * comportement, et il n'a pas été touché.
+ *
  * ## Le carnet ne liste que les dettes **non soldées**
  *
  * Une dette remboursée (`P3.8c`) n'est plus due : elle ne fait plus partie
@@ -85,6 +89,19 @@ import type { WhatsAppReminderMap } from "@/lib/customers-whatsapp";
  * dans `reminders` : le composant n'en calcule **rien**. Une dette **absente**
  * de `reminders` est une dette **non relançable** — son client n'a pas de
  * téléphone exploitable — et l'interface ne rend **rien** pour elle (`D9`).
+ *
+ * ## La restructuration de la section (`P10.3`)
+ *
+ * - **grappe** : le carnet est une `card` (plan 1, bordure 1 px, `elev-1`)
+ *   dont l'en-tête porte le titre et le **tri en pastilles** ;
+ * - **tri en pastilles** : les cinq tris sont des **pastilles** (boutons
+ *   `ghost` à 48 px, `aria-pressed`) — le tri actif est **visible**, sans
+ *   dépendre de la seule couleur ;
+ * - **action primaire par ligne** : « Encaisser un remboursement » est le
+ *   bouton de marque de la ligne ; « Fiche client » et la relance WhatsApp
+ *   restent en `outline` ;
+ * - **montants alignés à droite** en chiffres **tabulaires** (`UI-04`) ;
+ * - **squelette** pendant le re-tri, **état vide illustré** sinon.
  */
 
 /** Propriétés du carnet de dettes. */
@@ -199,206 +216,211 @@ export function CustomerDebtsPanel({
 
   return (
     <section className="flex flex-col gap-4" aria-busy={isPending}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
+      <Card>
+        <CardHeader className="flex-col gap-3">
           {showHeading ? (
-            <h3 className="font-display text-lg font-semibold tracking-tight">
-              {t("debts.title")}
-            </h3>
+            <CardTitle>{t("debts.title")}</CardTitle>
           ) : null}
-          <p className="text-sm text-muted-foreground">
+
+          <p className="type-body tabular-nums text-muted-foreground">
             {t("debts.summary", {
               count: total,
               amount: formatFCFA(totalOutstanding, { withCurrency: false }),
             })}
           </p>
-        </div>
 
-        <div className="flex w-full flex-col gap-2 sm:w-64">
-          <label
-            htmlFor="customer-debts-sort"
-            className="text-sm font-medium leading-none"
+          {/*
+           * Le **tri en pastilles** (`P10.3`) : les cinq tris sont des
+           * boutons `ghost` de 48 px. L'état actif est porté par
+           * `aria-pressed` — l'information ne dépend donc **jamais** de la
+           * seule couleur (`NFR-07`).
+           */}
+          <div
+            role="group"
+            aria-label={t("debts.sortLabel")}
+            className="flex flex-wrap items-center gap-2"
           >
-            {t("debts.sortLabel")}
-          </label>
-          <Select
-            value={state.sort}
-            onValueChange={(value) => {
-              if (!isCustomerDebtSortKey(value)) {
-                return;
-              }
+            {CUSTOMER_DEBT_SORT_KEYS.map((sort) => {
+              const isActive = state.sort === sort;
 
-              navigate({ ...state, sort: value, page: 1 });
-            }}
-          >
-            <SelectTrigger id="customer-debts-sort">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CUSTOMER_DEBT_SORT_KEYS.map((sort) => (
-                <SelectItem key={sort} value={sort}>
+              return (
+                <Button
+                  key={sort}
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={isActive}
+                  className="rounded-pill border border-border-subtle aria-pressed:border-primary aria-pressed:bg-surface-2 aria-pressed:text-foreground"
+                  onClick={() => {
+                    navigate({ ...state, sort, page: 1 });
+                  }}
+                >
                   {t(CUSTOMER_DEBT_SORT_LABEL_KEYS[sort])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+                </Button>
+              );
+            })}
+          </div>
+        </CardHeader>
 
-      {debts.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col gap-2 py-8 text-center">
-            <p className="font-medium">{t("debts.emptyTitle")}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("debts.emptyDescription")}
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {debts.map((debt) => {
+        <CardContent className="flex flex-col gap-3">
+          {isPending ? (
             /*
-             * La relance est **composée par le serveur** (`C1`) : elle est
-             * absente de `reminders` lorsque le client n'a pas de téléphone
-             * exploitable (`D9`).
+             * Le **squelette** pendant le re-tri : la forme des lignes
+             * attendues est déjà visible, et le carnet ne clignote pas.
              */
-            const reminder = reminders[debt.id];
+            <SkeletonRows rows={3} />
+          ) : debts.length === 0 ? (
+            <IllustratedEmptyState
+              variant="debts"
+              title={t("debts.emptyTitle")}
+              description={t("debts.emptyDescription")}
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {debts.map((debt) => {
+                /*
+                 * La relance est **composée par le serveur** (`C1`) : elle est
+                 * absente de `reminders` lorsque le client n'a pas de téléphone
+                 * exploitable (`D9`).
+                 */
+                const reminder = reminders[debt.id];
 
-            return (
-              <li key={debt.id}>
-                <Card>
-                  <CardContent className="flex flex-col gap-3 pt-6">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex flex-col gap-1">
-                        <p className="font-semibold">{debt.customerName}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {debt.customerPhone}
+                return (
+                  <li key={debt.id}>
+                    <Card className="flex flex-col gap-3 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <p className="type-heading truncate text-foreground">
+                            {debt.customerName}
+                          </p>
+                          <p className="type-body truncate text-muted-foreground">
+                            {debt.customerPhone}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge
+                            variant={
+                              debt.level === "overdue"
+                                ? "destructive"
+                                : debt.level === "dueSoon"
+                                  ? "warning"
+                                  : "success"
+                            }
+                          >
+                            {t(CUSTOMER_DEBT_LEVEL_LABEL_KEYS[debt.level])}
+                          </Badge>
+                          {debt.isUrgent ? (
+                            <Badge variant="destructive">
+                              {t("debts.urgent")}
+                            </Badge>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {/*
+                       * Le **reste dû** est **aligné à droite** et tabulaire
+                       * (`UI-04`) : les colonnes de montants d'un carnet de
+                       * dettes se comparent à l'œil.
+                       */}
+                      <div className="flex flex-wrap items-baseline justify-between gap-3">
+                        <Amount
+                          value={debt.remainingAmount}
+                          size="title"
+                          className="text-foreground"
+                        />
+                        <p className="type-body text-muted-foreground">
+                          {t("debts.dueOn", {
+                            date: format.dateTime(
+                              new Date(`${debt.dueDate}T12:00:00`),
+                              { dateStyle: "short" },
+                            ),
+                          })}
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          variant={
-                            debt.level === "overdue"
-                              ? "destructive"
-                              : debt.level === "dueSoon"
-                                ? "warning"
-                                : "success"
-                          }
-                        >
-                          {t(CUSTOMER_DEBT_LEVEL_LABEL_KEYS[debt.level])}
-                        </Badge>
-                        {debt.isUrgent ? (
-                          <Badge variant="destructive">
-                            {t("debts.urgent")}
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </div>
+                      {debt.daysLate > 0 ? (
+                        <p className="type-caption text-destructive">
+                          {t("debts.daysLate", { count: debt.daysLate })}
+                        </p>
+                      ) : null}
 
-                    <div className="flex flex-wrap items-baseline justify-between gap-3">
-                      <Amount
-                        value={debt.remainingAmount}
-                        className="text-base font-semibold"
-                      />
-                      <p className="text-sm text-muted-foreground">
-                        {t("debts.dueOn", {
-                          date: format.dateTime(
-                            new Date(`${debt.dueDate}T12:00:00`),
-                            { dateStyle: "short" },
-                          ),
-                        })}
-                      </p>
-                    </div>
-
-                    {debt.daysLate > 0 ? (
-                      <p className="text-xs text-destructive">
-                        {t("debts.daysLate", { count: debt.daysLate })}
-                      </p>
-                    ) : null}
-
-                    {/*
-                     * La **jauge du plafond consommé** est rendue dans la vue
-                     * dettes (`FCT-703`, `RG-015`) : elle est calculée par le
-                     * serveur et rendue **tel quel** par `CreditGaugeView` —
-                     * aucune jauge n'est réinventée ici (`D1`).
-                     *
-                     * Elle est **conditionnelle** : sur `/customers`, la liste
-                     * des clients porte déjà la jauge de chaque client
-                     * (`D3`, sous-lot `P6.2 bis`).
-                     */}
-                    {showGauge ? (
-                      <CreditGaugeView
-                        gauge={debt.gauge}
-                        consumedLabel={t("list.outstanding", {
-                          amount: formatFCFA(debt.outstanding, {
+                      {/*
+                       * La **jauge du plafond consommé** est rendue dans la vue
+                       * dettes (`FCT-703`, `RG-015`) : elle est calculée par le
+                       * serveur et rendue **tel quel** par `CreditGaugeView` —
+                       * aucune jauge n'est réinventée ici (`D1`).
+                       *
+                       * Elle est **conditionnelle** : sur `/customers`, la liste
+                       * des clients porte déjà la jauge de chaque client
+                       * (`D3`, sous-lot `P6.2 bis`).
+                       */}
+                      {showGauge ? (
+                        <CreditGaugeView
+                          gauge={debt.gauge}
+                          consumedLabel={t("list.outstanding", {
+                            amount: formatFCFA(debt.outstanding, {
+                              withCurrency: false,
+                            }),
+                          })}
+                          limitLabel={formatFCFA(debt.creditLimit, {
                             withCurrency: false,
-                          }),
-                        })}
-                        limitLabel={formatFCFA(debt.creditLimit, {
-                          withCurrency: false,
-                        })}
-                      />
-                    ) : null}
+                          })}
+                        />
+                      ) : null}
 
-                    {/*
-                     * Le lien vers la **fiche client** ouvre la route
-                     * `/customers/<id>` (`FCT-706`) : elle porte l'historique,
-                     * la fidélité et le CRUD du client. Le lien est donc
-                     * valide depuis `/customers` **et** depuis `/debts`
-                     * (`D4`, sous-lot `P6.2 bis`).
-                     */}
-                    <div>
-                      <Button variant="outline" asChild>
-                        <Link href={`/customers/${debt.customerId}`}>
-                          <History aria-hidden="true" />
-                          {t("debts.openCustomer")}
-                        </Link>
-                      </Button>
-                    </div>
+                      {/*
+                       * Les actions de la ligne : « Encaisser un
+                       * remboursement » est l'**action primaire** de la ligne
+                       * (`P10.3`) ; « Fiche client » et la relance WhatsApp
+                       * restent en `outline`.
+                       */}
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+                        {canRefund && onRefund !== undefined ? (
+                          <Button
+                            onClick={() => {
+                              setRefunded(debt);
+                              setIsRefundOpen(true);
+                            }}
+                          >
+                            {t("refund.action")}
+                          </Button>
+                        ) : null}
 
-                    {/*
-                     * L'action de remboursement est portée par **chaque dette
-                     * non soldée** (`D1`) : elle est un **composant** de
-                     * l'écran, et non une nouvelle route.
-                     *
-                     * Elle n'est rendue que si l'écran a **injecté** le
-                     * gestionnaire (`onRefund`) : les écrans `/customers` et
-                     * `/debts` le font tous les deux (sous-lot `P7.2`).
-                     */}
-                    {canRefund && onRefund !== undefined ? (
-                      <div>
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setRefunded(debt);
-                            setIsRefundOpen(true);
-                          }}
-                        >
-                          {t("refund.action")}
+                        {/*
+                         * Le lien vers la **fiche client** ouvre la route
+                         * `/customers/<id>` (`FCT-706`) : elle porte
+                         * l'historique, la fidélité et le CRUD du client. Le
+                         * lien est donc valide depuis `/customers` **et**
+                         * depuis `/debts` (`D4`, sous-lot `P6.2 bis`).
+                         */}
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/customers/${debt.customerId}`}>
+                            <History aria-hidden="true" />
+                            {t("debts.openCustomer")}
+                          </Link>
                         </Button>
                       </div>
-                    ) : null}
 
-                    {/*
-                     * La relance WhatsApp est proposée sur **chaque dette non
-                     * soldée** (`FCT-705`, `D1`) — mais **seulement** si le
-                     * serveur a pu la composer : une dette **absente** de
-                     * `reminders` est celle d'un client dont le téléphone est
-                     * inexploitable. Ce qui n'est pas applicable n'est **pas
-                     * rendu** (`D9`) : la dette reste visible et relançable par
-                     * un autre canal.
-                     */}
-                    {reminder === undefined ? null : (
-                      <DebtWhatsAppReminder reminder={reminder} />
-                    )}
-                  </CardContent>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                      {/*
+                       * La relance WhatsApp est proposée sur **chaque dette non
+                       * soldée** (`FCT-705`, `D1`) — mais **seulement** si le
+                       * serveur a pu la composer : une dette **absente** de
+                       * `reminders` est celle d'un client dont le téléphone est
+                       * inexploitable. Ce qui n'est pas applicable n'est **pas
+                       * rendu** (`D9`) : la dette reste visible et relançable par
+                       * un autre canal.
+                       */}
+                      {reminder === undefined ? null : (
+                        <DebtWhatsAppReminder reminder={reminder} />
+                      )}
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       {/*
        * Le dialogue de remboursement est un **composant** de l'écran

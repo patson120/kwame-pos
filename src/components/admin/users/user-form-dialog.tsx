@@ -212,7 +212,7 @@ export function UserFormDialog({
               value={email}
               onChange={(event) => { setEmail(event.target.value); }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("fields.emailHint")}
             </p>
           </div>
@@ -227,7 +227,7 @@ export function UserFormDialog({
               value={phone}
               onChange={(event) => { setPhone(event.target.value); }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("fields.phoneHint")}
             </p>
           </div>
@@ -289,7 +289,7 @@ export function UserFormDialog({
                 value={pin}
                 onChange={(event) => { setPin(event.target.value); }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("fields.pinHint")}
               </p>
             </div>
@@ -308,18 +308,18 @@ export function UserFormDialog({
                 value={password}
                 onChange={(event) => { setPassword(event.target.value); }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {isCreate
                   ? t("fields.passwordHint")
                   : t("fields.passwordRequiredHint")}
               </p>
             </div>
           ) : roleAcceptsPassword(role) ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("fields.passwordExistingHint")}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("fields.passwordRoleHint")}
             </p>
           )}
@@ -327,7 +327,7 @@ export function UserFormDialog({
           {errorCode !== null ? (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(USER_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

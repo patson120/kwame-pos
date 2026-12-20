@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { callServerAction } from "@/lib/action-result";
 import { exportDashboardReportCsvAction } from "@/server/analytics/actions";
 
@@ -54,8 +55,10 @@ function downloadCsv(filename: string, content: string): void {
  */
 export function DashboardExportButton() {
   const t = useTranslations("analytics");
+  const tToast = useTranslations("toast");
   const [isPending, startTransition] = useTransition();
   const [hasFailed, setHasFailed] = useState(false);
+  const toast = useToast();
 
   /**
    * Demande l'export au serveur puis télécharge le fichier produit.
@@ -75,13 +78,23 @@ export function DashboardExportButton() {
       }
 
       downloadCsv(result.filename, result.content);
+      toast.success(tToast("exportDone"));
     });
   }
 
   return (
     <div className="flex flex-col gap-2">
+      {/*
+       * L'état **de préparation** reste **en ligne** (`aria-live`) : il est
+       * lu par les lecteurs d'écran pendant que le fichier est produit. La
+       * **fin** de l'export est, elle, portée par le **toast** — qui est lui
+       * aussi annoncé (`role="status"`, `aria-live="polite"`).
+       */}
+      <p aria-live="polite" className="sr-only">
+        {isPending ? t("exports.exporting") : ""}
+      </p>
+
       <Button
-        variant="outline"
         disabled={isPending}
         onClick={() => {
           handleExport();
@@ -92,7 +105,7 @@ export function DashboardExportButton() {
       </Button>
 
       {hasFailed ? (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <p role="alert" className="type-body font-medium text-destructive">
           {t("exports.failed")}
         </p>
       ) : null}

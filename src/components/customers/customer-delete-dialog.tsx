@@ -103,7 +103,7 @@ export function CustomerDeleteDialog({
         </DialogHeader>
 
         {customer?.hasHistory === true ? (
-          <p className="rounded-2xl border border-border bg-secondary px-4 py-3 text-sm text-muted-foreground">
+          <p className="rounded-field border border-border-subtle bg-surface-2 px-4 py-3 type-body text-muted-foreground">
             {t("delete.historyWarning")}
           </p>
         ) : null}
@@ -111,7 +111,7 @@ export function CustomerDeleteDialog({
         {errorCode === null ? null : (
           <p
             role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
           >
             {t(CUSTOMER_ERROR_MESSAGE_KEYS[errorCode])}
           </p>

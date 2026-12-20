@@ -1,15 +1,13 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 
+import { CustomerHistoryPagination } from "@/components/customers/customer-history-pagination";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatFCFA } from "@/lib/format";
-import {
-  buildCustomerHistoryHref,
-  type CustomerHistoryQueryState,
-} from "@/lib/customers-history-query";
+import type { CustomerHistoryQueryState } from "@/lib/customers-history-query";
 import {
   CUSTOMER_HISTORY_DEBT_STATUS_LABEL_KEYS,
   CUSTOMER_HISTORY_SALE_STATUS_LABEL_KEYS,
@@ -25,8 +23,8 @@ import type { CustomerHistoryResult } from "@/server/customers/history-service";
 
 /**
  * **Fiche client complète** — `FCT-706`, `RG-018`, `RG-019`, `RG-029`,
- * `I18N-03`, `I18N-04`, décisions `D1` à `D18` de l'architecte (sous-lot
- * `P4.2c`).
+ * `I18N-03`, `I18N-04`, `SEC-01`, `CTX-04`, décisions `D1` à `D18` de
+ * l'architecte (sous-lot `P4.2c`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## L'écran ne **dérive** rien
  *
@@ -50,6 +48,16 @@ import type { CustomerHistoryResult } from "@/server/customers/history-service";
  * Le client ne reçoit jamais l'historique complet : il reçoit **une page** de
  * ventes et **une page** de dettes. Les liens de pagination reconstruisent
  * l'URL à partir de l'état courant : la page affichée reste partageable.
+ *
+ * ## La restructuration de la fiche (`P10.3`)
+ *
+ * | Règle | Application |
+ * | :--- | :--- |
+ * | **en-tête collant** | le titre de la fiche et le retour au carnet restent lisible pendant le défilement |
+ * | **fiche d'identité en tête** | la carte d'identité est la **première** surface de la fiche (`elev-1`) |
+ * | **sections nettes** | synthèse · achats · dettes — trois blocs distincts, jamais un flux continu |
+ * | **totaux alignés** | les montants sont **alignés à droite** et **tabulaires** (`UI-04`) |
+ * | **hiérarchie** | `type-title` (titre) → `type-heading` (sections) → `type-body` / `type-caption` (contenu) |
  */
 
 /** Propriétés de la fiche client. */
@@ -101,48 +109,52 @@ export async function CustomerHistoryView({
   const { customer, aggregates, sales, debts } = result;
 
   return (
-    <section className="flex flex-col gap-8">
-      <header className="flex flex-col gap-3">
+    <section className="flex flex-col gap-6">
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de la fiche et le retour
+       * au carnet restent lisible pendant le défilement de l'historique.
+       */}
+      <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-3 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         <div>
-          <Button variant="outline" asChild>
+          <Button variant="outline" size="sm" asChild>
             <Link href="/customers">{t("history.back")}</Link>
           </Button>
         </div>
 
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl font-semibold tracking-tight">
-            {t("history.title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="type-title text-foreground">{t("history.title")}</h2>
+          <p className="type-body text-muted-foreground">
             {t("history.subtitle")}
           </p>
         </div>
       </header>
 
       {/*
-       * L'identité du client : nom **tel que stocké** (`I18N-04`), téléphone,
-       * quartier, langue préférée et plafond de crédit.
+       * La **fiche d'identité** ouvre la page (`P10.3`) : nom **tel que
+       * stocké** (`I18N-04`), téléphone, quartier, langue préférée et plafond
+       * de crédit. C'est la surface **la plus haute** de la fiche : elle
+       * identifie le dossier avant tout agrégat.
        */}
       <Card>
         <CardHeader>
-          <CardTitle>{customer.name}</CardTitle>
+          <CardTitle className="type-title">{customer.name}</CardTitle>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-1">
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("history.identity.phone", { phone: customer.phone })}
           </p>
           {customer.address === null ? null : (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("history.identity.address", { address: customer.address })}
             </p>
           )}
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("history.identity.language", {
               language: t(CUSTOMER_LANGUAGE_LABEL_KEYS[customer.preferredLang]),
             })}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body tabular-nums text-muted-foreground">
             {t("history.identity.creditLimit", {
               amount: formatFCFA(customer.creditLimit, { withCurrency: false }),
             })}
@@ -152,7 +164,8 @@ export async function CustomerHistoryView({
 
       {/*
        * Les agrégats : ils portent sur **toutes** les ventes et dettes du
-       * client, et non sur la seule page affichée (`D4`).
+       * client, et non sur la seule page affichée (`D4`). Les montants sont
+       * **alignés à droite** et **tabulaires** (`UI-04`).
        */}
       <Card>
         <CardHeader>
@@ -162,13 +175,13 @@ export async function CustomerHistoryView({
         <CardContent className="flex flex-col gap-4">
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
             <div className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {t("history.summary.purchases")}
               </dt>
-              <dd>
-                <Amount value={aggregates.totalPurchases} className="text-lg font-semibold" />
+              <dd className="text-right">
+                <Amount value={aggregates.totalPurchases} size="title" />
               </dd>
-              <dd className="text-xs text-muted-foreground">
+              <dd className="type-caption text-right text-muted-foreground">
                 {t("history.summary.purchasesCount", {
                   count: aggregates.paidSaleCount,
                 })}
@@ -176,13 +189,13 @@ export async function CustomerHistoryView({
             </div>
 
             <div className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {t("history.summary.refunded")}
               </dt>
-              <dd>
-                <Amount value={aggregates.totalRefunded} className="text-lg font-semibold" />
+              <dd className="text-right">
+                <Amount value={aggregates.totalRefunded} size="title" />
               </dd>
-              <dd className="text-xs text-muted-foreground">
+              <dd className="type-caption text-right text-muted-foreground">
                 {t("history.summary.refundedCount", {
                   count: aggregates.refundedSaleCount,
                 })}
@@ -190,46 +203,46 @@ export async function CustomerHistoryView({
             </div>
 
             <div className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {t("history.summary.outstanding")}
               </dt>
-              <dd>
-                <Amount value={aggregates.outstanding} className="text-lg font-semibold" />
+              <dd className="text-right">
+                <Amount value={aggregates.outstanding} size="title" />
               </dd>
             </div>
 
             <div className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {t("history.summary.debtPayments")}
               </dt>
-              <dd>
-                <Amount value={aggregates.totalDebtPayments} className="text-lg font-semibold" />
+              <dd className="text-right">
+                <Amount value={aggregates.totalDebtPayments} size="title" />
               </dd>
             </div>
 
             <div className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {t("history.summary.pointsEarned")}
               </dt>
-              <dd className="text-lg font-semibold tabular-nums">
+              <dd className="type-title text-amount text-right text-foreground">
                 {aggregates.pointsEarned}
               </dd>
             </div>
 
             <div className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {t("history.summary.pointsRedeemed")}
               </dt>
-              <dd className="text-lg font-semibold tabular-nums">
+              <dd className="type-title text-amount text-right text-foreground">
                 {aggregates.pointsRedeemed}
               </dd>
             </div>
 
             <div className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {t("history.summary.pointsBalance")}
               </dt>
-              <dd className="text-lg font-semibold tabular-nums">
+              <dd className="type-title text-amount text-right text-foreground">
                 {aggregates.pointsBalance}
               </dd>
             </div>
@@ -241,7 +254,7 @@ export async function CustomerHistoryView({
            * annoncée — jamais de silence trompeur (`D3`).
            */}
           {aggregates.openSaleCount > 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("history.summary.excludedOpen", {
                 count: aggregates.openSaleCount,
               })}
@@ -249,7 +262,7 @@ export async function CustomerHistoryView({
           ) : null}
 
           {aggregates.cancelledSaleCount > 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("history.summary.excludedCancelled", {
                 count: aggregates.cancelledSaleCount,
               })}
@@ -267,18 +280,18 @@ export async function CustomerHistoryView({
       <Card>
         <CardHeader>
           <CardTitle>{t("history.sales.title")}</CardTitle>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("history.sales.subtitle")}
           </p>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-4">
           {sales.items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("history.sales.empty")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3">
               {sales.items.map((sale) => {
                 const methodKey = customerHistoryMethodLabelKey(
                   sale.paymentMethod,
@@ -287,27 +300,27 @@ export async function CustomerHistoryView({
                 return (
                   <li
                     key={sale.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"
+                    className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-1 p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-col gap-1">
-                        <p className="font-semibold">
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <p className="type-heading truncate text-foreground">
                           {t("history.sales.invoice", {
                             invoice: sale.invoiceNo,
                           })}
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="type-body text-muted-foreground">
                           {t("history.sales.soldAt", {
                             date: formatHistoryInstant(sale.soldAt, locale),
                           })}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-caption text-muted-foreground">
                           {t("history.sales.cashier", {
                             name: sale.cashierName,
                           })}
                         </p>
                         {methodKey === null ? null : (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="type-caption text-muted-foreground">
                             {t("history.sales.paymentMethod", {
                               method: t(methodKey),
                             })}
@@ -326,30 +339,36 @@ export async function CustomerHistoryView({
                       </Badge>
                     </div>
 
+                    {/*
+                     * Le tableau des lignes : les **montants** sont alignés à
+                     * droite et tabulaires (`UI-04`). Aucune largeur de colonne
+                     * n'est figée : les libellés **anglais** sont plus longs
+                     * (`I18N-03`).
+                     */}
                     <div className="overflow-x-auto">
-                      <p className="pb-2 text-xs uppercase tracking-wide text-muted-foreground">
+                      <p className="pb-2 type-label text-muted-foreground">
                         {t("history.sales.items")}
                       </p>
 
-                      <table className="w-full min-w-[36rem] border-collapse text-sm">
+                      <table className="w-full min-w-[36rem] border-collapse">
                         <caption className="sr-only">
                           {t("history.sales.items")}
                         </caption>
                         <thead>
-                          <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                            <th scope="col" className="px-2 py-2">
+                          <tr className="border-b border-border-subtle text-left">
+                            <th scope="col" className="px-2 py-2 type-label text-muted-foreground">
                               {t("history.sales.columns.product")}
                             </th>
-                            <th scope="col" className="px-2 py-2">
+                            <th scope="col" className="px-2 py-2 type-label text-muted-foreground">
                               {t("history.sales.columns.quantity")}
                             </th>
-                            <th scope="col" className="px-2 py-2">
+                            <th scope="col" className="px-2 py-2 text-right type-label text-muted-foreground">
                               {t("history.sales.columns.unitPrice")}
                             </th>
-                            <th scope="col" className="px-2 py-2">
+                            <th scope="col" className="px-2 py-2 text-right type-label text-muted-foreground">
                               {t("history.sales.columns.discount")}
                             </th>
-                            <th scope="col" className="px-2 py-2">
+                            <th scope="col" className="px-2 py-2 text-right type-label text-muted-foreground">
                               {t("history.sales.columns.total")}
                             </th>
                           </tr>
@@ -359,9 +378,9 @@ export async function CustomerHistoryView({
                           {sale.items.map((item) => (
                             <tr
                               key={item.id}
-                              className="border-b border-border/60"
+                              className="border-b border-border-subtle"
                             >
-                              <td className="px-2 py-2">
+                              <td className="px-2 py-2 type-body">
                                 <span className="flex flex-wrap items-center gap-2">
                                   <span className="font-medium">
                                     {item.productName}
@@ -378,16 +397,16 @@ export async function CustomerHistoryView({
                                   ) : null}
                                 </span>
                               </td>
-                              <td className="px-2 py-2 tabular-nums">
+                              <td className="px-2 py-2 type-body tabular-nums">
                                 {formatHistoryQuantity(item.quantity, locale)}
                               </td>
-                              <td className="px-2 py-2">
+                              <td className="px-2 py-2 text-right">
                                 <Amount value={item.unitPrice} withCurrency={false} />
                               </td>
-                              <td className="px-2 py-2">
+                              <td className="px-2 py-2 text-right">
                                 <Amount value={item.discount} withCurrency={false} />
                               </td>
-                              <td className="px-2 py-2">
+                              <td className="px-2 py-2 text-right">
                                 <Amount value={item.totalPrice} withCurrency={false} />
                               </td>
                             </tr>
@@ -398,19 +417,16 @@ export async function CustomerHistoryView({
 
                     <div className="flex flex-col gap-1">
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm text-muted-foreground">
+                        <span className="type-body text-muted-foreground">
                           {t("history.sales.ticketDiscount")}
                         </span>
                         <Amount value={sale.discountAmount} />
                       </div>
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="font-medium">
+                        <span className="type-body font-medium">
                           {t("history.sales.total")}
                         </span>
-                        <Amount
-                          value={sale.totalAmount}
-                          className="text-base font-semibold"
-                        />
+                        <Amount value={sale.totalAmount} size="title" />
                       </div>
                     </div>
 
@@ -418,7 +434,7 @@ export async function CustomerHistoryView({
                      * Les points sont **figés** sur la vente : ils sont lus,
                      * jamais recalculés (`D8`).
                      */}
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 type-caption text-muted-foreground">
                       <span>
                         {t("history.sales.pointsEarned", {
                           count: sale.loyaltyPointsEarned,
@@ -443,52 +459,13 @@ export async function CustomerHistoryView({
             </ul>
           )}
 
-          {sales.pageCount > 1 ? (
-            <nav
-              aria-label={t("history.pagination.sales", {
-                page: sales.page,
-                count: sales.pageCount,
-              })}
-              className="flex flex-wrap items-center justify-between gap-3"
-            >
-              {sales.page > 1 ? (
-                <Button variant="outline" asChild>
-                  <Link
-                    href={buildCustomerHistoryHref(customer.id, {
-                      ...state,
-                      salesPage: sales.page - 1,
-                    })}
-                  >
-                    {t("history.pagination.previous")}
-                  </Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-
-              <span className="text-sm text-muted-foreground">
-                {t("history.pagination.sales", {
-                  page: sales.page,
-                  count: sales.pageCount,
-                })}
-              </span>
-
-              {sales.page < sales.pageCount ? (
-                <Button variant="outline" asChild>
-                  <Link
-                    href={buildCustomerHistoryHref(customer.id, {
-                      ...state,
-                      salesPage: sales.page + 1,
-                    })}
-                  >
-                    {t("history.pagination.next")}
-                  </Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-            </nav>
-          ) : null}
+          <CustomerHistoryPagination
+            customerId={customer.id}
+            state={state}
+            page={sales.page}
+            pageCount={sales.pageCount}
+            scope="sales"
+          />
         </CardContent>
       </Card>
 
@@ -500,18 +477,18 @@ export async function CustomerHistoryView({
       <Card>
         <CardHeader>
           <CardTitle>{t("history.debts.title")}</CardTitle>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("history.debts.subtitle")}
           </p>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-4">
           {debts.items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("history.debts.empty")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3">
               {debts.items.map((debt) => {
                 const persistedKey =
                   CUSTOMER_HISTORY_DEBT_STATUS_LABEL_KEYS[debt.persistedStatus];
@@ -519,35 +496,35 @@ export async function CustomerHistoryView({
                 return (
                   <li
                     key={debt.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"
+                    className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-1 p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-col gap-1">
-                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <p className="type-label text-muted-foreground">
                           {t("history.debts.remaining")}
                         </p>
-                        <p className="font-semibold">
-                          <Amount value={debt.remainingAmount} />
+                        <p>
+                          <Amount value={debt.remainingAmount} size="title" />
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="type-body text-muted-foreground">
                           {t("history.debts.dueDate", {
                             date: formatHistoryCivilDate(debt.dueDate, locale),
                           })}
                         </p>
                         {debt.saleInvoiceNo === null ? null : (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="type-caption text-muted-foreground">
                             {t("history.debts.fromSale", {
                               invoice: debt.saleInvoiceNo,
                             })}
                           </p>
                         )}
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-caption text-muted-foreground">
                           {t("history.debts.persistedStatus", {
                             status: t(persistedKey),
                           })}
                         </p>
                         {debt.daysLate > 0 ? (
-                          <p className="text-xs text-destructive">
+                          <p className="type-caption text-destructive">
                             {t("history.debts.daysLate", {
                               count: debt.daysLate,
                             })}
@@ -569,18 +546,18 @@ export async function CustomerHistoryView({
 
                     <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
                       <div className="flex flex-col gap-1">
-                        <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                        <dt className="type-label text-muted-foreground">
                           {t("history.debts.total")}
                         </dt>
-                        <dd>
+                        <dd className="text-right">
                           <Amount value={debt.totalAmount} />
                         </dd>
                       </div>
                       <div className="flex flex-col gap-1">
-                        <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                        <dt className="type-label text-muted-foreground">
                           {t("history.debts.paid")}
                         </dt>
-                        <dd>
+                        <dd className="text-right">
                           <Amount value={debt.paidAmount} />
                         </dd>
                       </div>
@@ -592,12 +569,12 @@ export async function CustomerHistoryView({
                      * (`CDC v2.22`).
                      */}
                     <div className="flex flex-col gap-2">
-                      <p className="text-sm font-medium">
+                      <p className="type-body font-medium">
                         {t("history.debts.payments.title")}
                       </p>
 
                       {debt.payments.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-caption text-muted-foreground">
                           {t("history.debts.payments.empty")}
                         </p>
                       ) : (
@@ -609,13 +586,13 @@ export async function CustomerHistoryView({
                             return (
                               <li
                                 key={payment.id}
-                                className="flex flex-col gap-1 rounded-xl border border-border/60 p-3"
+                                className="flex flex-col gap-1 rounded-field border border-border-subtle bg-surface-2 p-3"
                               >
                                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                  <span className="font-medium">
+                                  <span className="type-body font-medium">
                                     <Amount value={payment.amount} />
                                   </span>
-                                  <span className="text-xs text-muted-foreground">
+                                  <span className="type-caption text-muted-foreground">
                                     {formatHistoryInstant(
                                       payment.createdAt,
                                       locale,
@@ -623,14 +600,14 @@ export async function CustomerHistoryView({
                                   </span>
                                 </div>
 
-                                <p className="text-xs text-muted-foreground">
+                                <p className="type-caption text-muted-foreground">
                                   {t("history.debts.payments.cashier", {
                                     name: payment.cashierName,
                                   })}
                                 </p>
 
                                 {methodKey === null ? null : (
-                                  <p className="text-xs text-muted-foreground">
+                                  <p className="type-caption text-muted-foreground">
                                     {t("history.debts.payments.method", {
                                       method: t(methodKey),
                                     })}
@@ -638,14 +615,14 @@ export async function CustomerHistoryView({
                                 )}
 
                                 {payment.reference === null ? null : (
-                                  <p className="text-xs text-muted-foreground">
+                                  <p className="type-caption text-muted-foreground">
                                     {t("history.debts.payments.reference", {
                                       reference: payment.reference,
                                     })}
                                   </p>
                                 )}
 
-                                <p className="text-xs text-muted-foreground">
+                                <p className="type-caption text-amount text-muted-foreground">
                                   {t("history.debts.payments.remainingAfter", {
                                     amount: formatFCFA(payment.remainingAfter, {
                                       withCurrency: false,
@@ -664,52 +641,13 @@ export async function CustomerHistoryView({
             </ul>
           )}
 
-          {debts.pageCount > 1 ? (
-            <nav
-              aria-label={t("history.pagination.debts", {
-                page: debts.page,
-                count: debts.pageCount,
-              })}
-              className="flex flex-wrap items-center justify-between gap-3"
-            >
-              {debts.page > 1 ? (
-                <Button variant="outline" asChild>
-                  <Link
-                    href={buildCustomerHistoryHref(customer.id, {
-                      ...state,
-                      debtsPage: debts.page - 1,
-                    })}
-                  >
-                    {t("history.pagination.previous")}
-                  </Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-
-              <span className="text-sm text-muted-foreground">
-                {t("history.pagination.debts", {
-                  page: debts.page,
-                  count: debts.pageCount,
-                })}
-              </span>
-
-              {debts.page < debts.pageCount ? (
-                <Button variant="outline" asChild>
-                  <Link
-                    href={buildCustomerHistoryHref(customer.id, {
-                      ...state,
-                      debtsPage: debts.page + 1,
-                    })}
-                  >
-                    {t("history.pagination.next")}
-                  </Link>
-                </Button>
-              ) : (
-                <span />
-              )}
-            </nav>
-          ) : null}
+          <CustomerHistoryPagination
+            customerId={customer.id}
+            state={state}
+            page={debts.page}
+            pageCount={debts.pageCount}
+            scope="debts"
+          />
         </CardContent>
       </Card>
     </section>

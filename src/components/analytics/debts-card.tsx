@@ -43,34 +43,34 @@ export async function DebtsCard({ debts }: DebtsCardProps) {
       <CardContent>
         <dl className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <dt className="text-sm text-muted-foreground">
+            <dt className="type-body text-muted-foreground">
               {t("debts.customers")}
             </dt>
             <dd className="flex flex-wrap items-baseline gap-3">
-              <Amount value={debts.customerTotal} className="text-lg font-semibold" />
-              <span className="text-xs text-muted-foreground">
+              <Amount value={debts.customerTotal} size="title" />
+              <span className="type-caption text-muted-foreground">
                 {t("debts.customerCount", { count: debts.customerDebtCount })}
               </span>
             </dd>
           </div>
 
           <div className="flex flex-col gap-1 border-t border-border pt-3">
-            <dt className="text-sm text-muted-foreground">
+            <dt className="type-body text-muted-foreground">
               {t("debts.suppliers")}
             </dt>
             <dd className="flex flex-wrap items-baseline gap-3">
-              <Amount value={debts.supplierTotal} className="text-lg font-semibold" />
-              <span className="text-xs text-muted-foreground">
+              <Amount value={debts.supplierTotal} size="title" />
+              <span className="type-caption text-muted-foreground">
                 {t("debts.supplierCount", { count: debts.supplierDebtCount })}
               </span>
             </dd>
           </div>
         </dl>
 
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 type-caption text-muted-foreground">
           {t("debts.separate")}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{t("debts.hint")}</p>
+        <p className="mt-1 type-caption text-muted-foreground">{t("debts.hint")}</p>
       </CardContent>
     </Card>
   );

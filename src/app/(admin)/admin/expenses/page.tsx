@@ -1,8 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { ExpenseForm } from "@/components/expenses/expense-form";
 import { ExpenseLedger } from "@/components/expenses/expense-ledger";
+import { ExpenseSection } from "@/components/expenses/expense-section";
+import { KpiTile } from "@/components/analytics/pattern-kit";
+import { Amount } from "@/components/ui/amount";
 import { computeAnalyticsPeriods } from "@/lib/analytics-periods";
 import { cameroonBusinessDate } from "@/lib/customers-debts";
 import { auth } from "@/server/auth/config";
@@ -16,7 +18,7 @@ import {
  * Écran des **dépenses** — `FCT-801`, `RG-027`, `RG-029`, `I18N-03`,
  * `I18N-04`, `SEC-01`, `NFR-03`, `NFR-06`, décisions `D2` à `D6` de
  * l'architecte (sous-lot `P4.3`) et `D9`, `D11` du sous-lot `P4.3 bis`
- * (**contre-passation**, CDC v2.25).
+ * (**contre-passation**, CDC v2.25), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Ce que porte l'écran
  *
@@ -55,6 +57,18 @@ import {
  *
  * L'écran dépend de la session (qui accède ?) et de l'état de la base
  * (quelles dépenses ?) : le rendu est donc **dynamique**.
+ *
+ * ## La restructuration de l'écran (`P10.3`)
+ *
+ * - **en-tête collant** : le titre de l'écran reste lisible pendant le
+ *   défilement du registre ;
+ * - **tuiles KPI** : charges du mois · charges fixes · charges variables ·
+ *   autres catégories ;
+ * - **grappes** : la saisie et le registre sont deux `card` distinctes ;
+ * - **registre en table** : en-tête collant, densité compacte, montants
+ *   alignés à droite et tabulaires (`UI-04`) ;
+ * - **contre-passation visible** : l'écriture d'annulation reste affichée
+ *   sous le registre (`D11`).
  */
 export const dynamic = "force-dynamic";
 
@@ -90,21 +104,57 @@ export default async function AdminExpensesPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de l'écran reste lisible
+       * pendant le défilement du registre.
+       */}
+      <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-1 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
 
-      <ExpenseForm today={today} />
+      {/*
+       * Les **tuiles KPI** (`P10.3`) : les quatre natures de charges du mois.
+       * Elles sont **calculées par le serveur** (`sumExpensesInPeriod`) et
+       * affichées **tabulaires** (`UI-04`).
+       */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiTile
+          label={t("totals.title")}
+          value={<Amount value={totals.total} />}
+          hint={t("totals.fixedHint")}
+        />
 
-      <ExpenseLedger
-        expenses={expenses}
-        totals={totals}
-        byCategory={byCategory}
-        canCounterpass={user.capabilities.includes("management")}
-      />
+        <KpiTile
+          label={t("totals.fixed")}
+          value={<Amount value={totals.fixed} />}
+        />
+
+        <KpiTile
+          label={t("totals.variable")}
+          value={<Amount value={totals.variable} />}
+        />
+
+        <KpiTile
+          label={t("totals.other")}
+          value={<Amount value={totals.other} />}
+        />
+      </div>
+
+      {/*
+       * La **grappe de saisie et de registre** : le formulaire (client) et
+       * le registre (serveur) partagent la même section — c'est elle qui
+       * affiche le **squelette** pendant le rechargement du registre
+       * (`P10.3`).
+       */}
+      <ExpenseSection today={today}>
+        <ExpenseLedger
+          expenses={expenses}
+          totals={totals}
+          byCategory={byCategory}
+          canCounterpass={user.capabilities.includes("management")}
+        />
+      </ExpenseSection>
     </section>
   );
 }

@@ -10,19 +10,26 @@ import { cn } from "@/lib/utils";
 
 /**
  * **Jauge du plafond consommé** — `FCT-703`, `RG-015`, décision `D8` de
- * l'architecte (sous-lot `P4.1`).
+ * l'architecte (sous-lot `P4.1`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Trois états **visuellement distincts**
  *
  * | État | Couleur | Motif | Condition |
  * | :--- | :--- | :--- | :--- |
- * | 🟢 `low` | vert | **uni** | < 75 % |
- * | 🟡 `medium` | ambre | **rayures diagonales** | 75 % ≤ x < 100 % |
- * | 🔴 `high` | rouge | **croisillons** | ≥ 100 % (crédit bloqué) |
+ * | 🟢 `low` | vert de marque | **uni** | < 75 % |
+ * | 🟡 `medium` | ambre de marque | **rayures diagonales** | 75 % ≤ x < 100 % |
+ * | 🔴 `high` | rouge destructif | **croisillons** | ≥ 100 % (crédit bloqué) |
  *
  * L'information est **lisible sans la couleur** : le libellé de l'état et le
  * motif de la barre portent l'information, la couleur ne fait que la
  * redoubler (`D8`, `NFR-07`).
+ *
+ * ## Les couleurs viennent des **jetons** (`P10.3`)
+ *
+ * La jauge ne fuit plus vers des couleurs Tailwind brutes : elle lit
+ * `--primary`, `--accent` et `--destructive`. Elle suit donc le thème
+ * **OLED** sans être réécrite, et la palette de marque reste inchangée
+ * (`UI-03`).
  *
  * ## Le cas « plafond = 0 »
  *
@@ -46,10 +53,13 @@ const GAUGE_PATTERNS: Readonly<Record<CreditGauge["level"], string>> = {
     "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.75) 0 4px, transparent 4px 8px), repeating-linear-gradient(135deg, rgb(0 0 0 / 0.28) 0 4px, transparent 4px 8px)",
 };
 
-/** Couleur de remplissage de la barre, par état. */
+/**
+ * Couleur de remplissage de la barre, par état — **jetons du design system**
+ * (`P10.3`).
+ */
 const GAUGE_FILL_CLASSES: Readonly<Record<CreditGauge["level"], string>> = {
-  low: "bg-emerald-500",
-  medium: "bg-amber-500",
+  low: "bg-primary",
+  medium: "bg-accent",
   high: "bg-destructive",
 };
 
@@ -81,15 +91,19 @@ export function CreditGaugeView({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3 text-xs">
-        <span className="font-semibold text-foreground">{levelLabel}</span>
-        <span className="text-muted-foreground">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="type-label text-foreground">{levelLabel}</span>
+        <span className="type-caption tabular-nums text-muted-foreground">
           {gauge.hasLimit
             ? t("gauge.percent", { percent: gauge.percent })
             : t("gauge.noLimit")}
         </span>
       </div>
 
+      {/*
+       * Le rail est une **surface enfoncée** (`surface-sunken`) : la jauge
+       * occupe le plan du creux, et non celui de l'élément (`§ 4.3` n° 1).
+       */}
       <div
         role="progressbar"
         aria-label={t("gauge.ariaLabel")}
@@ -104,10 +118,10 @@ export function CreditGaugeView({
               })
             : t("gauge.noLimit")
         }
-        className="h-3 w-full overflow-hidden rounded-full bg-secondary shadow-clay-inset"
+        className="h-3 w-full overflow-hidden rounded-pill bg-surface-sunken"
       >
         <div
-          className={cn("h-full rounded-full", GAUGE_FILL_CLASSES[gauge.level])}
+          className={cn("h-full rounded-pill", GAUGE_FILL_CLASSES[gauge.level])}
           style={{
             width: `${String(width)}%`,
             backgroundImage: GAUGE_PATTERNS[gauge.level],
@@ -115,7 +129,11 @@ export function CreditGaugeView({
         />
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      {/*
+       * Les montants de la jauge sont **tabulaires** (`UI-04`) : ils restent
+       * alignés quand la consommation évolue.
+       */}
+      <p className="type-caption text-amount text-muted-foreground">
         {t("gauge.detail", {
           consumed: consumedLabel,
           limit: limitLabel,

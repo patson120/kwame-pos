@@ -18,6 +18,19 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
  * `/admin` exige la permission « management » et `/admin/roles` la permission
  * « Gestion des utilisateurs » (`FCT-119`). Le `MANAGER` n'obtient de surcroît
  * **aucune** action de modification des comptes (`FCT-112`).
+ *
+ * ## La restructuration (`P10.3`)
+ *
+ * - la charpente est un **`div`**, et non un `<main>` : le shell
+ *   (`AppShell`) porte déjà le `<main>` de l'application — l'imbrication
+ *   d'un `<main>` dans un `<main>` produisait deux régions principales dans
+ *   le même document ;
+ * - la hauteur n'est plus imposée (`min-h-dvh`) : le shell gère la hauteur
+ *   minimale de l'écran ;
+ * - la navigation utilise les **rayons par rôle** (`r-control`), les **plans
+ *   de surfaces** (`surface-1` → `surface-2` au survol) et les **rôles
+ *   typographiques** (`type-label`) : plus de `rounded-2xl` ni d'ombre
+ *   « clay » (`CDC v2.32` § 4.3).
  */
 export default async function AdminLayout({
   children,
@@ -26,11 +39,9 @@ export default async function AdminLayout({
   const tNav = await getTranslations("nav");
 
   return (
-    <main className="flex min-h-dvh flex-col gap-6 px-4 py-6 sm:px-6">
+    <div className="flex flex-col gap-6">
       <header className="flex w-full max-w-5xl items-center justify-between gap-4">
-        <h1 className="font-display text-xl font-semibold tracking-tight">
-          {t("appName")}
-        </h1>
+        <h1 className="type-title text-foreground">{t("appName")}</h1>
         <LanguageSwitcher />
       </header>
 
@@ -40,19 +51,19 @@ export default async function AdminLayout({
       >
         <Link
           href="/admin/users"
-          className="inline-flex min-h-touch items-center rounded-2xl border border-border bg-card px-4 py-2 text-sm font-medium shadow-clay-sm transition-colors hover:bg-secondary"
+          className="inline-flex min-h-touch items-center rounded-control border border-border-subtle bg-surface-1 px-4 py-2 type-label text-foreground transition-colors duration-fast ease-clay hover:bg-surface-2"
         >
           {tNav("adminUsers")}
         </Link>
         <Link
           href="/admin/roles"
-          className="inline-flex min-h-touch items-center rounded-2xl border border-border bg-card px-4 py-2 text-sm font-medium shadow-clay-sm transition-colors hover:bg-secondary"
+          className="inline-flex min-h-touch items-center rounded-control border border-border-subtle bg-surface-1 px-4 py-2 type-label text-foreground transition-colors duration-fast ease-clay hover:bg-surface-2"
         >
           {tNav("adminRoles")}
         </Link>
       </nav>
 
       <div className="w-full max-w-5xl">{children}</div>
-    </main>
+    </div>
   );
 }

@@ -58,7 +58,7 @@ export async function NetProfitCard({
       <CardContent>
         <dl className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <dt className="text-sm text-muted-foreground">
+            <dt className="type-body text-muted-foreground">
               {t("netProfit.netMargin")}
             </dt>
             <dd>
@@ -67,7 +67,7 @@ export async function NetProfitCard({
           </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <dt className="text-sm text-muted-foreground">
+            <dt className="type-body text-muted-foreground">
               {t("netProfit.losses")}
             </dt>
             <dd>
@@ -76,7 +76,7 @@ export async function NetProfitCard({
           </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <dt className="text-sm text-muted-foreground">
+            <dt className="type-body text-muted-foreground">
               {t("netProfit.expenses")}
             </dt>
             <dd>
@@ -85,25 +85,25 @@ export async function NetProfitCard({
           </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-3">
-            <dt className="text-sm font-medium">{t("netProfit.netProfit")}</dt>
+            <dt className="type-body font-medium text-foreground">{t("netProfit.netProfit")}</dt>
             <dd>
               <Amount
                 value={netProfit.netProfit}
-                className="text-lg font-semibold"
+                size="title"
               />
             </dd>
           </div>
         </dl>
 
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 type-caption text-muted-foreground">
           {t("netProfit.hint")}
         </p>
 
         <div className="mt-5 border-t border-border pt-4">
-          <h4 className="text-sm font-medium">{t("expenses.title")}</h4>
+          <h4 className="type-body font-medium text-foreground">{t("expenses.title")}</h4>
           <dl className="mt-2 flex flex-col gap-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <dt className="text-sm text-muted-foreground">
+              <dt className="type-body text-muted-foreground">
                 {t("expenses.fixed")}
               </dt>
               <dd>
@@ -111,7 +111,7 @@ export async function NetProfitCard({
               </dd>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <dt className="text-sm text-muted-foreground">
+              <dt className="type-body text-muted-foreground">
                 {t("expenses.variable")}
               </dt>
               <dd>
@@ -119,7 +119,7 @@ export async function NetProfitCard({
               </dd>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <dt className="text-sm text-muted-foreground">
+              <dt className="type-body text-muted-foreground">
                 {t("expenses.other")}
               </dt>
               <dd>
@@ -127,9 +127,9 @@ export async function NetProfitCard({
               </dd>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <dt className="text-sm font-medium">{t("expenses.total")}</dt>
+              <dt className="type-body font-medium text-foreground">{t("expenses.total")}</dt>
               <dd>
-                <Amount value={expenses.total} className="font-semibold" />
+                <Amount value={expenses.total} size="title" />
               </dd>
             </div>
           </dl>

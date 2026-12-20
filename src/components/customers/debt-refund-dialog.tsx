@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast";
 import {
   Select,
   SelectContent,
@@ -133,6 +134,7 @@ export function DebtRefundDialog({
   onSubmit,
 }: DebtRefundDialogProps) {
   const t = useTranslations("customers");
+  const toast = useToast();
 
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<DebtRefundMethod>("CASH");
@@ -197,6 +199,16 @@ export function DebtRefundDialog({
        */
       setReceiptText(result.receipt?.text ?? null);
       setNewRemaining(result.receipt?.remaining ?? null);
+
+      /*
+       * Le remboursement est confirmé par un **toast** : le solde restant dû
+       * est annoncé à l'oral, sans quitter la vue du reçu.
+       */
+      toast.success(
+        t("refund.dialog.success", {
+          amount: formatFCFA(result.receipt?.remaining ?? remaining),
+        }),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -218,7 +230,7 @@ export function DebtRefundDialog({
 
         {receiptText === null ? (
           <form
-            className="flex flex-col gap-5"
+            className="flex flex-col gap-4"
             onSubmit={(event) => {
               void handleSubmit(event);
             }}
@@ -229,7 +241,7 @@ export function DebtRefundDialog({
              */}
             <p
               aria-live="polite"
-              className="rounded-2xl bg-muted px-4 py-3 text-sm font-medium"
+              className="rounded-field bg-surface-sunken px-4 py-3 type-body font-medium"
             >
               {t("refund.dialog.remainingLabel")}{" "}
               <Amount value={remaining} />
@@ -268,7 +280,7 @@ export function DebtRefundDialog({
                   setAmount(raw);
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("refund.dialog.amountHint", {
                   amount: formatFCFA(remaining),
                 })}
@@ -305,7 +317,7 @@ export function DebtRefundDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("refund.dialog.methodHint")}
               </p>
             </div>
@@ -324,7 +336,7 @@ export function DebtRefundDialog({
                   setReference(event.target.value);
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("refund.dialog.referenceHint")}
               </p>
             </div>
@@ -332,7 +344,7 @@ export function DebtRefundDialog({
             {errorCode === null ? null : (
               <p
                 role="alert"
-                className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+                className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
               >
                 {t(DEBT_REFUND_ERROR_MESSAGE_KEYS[errorCode])}
               </p>
@@ -355,13 +367,13 @@ export function DebtRefundDialog({
           </form>
         ) : (
           <div className="flex flex-col gap-4">
-            <p aria-live="polite" className="text-sm font-medium">
+            <p aria-live="polite" className="type-body font-medium">
               {t("refund.dialog.success", {
                 amount: formatFCFA(newRemaining ?? remaining),
               })}
             </p>
 
-            <pre className="overflow-x-auto rounded-2xl bg-muted p-4 font-mono text-xs">
+            <pre className="overflow-x-auto rounded-field bg-surface-sunken p-4 font-mono type-caption">
               {receiptText}
             </pre>
 

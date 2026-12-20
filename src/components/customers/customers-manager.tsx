@@ -19,11 +19,14 @@ import {
   CustomerFormDialog,
   type CustomerFormMode,
 } from "@/components/customers/customer-form-dialog";
+import { IllustratedEmptyState } from "@/components/analytics/illustrated-empty-state";
+import { SkeletonRows } from "@/components/analytics/pattern-kit";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast";
 import { callServerAction } from "@/lib/action-result";
 import { buildCustomersHref, type CustomersQueryState } from "@/lib/customers-query";
 import { formatFCFA } from "@/lib/format";
@@ -36,7 +39,7 @@ import {
 
 /**
  * **Liste des clients** — `FCT-701`, `FCT-703`, décisions `D2` et `D12` de
- * l'architecte (sous-lot `P4.1`).
+ * l'architecte (sous-lot `P4.1`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## La recherche et la pagination sont **serveur**
  *
@@ -65,6 +68,24 @@ import {
  * Le solde de points est affiché, mais il n'est **jamais** modifiable : les
  * points se gagnent par les ventes, et une écriture manuelle serait une
  * porte d'entrée à la fraude.
+ *
+ * ## La restructuration de la section (`P10.3`)
+ *
+ * - **grappe** : la liste est une `card` (plan 1, bordure 1 px, `elev-1`)
+ *   dont l'**en-tête** porte le titre de la section et l'**action primaire**
+ *   (« Nouveau client ») ;
+ * - **action primaire unique** : « Nouveau client » est le **seul** bouton de
+ *   marque de l'écran ; « Historique » est en `outline`, « Modifier » et
+ *   « Supprimer » en `ghost` ;
+ * - **squelette** : la liste affiche un **squelette** pendant la navigation
+ *   (recherche différée, changement de page) — le contenu ne clignote pas ;
+ * - **état vide illustré** : une liste vide est **illustrée** (SVG inline),
+ *   avec l'action qui la fait apparaître ;
+ * - **grille** : les fiches clients sont posées en **grille** (deux colonnes
+ *   dès la tablette) et non en pile : la densité de l'écran augmente sans
+ *   réduire la cible tactile ;
+ * - **dette alignée** : l'encours reste **aligné à droite** en chiffres
+ *   tabulaires (`UI-04`), la jauge porte le **plafond** (`FCT-703`).
  */
 
 /** Délai de déclenchement de la recherche différée (ms) — `D12`. */
@@ -119,7 +140,10 @@ export function CustomersManager({
   onDelete,
 }: CustomersManagerProps) {
   const t = useTranslations("customers");
+  const tTables = useTranslations("tables");
+  const tToast = useTranslations("toast");
   const router = useRouter();
+  const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
   const [term, setTerm] = useState(state.search);
@@ -191,7 +215,8 @@ export function CustomersManager({
    * @returns Le résultat de la Server Action.
    */
   async function handleSubmit(formData: FormData): Promise<CustomerActionResult> {
-    const action = mode === "create" ? onCreate : onUpdate;
+    const isCreate = mode === "create";
+    const action = isCreate ? onCreate : onUpdate;
 
     const result = await callServerAction(
       () => action(formData),
@@ -199,6 +224,15 @@ export function CustomersManager({
     );
 
     if (result.ok) {
+      /*
+       * La **création** est confirmée par un **toast** : c'est la seule
+       * écriture qui ouvre une fiche nouvelle, et l'opérateur en a besoin
+       * immédiatement — y compris quand la fiche est déjà hors champ.
+       */
+      if (isCreate) {
+        toast.success(tToast("clientSaved"));
+      }
+
       router.refresh();
     }
 
@@ -228,9 +262,21 @@ export function CustomersManager({
 
   return (
     <section className="flex flex-col gap-4" aria-busy={isPending}>
-      <div className="flex flex-col gap-3">
-        {canManage ? (
-          <div>
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <CardTitle>{tTables("customers.title")}</CardTitle>
+            <p aria-live="polite" className="type-caption text-muted-foreground">
+              {t("search.resultCount", { count: total })}
+            </p>
+          </div>
+
+          {/*
+           * L'**action primaire unique** de l'écran (`P10.3`) : « Nouveau
+           * client ». C'est le **seul** bouton de marque — les actions de
+           * fiche restent en `outline` ou en `ghost`.
+           */}
+          {canManage ? (
             <Button
               onClick={() => {
                 openCreate();
@@ -239,173 +285,191 @@ export function CustomersManager({
               <UserPlus aria-hidden="true" />
               {t("list.create")}
             </Button>
+          ) : null}
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="customer-search">{t("search.label")}</Label>
+            <Input
+              id="customer-search"
+              type="search"
+              inputMode="search"
+              autoComplete="off"
+              value={term}
+              onChange={(event) => {
+                setTerm(event.target.value);
+              }}
+            />
+            <p className="type-caption text-muted-foreground">{t("search.hint")}</p>
           </div>
-        ) : null}
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="customer-search">{t("search.label")}</Label>
-          <Input
-            id="customer-search"
-            type="search"
-            inputMode="search"
-            autoComplete="off"
-            value={term}
-            onChange={(event) => {
-              setTerm(event.target.value);
-            }}
-          />
-          <p className="text-xs text-muted-foreground">{t("search.hint")}</p>
-        </div>
-      </div>
+          {isPending ? (
+            /*
+             * Le **squelette** remplace la liste pendant la navigation : la
+             * forme de la donnée qui arrive est déjà visible, et le contenu
+             * ne clignote pas (`P10.3`).
+             */
+            <SkeletonRows rows={3} />
+          ) : customers.length === 0 ? (
+            <IllustratedEmptyState
+              variant="customers"
+              title={t("empty.title")}
+              description={t("empty.description")}
+              action={
+                canManage ? (
+                  <Button
+                    onClick={() => {
+                      openCreate();
+                    }}
+                  >
+                    <UserPlus aria-hidden="true" />
+                    {t("list.create")}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {customers.map((customer) => (
+                <li key={customer.id}>
+                  <Card className="flex h-full flex-col gap-3 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <p className="type-heading truncate text-foreground">
+                          {customer.name}
+                        </p>
+                        <p className="type-body truncate text-muted-foreground">
+                          {customer.phone}
+                          {customer.address === null
+                            ? ""
+                            : ` · ${customer.address}`}
+                        </p>
+                        <p className="type-caption truncate text-muted-foreground">
+                          {t("list.language", {
+                            language: t(
+                              CUSTOMER_LANGUAGE_LABEL_KEYS[customer.preferredLang],
+                            ),
+                          })}
+                        </p>
+                      </div>
 
-      <p aria-live="polite" className="text-sm text-muted-foreground">
-        {t("search.resultCount", { count: total })}
-      </p>
-
-      {customers.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col gap-2 py-8 text-center">
-            <p className="font-medium">{t("empty.title")}</p>
-            <p className="text-sm text-muted-foreground">{t("empty.description")}</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {customers.map((customer) => (
-            <li key={customer.id}>
-              <Card>
-                <CardContent className="flex flex-col gap-4 pt-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex flex-col gap-1">
-                      <p className="font-display text-lg font-semibold">
-                        {customer.name}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {customer.phone}
-                        {customer.address === null
-                          ? ""
-                          : ` · ${customer.address}`}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {t("list.language", {
-                          language: t(
-                            CUSTOMER_LANGUAGE_LABEL_KEYS[customer.preferredLang],
-                          ),
-                        })}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {customer.level === null ? null : (
-                        <Badge
-                          variant={
-                            customer.level === "overdue"
-                              ? "destructive"
-                              : customer.level === "dueSoon"
-                                ? "warning"
-                                : "success"
-                          }
-                        >
-                          {t(CUSTOMER_DEBT_LEVEL_LABEL_KEYS[customer.level])}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {customer.level === null ? null : (
+                          <Badge
+                            variant={
+                              customer.level === "overdue"
+                                ? "destructive"
+                                : customer.level === "dueSoon"
+                                  ? "warning"
+                                  : "success"
+                            }
+                          >
+                            {t(CUSTOMER_DEBT_LEVEL_LABEL_KEYS[customer.level])}
+                          </Badge>
+                        )}
+                        <Badge variant="secondary">
+                          {t("list.points", { count: customer.loyaltyPoints })}
                         </Badge>
-                      )}
-                      <Badge variant="outline">
-                        {t("list.points", { count: customer.loyaltyPoints })}
-                      </Badge>
+                      </div>
                     </div>
-                  </div>
 
-                  <CreditGaugeView
-                    gauge={customer.gauge}
-                    consumedLabel={t("list.outstanding", {
-                      amount: formatAmount(customer.outstanding),
-                    })}
-                    limitLabel={formatAmount(customer.creditLimit)}
-                  />
+                    <CreditGaugeView
+                      gauge={customer.gauge}
+                      consumedLabel={t("list.outstanding", {
+                        amount: formatAmount(customer.outstanding),
+                      })}
+                      limitLabel={formatAmount(customer.creditLimit)}
+                    />
 
-                  {/*
-                   * L'historique complet du client vit sur une **route
-                   * dédiée** (`D1`, `FCT-706`) : le lien y mène, et la page
-                   * est partageable. Le lien est proposé à **tous** les
-                   * profils qui consultent le carnet : l'historique exige la
-                   * permission `debts`, comme la liste.
-                   */}
-                  <div>
-                    <Button variant="outline" asChild>
-                      <Link href={`/customers/${customer.id}`}>
-                        <History aria-hidden="true" />
-                        {t("list.history")}
-                      </Link>
-                    </Button>
-                  </div>
-
-                  {canManage ? (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          openEdit(customer);
-                        }}
-                      >
-                        <Pencil aria-hidden="true" />
-                        {t("list.edit")}
+                    {/*
+                     * Les actions de fiche : « Historique » en `outline`
+                     * (navigation), « Modifier » et « Supprimer » en `ghost`.
+                     * La suppression est **confirmée** par un dialogue
+                     * (`FCT-701`) : aucun bouton n'est désactivé hors
+                     * opération en cours (`AD-08`).
+                     */}
+                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/customers/${customer.id}`}>
+                          <History aria-hidden="true" />
+                          {t("list.history")}
+                        </Link>
                       </Button>
-                      <Button
-                        variant="destructive"
-                        onClick={() => {
-                          setToDelete(customer);
-                        }}
-                      >
-                        <Trash2 aria-hidden="true" />
-                        {t("list.delete")}
-                      </Button>
+
+                      {canManage ? (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              openEdit(customer);
+                            }}
+                          >
+                            <Pencil aria-hidden="true" />
+                            {t("list.edit")}
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive enabled:hover:text-destructive"
+                            onClick={() => {
+                              setToDelete(customer);
+                            }}
+                          >
+                            <Trash2 aria-hidden="true" />
+                            {t("list.delete")}
+                          </Button>
+                        </>
+                      ) : null}
                     </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {pageCount > 1 ? (
-        <nav
-          aria-label={t("pagination.info", { page, count: pageCount })}
-          className="flex flex-wrap items-center justify-between gap-3"
-        >
-          {page > 1 ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                navigate({ ...state, page: page - 1 });
-              }}
-            >
-              <ChevronLeft aria-hidden="true" />
-              {t("pagination.previous")}
-            </Button>
-          ) : (
-            <span />
+                  </Card>
+                </li>
+              ))}
+            </ul>
           )}
 
-          <span className="text-sm text-muted-foreground">
-            {t("pagination.info", { page, count: pageCount })}
-          </span>
-
-          {page < pageCount ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                navigate({ ...state, page: page + 1 });
-              }}
+          {pageCount > 1 ? (
+            <nav
+              aria-label={t("pagination.info", { page, count: pageCount })}
+              className="flex flex-wrap items-center justify-between gap-3"
             >
-              {t("pagination.next")}
-              <ChevronRight aria-hidden="true" />
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+              {page > 1 ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    navigate({ ...state, page: page - 1 });
+                  }}
+                >
+                  <ChevronLeft aria-hidden="true" />
+                  {t("pagination.previous")}
+                </Button>
+              ) : (
+                <span />
+              )}
+
+              <span className="type-body text-muted-foreground">
+                {t("pagination.info", { page, count: pageCount })}
+              </span>
+
+              {page < pageCount ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    navigate({ ...state, page: page + 1 });
+                  }}
+                >
+                  {t("pagination.next")}
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              ) : (
+                <span />
+              )}
+            </nav>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <CustomerFormDialog
         open={isFormOpen}

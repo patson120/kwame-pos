@@ -2,7 +2,10 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { CustomerDebtsPanel } from "@/components/customers/customer-debts-panel";
+import { KpiTile } from "@/components/analytics/pattern-kit";
+import { Amount } from "@/components/ui/amount";
 import { parseCustomersQuery, DEBTS_BASE_PATH } from "@/lib/customers-query";
+import { formatFCFA } from "@/lib/format";
 import { auth } from "@/server/auth/config";
 import { recordDebtPaymentAction } from "@/server/customers/debt-payment-actions";
 import {
@@ -13,9 +16,10 @@ import { listCustomerDebts } from "@/server/customers/service";
 import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
 
 /**
- * **Écran des dettes clients** — `/debts` — `FCT-105`, `FCT-703`, `RG-018`,
- * `RG-029`, `RG-014`, `UI-07`, `NFR-03`, `NFR-07`, `SEC-05`, `I18N-03`, et
- * les décisions `D1` à `D12` de l'architecte (sous-lot `P6.2 bis`).
+ * **Écran des dettes clients** — `/debts` — `FCT-105`, `FCT-703`, `FCT-704`,
+ * `RG-017`, `RG-018`, `RG-029`, `RG-014`, `UI-07`, `NFR-03`, `NFR-07`,
+ * `SEC-05`, `I18N-03`, et les décisions `D1` à `D12` de l'architecte
+ * (sous-lot `P6.2 bis`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## La route **contractuelle** qui n'existait pas (`AN-P6.2-3`)
  *
@@ -66,6 +70,16 @@ import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
  * appliqué **en base** — le serveur renvoie la liste **ordonnée**. Le
  * panneau reçoit `basePath="/debts"` : le tri revient donc sur cet écran,
  * et non sur `/customers`.
+ *
+ * ## La restructuration de l'écran (`P10.3`)
+ *
+ * - **en-tête collant** : le titre de l'écran reste lisible pendant le
+ *   défilement du carnet ;
+ * - **tuiles KPI** : encours total · dettes de **plus de 30 jours**
+ *   (`RG-018`) · dettes **en cours** ;
+ * - **jauge conservée** (`FCT-703`) : le plafond consommé reste lisible sur
+ *   chaque dossier ;
+ * - **action primaire par ligne** : « Encaisser un remboursement ».
  */
 export const dynamic = "force-dynamic";
 
@@ -73,7 +87,7 @@ export const dynamic = "force-dynamic";
  * Paramètres de requête de la page.
  */
 interface DebtsPageProps {
-  /** Paramètres de la requête. */
+  /** Paramètres de requête de la page. */
   readonly searchParams: Promise<{
     readonly [key: string]: string | string[] | undefined;
   }>;
@@ -125,15 +139,56 @@ export default async function DebtsPage({ searchParams }: DebtsPageProps) {
   const reminders = await listDebtReminders(debts.debts);
 
   const t = await getTranslations("customers");
+  const tDashboards = await getTranslations("dashboards");
+
+  /*
+   * Les compteurs des tuiles sont **calculés sur la liste affichée** : le
+   * niveau de chaque dette est **calculé par le serveur** (`D7`) à la date
+   * du jour d'affaires camerounais — l'interface ne le redérive jamais.
+   */
+  const urgentCount = debts.debts.filter((debt) => debt.isUrgent).length;
+  const onTrackCount = debts.debts.filter((debt) => debt.level === "onTrack")
+    .length;
 
   return (
-    <section className="flex flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("debts.title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("debts.subtitle")}</p>
+    <section className="flex flex-col gap-6">
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de l'écran reste lisible
+       * pendant le défilement du carnet.
+       */}
+      <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-1 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <h2 className="type-title text-foreground">{t("debts.title")}</h2>
+        <p className="type-body text-muted-foreground">{t("debts.subtitle")}</p>
       </header>
+
+      {/*
+       * Les **tuiles KPI** (`P10.3`) : l'encours total, les dettes de **plus
+       * de 30 jours** — qui remontent **en tête** de la liste (`RG-018`) — et
+       * les dettes **en cours**.
+       */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <KpiTile
+          label={tDashboards("debts.outstanding")}
+          value={<Amount value={debts.totalOutstanding} />}
+          hint={t("debts.summary", {
+            count: debts.total,
+            amount: formatAmount(debts.totalOutstanding),
+          })}
+        />
+
+        <KpiTile
+          label={tDashboards("debts.overdueDays", { days: 30 })}
+          value={<span className="tabular-nums">{String(urgentCount)}</span>}
+          hint={t("debts.urgent")}
+          tone={urgentCount > 0 ? "destructive" : "primary"}
+        />
+
+        <KpiTile
+          label={t("debts.level.onTrack")}
+          value={<span className="tabular-nums">{String(onTrackCount)}</span>}
+          hint={tDashboards("debts.title")}
+        />
+      </div>
 
       <CustomerDebtsPanel
         debts={debts.debts}
@@ -149,4 +204,15 @@ export default async function DebtsPage({ searchParams }: DebtsPageProps) {
       />
     </section>
   );
+}
+
+/**
+ * Formate un montant stocké en chaîne décimale pour l'affichage du
+ * **montant** seul — `RG-029`.
+ *
+ * @param value Chaîne décimale exacte.
+ * @returns Le montant formaté, sans suffixe de devise.
+ */
+function formatAmount(value: string): string {
+  return formatFCFA(value, { withCurrency: false });
 }

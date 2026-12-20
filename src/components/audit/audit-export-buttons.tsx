@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { callServerAction } from "@/lib/action-result";
 import type { AuditQueryState } from "@/lib/audit-query";
 import {
@@ -15,7 +16,7 @@ import {
 /**
  * Boutons d'**export CSV** du journal d'audit et du rapport d'anomalies —
  * `FCT-804`, `SEC-04`, `RG-029`, décisions `D9` et `D13` de l'architecte
- * (sous-lot `P4.4`).
+ * (sous-lot `P4.4`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Les fichiers sont produits **côté serveur** (`D9`)
  *
@@ -28,6 +29,13 @@ import {
  * Les filtres courants sont transmis au serveur, qui **rejoue** le
  * filtrage : le fichier contient exactement les entrées que l'écran
  * montrait.
+ *
+ * ## La restructuration (`P10.3`)
+ *
+ * Les deux exports sont posés en **pied** de la carte des filtres : ils
+ * partagent l'état des filtres, et l'**action primaire** de l'écran reste
+ * « Filtrer » (`AuditFilters`), car le journal est un écran de
+ * **consultation** (`SEC-01`).
  */
 
 /**
@@ -63,8 +71,10 @@ export interface AuditExportButtonsProps {
  */
 export function AuditExportButtons({ state }: AuditExportButtonsProps) {
   const t = useTranslations("audit");
+  const tToast = useTranslations("toast");
   const [isPending, startTransition] = useTransition();
   const [hasFailed, setHasFailed] = useState(false);
+  const toast = useToast();
 
   /**
    * Demande l'export du journal filtré, puis télécharge le fichier.
@@ -102,6 +112,7 @@ export function AuditExportButtons({ state }: AuditExportButtonsProps) {
       }
 
       downloadCsv(result.filename, result.content);
+      toast.success(tToast("exportDone"));
     });
   }
 
@@ -123,12 +134,23 @@ export function AuditExportButtons({ state }: AuditExportButtonsProps) {
       }
 
       downloadCsv(result.filename, result.content);
+      toast.success(tToast("exportDone"));
     });
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex w-full flex-col gap-3">
+      {/*
+       * L'état **de préparation** reste **en ligne** (`aria-live`) : il est
+       * lu par les lecteurs d'écran pendant que le fichier est produit. La
+       * **fin** de l'export est, elle, portée par le **toast** — qui est lui
+       * aussi annoncé (`role="status"`, `aria-live="polite"`).
+       */}
+      <p aria-live="polite" className="sr-only">
+        {isPending ? t("exports.exporting") : ""}
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
           disabled={isPending}
@@ -141,7 +163,7 @@ export function AuditExportButtons({ state }: AuditExportButtonsProps) {
         </Button>
 
         <Button
-          variant="outline"
+          variant="ghost"
           disabled={isPending}
           onClick={() => {
             handleAnomalyExport();
@@ -153,7 +175,7 @@ export function AuditExportButtons({ state }: AuditExportButtonsProps) {
       </div>
 
       {hasFailed ? (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <p role="alert" className="type-body font-medium text-destructive">
           {t("exports.failed")}
         </p>
       ) : null}

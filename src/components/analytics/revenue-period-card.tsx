@@ -9,7 +9,8 @@ import {
 
 /**
  * Cartes **chiffre d'affaires / marges** du tableau de bord — `FCT-802`,
- * `RG-026`, décision `D15` de l'architecte (sous-lot `P4.3`).
+ * `RG-026`, décision `D15` de l'architecte (sous-lot `P4.3`), et
+ * `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Les trois périodes sont **simultanées** (`D15`)
  *
@@ -33,10 +34,12 @@ import {
  * suivi ailleurs (caisse, flottants, Rapport Z). Le gérant ne doit pas
  * confondre les deux (`RG-026`).
  *
- * ## Aucun graphique (`D16`)
+ * ## La restructuration (`P10.3`)
  *
- * Le tableau de bord de `P4.3` est **numérique** : cartes et tableaux.
- * Les graphiques Recharts relèvent du sous-lot `P4.4`.
+ * - **totaux alignés** : chaque terme est une **ligne** — libellé à gauche,
+ *   montant **tabulaire** à droite (`UI-04`) ;
+ * - **hiérarchie** : le titre de la période est en `type-heading`, les
+ *   libellés en `type-body`, les notes en `type-caption`.
  */
 
 /** Propriétés d'une carte de période. */
@@ -51,9 +54,7 @@ export interface RevenuePeriodCardProps {
  * @param props Propriétés de la carte.
  * @returns La carte.
  */
-export async function RevenuePeriodCard({
-  summary,
-}: RevenuePeriodCardProps) {
+export async function RevenuePeriodCard({ summary }: RevenuePeriodCardProps) {
   const t = await getTranslations("analytics");
   const label = t(ANALYTICS_PERIOD_LABEL_KEYS[summary.period.key]);
 
@@ -62,28 +63,29 @@ export async function RevenuePeriodCard({
       <CardHeader>
         <CardTitle>{label}</CardTitle>
       </CardHeader>
+
       <CardContent>
-        <dl className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+        <dl className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("revenue.title")}
             </dt>
             <dd>
-              <Amount value={summary.revenue} className="text-lg font-semibold" />
+              <Amount value={summary.revenue} size="title" />
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("revenue.sales", { count: summary.saleCount })}
             </dt>
-            <dd className="text-sm text-muted-foreground">
+            <dd className="type-caption text-muted-foreground">
               {summary.period.startCivil} → {summary.period.endCivil}
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2">
+            <dt className="type-body text-muted-foreground">
               {t("revenue.grossMargin")}
             </dt>
             <dd>
@@ -91,8 +93,8 @@ export async function RevenuePeriodCard({
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("revenue.discount")}
             </dt>
             <dd>
@@ -100,8 +102,8 @@ export async function RevenuePeriodCard({
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("revenue.costOfGoods")}
             </dt>
             <dd>
@@ -109,20 +111,17 @@ export async function RevenuePeriodCard({
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2">
+            <dt className="type-body font-medium text-foreground">
               {t("revenue.netMargin")}
             </dt>
             <dd>
-              <Amount
-                value={summary.netMargin}
-                className="text-base font-semibold"
-              />
+              <Amount value={summary.netMargin} size="title" />
             </dd>
           </div>
         </dl>
 
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 type-caption text-muted-foreground">
           {t("revenue.marginHint")}
         </p>
 
@@ -132,7 +131,7 @@ export async function RevenuePeriodCard({
          * d'œil la **performance commerciale** de la **position de caisse**
          * (suivie ailleurs : caisse, flottants, Rapport Z).
          */}
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 type-caption text-muted-foreground">
           {t("revenue.creditNote")}
         </p>
       </CardContent>

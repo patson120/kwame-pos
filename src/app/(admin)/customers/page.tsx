@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 
 import { CustomerDebtsPanel } from "@/components/customers/customer-debts-panel";
 import { CustomersManager } from "@/components/customers/customers-manager";
+import { KpiTile } from "@/components/analytics/pattern-kit";
+import { Amount } from "@/components/ui/amount";
 import { parseCustomersQuery } from "@/lib/customers-query";
+import { formatFCFA } from "@/lib/format";
 import { auth } from "@/server/auth/config";
 import {
   createCustomerAction,
@@ -22,7 +25,7 @@ import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
 /**
  * Écran du **carnet clients** — `FCT-701`, `FCT-702`, `FCT-703`, `RG-018`,
  * `RG-029`, décisions `D1`, `D7`, `D8`, `D9` et `D12` de l'architecte
- * (sous-lot `P4.1`).
+ * (sous-lot `P4.1`), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Ce que porte l'écran
  *
@@ -31,6 +34,18 @@ import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
  * - le **carnet de dettes** : liste **triable** 🟢 en cours · 🟡 échéance
  *   proche · 🔴 en retard, les dettes de **plus de 30 jours** de retard
  *   remontées **en tête** (`RG-018`).
+ *
+ * ## La restructuration de l'écran (`P10.3`)
+ *
+ * | Règle | Application |
+ * | :--- | :--- |
+ * | **hiérarchie en trois temps** | `type-title` (titre de l'écran) → `type-heading` (sections) → `type-body` / `type-caption` (contenu) |
+ * | **action primaire unique** | « Nouveau client » — seul bouton de marque de l'écran |
+ * | **grappes de contenu** | chaque section est une `card` (plan 1, bordure 1 px, `elev-1`) avec en-tête |
+ * | **tuiles KPI** | clients · encours total · dettes échues |
+ * | **en-tête collant** | le titre de l'écran reste lisible pendant le défilement de la liste |
+ * | **état vide illustré** | la liste vide est **illustrée** (SVG inline), pas un texte nu |
+ * | **squelette** | la liste affiche un **squelette** pendant la navigation (recherche, pagination) |
  *
  * ## Le rendu est **dynamique**
  *
@@ -125,15 +140,59 @@ export default async function CustomersPage({
   const reminders = await listDebtReminders(debts.debts);
 
   const t = await getTranslations("customers");
+  const tTables = await getTranslations("tables");
+  const tDashboards = await getTranslations("dashboards");
+
+  /*
+   * Les **dettes échues** sont comptées **sur la liste affichée** : le
+   * niveau est **calculé par le serveur** (`D7`) à la date du jour
+   * d'affaires camerounais — l'interface ne le redérive jamais.
+   */
+  const overdueCount = debts.debts.filter((debt) => debt.level === "overdue")
+    .length;
 
   return (
-    <section className="flex flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+    <section className="flex flex-col gap-6">
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de l'écran reste lisible
+       * pendant le défilement de la liste. Il est posé **sous** l'en-tête du
+       * shell (`top-16` = 64 px) et lézarde jusqu'aux bords du contenu, pour
+       * qu'aucun texte ne transparaisse dessous.
+       */}
+      <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-1 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
+
+      {/*
+       * Les **tuiles KPI** (`P10.3`) : trois indicateurs de tête, lisibles
+       * sans défiler. Les montants sont **tabulaires** (`UI-04`) et les
+       * totaux sont ceux **calculés par le serveur** — l'interface ne
+       * recompose aucun encours.
+       */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <KpiTile
+          label={tTables("customers.title")}
+          value={<span className="tabular-nums">{String(customers.total)}</span>}
+          hint={t("search.resultCount", { count: customers.total })}
+        />
+
+        <KpiTile
+          label={tDashboards("debts.outstanding")}
+          value={<Amount value={debts.totalOutstanding} />}
+          hint={t("debts.summary", {
+            count: debts.total,
+            amount: formatAmount(debts.totalOutstanding),
+          })}
+        />
+
+        <KpiTile
+          label={tDashboards("debts.overdue")}
+          value={<span className="tabular-nums">{String(overdueCount)}</span>}
+          hint={tDashboards("debts.title")}
+          tone={overdueCount > 0 ? "destructive" : "primary"}
+        />
+      </div>
 
       <CustomersManager
         customers={customers.items}
@@ -164,4 +223,18 @@ export default async function CustomersPage({
       />
     </section>
   );
+}
+
+/**
+ * Formate un montant stocké en chaîne décimale pour l'affichage du
+ * **montant** seul — `RG-029`.
+ *
+ * La conversion passe par la **représentation décimale textuelle** : aucun
+ * `Float` n'est traversé (`RG-014`).
+ *
+ * @param value Chaîne décimale exacte.
+ * @returns Le montant formaté, sans suffixe de devise.
+ */
+function formatAmount(value: string): string {
+  return formatFCFA(value, { withCurrency: false });
 }

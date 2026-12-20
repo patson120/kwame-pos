@@ -31,6 +31,14 @@ import {
  * complet ; le `MANAGER` obtient la **lecture seule** (`FCT-112`) : le
  * composant ne lui rend aucun bouton de modification, et les Server Actions
  * refusent ses appels de toute façon.
+ *
+ * ## La restructuration (`P10.3`)
+ *
+ * L'écran est compound de trois blocs : l'**en-tête collant** (titre et
+ * introduction), les **tuiles KPI** (comptes, puis comptes par rôle) et le
+ * **tableau des employés** (rôle · accès · état · actions). L'action primaire
+ * de l'écran — « Créer un compte » — est portée par l'en-tête de la carte du
+ * tableau ; les actions de ligne sont en `ghost`.
  */
 export const dynamic = "force-dynamic";
 
@@ -77,11 +85,16 @@ export default async function AdminUsersPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-      </div>
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de l'écran et son
+       * introduction restent lisibles pendant le défilement de la liste des
+       * employés. Il est **posé sur le fond** (`bg-background`) : il ne porte
+       * donc aucune ombre — la séparation est portée par le filet de 1 px.
+       */}
+      <header className="sticky top-16 z-20 flex flex-col gap-1 border-b border-border-subtle bg-background/95 py-3 backdrop-blur">
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("intro")}</p>
+      </header>
 
       <UsersManager
         users={users}

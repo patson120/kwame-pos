@@ -68,11 +68,13 @@ export default async function AdminSettingsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de l'écran reste lisible
+       * pendant le défilement du formulaire.
+       */}
+      <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-1 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
 
       <ShopSettingsForm settings={settings} />

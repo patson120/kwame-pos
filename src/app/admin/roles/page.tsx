@@ -36,6 +36,15 @@ import {
  *
  * La page dépend de la session (qui administre ?) et de l'état de la base
  * (quelles permissions sont accordées ?) : le rendu est donc **dynamique**.
+ *
+ * ## La restructuration (`P10.3`)
+ *
+ * L'écran est compound de quatre blocs : l'**en-tête collant** (titre et
+ * introduction), les **messages** (refus du serveur · lecture seule), le
+ * **garde-fou d'auto-protection** — rendu explicite (`FCT-117`) — et la
+ * **matrice** elle-même. Aucun **comportement** de la matrice n'est
+ * modifié : les cases, leurs cibles tactiles et l'action de la Server Action
+ * sont inchangées.
  */
 export const dynamic = "force-dynamic";
 
@@ -165,27 +174,45 @@ export default async function AdminRolesPage({
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      </div>
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de l'écran et son
+       * introduction restent lisibles pendant le défilement de la matrice.
+       */}
+      <header className="sticky top-16 z-20 flex flex-col gap-1 border-b border-border-subtle bg-background/95 py-3 backdrop-blur">
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("intro")}</p>
+      </header>
 
       {reportedError !== null ? (
         <p
           role="alert"
-          className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="rounded-field border border-destructive/40 bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
         >
           {t(ROLE_PERMISSION_ERROR_MESSAGE_KEYS[reportedError])}
         </p>
       ) : null}
 
       {!canEdit ? (
-        <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-clay-sm">
+        <p className="rounded-field border border-border-subtle bg-surface-1 px-4 py-3 type-body text-muted-foreground shadow-elev-1">
           {t("readOnlyNotice")}
         </p>
       ) : null}
+
+      {/*
+       * Le **garde-fou d'auto-protection** est rendu **explicite**
+       * (`FCT-117`) : l'`ADMIN` sait *avant* de décocher une case que la
+       * matrice ne peut pas être modifiée de telle sorte qu'aucun `ADMIN`
+       * actif ne conserve à la fois les permissions `management` **et**
+       * `users`. Le refus reste appliqué **par le serveur**, exactement
+       * comme avant : **aucun comportement** de la matrice n'est modifié —
+       * seule sa lisibilité l'est.
+       */}
+      <div className="flex flex-col gap-1 rounded-card border border-border-subtle bg-surface-1 px-4 py-3 shadow-elev-1">
+        <p className="type-label text-foreground">{t("guard.title")}</p>
+        <p className="type-body text-muted-foreground">
+          {t("errors.lastAdminPermission")}
+        </p>
+      </div>
 
       <RoleMatrix
         matrix={matrix}

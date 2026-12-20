@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { IllustratedEmptyState } from "@/components/analytics/illustrated-empty-state";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,7 @@ import { ExpenseCounterpass } from "./expense-counterpass";
 /**
  * Registre des **dépenses** — `FCT-801`, `D3` et `D6` de l'architecte
  * (sous-lot `P4.3`) et `D11`, `D16` du sous-lot `P4.3 bis`
- * (**contre-passation**, CDC v2.25).
+ * (**contre-passation**, CDC v2.25), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## La dépense se **crée**, elle ne se modifie ni ne se supprime (`D6`)
  *
@@ -43,6 +44,17 @@ import { ExpenseCounterpass } from "./expense-counterpass";
  *
  * Une dépense déjà contre-passée ne porte plus de bouton : la contre-passation
  * est **unique** par dépense (`D3`).
+ *
+ * ## La restructuration (`P10.3`)
+ *
+ * - **registre en table** : les dépenses passent de la pile à une **table** —
+ *   la colonne des montants est alignée à droite et **tabulaire**
+ *   (`UI-04`), et le titre de la dépense reste lisible ;
+ * - **en-tête collant** et **densité compacte** (36 px) : le registre est une
+ *   longue liste de consultation, sans cible tactile ;
+ * - **contre-passation visible** : l'écriture d'annulation est affichée
+ *   **sous** la ligne qu'elle annule, dans un bloc **`surface-2`** ;
+ * - **état vide illustré** quand aucune dépense n'est enregistrée.
  */
 
 /** Propriétés du registre des dépenses. */
@@ -79,63 +91,48 @@ export async function ExpenseLedger({
 
   return (
     <div className="flex flex-col gap-6">
+      {/*
+       * La **répartition par catégorie** : elle complète les tuiles KPI de
+       * l'écran (charges du mois, charges fixes, charges variables, autres
+       * catégories) en donnant le détail **par poste** (`FCT-801`).
+       */}
       <Card>
         <CardHeader>
           <CardTitle>{t("totals.title")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex flex-col gap-1">
-              <dt className="text-sm text-muted-foreground">
-                {t("totals.fixed")}
-              </dt>
-              <dd>
-                <Amount value={totals.fixed} />
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-sm text-muted-foreground">
-                {t("totals.variable")}
-              </dt>
-              <dd>
-                <Amount value={totals.variable} />
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-sm text-muted-foreground">
-                {t("totals.other")}
-              </dt>
-              <dd>
-                <Amount value={totals.other} />
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-sm text-muted-foreground">
-                {t("totals.total")}
-              </dt>
-              <dd>
-                <Amount value={totals.total} />
-              </dd>
-            </div>
-          </dl>
-
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p className="type-caption text-muted-foreground">
             {t("totals.fixedHint")}
           </p>
+        </CardHeader>
 
-          {byCategory.length === 0 ? null : (
-            <ul className="mt-4 flex flex-col gap-2">
+        <CardContent>
+          {byCategory.length === 0 ? (
+            <p className="type-body text-muted-foreground">{t("totals.other")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
               {byCategory.map((entry) => (
                 <li
                   key={entry.category}
-                  className="flex items-center justify-between gap-4 text-sm"
+                  className="flex min-h-row items-center justify-between gap-4 border-b border-border-subtle pb-2 last:border-b-0 last:pb-0"
                 >
-                  <span>{t(EXPENSE_CATEGORY_LABEL_KEYS[entry.category])}</span>
+                  <span className="type-body text-foreground">
+                    {t(EXPENSE_CATEGORY_LABEL_KEYS[entry.category])}
+                  </span>
                   <Amount value={entry.amount} />
                 </li>
               ))}
             </ul>
           )}
+
+          {/*
+           * Le **total des charges** reste affiché : il est la somme des
+           * postes ci-dessus, et la tuile KPI ne le porte pas seule.
+           */}
+          <p className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-3">
+            <span className="type-body font-medium text-foreground">
+              {t("totals.total")}
+            </span>
+            <Amount value={totals.total} size="title" />
+          </p>
         </CardContent>
       </Card>
 
@@ -143,86 +140,141 @@ export async function ExpenseLedger({
         <CardHeader>
           <CardTitle>{t("ledger.title")}</CardTitle>
         </CardHeader>
+
         <CardContent>
           {expenses.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("ledger.empty")}
-            </p>
+            <IllustratedEmptyState
+              variant="ledger"
+              title={t("ledger.title")}
+              description={t("ledger.empty")}
+            />
           ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {expenses.map((expense) => (
-                <li key={expense.id} className="flex flex-col gap-2 py-3">
-                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-sm font-medium">{expense.title}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {expense.date}
-                        {" · "}
-                        {isExpenseCategory(expense.category)
-                          ? t(EXPENSE_CATEGORY_LABEL_KEYS[expense.category])
-                          : expense.category}
-                        {expense.description === null
-                          ? ""
-                          : ` · ${expense.description}`}
-                      </span>
-                    </div>
+            <div
+              data-density="compact"
+              className="max-h-[36rem] overflow-auto rounded-card border border-border-subtle"
+            >
+              <table className="w-full border-collapse">
+                <caption className="sr-only">{t("ledger.title")}</caption>
+                <thead className="sticky top-0 z-10 bg-surface-1">
+                  <tr className="border-b border-border-subtle text-left">
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("form.title")}
+                    </th>
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("form.category")}
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right type-label text-muted-foreground">
+                      {t("form.amount")}
+                    </th>
+                    <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
+                      {t("counterpass.action")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expenses.map((expense) => (
+                    <tr
+                      key={expense.id}
+                      className="min-h-row border-b border-border-subtle align-top last:border-b-0"
+                    >
+                      <td className="px-3 py-2">
+                        <span className="flex flex-col gap-1">
+                          <span className="type-body font-medium text-foreground">
+                            {expense.title}
+                          </span>
+                          <span className="type-caption text-muted-foreground">
+                            {expense.date}
+                            {expense.description === null
+                              ? ""
+                              : ` · ${expense.description}`}
+                          </span>
+                        </span>
+                      </td>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                      {isExpenseCategory(expense.category) ? null : (
-                        <Badge variant="outline">
-                          {t("ledger.unknownCategory")}
-                        </Badge>
-                      )}
-                      {expense.counterpass === null ? null : (
-                        <Badge variant="warning">
-                          {t("counterpass.badge")}
-                        </Badge>
-                      )}
-                      <Amount value={expense.amount} />
-                      {canCounterpass && expense.counterpass === null ? (
-                        <ExpenseCounterpass
-                          expenseId={expense.id}
-                          expenseTitle={expense.title}
-                          amount={expense.amount}
-                        />
-                      ) : null}
-                    </div>
-                  </div>
+                      <td className="px-3 py-2">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="type-body text-foreground">
+                            {isExpenseCategory(expense.category)
+                              ? t(EXPENSE_CATEGORY_LABEL_KEYS[expense.category])
+                              : expense.category}
+                          </span>
+                          {isExpenseCategory(expense.category) ? null : (
+                            <Badge variant="outline">
+                              {t("ledger.unknownCategory")}
+                            </Badge>
+                          )}
+                          {expense.counterpass === null ? null : (
+                            <Badge variant="warning">
+                              {t("counterpass.badge")}
+                            </Badge>
+                          )}
+                        </span>
+                      </td>
 
-                  {expense.counterpass === null ? null : (
-                    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-secondary px-4 py-3 text-xs">
-                      <p className="font-semibold">
-                        {t("counterpass.entryLabel")}
-                      </p>
-                      <p>
-                        {t("counterpass.entryAmount")}
-                        {" : "}
+                      <td className="px-3 py-2 text-right">
                         <Amount value={expense.amount} />
-                      </p>
-                      <p>
-                        {t("counterpass.entryReason")}
-                        {" : "}
-                        {expense.counterpass.reason}
-                      </p>
-                      <p>
-                        {t("counterpass.entryAuthor")}
-                        {" : "}
-                        {expense.counterpass.authorName}
-                      </p>
-                      <p>
-                        {t("counterpass.entryDate")}
-                        {" : "}
-                        {expense.counterpass.date}
-                      </p>
-                      <p className="text-muted-foreground">
-                        {t("counterpass.excluded")}
-                      </p>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+                      </td>
+
+                      <td className="px-3 py-2">
+                        {canCounterpass && expense.counterpass === null ? (
+                          <ExpenseCounterpass
+                            expenseId={expense.id}
+                            expenseTitle={expense.title}
+                            amount={expense.amount}
+                          />
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
+
+          {/*
+           * Les **écritures d'annulation** sont affichées **sous** le
+           * registre : elles ne sont jamais masquées, et le sens est porté
+           * par le libellé et le signe (`D11`, `D19`).
+           */}
+          {expenses.some((expense) => expense.counterpass !== null) ? (
+            <ul className="flex flex-col gap-2">
+              {expenses
+                .filter((expense) => expense.counterpass !== null)
+                .map((expense) => (
+                  <li
+                    key={expense.id}
+                    className="flex flex-col gap-1 rounded-field border border-border-subtle bg-surface-2 px-4 py-3"
+                  >
+                    <p className="type-body font-semibold text-foreground">
+                      {t("counterpass.entryLabel")} — {expense.title}
+                    </p>
+                    <p className="type-caption text-muted-foreground">
+                      {t("counterpass.entryAmount")}
+                      {" : "}
+                      <Amount value={expense.amount} />
+                    </p>
+                    <p className="type-caption text-muted-foreground">
+                      {t("counterpass.entryReason")}
+                      {" : "}
+                      {expense.counterpass?.reason ?? ""}
+                    </p>
+                    <p className="type-caption text-muted-foreground">
+                      {t("counterpass.entryAuthor")}
+                      {" : "}
+                      {expense.counterpass?.authorName ?? ""}
+                    </p>
+                    <p className="type-caption text-muted-foreground">
+                      {t("counterpass.entryDate")}
+                      {" : "}
+                      {expense.counterpass?.date ?? ""}
+                    </p>
+                    <p className="type-caption text-muted-foreground">
+                      {t("counterpass.excluded")}
+                    </p>
+                  </li>
+                ))}
+            </ul>
+          ) : null}
         </CardContent>
       </Card>
     </div>

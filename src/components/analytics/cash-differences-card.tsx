@@ -50,7 +50,7 @@ export async function CashDifferencesCard({
       </CardHeader>
       <CardContent>
         {differences.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("cash.empty")}
           </p>
         ) : (
@@ -61,14 +61,14 @@ export async function CashDifferencesCard({
                 className="flex flex-col gap-2 border-b border-border pb-3 last:border-b-0 last:pb-0"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium">{difference.date}</span>
+                  <span className="type-body font-medium text-foreground">{difference.date}</span>
                   <Amount
                     value={difference.difference}
-                    className="font-semibold"
+                    size="title"
                   />
                 </div>
 
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 type-caption sm:grid-cols-4">
                   <div className="flex flex-col">
                     <dt className="text-muted-foreground">
                       {t("cash.register")}
@@ -108,7 +108,7 @@ export async function CashDifferencesCard({
                 </dl>
 
                 {difference.notes === null ? null : (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-caption text-muted-foreground">
                     {t("cash.notesValue", { note: difference.notes })}
                   </p>
                 )}

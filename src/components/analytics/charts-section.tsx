@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { CategoryMarginChart } from "@/components/analytics/category-margin-chart";
+import { ChartFrame } from "@/components/analytics/chart-frame";
 import { PaymentChart } from "@/components/analytics/payment-chart";
 import { RevenueChart } from "@/components/analytics/revenue-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,8 @@ import { formatFCFA } from "@/lib/format";
 
 /**
  * Section des **graphiques** du tableau de bord — `FCT-803`, décisions `D2`,
- * `D3` et `D11` de l'architecte (sous-lot `P4.4`).
+ * `D3` et `D11` de l'architecte (sous-lot `P4.4`), et `CDC v2.32` § 4.3
+ * (phase `P10.3`).
  *
  * ## Trois graphiques, **exactement** ceux du livrable 4.9 (`D3`)
  *
@@ -39,6 +41,12 @@ import { formatFCFA } from "@/lib/format";
  * dans le HTML, y compris avant l'hydratation. Les chiffres sont déjà dans
  * les cartes numériques — le graphique n'est jamais la seule voie d'accès à
  * l'information (`NFR-07`).
+ *
+ * ## Le **squelette** couvre le temps de l'hydratation (`P10.3`)
+ *
+ * Le tracé des graphiques Recharts est produit **après** l'hydratation :
+ * le `ChartFrame` pose un **squelette** à la place exacte du graphique
+ * jusqu'à ce que le tracé soit disponible.
  */
 
 /** Propriétés de la section des graphiques. */
@@ -72,20 +80,22 @@ export async function AnalyticsChartsSection({
       <Card>
         <CardHeader>
           <CardTitle>{t("charts.revenueTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("charts.revenueSubtitle")}
           </p>
+        </CardHeader>
 
-          <RevenueChart points={dailyRevenue} />
+        <CardContent className="flex flex-col gap-3">
+          <ChartFrame>
+            <RevenueChart points={dailyRevenue} />
+          </ChartFrame>
 
           {dailyRevenue.length === 0 || peak === null ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("charts.revenueEmpty")}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("charts.revenueSummary", {
                 count: dailyRevenue.length,
                 start: dailyRevenue[0]?.date ?? "",
@@ -101,20 +111,22 @@ export async function AnalyticsChartsSection({
       <Card>
         <CardHeader>
           <CardTitle>{t("charts.paymentTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("charts.paymentSubtitle")}
           </p>
+        </CardHeader>
 
-          <PaymentChart shares={paymentShares} />
+        <CardContent className="flex flex-col gap-3">
+          <ChartFrame>
+            <PaymentChart shares={paymentShares} />
+          </ChartFrame>
 
           {paymentShares.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("charts.paymentEmpty")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <ul className="flex flex-col gap-1 type-body text-muted-foreground">
               {paymentShares.map((share) => (
                 <li key={share.method}>
                   {t("charts.paymentSummary", {
@@ -136,20 +148,22 @@ export async function AnalyticsChartsSection({
       <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>{t("charts.categoryTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("charts.categorySubtitle")}
           </p>
+        </CardHeader>
 
-          <CategoryMarginChart categories={categoryMargins} />
+        <CardContent className="flex flex-col gap-3">
+          <ChartFrame>
+            <CategoryMarginChart categories={categoryMargins} />
+          </ChartFrame>
 
           {categoryMargins.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("charts.categoryEmpty")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <ul className="flex flex-col gap-1 type-body text-muted-foreground">
               {categoryMargins.map((category) => (
                 <li key={category.categoryId}>
                   {t("charts.categorySummary", {

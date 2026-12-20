@@ -49,6 +49,24 @@ import { buildAnalyticsDashboard } from "@/server/analytics/service";
  *
  * L'écran dépend de la session (qui accède ?) et de l'état de la base
  * (quelles ventes, quelles charges ?) : le rendu est donc **dynamique**.
+ *
+ * ## La restructuration (`P10.3`) est portée par le **composant**
+ *
+ * L'**en-tête collant**, l'**action primaire** (« Exporter en CSV »), les
+ * **tuiles KPI avec sparkline** et les **graphiques thémés** sont portés par
+ * `AnalyticsDashboardView` (`src/components/analytics/**`, dépôt `p4-client`),
+ * dont l'**API publique est inchangée** : la présente page ne fait que
+ * **brancher** les données du serveur sur ce composant. Elle n'en modifie ni
+ * la structure ni le rendu — le composant n'est donc pas cassé.
+ *
+ * ## Le **sélecteur de période** n'est pas porté par cette page
+ *
+ * Les trois périodes (jour · semaine · mois) sont affichées **simultanément**
+ * par le composant. Un **sélecteur** de période supposerait de faire varier
+ * l'agrégat lui-même : la page et les **services d'agrégats**
+ * (`src/server/analytics/**`) sont **hors du périmètre** de ce lot, et la
+ * période n'est donc pas un paramètre de l'URL. Le point est **ouvert** :
+ * il appartient à un lot ultérieur.
  */
 export const dynamic = "force-dynamic";
 

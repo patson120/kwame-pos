@@ -72,9 +72,9 @@ export async function BreakEvenCard({ breakEven }: BreakEvenCardProps) {
         <CardTitle>{t("breakEven.title")}</CardTitle>
       </CardHeader>
       <CardContent>
-        <dl className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+        <dl className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("breakEven.revenue")}
             </dt>
             <dd>
@@ -82,8 +82,8 @@ export async function BreakEvenCard({ breakEven }: BreakEvenCardProps) {
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("breakEven.grossMargin")}
             </dt>
             <dd>
@@ -91,11 +91,11 @@ export async function BreakEvenCard({ breakEven }: BreakEvenCardProps) {
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("breakEven.marginRate")}
             </dt>
-            <dd className="text-sm">
+            <dd className="type-body tabular-nums text-foreground">
               {marginRatePercent === null
                 ? "—"
                 : t("breakEven.marginRateValue", {
@@ -104,8 +104,8 @@ export async function BreakEvenCard({ breakEven }: BreakEvenCardProps) {
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2">
+            <dt className="type-body text-muted-foreground">
               {t("breakEven.fixedCosts")}
             </dt>
             <dd>
@@ -120,8 +120,8 @@ export async function BreakEvenCard({ breakEven }: BreakEvenCardProps) {
            * supportées — les charges variables restant déduites du bénéfice
            * net (`RG-028`).
            */}
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="type-body text-muted-foreground">
               {t("breakEven.totalCharges")}
             </dt>
             <dd>
@@ -129,30 +129,29 @@ export async function BreakEvenCard({ breakEven }: BreakEvenCardProps) {
             </dd>
           </div>
 
-          <div className="flex flex-col gap-0.5 border-t border-border pt-3">
-            <dt className="text-sm font-medium">{t("breakEven.threshold")}</dt>
+          <div className="flex items-baseline justify-between gap-3 border-t border-border-subtle pt-2">
+            <dt className="type-body font-medium text-foreground">
+              {t("breakEven.threshold")}
+            </dt>
             <dd>
               {breakEven.threshold === null ? (
-                <span className="text-sm text-muted-foreground">
+                <span className="type-body text-muted-foreground">
                   {breakEven.undefinedReason === "noMargin"
                     ? t("breakEven.undefinedRate")
                     : t("breakEven.undefined")}
                 </span>
               ) : (
-                <Amount
-                  value={breakEven.threshold}
-                  className="text-lg font-semibold"
-                />
+                <Amount value={breakEven.threshold} size="title" />
               )}
             </dd>
           </div>
         </dl>
 
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 type-caption text-muted-foreground">
           {t("breakEven.hint")}
         </p>
 
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 type-caption text-muted-foreground">
           {t("breakEven.scopeHint")}
         </p>
       </CardContent>

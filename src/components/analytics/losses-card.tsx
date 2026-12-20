@@ -50,11 +50,11 @@ export async function LossesCard({ losses }: LossesCardProps) {
       <CardContent>
         <dl className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted-foreground">
+            <dt className="type-body text-muted-foreground">
               {t("losses.total")}
             </dt>
             <dd>
-              <Amount value={losses.total} className="text-lg font-semibold" />
+              <Amount value={losses.total} size="title" />
             </dd>
           </div>
 
@@ -63,11 +63,11 @@ export async function LossesCard({ losses }: LossesCardProps) {
               key={cause.cause}
               className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-2"
             >
-              <dt className="text-sm text-muted-foreground">
+              <dt className="type-body text-muted-foreground">
                 {t(LOSS_CAUSE_LABEL_KEYS[cause.cause])}
               </dt>
               <dd className="flex items-baseline gap-3">
-                <span className="text-xs text-muted-foreground">
+                <span className="type-caption text-muted-foreground">
                   {t("losses.occurrences", { count: cause.occurrences })}
                 </span>
                 <Amount value={cause.amount} />
@@ -76,9 +76,9 @@ export async function LossesCard({ losses }: LossesCardProps) {
           ))}
 
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-2">
-            <dt className="text-sm font-medium">{t("losses.eneo")}</dt>
+            <dt className="type-body font-medium text-foreground">{t("losses.eneo")}</dt>
             <dd className="flex items-baseline gap-3">
-              <span className="text-xs text-muted-foreground">
+              <span className="type-caption text-muted-foreground">
                 {t("losses.occurrences", { count: losses.eneoOccurrences })}
               </span>
               <Amount value={losses.eneoAmount} />
@@ -86,7 +86,7 @@ export async function LossesCard({ losses }: LossesCardProps) {
           </div>
         </dl>
 
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 type-caption text-muted-foreground">
           {t("losses.eneoHint")}
         </p>
       </CardContent>

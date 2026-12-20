@@ -115,7 +115,7 @@ export function ExpenseCounterpass({
   return (
     <>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
         onClick={() => {
           setIsOpen(true);
@@ -134,7 +134,7 @@ export function ExpenseCounterpass({
           </DialogHeader>
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("counterpass.cancelledAmount")}
             </p>
             <Amount value={amount} />
@@ -154,7 +154,7 @@ export function ExpenseCounterpass({
                 setReason(event.target.value);
               }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("counterpass.reasonHint")}
             </p>
           </div>
@@ -162,7 +162,7 @@ export function ExpenseCounterpass({
           {errorCode === null ? null : (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(EXPENSE_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

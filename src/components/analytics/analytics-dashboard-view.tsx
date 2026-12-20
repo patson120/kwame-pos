@@ -12,6 +12,8 @@ import { NetProfitCard } from "@/components/analytics/net-profit-card";
 import { PaymentMethodsCard } from "@/components/analytics/payment-methods-card";
 import { RevenuePeriodCard } from "@/components/analytics/revenue-period-card";
 import { TopProductsCard } from "@/components/analytics/top-products-card";
+import { KpiTile } from "@/components/analytics/pattern-kit";
+import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import type { AnalyticsDashboard } from "@/lib/analytics-types";
 import { readOfflineSyncAnomalies } from "@/server/offline/anomalies";
@@ -21,7 +23,7 @@ import type { AnalyticsCharts } from "@/server/analytics/charts";
  * **Tableau de bord Admin** — `FCT-802`, `FCT-803`, `RG-026`, `RG-027`,
  * `RG-028`, `RG-030`, décisions `D1`, `D4` et `D16` de l'architecte (sous-lot
  * `P4.3`) et `D2`, `D3`, `D9`, `D11`, `D15` du sous-lot `P4.4`
- * (**graphiques, exports & journal**).
+ * (**graphiques, exports & journal**), et `CDC v2.32` § 4.3 (phase `P10.3`).
  *
  * ## Le tableau de bord est **purement lecteur** (`D4`)
  *
@@ -41,6 +43,15 @@ import type { AnalyticsCharts } from "@/server/analytics/charts";
  *
  * Chaque chiffre porte son **libellé** et son **signe** : la couleur ne fait
  * que redoubler l'information, elle ne la porte jamais seule.
+ *
+ * ## La restructuration (`P10.3`)
+ *
+ * | Règle | Application |
+ * | :--- | :--- |
+ * | **action primaire unique** | « Exporter en CSV » est le bouton de marque ; l'impression est en `outline` |
+ * | **en-tête collant** | le titre et les actions restent accessibles pendant le défilement |
+ * | **tuiles KPI avec sparkline** | chiffre d'affaires (avec la courbe du mois) · marge nette · seuil de rentabilité |
+ * | **hiérarchie** | `type-title` (titre) → `type-heading` (sections) → `type-body` / `type-caption` (contenu) |
  */
 
 /** Propriétés du tableau de bord. */
@@ -72,42 +83,84 @@ export async function AnalyticsDashboardView({
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      {/*
+       * L'**en-tête collant** (`P10.3`) : le titre de l'écran et les
+       * actions restent accessibles pendant le défilement du tableau de bord.
+       */}
+      <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-3 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="type-title text-foreground">{t("title")}</h2>
+            <p className="type-body text-muted-foreground">{t("subtitle")}</p>
+          </div>
+
+          {/*
+           * L'**action primaire unique** de l'écran (`P10.3`) : l'export CSV.
+           * L'impression (PDF par la voie du navigateur) reste en `outline` :
+           * c'est une seconde sortie, pas l'action principale.
+           */}
+          <div className="flex flex-wrap items-center gap-2">
+            <DashboardExportButton />
+
+            <Button variant="outline" asChild>
+              <Link href="/analytics/print">
+                <Printer aria-hidden="true" />
+                {t("exports.print")}
+              </Link>
+            </Button>
+          </div>
+        </div>
       </header>
 
       {/*
-        * Le **badge d'anomalie** (`FCT-903`, `D5`) : un écart de
-        * synchronisation doit être **visible**, jamais absorbé en silence.
-        * L'information est portée par le **texte** du badge, pas par la
-        * seule couleur (`NFR-07`).
-        */}
+       * Le **badge d'anomalie** (`FCT-903`, `D5`) : un écart de
+       * synchronisation doit être **visible**, jamais absorbé en silence.
+       * L'information est portée par le **texte** du badge, pas par la
+       * seule couleur (`NFR-07`).
+       */}
       {anomalies.length === 0 ? null : (
         <p
           role="status"
-          className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium"
+          className="flex flex-wrap items-center gap-2 rounded-field border border-warning/40 bg-warning-subtle px-4 py-3 type-body font-medium text-warning"
         >
           {t("offlineAnomalies", { count: anomalies.length })}
         </p>
       )}
 
       {/*
-       * Les **exports** (`D9`, `D13`, `D15`) : le rapport du tableau de bord
-       * en CSV, et la vue d'impression qui produit le PDF par la voie
-       * d'impression du navigateur (`D10`).
+       * Les **tuiles KPI** (`P10.3`) : trois indicateurs de tête. La
+       * **sparkline** du chiffre d'affaires est la série journalière du mois
+       * — déjà calculée par le serveur (`D2`), jamais recalculée ici.
        */}
-      <div className="flex flex-wrap items-start gap-3">
-        <DashboardExportButton />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <KpiTile
+          label={t("revenue.title")}
+          value={<Amount value={dashboard.month.revenue} size="title" />}
+          hint={t("revenue.month")}
+          sparkline={charts.dailyRevenue.map((point) => point.value)}
+          sparklineLabel={t("charts.revenueAriaLabel")}
+        />
 
-        <Button variant="outline" asChild>
-          <Link href="/analytics/print">
-            <Printer aria-hidden="true" />
-            {t("exports.print")}
-          </Link>
-        </Button>
+        <KpiTile
+          label={t("revenue.netMargin")}
+          value={<Amount value={dashboard.month.netMargin} size="title" />}
+          hint={t("revenue.marginHint")}
+        />
+
+        <KpiTile
+          label={t("breakEven.title")}
+          value={
+            dashboard.breakEven.threshold === null ? (
+              <span className="type-title text-muted-foreground">—</span>
+            ) : (
+              <Amount value={dashboard.breakEven.threshold} size="title" />
+            )
+          }
+          hint={t("breakEven.hint")}
+          tone={
+            dashboard.breakEven.threshold === null ? "neutral" : "primary"
+          }
+        />
       </div>
 
       {/*

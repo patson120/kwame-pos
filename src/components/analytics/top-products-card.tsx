@@ -43,18 +43,18 @@ export async function TopProductsCard({ products }: TopProductsCardProps) {
       </CardHeader>
       <CardContent>
         {products.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("topProducts.empty")}
           </p>
         ) : (
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse">
             <caption className="sr-only">{t("topProducts.title")}</caption>
             <thead>
-              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th scope="col" className="py-2 pr-3 font-medium">
+              <tr className="border-b border-border-subtle text-left">
+                <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                   {t("topProducts.product")}
                 </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
+                <th scope="col" className="px-3 py-2 type-label text-muted-foreground">
                   {t("topProducts.quantity")}
                 </th>
                 <th scope="col" className="py-2 text-right font-medium">
@@ -64,12 +64,12 @@ export async function TopProductsCard({ products }: TopProductsCardProps) {
             </thead>
             <tbody>
               {products.map((product) => (
-                <tr key={product.productId} className="border-b border-border">
-                  <th scope="row" className="py-2 pr-3 text-left font-medium">
+                <tr key={product.productId} className="border-b border-border-subtle">
+                  <th scope="row" className="px-3 py-2 text-left type-body font-medium text-foreground">
                     {product.name}
                   </th>
-                  <td className="py-2 pr-3 tabular-nums">{product.quantity}</td>
-                  <td className="py-2 text-right">
+                  <td className="px-3 py-2 type-body tabular-nums">{product.quantity}</td>
+                  <td className="px-3 py-2 text-right">
                     <Amount value={product.margin} />
                   </td>
                 </tr>
@@ -78,7 +78,7 @@ export async function TopProductsCard({ products }: TopProductsCardProps) {
           </table>
         )}
 
-        <p className="mt-4 text-xs text-muted-foreground">
+        <p className="mt-4 type-caption text-muted-foreground">
           {t("topProducts.hint")}
         </p>
       </CardContent>
