@@ -6,6 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import { usePosCatalog } from "@/components/offline/offline-catalog-provider";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { playPosFeedback } from "@/lib/pos-feedback";
@@ -252,116 +259,143 @@ export function PosTerminal() {
 
   return (
     <div className="flex flex-col gap-4" aria-busy={isNavigating || isResolving}>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="pos-search">{t("search.label")}</Label>
-        <div className="flex items-center gap-2">
-          <Input
-            id="pos-search"
-            type="search"
-            inputMode="search"
-            autoComplete="off"
-            value={term}
-            onChange={(event) => {
-              setTerm(event.target.value);
+      {/*
+        La grille vit dans **une** carte (`CDC v2.32` § 4.3, n° 1 et 3) :
+        recherche, filtres, scan et produits forment **une** grappe, distincte
+        du panier par son **plan** et sa bordure — pas par une ombre.
+      */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <CardTitle>{t("grid.label")}</CardTitle>
+              <p className="type-caption text-muted-foreground">
+                {t("search.hint")}
+              </p>
+            </div>
+
+            <StationPreferencesButton />
+          </div>
+        </CardHeader>
+
+        <CardContent className="flex flex-col gap-4">
+          <Label htmlFor="pos-search">{t("search.label")}</Label>
+
+          <div className="flex items-center gap-2">
+            <Input
+              id="pos-search"
+              type="search"
+              inputMode="search"
+              autoComplete="off"
+              value={term}
+              onChange={(event) => {
+                setTerm(event.target.value);
+              }}
+            />
+            {/*
+              Effacement de la recherche : cible tactile de 48 px (`NFR-07`),
+              libellé **traduit** et annoncé par `aria-label` (`I18N-03`).
+            */}
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={term.length === 0}
+              aria-label={t("search.clear")}
+              onClick={() => {
+                setTerm("");
+                navigate({ ...state, search: "", page: 1 });
+              }}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </div>
+
+          <CategoryFilter
+            categories={categories}
+            selectedId={state.categoryId}
+            onSelect={(categoryId) => {
+              navigate({ ...state, categoryId, page: 1 });
             }}
           />
-          {/*
-            Effacement de la recherche : cible tactile de 48 px (`NFR-07`),
-            libellé **traduit** et annoncé par `aria-label` (`I18N-03`).
-          */}
-          <Button
-            variant="outline"
-            size="icon"
-            disabled={term.length === 0}
-            aria-label={t("search.clear")}
-            onClick={() => {
-              setTerm("");
-              navigate({ ...state, search: "", page: 1 });
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="type-caption text-muted-foreground">
+              {t("grid.count", { count: total })}
+              {" · "}
+              {t(MATCH_MODE_LABEL_KEYS[matchMode])}
+            </p>
+          </div>
+
+          <BarcodeScanner
+            onCode={(code) => {
+              void handleCode(code);
             }}
+          />
+
+          {scanIncident !== null ? (
+            <p
+              role="alert"
+              className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+            >
+              {scanIncident === "not-found"
+                ? t("scan.unknownCode")
+                : scanIncident === "invalid"
+                  ? t("scan.invalidCode")
+                  : scanIncident === "unauthenticated"
+                    ? t("errors.unauthenticated")
+                    : scanIncident === "forbidden"
+                      ? t("errors.forbidden")
+                      : t("errors.unknown")}
+            </p>
+          ) : null}
+
+          {/*
+            Pendant la navigation, la grille affiche un **squelette**
+            (`CDC v2.32` § 4.3, pattern « squelette ») : la forme de la future
+            donnée est déjà là, donc la page ne « saute » pas au retour de la
+            requête.
+          */}
+          <ProductGrid
+            items={items}
+            highlighted={highlighted}
+            loading={isNavigating}
+            onSelect={(product) => {
+              handleSelect(product, "tile-click");
+            }}
+          />
+        </CardContent>
+
+        <CardFooter className="border-t border-border-subtle pt-4">
+          <nav
+            aria-label={t("pagination.pageInfo", { page, count: pageCount })}
+            className="flex w-full items-center justify-between gap-3"
           >
-            <X aria-hidden="true" />
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">{t("search.hint")}</p>
-      </div>
+            <Button
+              variant="outline"
+              disabled={page <= 1}
+              onClick={() => {
+                navigate({ ...state, page: page - 1 });
+              }}
+            >
+              {t("pagination.previous")}
+            </Button>
 
-      <CategoryFilter
-        categories={categories}
-        selectedId={state.categoryId}
-        onSelect={(categoryId) => {
-          navigate({ ...state, categoryId, page: 1 });
-        }}
-      />
+            <span className="type-body text-muted-foreground">
+              {t("pagination.pageInfo", { page, count: pageCount })}
+            </span>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {t("grid.count", { count: total })}
-          {" · "}
-          {t(MATCH_MODE_LABEL_KEYS[matchMode])}
-        </p>
-
-        <StationPreferencesButton />
-      </div>
-
-      <BarcodeScanner
-        onCode={(code) => {
-          void handleCode(code);
-        }}
-      />
-
-      {scanIncident !== null ? (
-        <p
-          role="alert"
-          className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
-        >
-          {scanIncident === "not-found"
-            ? t("scan.unknownCode")
-            : scanIncident === "invalid"
-              ? t("scan.invalidCode")
-              : scanIncident === "unauthenticated"
-                ? t("errors.unauthenticated")
-                : scanIncident === "forbidden"
-                  ? t("errors.forbidden")
-                  : t("errors.unknown")}
-        </p>
-      ) : null}
-
-      <ProductGrid
-        items={items}
-        highlighted={highlighted}
-        onSelect={(product) => {
-          handleSelect(product, "tile-click");
-        }}
-      />
-
-      <nav
-        aria-label={t("pagination.pageInfo", { page, count: pageCount })}
-        className="flex items-center justify-between gap-3"
-      >
-        <Button
-          variant="outline"
-          disabled={page <= 1}
-          onClick={() => {
-            navigate({ ...state, page: page - 1 });
-          }}
-        >
-          {t("pagination.previous")}
-        </Button>
-
-        <span className="text-sm text-muted-foreground">
-          {t("pagination.pageInfo", { page, count: pageCount })}
-        </span>
-
-        <Button
-          variant="outline"
-          disabled={page >= pageCount}
-          onClick={() => {
-            navigate({ ...state, page: page + 1 });
-          }}
-        >
-          {t("pagination.next")}
-        </Button>
-      </nav>
+            <Button
+              variant="outline"
+              disabled={page >= pageCount}
+              onClick={() => {
+                navigate({ ...state, page: page + 1 });
+              }}
+            >
+              {t("pagination.next")}
+            </Button>
+          </nav>
+        </CardFooter>
+      </Card>
     </div>
   );
 }

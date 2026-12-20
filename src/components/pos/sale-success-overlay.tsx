@@ -137,7 +137,7 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
     <div
       role="status"
       aria-live="polite"
-      className="relative flex flex-col items-center gap-4 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-clay"
+      className="relative flex flex-col items-center gap-4 overflow-hidden rounded-dialog border border-border-subtle bg-surface-1 p-6 shadow-elev-3"
     >
       <style>{SALE_ANIMATION_CSS}</style>
 
@@ -154,19 +154,19 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
           />
         ))}
 
-        <div className="kwame-coin flex h-24 w-24 items-center justify-center rounded-full bg-accent text-3xl font-semibold text-accent-foreground shadow-clay-accent">
+        <div className="kwame-coin flex h-24 w-24 items-center justify-center rounded-full bg-accent type-title text-accent-foreground shadow-elev-2">
           <span>₣</span>
         </div>
       </div>
 
       <header className="flex flex-col items-center gap-1 text-center">
-        <h3 className="font-display text-xl font-semibold tracking-tight">
+        <h3 className="type-title font-semibold ">
           {t("successTitle")}
         </h3>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-body text-muted-foreground">
           {t("invoiceNo", { invoiceNo: sale.invoiceNo })}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-caption text-muted-foreground">
           {t("date", {
             date: formatShiftDateTime(sale.soldAt, language),
           })}
@@ -182,7 +182,7 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
         {sale.lines.map((line) => (
           <li
             key={line.productId}
-            className="flex items-center justify-between gap-2 text-sm"
+            className="flex items-center justify-between gap-2 type-body"
           >
             <span className="truncate">
               {line.name} × {formatQuantityMilli(line.quantityMilli, locale)}
@@ -193,17 +193,17 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
       </ul>
 
       <div className="flex w-full flex-col gap-1 border-t border-border pt-3">
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("subTotal")}</span>
           <Amount value={sale.subTotal} />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("discount")}</span>
           <Amount value={sale.discountAmount} />
         </div>
 
-        <div className="flex items-center justify-between text-base font-semibold">
+        <div className="flex items-center justify-between type-body font-semibold">
           <span>{t("total")}</span>
           <Amount value={sale.totalAmount} />
         </div>
@@ -215,12 +215,12 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
         Orange Money (`RG-025`).
       */}
       <div className="flex w-full flex-col gap-1 border-t border-border pt-3">
-        <h4 className="text-sm font-semibold">{t("payments")}</h4>
+        <h4 className="type-body font-semibold">{t("payments")}</h4>
 
         {sale.payments.map((payment, index) => (
           <div
             key={`${payment.method}-${String(index)}`}
-            className="flex items-center justify-between text-sm"
+            className="flex items-center justify-between type-body"
           >
             <span className="text-muted-foreground">
               {tPayment(PAYMENT_MODE_KEYS[payment.method])}
@@ -229,7 +229,7 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
           </div>
         ))}
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("change")}</span>
           <Amount value={sale.changeGiven} />
         </div>
@@ -241,7 +241,7 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
         client (`RG-016`).
       */}
       {sale.debt === null ? null : (
-        <p className="w-full rounded-2xl bg-secondary/60 px-4 py-3 text-sm">
+        <p className="w-full rounded-control bg-surface-2 px-4 py-3 type-body">
           {t("debt", {
             amount: sale.debt.amount,
             date: sale.debt.dueDate,
@@ -254,7 +254,7 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
         est associé à la vente (`FCT-702`).
       */}
       {sale.customerId !== null && sale.loyaltyPointsEarned > 0 ? (
-        <p className="w-full rounded-2xl bg-secondary/60 px-4 py-3 text-sm font-medium">
+        <p className="w-full rounded-control bg-surface-2 px-4 py-3 type-body font-medium">
           {t("loyalty", { count: sale.loyaltyPointsEarned })}
         </p>
       ) : null}
@@ -264,7 +264,7 @@ export function SaleSuccessOverlay({ sale, onClose }: SaleSuccessOverlayProps) {
         remise obtenue sont rappelés au caissier (`FCT-702`, `CDC v2.21`).
       */}
       {sale.loyaltyPointsRedeemed > 0 ? (
-        <p className="w-full rounded-2xl bg-secondary/60 px-4 py-3 text-sm font-medium">
+        <p className="w-full rounded-control bg-surface-2 px-4 py-3 type-body font-medium text-amount">
           {tLoyalty("applied", {
             amount: formatFCFA(sale.loyaltyConversionAmount),
             points: sale.loyaltyPointsRedeemed,

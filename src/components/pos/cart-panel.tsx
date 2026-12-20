@@ -10,6 +10,7 @@ import { centsToDecimalString } from "@/lib/pos-cart";
 
 import { CartErrorAlert } from "./cart-error-alert";
 import { CartLineItem } from "./cart-line-item";
+import { PosEmptyState } from "./pos-empty-state";
 import { usePosCart } from "./pos-cart-provider";
 import { TicketActionsBar } from "./ticket-actions-bar";
 import { TicketDiscountDialog } from "./ticket-discount-dialog";
@@ -30,8 +31,16 @@ import { TicketDiscountDialog } from "./ticket-discount-dialog";
  * - les lignes, avec leurs remises et leurs notes ;
  * - les **totaux** : sous-total, remises, total.
  *
+ * ## La hiérarchie du panneau
+ *
+ * Le panneau est une **grappe** : un en-tête (titre + compte des lignes +
+ * réglage des gestes), le corps (les lignes), puis un **pied** — les totaux,
+ * qui sont le point de lecture du caissier. Le total est donc mis en avant
+ * (`type-title`, chiffres tabulaires) et les totaux intermédiaires restent
+ * discrets (`type-body`, texte atténué).
+ *
  * Le bouton « PAYER » n'est **pas** livré ici : il relève de `FCT-401`
- * (`P3.6`).
+ * (`P3.6`) et reste l'**action primaire unique** de l'écran.
  */
 
 /**
@@ -57,12 +66,10 @@ export function CartPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display text-lg font-semibold tracking-tight">
-          {t("cart.title")}
-        </h3>
+        <h3 className="type-heading text-foreground">{t("cart.title")}</h3>
 
         <div className="flex items-center gap-1">
-          <span className="text-xs text-muted-foreground">
+          <span className="type-caption text-muted-foreground">
             {t("cart.count", { count: totals.lineCount })}
           </span>
 
@@ -102,9 +109,7 @@ export function CartPanel() {
       ) : null}
 
       {state.lines.length === 0 ? (
-        <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          {t("cart.empty")}
-        </p>
+        <PosEmptyState variant="cart" title={t("cart.empty")} />
       ) : (
         <ul
           aria-label={t("cart.linesLabel")}
@@ -128,13 +133,19 @@ export function CartPanel() {
         </ul>
       )}
 
-      <div className="flex flex-col gap-1 border-t border-border pt-3">
-        <div className="flex items-center justify-between text-sm">
+      {/*
+        Les **totaux** sont le point de lecture du caissier : ils vivent dans
+        un **pied** surélevé (`surface-2`), et le total est mis en avant
+        (rôle `title`, chiffres tabulaires) face aux totaux intermédiaires
+        (rôle `body`, texte atténué).
+      */}
+      <div className="flex flex-col gap-1 rounded-card border border-border-subtle bg-surface-2 px-4 py-3">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("cart.subtotal")}</span>
           <Amount value={centsToDecimalString(totals.subtotalCents)} />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("cart.discounts")}</span>
           <Amount value={centsToDecimalString(totals.discountCents)} />
         </div>
@@ -145,7 +156,7 @@ export function CartPanel() {
           doit voir ce qui vient d'où.
         */}
         {totals.ticketDiscountCents > 0 ? (
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center justify-between type-body">
             <span className="text-muted-foreground">
               {t("cart.ticketDiscount.applied")}
             </span>
@@ -155,16 +166,21 @@ export function CartPanel() {
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between text-base font-semibold">
-          <span>{t("cart.total")}</span>
-          <Amount value={centsToDecimalString(totals.totalCents)} />
+        <div className="flex items-center justify-between border-t border-border-subtle pt-2">
+          <span className="type-heading text-foreground">{t("cart.total")}</span>
+          <Amount
+            value={centsToDecimalString(totals.totalCents)}
+            size="title"
+            className="text-foreground"
+          />
         </div>
       </div>
 
       {/*
         Remise **globale** du ticket (`FCT-308`) : elle s'applique après les
         remises de ligne. Au-delà de 10 %, le **PIN Manager** est demandé
-        (`RG-009`, `SEC-02`).
+        (`RG-009`, `SEC-02`). L'action est **secondaire** : l'action primaire
+        de l'écran reste « encaisser ».
       */}
       <Button
         variant="outline"

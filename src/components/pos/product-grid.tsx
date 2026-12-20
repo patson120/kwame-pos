@@ -2,8 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import type { PosProductTile } from "@/lib/pos-types";
 
+import { PosEmptyState } from "./pos-empty-state";
 import { ProductTile } from "./product-tile";
 
 /**
@@ -23,7 +25,18 @@ import { ProductTile } from "./product-tile";
  * de grille lorsqu'il n'appartient pas à la page affichée : le caissier voit
  * ainsi toujours le produit qu'il vient de scanner. S'il fait partie de la
  * page, la tuile correspondante est simplement mise en évidence.
+ *
+ * ## Les **deux patterns** de l'écran
+ *
+ * - **squelette** (`CDC v2.32` § 4.3) : pendant la navigation, la grille
+ *   montre la forme de la future donnée — la page ne « saute » pas au retour
+ *   de la requête ;
+ * - **état vide illustré** : une recherche sans résultat n'est pas une phrase
+ *   grise, c'est une illustration et un message.
  */
+
+/** Nombre de tuiles de squelette rendues pendant le chargement. */
+const SKELETON_TILES = 8;
 
 /** Propriétés de {@link ProductGrid}. */
 export interface ProductGridProps {
@@ -31,6 +44,8 @@ export interface ProductGridProps {
   readonly items: readonly PosProductTile[];
   /** Produit mis en évidence (scan récent), hors page éventuelle. */
   readonly highlighted: PosProductTile | null;
+  /** `true` pendant la navigation : la grille affiche un squelette. */
+  readonly loading?: boolean;
   /** Demande la sélection d'un produit. */
   readonly onSelect: (product: PosProductTile) => void;
 }
@@ -41,11 +56,31 @@ export interface ProductGridProps {
  * @param props Propriétés de la grille.
  * @returns La grille.
  */
-export function ProductGrid({ items, highlighted, onSelect }: ProductGridProps) {
+export function ProductGrid({
+  items,
+  highlighted,
+  loading = false,
+  onSelect,
+}: ProductGridProps) {
   const t = useTranslations("pos");
   const isHighlightedInPage =
     highlighted !== null &&
     items.some((item) => item.id === highlighted.id);
+
+  if (loading) {
+    return (
+      <ul
+        aria-hidden="true"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+      >
+        {Array.from({ length: SKELETON_TILES }, (_, index) => (
+          <li key={index}>
+            <Skeleton className="h-40 w-full" />
+          </li>
+        ))}
+      </ul>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -77,9 +112,7 @@ export function ProductGrid({ items, highlighted, onSelect }: ProductGridProps) 
       </ul>
 
       {items.length === 0 && highlighted === null ? (
-        <p className="rounded-3xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-clay-sm">
-          {t("grid.empty")}
-        </p>
+        <PosEmptyState variant="products" title={t("grid.empty")} />
       ) : null}
     </div>
   );

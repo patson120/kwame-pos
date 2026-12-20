@@ -109,7 +109,7 @@ export function AmountKeypad({
             <Button
               key={key}
               variant="outline"
-              className="h-16 text-xl"
+              className="h-16 type-title"
               disabled={disabled}
               aria-label={key === "clear" ? t("keypadClear") : t("keypadDelete")}
               onClick={() => {
@@ -129,7 +129,7 @@ export function AmountKeypad({
           <Button
             key={key}
             variant="secondary"
-            className="h-16 text-2xl font-semibold tabular-nums"
+            className="h-16 type-title font-semibold tabular-nums"
             disabled={disabled}
             onClick={() => {
               press(key);

@@ -150,17 +150,17 @@ export function TicketDiscountDialog({
             }}
           />
 
-          <p className="text-xs text-muted-foreground">
+          <p className="type-caption text-muted-foreground">
             {t("cart.ticketDiscount.hint")}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="type-caption text-muted-foreground">
             {t("cart.ticketDiscount.limitHint")}
           </p>
         </div>
 
         {hasDiscount ? (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-muted/40 p-3">
-            <span className="text-sm font-medium">
+          <div className="flex items-center justify-between gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
+            <span className="type-body font-medium">
               {t("cart.ticketDiscount.applied")}
             </span>
             <Amount
@@ -168,7 +168,7 @@ export function TicketDiscountDialog({
             />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("cart.ticketDiscount.empty")}
           </p>
         )}

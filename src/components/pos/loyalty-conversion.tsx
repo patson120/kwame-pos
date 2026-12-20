@@ -134,23 +134,23 @@ export function LoyaltyConversionEntry() {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border p-3">
-      <p className="flex items-center gap-2 text-sm font-semibold">
+    <div className="flex flex-col gap-3 rounded-card border border-border-subtle p-3">
+      <p className="flex items-center gap-2 type-body font-semibold">
         <Gift aria-hidden="true" className="size-4" />
         {t("title")}
       </p>
 
-      <p className="text-xs text-muted-foreground">{t("description")}</p>
+      <p className="type-caption text-muted-foreground">{t("description")}</p>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="type-caption text-amount text-muted-foreground">
         {t("pointValue", { amount: formatCartFCFA(pointValueCents) })}
       </p>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="type-caption text-muted-foreground">
         {t("balance", { points: customer?.loyaltyPoints ?? 0 })}
       </p>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="type-caption text-muted-foreground">
         {t("maxPoints", { points: maxPoints })}
       </p>
 
@@ -171,7 +171,7 @@ export function LoyaltyConversionEntry() {
             );
           }}
         />
-        <p id="pos-loyalty-points-hint" className="text-xs text-muted-foreground">
+        <p id="pos-loyalty-points-hint" className="type-caption text-muted-foreground">
           {t("pointsHint", { points: maxPoints })}
         </p>
       </div>
@@ -204,15 +204,15 @@ export function LoyaltyConversionEntry() {
       {appliedPoints > 0 ? (
         <div
           aria-live="polite"
-          className="flex flex-col gap-2 rounded-2xl bg-secondary/60 px-4 py-3"
+          className="flex flex-col gap-2 rounded-control bg-surface-2 px-4 py-3"
         >
-          <p className="text-sm font-medium">
+          <p className="type-body font-medium text-amount">
             {t("applied", {
               amount: formatCartFCFA(payment.loyaltyDiscountCents),
               points: appliedPoints,
             })}
           </p>
-          <p className="text-sm font-semibold">
+          <p className="type-body font-semibold text-amount">
             {t("appliedOnTicket", {
               amount: formatCartFCFA(payment.payableTotalCents),
             })}

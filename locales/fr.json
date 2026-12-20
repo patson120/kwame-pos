@@ -112,6 +112,10 @@
       "manager": "Manager"
     }
   },
+  "toast": {
+    "exportDone": "Export terminé.",
+    "clientSaved": "Client enregistré."
+  },
   "nav": {
     "home": "Accueil",
     "pos": "Caisse",
@@ -537,6 +541,9 @@
     "readOnlyNotice": "Accès en lecture seule : le rôle Manager ne peut modifier aucun compte.",
     "createUser": "Créer un compte",
     "listTitle": "Comptes",
+    "kpi": {
+      "active": "{count, plural, one {# compte actif} other {# comptes actifs}}"
+    },
     "emptyList": "Aucun compte enregistré.",
     "notProvided": "Non renseigné",
     "columns": {
@@ -546,12 +553,17 @@
       "role": "Rôle",
       "language": "Langue",
       "status": "Statut",
-      "actions": "Actions"
+      "actions": "Actions",
+      "access": "Accès"
     },
     "roles": {
       "ADMIN": "Administrateur",
       "MANAGER": "Manager",
       "CASHIER": "Caissier"
+    },
+    "access": {
+      "pin": "PIN",
+      "email": "E-mail"
     },
     "languages": {
       "FR": "Français",
@@ -652,6 +664,9 @@
     "intro": "Matrice des droits par rôle : chaque case accorde ou retire un droit métier. Le rattachement des routes aux permissions est structurel et n'est pas modifiable.",
     "nextLoginNotice": "Une modification prend effet à la prochaine connexion des utilisateurs concernés : une session déjà ouverte conserve les permissions de sa connexion.",
     "readOnlyNotice": "Lecture seule : la modification de la matrice est réservée à l'administrateur.",
+    "guard": {
+      "title": "Garde-fou d'auto-protection"
+    },
     "matrixTitle": "Matrice rôle × permissions",
     "columns": {
       "permission": "Permission",

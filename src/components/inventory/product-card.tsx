@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatFCFA } from "@/lib/format";
 import type { ProductListItem } from "@/lib/product-types";
+import { cn } from "@/lib/utils";
 
 /**
  * Fiche d'un produit dans le catalogue — `FCT-501`.
@@ -25,7 +26,31 @@ import type { ProductListItem } from "@/lib/product-types";
  * - les **prix** en FCFA (`RG-029`), la **marge unitaire** et son **taux** ;
  * - des indicateurs **neutres** : prix de gros (le badge « prix de gros
  *   appliqué » relève de la caisse, `P3.3`) et configuration du pack.
+ *
+ * ## Le stock est **coloré par seuil** — `RG-003`
+ *
+ * La quantité affichée prend la couleur de son état (vert / ambre / rouge) :
+ * le gérant repère une rupture **sans lire** le badge. La couleur ne porte
+ * jamais l'information **seule** : le badge textuel reste présent, et il est
+ * le seul élément réellement annoncé (`NFR-07`).
+ *
+ * ## Les gestes sont **discrets**
+ *
+ * La fiche porte trois gestes — historique, modification, suppression. Aucun
+ * n'est **primaire** : l'action primaire de l'écran (« Nouveau produit ») est
+ * portée par l'en-tête de la section « Catalogue ». La suppression est
+ * destructive : elle est demandée par un **dialogue de confirmation**, et
+ * sa couleur destructrice est le seul indice (le libellé reste explicite).
  */
+
+/** Couleur du stock selon son état — `RG-003`. */
+const STOCK_TONE_CLASS: Readonly<
+  Record<ProductListItem["stockLevel"], string>
+> = {
+  "in-stock": "text-success",
+  "low-stock": "text-warning",
+  "out-of-stock": "text-destructive",
+};
 
 /** Propriétés d'une fiche produit. */
 export interface ProductCardProps {
@@ -47,7 +72,7 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
   const t = useTranslations("products");
 
   return (
-    <Card>
+    <Card className="bg-surface-2">
       <CardContent className="flex flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
           {product.image3dUrl !== null ? (
@@ -56,21 +81,21 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
               alt=""
               width={56}
               height={56}
-              className="size-14 shrink-0 rounded-2xl border border-border object-cover"
+              className="size-14 shrink-0 rounded-control border border-border-subtle object-cover"
             />
           ) : null}
 
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="truncate font-semibold text-foreground">
+            <span className="type-heading truncate text-foreground">
               {product.name}
             </span>
-            <span className="truncate text-sm text-muted-foreground">
+            <span className="type-caption truncate text-muted-foreground">
               {product.categoryLabel}
               {product.barcode === null ? null : ` · ${product.barcode}`}
             </span>
           </div>
 
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex shrink-0 flex-col items-end gap-1">
             <StockLevelBadge level={product.stockLevel} />
             {product.expiry === null ? null : (
               <ExpiryBadge badge={product.expiry} />
@@ -78,48 +103,53 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-          <div className="flex flex-col">
-            <dt className="text-xs text-muted-foreground">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+          <div className="flex min-w-0 flex-col">
+            <dt className="type-label text-muted-foreground">
               {t("columns.stock")}
             </dt>
-            <dd className="font-medium text-foreground">
+            <dd
+              className={cn(
+                "type-body font-medium",
+                STOCK_TONE_CLASS[product.stockLevel],
+              )}
+            >
               {t("stock.quantity", {
                 quantity: product.currentStock,
                 unit: product.unit,
               })}
             </dd>
-            <dd className="text-xs text-muted-foreground">
+            <dd className="type-caption text-muted-foreground">
               {t("stock.threshold", { threshold: product.alertThreshold })}
             </dd>
           </div>
 
-          <div className="flex flex-col">
-            <dt className="text-xs text-muted-foreground">
+          <div className="flex min-w-0 flex-col">
+            <dt className="type-label text-muted-foreground">
               {t("columns.costPrice")}
             </dt>
-            <dd className="font-medium text-foreground">
+            <dd className="type-body font-medium text-foreground">
               <Amount value={product.costPrice} />
             </dd>
           </div>
 
-          <div className="flex flex-col">
-            <dt className="text-xs text-muted-foreground">
+          <div className="flex min-w-0 flex-col">
+            <dt className="type-label text-muted-foreground">
               {t("columns.sellPrice")}
             </dt>
-            <dd className="font-medium text-foreground">
+            <dd className="type-body font-medium text-foreground">
               <Amount value={product.sellPrice} />
             </dd>
           </div>
 
-          <div className="flex flex-col">
-            <dt className="text-xs text-muted-foreground">
+          <div className="flex min-w-0 flex-col">
+            <dt className="type-label text-muted-foreground">
               {t("columns.margin")}
             </dt>
-            <dd className="font-medium text-foreground">
+            <dd className="type-body font-medium text-foreground">
               <Amount value={product.marginAmount} />
             </dd>
-            <dd className="text-xs text-muted-foreground">
+            <dd className="type-caption text-muted-foreground">
               {product.marginRate === null
                 ? t("margin.unavailable")
                 : t("margin.rate", { rate: product.marginRate })}
@@ -127,9 +157,9 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
           </div>
         </dl>
 
-        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-2">
           {product.wholesalePrice === null ? null : (
-            <span className="rounded-full border border-border px-2 py-1">
+            <span className="rounded-pill border border-border-subtle bg-surface-2 px-3 py-1 type-caption text-amount tabular-nums text-secondary-foreground">
               {t("wholesale.indicator", {
                 price: formatFCFA(product.wholesalePrice),
                 quantity: product.wholesaleMinQty ?? 0,
@@ -138,7 +168,7 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
           )}
 
           {product.isParentPack && product.packSize !== null ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1">
+            <span className="inline-flex items-center gap-1 rounded-pill border border-border-subtle bg-surface-2 px-3 py-1 type-caption text-secondary-foreground">
               <Package aria-hidden="true" className="size-4" />
               {t("pack.indicator", {
                 size: product.packSize,
@@ -172,8 +202,9 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
           </Button>
 
           <Button
-            variant="destructive"
+            variant="ghost"
             size="sm"
+            className="text-destructive"
             onClick={() => {
               onDelete(product);
             }}

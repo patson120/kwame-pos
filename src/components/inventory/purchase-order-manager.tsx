@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { ClipboardList, PackagePlus, Wallet } from "lucide-react";
 import { useState } from "react";
 
+import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
+import { InventorySection } from "@/components/inventory/inventory-section";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -124,6 +125,8 @@ export function PurchaseOrderManager({
   products,
 }: PurchaseOrderManagerProps) {
   const t = useTranslations("suppliers");
+  const tc = useTranslations("common");
+  const tt = useTranslations("tables");
   const router = useRouter();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -266,503 +269,563 @@ export function PurchaseOrderManager({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ClipboardList aria-hidden="true" />
-          {t("orders.title")}
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">{t("orders.subtitle")}</p>
-      </CardHeader>
-
-      <CardContent className="flex flex-col gap-4">
-        <Button
-          onClick={() => {
-            setErrorCode(null);
-            setIsCreateOpen(true);
-          }}
-          className="w-fit"
-        >
-          {t("orders.create")}
-        </Button>
-
-        {errorCode === null ? null : (
-          <p
-            role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+    <>
+      <InventorySection
+        title={t("orders.title")}
+        description={t("orders.subtitle")}
+        icon={<ClipboardList aria-hidden="true" className="size-5 text-primary" />}
+        action={
+          <Button
+            variant="outline"
+            onClick={() => {
+              setErrorCode(null);
+              setIsCreateOpen(true);
+            }}
           >
-            {t(PURCHASE_ERROR_MESSAGE_KEYS[errorCode])}
-          </p>
-        )}
+            {t("orders.create")}
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {errorCode === null ? null : (
+            <p
+              role="alert"
+              className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
+            >
+              {t(PURCHASE_ERROR_MESSAGE_KEYS[errorCode])}
+            </p>
+          )}
 
-        {orders.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("orders.empty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {orders.map((order) => (
-              <li
-                key={order.id}
-                className="flex flex-col gap-3 rounded-2xl border border-border p-4"
+          {orders.length === 0 ? (
+            <InventoryEmptyState variant="orders" title={t("orders.empty")} />
+          ) : (
+            /*
+             * Les bons de commande sont un **tableau** : la référence, le
+             * fournisseur, le total et le reste dû sont des colonnes
+             * comparables — l'en-tête est **collant**, les montants sont
+             * **alignés à droite** en chiffres tabulaires (`CDC v2.32` § 4.3,
+             * pattern « en-tête de tableau collant »).
+             */
+            <div className="max-h-[70dvh] overflow-auto rounded-field border border-border-subtle">
+              <table className="w-full min-w-[64rem] border-collapse">
+                <thead className="sticky top-0 z-10 bg-surface-1">
+                  <tr className="border-b border-border-subtle">
+                    <th
+                      scope="col"
+                      className="sticky left-0 z-20 bg-surface-1 px-3 py-3 text-left type-label text-muted-foreground"
+                    >
+                      {tc("reference")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-3 text-left type-label text-muted-foreground"
+                    >
+                      {tc("supplier")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-3 text-left type-label text-muted-foreground"
+                    >
+                      {tt("stock.product")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-3 text-right type-label text-muted-foreground"
+                    >
+                      {tc("total")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-3 text-right type-label text-muted-foreground"
+                    >
+                      {tt("debts.balance")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-3 text-left type-label text-muted-foreground"
+                    >
+                      {tc("status")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-3 text-left type-label text-muted-foreground"
+                    >
+                      {tt("common.actions")}
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {orders.map((order) => (
+                    <tr
+                      key={order.id}
+                      className="group h-row border-b border-border-subtle transition-colors duration-fast ease-clay last:border-b-0 hover:bg-surface-2"
+                    >
+                      <td className="sticky left-0 z-10 whitespace-nowrap bg-surface-1 px-3 py-2 type-body font-medium text-foreground group-hover:bg-surface-2">
+                        {order.reference}
+                      </td>
+
+                      <td className="max-w-[14rem] px-3 py-2 type-body text-foreground">
+                        <span className="block truncate">{order.supplierName}</span>
+                      </td>
+
+                      <td className="max-w-[18rem] px-3 py-2 type-body text-muted-foreground">
+                        <span className="block truncate">
+                          {order.lines
+                            .map(
+                              (line) =>
+                                `${line.productName} × ${String(line.quantity)}`,
+                            )
+                            .join(", ")}
+                        </span>
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-2 text-right">
+                        <Amount value={order.totalAmount} />
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-2 text-right">
+                        <Amount value={order.remainingAmount} />
+                      </td>
+
+                      <td className="px-3 py-2">
+                        {order.isFullyPaid ? (
+                          <Badge variant="success">{t("orders.status.paid")}</Badge>
+                        ) : order.isReceived ? (
+                          <Badge variant="warning">
+                            {t("orders.status.unpaid")}
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline">
+                            {t("orders.status.pending")}
+                          </Badge>
+                        )}
+                      </td>
+
+                      <td className="px-3 py-2">
+                        <div className="flex flex-wrap gap-2">
+                          {order.isReceived ? null : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setErrorCode(null);
+                                setReceiveTarget(order);
+                              }}
+                            >
+                              <PackagePlus aria-hidden="true" />
+                              {t("orders.receive")}
+                            </Button>
+                          )}
+
+                          {order.isReceived && !order.isFullyPaid ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setErrorCode(null);
+                                setPayTarget(order);
+                              }}
+                            >
+                              <Wallet aria-hidden="true" />
+                              {t("orders.pay")}
+                            </Button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </InventorySection>
+
+    {/* Création d'un bon de commande */}
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("orders.createTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("orders.createDescription")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="order-supplier">{t("orders.supplier")}</Label>
+              <Select
+                value={supplierId === "" ? NO_SELECTION : supplierId}
+                onValueChange={(value) => {
+                  setSupplierId(value === NO_SELECTION ? "" : value);
+                }}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-semibold text-foreground">
-                      {order.reference}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {order.supplierName}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {order.lines
-                        .map(
-                          (line) =>
-                            `${line.productName} × ${String(line.quantity)}`,
-                        )
-                        .join(", ")}
-                    </span>
-                  </div>
+                <SelectTrigger id="order-supplier">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {suppliers.map((supplier) => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-                  <div className="flex flex-col items-end gap-1">
-                    <Amount value={order.totalAmount} className="font-semibold" />
-                    <span className="text-xs text-muted-foreground">
-                      {t("orders.remaining", {
-                        amount: formatFCFA(order.remainingAmount),
-                      })}
-                    </span>
+            {lines.map((line, index) => {
+              const product = products.find(
+                (candidate) => candidate.id === line.productId,
+              );
 
-                    {order.isFullyPaid ? (
-                      <Badge variant="success">{t("orders.status.paid")}</Badge>
-                    ) : order.isReceived ? (
-                      <Badge variant="warning">
-                        {t("orders.status.unpaid")}
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline">
-                        {t("orders.status.pending")}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {order.isReceived ? null : (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setErrorCode(null);
-                        setReceiveTarget(order);
-                      }}
-                    >
-                      <PackagePlus aria-hidden="true" />
-                      {t("orders.receive")}
-                    </Button>
-                  )}
-
-                  {order.isReceived && !order.isFullyPaid ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setErrorCode(null);
-                        setPayTarget(order);
-                      }}
-                    >
-                      <Wallet aria-hidden="true" />
-                      {t("orders.pay")}
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Création d'un bon de commande */}
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogContent className="max-h-[90dvh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>{t("orders.createTitle")}</DialogTitle>
-              <DialogDescription>
-                {t("orders.createDescription")}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="order-supplier">{t("orders.supplier")}</Label>
-                <Select
-                  value={supplierId === "" ? NO_SELECTION : supplierId}
-                  onValueChange={(value) => {
-                    setSupplierId(value === NO_SELECTION ? "" : value);
-                  }}
+              return (
+                <fieldset
+                  key={index}
+                  className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-2 p-3"
                 >
-                  <SelectTrigger id="order-supplier">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {suppliers.map((supplier) => (
-                      <SelectItem key={supplier.id} value={supplier.id}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                  <legend className="px-1 type-label text-muted-foreground">
+                    {t("orders.line", { index: index + 1 })}
+                  </legend>
 
-              {lines.map((line, index) => {
-                const product = products.find(
-                  (candidate) => candidate.id === line.productId,
-                );
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`order-product-${String(index)}`}>
+                      {t("orders.product")}
+                    </Label>
+                    <Select
+                      value={line.productId === "" ? NO_SELECTION : line.productId}
+                      onValueChange={(value) => {
+                        const selected =
+                          value === NO_SELECTION ? undefined : value;
 
-                return (
-                  <fieldset
-                    key={index}
-                    className="flex flex-col gap-3 rounded-2xl border border-border p-3"
-                  >
-                    <legend className="px-1 text-xs uppercase tracking-wide text-muted-foreground">
-                      {t("orders.line", { index: index + 1 })}
-                    </legend>
+                        updateLine(index, {
+                          ...line,
+                          productId: value === NO_SELECTION ? "" : value,
+                          unitCost:
+                            selected === undefined
+                              ? line.unitCost
+                              : (products.find(
+                                  (candidate) => candidate.id === selected,
+                                )?.costPrice ?? line.unitCost),
+                        });
+                      }}
+                    >
+                      <SelectTrigger id={`order-product-${String(index)}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {products.map((candidate) => (
+                          <SelectItem key={candidate.id} value={candidate.id}>
+                            {candidate.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-2">
-                      <Label htmlFor={`order-product-${String(index)}`}>
-                        {t("orders.product")}
+                      <Label htmlFor={`order-quantity-${String(index)}`}>
+                        {t("orders.quantity")}
                       </Label>
-                      <Select
-                        value={line.productId === "" ? NO_SELECTION : line.productId}
-                        onValueChange={(value) => {
-                          const selected =
-                            value === NO_SELECTION ? undefined : value;
-
+                      <Input
+                        id={`order-quantity-${String(index)}`}
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="any"
+                        value={line.quantity}
+                        onChange={(event) => {
                           updateLine(index, {
                             ...line,
-                            productId: value === NO_SELECTION ? "" : value,
-                            unitCost:
-                              selected === undefined
-                                ? line.unitCost
-                                : (products.find(
-                                    (candidate) => candidate.id === selected,
-                                  )?.costPrice ?? line.unitCost),
+                            quantity: event.target.value,
                           });
                         }}
-                      >
-                        <SelectTrigger id={`order-product-${String(index)}`}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {products.map((candidate) => (
-                            <SelectItem key={candidate.id} value={candidate.id}>
-                              {candidate.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      />
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="flex flex-col gap-2">
-                        <Label htmlFor={`order-quantity-${String(index)}`}>
-                          {t("orders.quantity")}
-                        </Label>
-                        <Input
-                          id={`order-quantity-${String(index)}`}
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          step="any"
-                          value={line.quantity}
-                          onChange={(event) => {
-                            updateLine(index, {
-                              ...line,
-                              quantity: event.target.value,
-                            });
-                          }}
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <Label htmlFor={`order-cost-${String(index)}`}>
-                          {t("orders.unitCost")}
-                        </Label>
-                        <Input
-                          id={`order-cost-${String(index)}`}
-                          inputMode="numeric"
-                          value={line.unitCost}
-                          onChange={(event) => {
-                            updateLine(index, {
-                              ...line,
-                              unitCost: event.target.value,
-                            });
-                          }}
-                        />
-                        {product === undefined ? null : (
-                          <span className="text-xs text-muted-foreground">
-                            {t("orders.catalogPrice", {
-                              amount: formatFCFA(product.costPrice),
-                            })}
-                          </span>
-                        )}
-                      </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor={`order-cost-${String(index)}`}>
+                        {t("orders.unitCost")}
+                      </Label>
+                      <Input
+                        id={`order-cost-${String(index)}`}
+                        inputMode="numeric"
+                        value={line.unitCost}
+                        onChange={(event) => {
+                          updateLine(index, {
+                            ...line,
+                            unitCost: event.target.value,
+                          });
+                        }}
+                      />
+                      {product === undefined ? null : (
+                        <span className="type-caption text-amount tabular-nums text-muted-foreground">
+                          {t("orders.catalogPrice", {
+                            amount: formatFCFA(product.costPrice),
+                          })}
+                        </span>
+                      )}
                     </div>
+                  </div>
 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        removeLine(index);
-                      }}
-                      disabled={lines.length === 1}
-                    >
-                      {t("orders.removeLine")}
-                    </Button>
-                  </fieldset>
-                );
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      removeLine(index);
+                    }}
+                    disabled={lines.length === 1}
+                  >
+                    {t("orders.removeLine")}
+                  </Button>
+                </fieldset>
+              );
+            })}
+
+            <Button variant="outline" onClick={addLine} disabled={lines.length >= MAX_ORDER_LINES}>
+              {t("orders.addLine")}
+            </Button>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsCreateOpen(false);
+              }}
+              disabled={isSubmitting}
+            >
+              {t("actions.cancel")}
+            </Button>
+            <Button
+              onClick={() => {
+                void handleCreate();
+              }}
+              disabled={isSubmitting || supplierId === ""}
+            >
+              {t("orders.create")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Réception d'un bon de commande */}
+      <Dialog
+        open={receiveTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReceiveTarget(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("orders.receiveTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("orders.receiveDescription", {
+                reference: receiveTarget?.reference ?? "",
               })}
+            </DialogDescription>
+          </DialogHeader>
 
-              <Button variant="outline" onClick={addLine} disabled={lines.length >= MAX_ORDER_LINES}>
-                {t("orders.addLine")}
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+
+              const formData = new FormData(event.currentTarget);
+              formData.set(
+                "purchaseOrderId",
+                receiveTarget?.id ?? "",
+              );
+              formData.set("lineCount", String(receiveTarget?.lines.length ?? 0));
+
+              void handleReceive(formData);
+            }}
+          >
+            {(receiveTarget?.lines ?? []).map((line, index) => {
+              const product = products.find(
+                (candidate) => candidate.id === line.productId,
+              );
+
+              const requiresOpeningDate =
+                product !== undefined &&
+                !product.hasBatches &&
+                product.currentStock > 0;
+
+              return (
+                <fieldset
+                  key={line.id}
+                  className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-2 p-3"
+                >
+                  <legend className="px-1 type-label text-muted-foreground">
+                    {line.productName} × {String(line.quantity)}
+                  </legend>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor={`receive-batch-${String(index)}`}>
+                        {t("orders.batchNumber")}
+                      </Label>
+                      <Input
+                        id={`receive-batch-${String(index)}`}
+                        name={`batchNumber_${String(index)}`}
+                        autoComplete="off"
+                        required
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor={`receive-expiration-${String(index)}`}>
+                        {t("orders.expirationDate")}
+                      </Label>
+                      <Input
+                        id={`receive-expiration-${String(index)}`}
+                        name={`expirationDate_${String(index)}`}
+                        type="date"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {requiresOpeningDate ? (
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor={`receive-opening-${String(index)}`}>
+                        {t("orders.openingExpirationDate")}
+                      </Label>
+                      <Input
+                        id={`receive-opening-${String(index)}`}
+                        name={`openingExpirationDate_${String(index)}`}
+                        type="date"
+                        required
+                      />
+                      <span className="type-caption text-muted-foreground">
+                        {t("orders.openingExpirationDateHint")}
+                      </span>
+                    </div>
+                  ) : null}
+                </fieldset>
+              );
+            })}
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setReceiveTarget(null);
+                }}
+                disabled={isSubmitting}
+              >
+                {t("actions.cancel")}
               </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {t("orders.receive")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Paiement d'un bon de commande */}
+      <Dialog
+        open={payTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPayTarget(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("orders.payTitle")}</DialogTitle>
+            <DialogDescription className="text-amount tabular-nums">
+              {t("orders.payDescription", {
+                reference: payTarget?.reference ?? "",
+                amount: formatFCFA(payTarget?.remainingAmount ?? "0"),
+              })}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+
+              const formData = new FormData(event.currentTarget);
+              formData.set("purchaseOrderId", payTarget?.id ?? "");
+
+              void handlePay(formData);
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="payment-amount">{t("orders.amount")}</Label>
+              <Input
+                id="payment-amount"
+                name="amount"
+                inputMode="numeric"
+                required
+              />
+              <span className="type-caption text-muted-foreground">
+                {t("orders.amountHint")}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="payment-method">{t("orders.method")}</Label>
+              <Select
+                value={payMethod}
+                onValueChange={(value) => {
+                  setPayMethod(value as SupplierPaymentMethodValue);
+                }}
+              >
+                <SelectTrigger id="payment-method">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SUPPLIER_PAYMENT_METHODS.map((candidate) => (
+                    <SelectItem key={candidate} value={candidate}>
+                      {t(SUPPLIER_PAYMENT_METHOD_LABEL_KEYS[candidate])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="payment-reference">{t("orders.reference")}</Label>
+              <Input
+                id="payment-reference"
+                name="reference"
+                autoComplete="off"
+                required={payMethod !== "CASH"}
+                value={payReference}
+                onChange={(event) => {
+                  setPayReference(event.target.value);
+                }}
+              />
+              <span className="type-caption text-muted-foreground">
+                {t("orders.referenceHint")}
+              </span>
             </div>
 
             <DialogFooter>
               <Button
                 variant="outline"
                 onClick={() => {
-                  setIsCreateOpen(false);
+                  setPayTarget(null);
                 }}
                 disabled={isSubmitting}
               >
                 {t("actions.cancel")}
               </Button>
-              <Button
-                onClick={() => {
-                  void handleCreate();
-                }}
-                disabled={isSubmitting || supplierId === ""}
-              >
-                {t("orders.create")}
+              <Button type="submit" disabled={isSubmitting}>
+                {t("orders.pay")}
               </Button>
             </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Réception d'un bon de commande */}
-        <Dialog
-          open={receiveTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setReceiveTarget(null);
-            }
-          }}
-        >
-          <DialogContent className="max-h-[90dvh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>{t("orders.receiveTitle")}</DialogTitle>
-              <DialogDescription>
-                {t("orders.receiveDescription", {
-                  reference: receiveTarget?.reference ?? "",
-                })}
-              </DialogDescription>
-            </DialogHeader>
-
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-
-                const formData = new FormData(event.currentTarget);
-                formData.set(
-                  "purchaseOrderId",
-                  receiveTarget?.id ?? "",
-                );
-                formData.set("lineCount", String(receiveTarget?.lines.length ?? 0));
-
-                void handleReceive(formData);
-              }}
-            >
-              {(receiveTarget?.lines ?? []).map((line, index) => {
-                const product = products.find(
-                  (candidate) => candidate.id === line.productId,
-                );
-
-                const requiresOpeningDate =
-                  product !== undefined &&
-                  !product.hasBatches &&
-                  product.currentStock > 0;
-
-                return (
-                  <fieldset
-                    key={line.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-border p-3"
-                  >
-                    <legend className="px-1 text-xs uppercase tracking-wide text-muted-foreground">
-                      {line.productName} × {String(line.quantity)}
-                    </legend>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="flex flex-col gap-2">
-                        <Label htmlFor={`receive-batch-${String(index)}`}>
-                          {t("orders.batchNumber")}
-                        </Label>
-                        <Input
-                          id={`receive-batch-${String(index)}`}
-                          name={`batchNumber_${String(index)}`}
-                          autoComplete="off"
-                          required
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        <Label htmlFor={`receive-expiration-${String(index)}`}>
-                          {t("orders.expirationDate")}
-                        </Label>
-                        <Input
-                          id={`receive-expiration-${String(index)}`}
-                          name={`expirationDate_${String(index)}`}
-                          type="date"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    {requiresOpeningDate ? (
-                      <div className="flex flex-col gap-2">
-                        <Label htmlFor={`receive-opening-${String(index)}`}>
-                          {t("orders.openingExpirationDate")}
-                        </Label>
-                        <Input
-                          id={`receive-opening-${String(index)}`}
-                          name={`openingExpirationDate_${String(index)}`}
-                          type="date"
-                          required
-                        />
-                        <span className="text-xs text-muted-foreground">
-                          {t("orders.openingExpirationDateHint")}
-                        </span>
-                      </div>
-                    ) : null}
-                  </fieldset>
-                );
-              })}
-
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setReceiveTarget(null);
-                  }}
-                  disabled={isSubmitting}
-                >
-                  {t("actions.cancel")}
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {t("orders.receive")}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-
-        {/* Paiement d'un bon de commande */}
-        <Dialog
-          open={payTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setPayTarget(null);
-            }
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("orders.payTitle")}</DialogTitle>
-              <DialogDescription>
-                {t("orders.payDescription", {
-                  reference: payTarget?.reference ?? "",
-                  amount: formatFCFA(payTarget?.remainingAmount ?? "0"),
-                })}
-              </DialogDescription>
-            </DialogHeader>
-
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-
-                const formData = new FormData(event.currentTarget);
-                formData.set("purchaseOrderId", payTarget?.id ?? "");
-
-                void handlePay(formData);
-              }}
-            >
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="payment-amount">{t("orders.amount")}</Label>
-                <Input
-                  id="payment-amount"
-                  name="amount"
-                  inputMode="numeric"
-                  required
-                />
-                <span className="text-xs text-muted-foreground">
-                  {t("orders.amountHint")}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="payment-method">{t("orders.method")}</Label>
-                <Select
-                  value={payMethod}
-                  onValueChange={(value) => {
-                    setPayMethod(value as SupplierPaymentMethodValue);
-                  }}
-                >
-                  <SelectTrigger id="payment-method">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SUPPLIER_PAYMENT_METHODS.map((candidate) => (
-                      <SelectItem key={candidate} value={candidate}>
-                        {t(SUPPLIER_PAYMENT_METHOD_LABEL_KEYS[candidate])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="payment-reference">{t("orders.reference")}</Label>
-                <Input
-                  id="payment-reference"
-                  name="reference"
-                  autoComplete="off"
-                  required={payMethod !== "CASH"}
-                  value={payReference}
-                  onChange={(event) => {
-                    setPayReference(event.target.value);
-                  }}
-                />
-                <span className="text-xs text-muted-foreground">
-                  {t("orders.referenceHint")}
-                </span>
-              </div>
-
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setPayTarget(null);
-                  }}
-                  disabled={isSubmitting}
-                >
-                  {t("actions.cancel")}
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {t("orders.pay")}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
-  );
+          </form>
+        </DialogContent>
+      </Dialog>
+  </>
+);
 }

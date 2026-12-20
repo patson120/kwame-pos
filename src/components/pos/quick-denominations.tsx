@@ -66,7 +66,7 @@ export function QuickDenominations({
             onChange(addDenomination(value, denomination));
           }}
         >
-          <span className="text-sm font-semibold">
+          <span className="type-body font-semibold">
             <Amount value={denomination} withCurrency={false} />
           </span>
         </Button>

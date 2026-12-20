@@ -239,14 +239,14 @@ export function SuspendTicketDialog({
               }}
             />
 
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("tickets.suspend.nameHint")}
             </p>
 
             {error !== null ? (
               <p
                 role="alert"
-                className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+                className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
               >
                 {t(TICKET_ERROR_MESSAGE_KEYS[error])}
               </p>
@@ -259,7 +259,7 @@ export function SuspendTicketDialog({
             */}
             {isPreviewing ? (
               <p
-                className="rounded-2xl bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+                className="rounded-control bg-surface-2 px-4 py-3 type-body text-muted-foreground"
                 aria-live="polite"
               >
                 {t("tickets.suspend.previewLoading")}
@@ -267,14 +267,14 @@ export function SuspendTicketDialog({
             ) : null}
 
             {preview === null ? null : (
-              <section className="flex flex-col gap-2 rounded-2xl border border-border p-3">
-                <p className="text-sm font-semibold">
+              <section className="flex flex-col gap-2 rounded-card border border-border-subtle p-3">
+                <p className="type-body font-semibold">
                   {t("tickets.suspend.previewTitle")}
                 </p>
 
                 <ul className="flex flex-col gap-2">
                   {preview.preview.lines.map((line) => (
-                    <li key={line.productId} className="flex flex-col gap-1 text-sm">
+                    <li key={line.productId} className="flex flex-col gap-1 type-body">
                       <span className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="font-medium">
                           {line.name}
@@ -287,7 +287,7 @@ export function SuspendTicketDialog({
                       </span>
 
                       {line.isWholesale ? (
-                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-brand-emerald/15 px-2 py-0.5 text-xs font-semibold text-foreground">
+                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-brand-emerald/15 px-2 py-0.5 type-caption font-semibold text-foreground">
                           {t("wholesale.badge", {
                             price: formatFCFA(line.unitPrice),
                           })}
@@ -302,7 +302,7 @@ export function SuspendTicketDialog({
                       */}
                       {line.isDetailPriceAuthorized ? (
                         <span className="inline-flex w-fit flex-col items-start gap-0.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-foreground">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 type-caption font-semibold text-foreground">
                             {t("wholesale.detailPriceBadge", {
                               price: formatFCFA(line.unitPrice),
                             })}
@@ -310,7 +310,7 @@ export function SuspendTicketDialog({
 
                           {line.detailPriceManagerName === null ||
                           line.detailPriceManagerName === undefined ? null : (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="type-caption text-muted-foreground">
                               {t("wholesale.detailPriceAuthorized", {
                                 manager: line.detailPriceManagerName,
                               })}
@@ -319,7 +319,7 @@ export function SuspendTicketDialog({
                         </span>
                       ) : null}
 
-                      <span className="text-xs text-muted-foreground">
+                      <span className="type-caption text-muted-foreground">
                         {t("tickets.suspend.previewLineTotal", {
                           total: formatFCFA(line.totalAmount),
                         })}
@@ -328,7 +328,7 @@ export function SuspendTicketDialog({
                   ))}
                 </ul>
 
-                <dl className="flex flex-col gap-1 text-sm">
+                <dl className="flex flex-col gap-1 type-body">
                   <div className="flex items-baseline justify-between gap-2">
                     <dt className="text-muted-foreground">
                       {t("tickets.suspend.previewSubTotal")}
@@ -355,7 +355,7 @@ export function SuspendTicketDialog({
                   </div>
                 </dl>
 
-                <p className="text-xs text-muted-foreground">
+                <p className="type-caption text-muted-foreground">
                   {t("tickets.suspend.previewHint")}
                 </p>
               </section>
@@ -364,15 +364,15 @@ export function SuspendTicketDialog({
             {preview !== null && preview.priceChanges.length > 0 ? (
               <section
                 role="alert"
-                className="flex flex-col gap-2 rounded-2xl bg-brand-amber/15 px-4 py-3"
+                className="flex flex-col gap-2 rounded-control border border-warning/40 bg-warning-subtle px-4 py-3"
               >
-                <p className="text-sm font-semibold">
+                <p className="type-body font-semibold">
                   {t("tickets.suspend.priceChangeTitle")}
                 </p>
 
                 <ul className="flex flex-col gap-1">
                   {preview.priceChanges.map((change) => (
-                    <li key={change.productId} className="text-sm">
+                    <li key={change.productId} className="type-body">
                       {t("tickets.suspend.priceChangeLine", {
                         name: change.name,
                         price: formatFCFA(change.appliedUnitPrice),
@@ -382,7 +382,7 @@ export function SuspendTicketDialog({
                   ))}
                 </ul>
 
-                <p className="text-xs text-muted-foreground">
+                <p className="type-caption text-muted-foreground">
                   {t("tickets.suspend.priceChangeHint")}
                 </p>
               </section>
@@ -393,15 +393,15 @@ export function SuspendTicketDialog({
             {outcome.priceChanges.length === 0 ? null : (
               <section
                 role="alert"
-                className="flex flex-col gap-2 rounded-2xl bg-brand-amber/15 px-4 py-3"
+                className="flex flex-col gap-2 rounded-control border border-warning/40 bg-warning-subtle px-4 py-3"
               >
-                <p className="text-sm font-semibold">
+                <p className="type-body font-semibold">
                   {t("tickets.suspend.priceChangeTitle")}
                 </p>
 
                 <ul className="flex flex-col gap-1">
                   {outcome.priceChanges.map((change) => (
-                    <li key={change.productId} className="text-sm">
+                    <li key={change.productId} className="type-body">
                       {t("tickets.suspend.priceChangeLine", {
                         name: change.name,
                         price: formatFCFA(change.appliedUnitPrice),
@@ -411,7 +411,7 @@ export function SuspendTicketDialog({
                   ))}
                 </ul>
 
-                <p className="text-xs text-muted-foreground">
+                <p className="type-caption text-muted-foreground">
                   {t("tickets.suspend.priceChangeHint")}
                 </p>
               </section>

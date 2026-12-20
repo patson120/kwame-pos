@@ -301,7 +301,7 @@ export function BarcodeScanner({
   return (
     <section
       aria-label={t("scan.title")}
-      className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-clay"
+      className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-1 p-4 shadow-elev-1"
     >
       <div className="flex flex-wrap items-center gap-2">
         {isCameraActive ? (
@@ -325,7 +325,7 @@ export function BarcodeScanner({
           </Button>
         )}
 
-        <p className="text-xs text-muted-foreground">{t("scan.cameraHint")}</p>
+        <p className="type-caption text-muted-foreground">{t("scan.cameraHint")}</p>
       </div>
 
       {/*
@@ -333,7 +333,7 @@ export function BarcodeScanner({
         le caissier n'a rien à activer. Le rappel est affiché une fois, pour
         que le comportement du poste soit explicite (`FCT-303`).
       */}
-      <p className="text-xs text-muted-foreground">{t("scan.dongleHint")}</p>
+      <p className="type-caption text-muted-foreground">{t("scan.dongleHint")}</p>
 
       <video
         ref={videoRef}
@@ -341,7 +341,7 @@ export function BarcodeScanner({
         playsInline
         aria-hidden="true"
         className={cn(
-          "aspect-[4/3] w-full rounded-2xl border border-border bg-black shadow-clay-inset",
+          "aspect-[4/3] w-full rounded-control border border-border-subtle bg-surface-sunken",
           isCameraActive ? "block" : "hidden",
         )}
       />
@@ -349,7 +349,7 @@ export function BarcodeScanner({
       {cameraIncident !== null ? (
         <p
           role="alert"
-          className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive"
+          className="rounded-control border border-destructive/50 bg-surface-1 px-3 py-2 type-body font-medium text-foreground"
         >
           {t(CAMERA_INCIDENT_LABEL_KEYS[cameraIncident])}
         </p>
@@ -386,7 +386,7 @@ export function BarcodeScanner({
             {t("scan.manualSubmit")}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">{t("scan.manualHint")}</p>
+        <p className="type-caption text-muted-foreground">{t("scan.manualHint")}</p>
       </form>
     </section>
   );

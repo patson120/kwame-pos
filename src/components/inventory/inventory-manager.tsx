@@ -1,16 +1,20 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Package, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { DeleteProductDialog } from "@/components/inventory/delete-product-dialog";
+import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
+import { InventorySection } from "@/components/inventory/inventory-section";
 import { ProductCard } from "@/components/inventory/product-card";
 import { ProductFilters } from "@/components/inventory/product-filters";
 import { ProductFormDialog } from "@/components/inventory/product-form-dialog";
 import { ProductPagination } from "@/components/inventory/product-pagination";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { callServerAction } from "@/lib/action-result";
 import type { InventoryQueryState } from "@/lib/inventory-query";
 import type { ProductActionResult } from "@/lib/product-messages";
@@ -41,6 +45,22 @@ import {
  * et le serveur renvoie la page correspondante. La liste reste donc
  * partageable, rechargeable, et le client ne charge jamais le catalogue
  * entier.
+ *
+ * ## La structure de la section (`CDC v2.32` § 4.3)
+ *
+ * Le catalogue est **une** grappe : filtres, grille des fiches et pagination
+ * vivent dans la même carte, et l'**action primaire** de l'écran — « Nouveau
+ * produit » — est portée par l'en-tête de la section, à droite du titre.
+ * Aucune action secondaire n'est mise en avant : la fiche produit porte ses
+ * propres gestes (historique, modification, suppression) en `outline` et en
+ * `destructive`.
+ *
+ * ## La confirmation est un **toast** (`CDC v2.32` § 4.3)
+ *
+ * La création, la modification et la suppression sont confirmées par le
+ * **toast** unique du design system (`role="status"`,
+ * `aria-live="polite"`) : le message — déjà traduit — est annoncé sans
+ * scroller la grille ni déplacer le regard de l'opérateur.
  */
 
 /** Propriétés de l'écran de gestion du catalogue. */
@@ -77,20 +97,28 @@ export function InventoryManager({
   childCandidates,
 }: InventoryManagerProps) {
   const t = useTranslations("products");
+  const tc = useTranslations("common");
   const router = useRouter();
+  const toast = useToast();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editedProduct, setEditedProduct] = useState<ProductListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductListItem | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+
+  /*
+   * L'état de navigation est **remonté** par la barre de filtres : pendant
+   * une navigation, la grille des fiches est remplacée par un **squelette**
+   * (`CDC v2.32` § 4.3, pattern « squelette »).
+   */
+  const [pending, setPending] = useState(false);
 
   /**
    * Rafraîchit l'affichage après une écriture réussie.
    *
-   * @param message Message de confirmation affiché.
+   * @param message Message de confirmation — **déjà traduit**.
    */
   function refresh(message: string): void {
-    setFeedback(message);
+    toast.success(message);
     router.refresh();
   }
 
@@ -162,54 +190,57 @@ export function InventoryManager({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm font-medium text-muted-foreground">
-          {t("count", { count: total })}
-        </span>
+    <>
+      <InventorySection
+        title={t("listTitle")}
+        description={t("count", { count: total })}
+        icon={<Package aria-hidden="true" className="size-5 text-primary" />}
+        action={
+          <Button
+            onClick={() => {
+              setIsCreateOpen(true);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            {t("create")}
+          </Button>
+        }
+        footer={
+          pageCount > 1 ? (
+            <ProductPagination page={page} pageCount={pageCount} state={state} />
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <ProductFilters
+            state={state}
+            categories={categories}
+            onPendingChange={setPending}
+          />
 
-        <Button
-          onClick={() => {
-            setIsCreateOpen(true);
-          }}
-        >
-          <Plus aria-hidden="true" />
-          {t("create")}
-        </Button>
-      </div>
-
-      <ProductFilters state={state} categories={categories} />
-
-      {feedback !== null ? (
-        <p
-          role="status"
-          className="rounded-2xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary"
-        >
-          {feedback}
-        </p>
-      ) : null}
-
-      {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("emptyList")}</p>
-      ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
-          {items.map((product) => (
-            <li key={product.id}>
-              <ProductCard
-                product={product}
-                onEdit={(target) => {
-                  setEditedProduct(target);
-                }}
-                onDelete={(target) => {
-                  setDeleteTarget(target);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <ProductPagination page={page} pageCount={pageCount} state={state} />
+          {pending ? (
+            <ProductGridSkeleton label={tc("loading")} />
+          ) : items.length === 0 ? (
+            <InventoryEmptyState variant="products" title={t("emptyList")} />
+          ) : (
+            <ul className="grid gap-4 lg:grid-cols-2">
+              {items.map((product) => (
+                <li key={product.id}>
+                  <ProductCard
+                    product={product}
+                    onEdit={(target) => {
+                      setEditedProduct(target);
+                    }}
+                    onDelete={(target) => {
+                      setDeleteTarget(target);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </InventorySection>
 
       <ProductFormDialog
         open={isCreateOpen}
@@ -245,6 +276,53 @@ export function InventoryManager({
         product={deleteTarget}
         onSubmit={handleDelete}
       />
+    </>
+  );
+}
+
+/** Propriétés du {@link ProductGridSkeleton}. */
+interface ProductGridSkeletonProps {
+  /** Libellé annoncé pendant le chargement. */
+  readonly label: string;
+}
+
+/**
+ * Squelette de chargement de la grille produit — `CDC v2.32` § 4.3, pattern
+ * « squelette » : il occupe **la forme de la future donnée** (des fiches),
+ * jamais un simple texte.
+ *
+ * @param props Propriétés du squelette.
+ * @returns Le squelette.
+ */
+function ProductGridSkeleton({ label }: ProductGridSkeletonProps) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label={label}
+      className="grid gap-4 lg:grid-cols-2"
+    >
+      {[0, 1, 2, 3].map((card) => (
+        <div
+          key={card}
+          aria-hidden="true"
+          className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-1 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <Skeleton className="size-14 shrink-0 rounded-control" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-5 w-2/3 rounded-field" />
+              <Skeleton className="h-4 w-1/2 rounded-field" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Skeleton className="h-10 rounded-field" />
+            <Skeleton className="h-10 rounded-field" />
+            <Skeleton className="h-10 rounded-field" />
+            <Skeleton className="h-10 rounded-field" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

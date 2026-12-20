@@ -12,22 +12,28 @@ import { cn } from "@/lib/utils";
 /**
  * Tuile produit de la grille du terminal — `FCT-302`, `CTX-08`, `RG-003`.
  *
- * ## Un rendu « claymorphic » **sans moteur 3D`
+ * ## Un rendu « claymorphic » **sans moteur 3D**
  *
  * `CTX-08` interdit tout moteur 3D temps réel et impose des assets 3D
  * **légers** (WebP). La tuile est donc :
  *
- * - une **surface claymorphic** CSS (rayon `rounded-3xl`, ombre multi-couches
- *   `shadow-clay` du design system) ;
+ * - une **surface claymorphic** CSS (rayon `rounded-card`, élévation
+ *   `elev-1` du design system, sans liseré blanc interne) ;
  * - teintée par la **couleur de la catégorie** (`Category.color`) ;
  * - illustrée par le **visuel WebP** du produit (`Product.image3dUrl`) quand
  *   il en porte un ; à défaut, le **visuel générique** du terminal (sphère
  *   claymorphic WebP) est affiché en fond, avec l'**initiale** du produit
  *   par-dessus (`src/lib/pos-visuals.ts`).
  *
- * Aucun `filter`, aucun `backdrop-filter`, aucune ombre **animée** : le coût
- * de composition d'une tuile reste celui d'un `div` (60 FPS garantis sur
+ * Aucun `filter`, aucun `backdrop-filter`, aucune ombre **animée** : le coût de
+ * composition d'une tuile reste celui d'un `div` (60 FPS garantis sur
  * smartphone d'entrée de gamme).
+ *
+ * ## Le survol ne déplace **rien**
+ *
+ * La tuile ne se **translate** pas au survol : elle ne change que de
+ * **bordure** et de **couleur** (`CDC v2.32` § 4.3, n° 7). Le déplacement au
+ * survol est un artefact du neumorphisme daté.
  *
  * ## Le produit en rupture reste **visible**
  *
@@ -95,10 +101,11 @@ export function ProductTile({
       }}
       aria-current={highlighted ? "true" : undefined}
       className={cn(
-        "relative flex min-h-touch w-full flex-col gap-2 overflow-hidden rounded-3xl",
-        "border border-border bg-card p-3 text-left shadow-clay",
-        "transition-transform duration-150 ease-clay active:translate-y-px",
-        highlighted && "ring-2 ring-ring",
+        "relative flex min-h-touch w-full flex-col gap-2 overflow-hidden rounded-card",
+        "border border-border-subtle bg-surface-1 p-3 text-left shadow-elev-1",
+        "transition-colors duration-fast ease-clay",
+        "enabled:hover:border-border enabled:active:border-border-strong",
+        highlighted && "border-ring ring-2 ring-ring",
         isOutOfStock && "opacity-70",
       )}
     >
@@ -109,7 +116,7 @@ export function ProductTile({
       />
 
       <span className="relative flex items-center gap-3">
-        <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card shadow-clay-inset">
+        <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border-subtle bg-surface-2">
           {hasOwnVisual ? (
             <Image
               src={visualUrl}
@@ -136,7 +143,7 @@ export function ProductTile({
               />
               <span
                 aria-hidden="true"
-                className="relative text-xl font-semibold text-foreground"
+                className="relative type-title text-foreground"
               >
                 {initial}
               </span>
@@ -144,11 +151,11 @@ export function ProductTile({
           )}
         </span>
 
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="line-clamp-2 text-sm font-medium text-foreground">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="line-clamp-2 type-body font-medium text-foreground">
             {product.name}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="truncate type-caption text-muted-foreground">
             {product.categoryLabel}
           </span>
         </span>
@@ -157,17 +164,18 @@ export function ProductTile({
       <span className="relative flex items-end justify-between gap-2">
         <Amount
           value={product.sellPrice}
-          className="text-base font-semibold text-foreground"
+          size="title"
+          className="text-foreground"
         />
 
-        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-1 text-xs font-semibold uppercase tracking-wide text-foreground">
+        <span className="inline-flex items-center gap-1 rounded-pill border border-border-subtle bg-surface-2 px-2 py-1 type-caption font-semibold uppercase tracking-wide text-foreground">
           <span aria-hidden="true">{STOCK_EMOJI[product.stockLevel]}</span>
           {t(STOCK_LABEL_KEYS[product.stockLevel])}
         </span>
       </span>
 
       {pinned ? (
-        <span className="relative inline-flex w-fit items-center rounded-full bg-primary px-2 py-1 text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+        <span className="relative inline-flex w-fit items-center rounded-pill bg-primary px-2 py-1 type-caption font-semibold uppercase tracking-wide text-primary-foreground">
           {t("scan.resultTitle")}
         </span>
       ) : null}

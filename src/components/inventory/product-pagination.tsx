@@ -75,7 +75,7 @@ export function ProductPagination({
         {t("pagination.previous")}
       </Button>
 
-      <span className="text-sm text-muted-foreground">
+      <span className="type-body text-muted-foreground">
         {t("pagination.pageInfo", { page, count: pageCount })}
       </span>
 

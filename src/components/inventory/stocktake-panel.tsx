@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
 import { useState } from "react";
 
+import { InventorySection } from "@/components/inventory/inventory-section";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast";
 import {
   Select,
   SelectContent,
@@ -76,6 +77,7 @@ export interface StocktakePanelProps {
 export function StocktakePanel({ products }: StocktakePanelProps) {
   const t = useTranslations("stocktake");
   const router = useRouter();
+  const toast = useToast();
 
   const [productId, setProductId] = useState("");
   const [countedQuantity, setCountedQuantity] = useState("");
@@ -121,6 +123,13 @@ export function StocktakePanel({ products }: StocktakePanelProps) {
 
       setOutcome(result.outcome);
       setReason("");
+
+      /*
+       * L'inventaire est confirmé par un **toast** : le **bilan** (écart,
+       * stock avant/après, lots concernés) reste **affiché** dans le panneau
+       * — c'est lui qui porte la preuve de l'écriture (`SEC-01`).
+       */
+      toast.success(t("result.title"));
       router.refresh();
     } finally {
       setIsSubmitting(false);
@@ -135,166 +144,164 @@ export function StocktakePanel({ products }: StocktakePanelProps) {
           .join(", ");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ClipboardCheck aria-hidden="true" />
-          {t("title")}
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </CardHeader>
+    <InventorySection
+      title={t("title")}
+      description={t("subtitle")}
+      icon={<ClipboardCheck aria-hidden="true" className="size-5 text-primary" />}
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          void handleSubmit(event);
+        }}
+      >
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="stocktake-product">{t("product")}</Label>
+          <Select
+            value={productId === "" ? undefined : productId}
+            onValueChange={(value) => {
+              setProductId(value);
+            }}
+          >
+            <SelectTrigger id="stocktake-product">
+              <SelectValue {...selectHint(t("productPlaceholder"))} />
+            </SelectTrigger>
+            <SelectContent>
+              {products.map((product) => (
+                <SelectItem key={product.id} value={product.id}>
+                  {product.name} — {product.currentStock} {product.unit}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      <CardContent>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            void handleSubmit(event);
-          }}
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="stocktake-product">{t("product")}</Label>
-            <Select
-              value={productId === "" ? undefined : productId}
-              onValueChange={(value) => {
-                setProductId(value);
-              }}
-            >
-              <SelectTrigger id="stocktake-product">
-                <SelectValue {...selectHint(t("productPlaceholder"))} />
-              </SelectTrigger>
-              <SelectContent>
-                {products.map((product) => (
-                  <SelectItem key={product.id} value={product.id}>
-                    {product.name} — {product.currentStock} {product.unit}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="stocktake-counted">{t("countedQuantity")}</Label>
+          <Input
+            id="stocktake-counted"
+            name="countedQuantity"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            value={countedQuantity}
+            onChange={(event) => {
+              setCountedQuantity(event.target.value);
+            }}
+            disabled={isSubmitting}
+          />
+          <span className="type-caption text-muted-foreground">
+            {t("countedQuantityHint")}
+          </span>
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="stocktake-counted">{t("countedQuantity")}</Label>
-            <Input
-              id="stocktake-counted"
-              name="countedQuantity"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="any"
-              value={countedQuantity}
-              onChange={(event) => {
-                setCountedQuantity(event.target.value);
-              }}
-              disabled={isSubmitting}
-            />
-            <span className="text-xs text-muted-foreground">
-              {t("countedQuantityHint")}
-            </span>
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="stocktake-reason">{t("reason")}</Label>
+          <Input
+            id="stocktake-reason"
+            name="reason"
+            type="text"
+            value={reason}
+            onChange={(event) => {
+              setReason(event.target.value);
+            }}
+            disabled={isSubmitting}
+            aria-required="true"
+          />
+          <span className="type-caption text-muted-foreground">{t("reasonHint")}</span>
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="stocktake-reason">{t("reason")}</Label>
-            <Input
-              id="stocktake-reason"
-              name="reason"
-              type="text"
-              value={reason}
-              onChange={(event) => {
-                setReason(event.target.value);
-              }}
-              disabled={isSubmitting}
-              aria-required="true"
-            />
-            <span className="text-xs text-muted-foreground">{t("reasonHint")}</span>
-          </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="stocktake-expiration">{t("surplusExpirationDate")}</Label>
+          <Input
+            id="stocktake-expiration"
+            name="surplusExpirationDate"
+            type="date"
+            value={surplusExpirationDate}
+            onChange={(event) => {
+              setSurplusExpirationDate(event.target.value);
+            }}
+            disabled={isSubmitting}
+          />
+          <span className="type-caption text-muted-foreground">
+            {t("surplusExpirationDateHint")}
+          </span>
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="stocktake-expiration">{t("surplusExpirationDate")}</Label>
-            <Input
-              id="stocktake-expiration"
-              name="surplusExpirationDate"
-              type="date"
-              value={surplusExpirationDate}
-              onChange={(event) => {
-                setSurplusExpirationDate(event.target.value);
-              }}
-              disabled={isSubmitting}
-            />
-            <span className="text-xs text-muted-foreground">
-              {t("surplusExpirationDateHint")}
-            </span>
-          </div>
+        {errorCode === null ? null : (
+          <p
+            role="alert"
+            className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
+          >
+            {t(STOCKTAKE_ERROR_MESSAGE_KEYS[errorCode])}
+          </p>
+        )}
 
-          {errorCode === null ? null : (
-            <p
-              role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
-            >
-              {t(STOCKTAKE_ERROR_MESSAGE_KEYS[errorCode])}
-            </p>
-          )}
+        {outcome === null ? null : (
+          <div
+            role="status"
+            className="flex flex-col gap-1 rounded-field border border-border-subtle bg-success-subtle px-4 py-3 type-body text-success"
+          >
+            <span className="type-body font-semibold">{t("result.title")}</span>
 
-          {outcome === null ? null : (
-            <div
-              role="status"
-              className="flex flex-col gap-1 rounded-2xl bg-primary/10 px-4 py-3 text-sm text-primary"
-            >
-              <span className="font-semibold">{t("result.title")}</span>
-
-              {outcome.difference === 0 ? (
-                <span>{t("result.noDifference")}</span>
-              ) : (
-                <span>
-                  {t("result.difference", {
-                    difference: outcome.difference,
-                    unit: outcome.unit,
-                  })}
-                </span>
-              )}
-
+            {outcome.difference === 0 ? (
+              <span>{t("result.noDifference")}</span>
+            ) : (
               <span>
-                {t("result.stock", {
-                  before: outcome.stockBefore,
-                  after: outcome.stockAfter,
+                {t("result.difference", {
+                  difference: outcome.difference,
                   unit: outcome.unit,
                 })}
               </span>
+            )}
 
-              <span>
-                {t("result.value", {
-                  amount: formatFCFA(outcome.unitCost),
-                })}
-              </span>
-
-              {outcome.batches.length === 0 ? null : (
-                <span>{t("result.batches", { batches })}</span>
-              )}
-
-              <span>{t("result.reason", { reason: outcome.reason })}</span>
-
-              {outcome.audited ? <span>{t("result.audit")}</span> : null}
-            </div>
-          )}
-
-          <Button type="submit" disabled={isSubmitting || productId === ""}>
-            {t("submit")}
-          </Button>
-
-          {selected === undefined ? null : (
-            <span className="flex flex-col gap-1 text-xs text-muted-foreground">
-              <span>
-                {t("stockHint", {
-                  quantity: selected.currentStock,
-                  unit: selected.unit,
-                })}
-              </span>
-              <span>
-                {selected.hasBatches ? t("batchesHint") : t("noBatchesHint")}
-              </span>
+            <span>
+              {t("result.stock", {
+                before: outcome.stockBefore,
+                after: outcome.stockAfter,
+                unit: outcome.unit,
+              })}
             </span>
-          )}
-        </form>
-      </CardContent>
-    </Card>
+
+            <span className="text-amount tabular-nums">
+              {t("result.value", {
+                amount: formatFCFA(outcome.unitCost),
+              })}
+            </span>
+
+            {outcome.batches.length === 0 ? null : (
+              <span>{t("result.batches", { batches })}</span>
+            )}
+
+            <span>{t("result.reason", { reason: outcome.reason })}</span>
+
+            {outcome.audited ? <span>{t("result.audit")}</span> : null}
+          </div>
+        )}
+
+        <Button
+          variant="outline"
+          type="submit"
+          disabled={isSubmitting || productId === ""}
+        >
+          {t("submit")}
+        </Button>
+
+        {selected === undefined ? null : (
+          <span className="flex flex-col gap-1 type-caption text-muted-foreground">
+            <span>
+              {t("stockHint", {
+                quantity: selected.currentStock,
+                unit: selected.unit,
+              })}
+            </span>
+            <span>
+              {selected.hasBatches ? t("batchesHint") : t("noBatchesHint")}
+            </span>
+          </span>
+        )}
+      </form>
+    </InventorySection>
   );
 }

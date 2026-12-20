@@ -5,9 +5,10 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
+import { InventorySection } from "@/components/inventory/inventory-section";
 import { PackBreakdownDialog } from "@/components/inventory/pack-breakdown-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { callServerAction } from "@/lib/action-result";
 import type { PackActionResult } from "@/lib/pack-messages";
 import type { PackCandidate } from "@/lib/pack-types";
@@ -30,6 +31,12 @@ import { breakdownPackAction } from "@/server/stock/actions";
  * `breakdownPackAction()` (autorisation **`stock`** revérifiée côté serveur)
  * puis rafraîchit l'affichage (`router.refresh()`) pour refléter l'état réel
  * en base.
+ *
+ * ## La structure de la section (`CDC v2.32` § 4.3)
+ *
+ * La décomposition est un geste **d'exception** : son action est donc
+ * **secondaire** (`outline`) — l'action primaire de l'écran reste « Nouveau
+ * produit » (`FCT-501`).
  */
 
 /** Propriétés du panneau de décomposition. */
@@ -77,42 +84,38 @@ export function PackBreakdownPanel({ packs }: PackBreakdownPanelProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <PackageOpen aria-hidden="true" />
-          {t("title")}
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </CardHeader>
-
-      <CardContent className="flex flex-col gap-4">
+    <>
+      <InventorySection
+        title={t("title")}
+        description={t("subtitle")}
+        icon={<PackageOpen aria-hidden="true" className="size-5 text-primary" />}
+      >
         {packs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          <InventoryEmptyState variant="products" title={t("empty")} />
         ) : (
           <ul className="flex flex-col gap-3">
             {packs.map((pack) => (
               <li
                 key={pack.id}
-                className="flex flex-col gap-2 rounded-2xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-col gap-1">
-                  <span className="truncate font-semibold text-foreground">
+                  <span className="type-heading truncate text-foreground">
                     {pack.name}
                   </span>
-                  <span className="truncate text-sm text-muted-foreground">
+                  <span className="type-body truncate text-muted-foreground">
                     {t("packSummary", {
                       size: pack.packSize,
                       child: pack.childName,
                     })}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("parentStock", {
                       stock: pack.parentStock,
                       unit: pack.unit,
                     })}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("childStock", {
                       stock: pack.childStock,
                       unit: pack.childUnit,
@@ -135,7 +138,7 @@ export function PackBreakdownPanel({ packs }: PackBreakdownPanelProps) {
             ))}
           </ul>
         )}
-      </CardContent>
+      </InventorySection>
 
       <PackBreakdownDialog
         open={isOpen}
@@ -149,6 +152,6 @@ export function PackBreakdownPanel({ packs }: PackBreakdownPanelProps) {
         pack={selected}
         onSubmit={handleSubmit}
       />
-    </Card>
+    </>
   );
 }

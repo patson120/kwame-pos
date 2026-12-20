@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callServerAction } from "@/lib/action-result";
+import { formatFCFA } from "@/lib/format";
 import type {
   CashMovementType,
   CashMovementView,
@@ -20,6 +21,8 @@ import { formatShiftDateTime } from "@/lib/pos-shift";
 import { recordCashMovementAction } from "@/server/cash/actions";
 
 import { AmountKeypad } from "./amount-keypad";
+import { PosEmptyState } from "./pos-empty-state";
+import { usePosToast } from "./pos-toast";
 import { QuickDenominations } from "./quick-denominations";
 
 /**
@@ -77,6 +80,7 @@ export function CashMovementPanel({
   const t = useTranslations("pos.shift");
   const locale = useLocale();
   const router = useRouter();
+  const { notify } = usePosToast();
   const [type, setType] = useState<CashMovementType>("PAY_IN");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -102,11 +106,23 @@ export function CashMovementPanel({
 
     if (!result.ok) {
       setError(result.code);
+
       return;
     }
 
     setAmount("");
     setReason("");
+
+    /*
+     * Le mouvement est enregistré : la confirmation est **éphémère**
+     * (`CDC v2.32` § 4.3, pattern « toast »). Le motif reste affiché dans
+     * la liste des mouvements, qui est la trace consultable du tiroir.
+     */
+    notify(
+      "success",
+      type === "PAY_IN" ? t("movement.payIn") : t("movement.payOut"),
+    );
+
     router.refresh();
   }
 
@@ -117,6 +133,11 @@ export function CashMovementPanel({
       </CardHeader>
 
       <CardContent className="flex flex-col gap-5">
+        {/*
+          Le **choix du mouvement** est un sélecteur **segmenté** : les deux
+          sens (apport, retrait) sont presented côte à côte, et l'état actif
+          est porté par `aria-pressed` **et** par la couleur.
+        */}
         <div
           role="group"
           aria-label={t("movement.title")}
@@ -147,14 +168,18 @@ export function CashMovementPanel({
           <Label htmlFor="cash-movement-amount">{t("movement.amount")}</Label>
 
           <div
-            className="flex min-h-16 items-center justify-center rounded-3xl bg-card px-4 py-4 shadow-clay-inset"
+            className="flex min-h-16 items-center justify-center rounded-card border border-border-subtle bg-surface-sunken px-4 py-4"
             role="status"
             aria-live="polite"
           >
-            <Amount
-              value={amount}
-              className="text-3xl font-semibold tracking-tight"
-            />
+            {/*
+              Le montant est le **bonheur d'entrée** de l'écran : il porte
+              le rôle `display` (30/36) et des chiffres **tabulaires** —
+              `UI-04`.
+            */}
+            <span className="type-display text-amount text-foreground">
+              {formatFCFA(amount)}
+            </span>
           </div>
 
           <QuickDenominations
@@ -183,7 +208,7 @@ export function CashMovementPanel({
             }}
           />
 
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("movement.reasonHint")}
           </p>
 
@@ -205,7 +230,10 @@ export function CashMovementPanel({
         </div>
 
         {error !== null ? (
-          <p role="alert" className="text-sm font-medium text-destructive">
+          <p
+            role="alert"
+            className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+          >
             {t(`errors.${error}`)}
           </p>
         ) : null}
@@ -220,23 +248,29 @@ export function CashMovementPanel({
           {t("movement.submit")}
         </Button>
 
-        <section aria-label={t("movement.listTitle")} className="flex flex-col gap-2">
-          <h4 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("movement.listTitle")}
-          </h4>
+        {/*
+          La **liste** des mouvements est une liste de consultation : elle est
+          donc en **densité compacte** (36 px) — jamais sur une cible tactile
+          (`CDC v2.32` § 4.3, n° 8). Les montants sont alignés à droite en
+          chiffres tabulaires.
+        */}
+        <section
+          aria-label={t("movement.listTitle")}
+          className="flex flex-col gap-2"
+          data-density="compact"
+        >
+          <h4 className="type-heading text-foreground">{t("movement.listTitle")}</h4>
 
           {movements.length === 0 ? (
-            <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-              {t("movement.empty")}
-            </p>
+            <PosEmptyState variant="list" title={t("movement.empty")} />
           ) : (
             <ul className="flex flex-col gap-2">
               {movements.map((movement) => (
                 <li
                   key={movement.id}
-                  className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-3"
+                  className="flex min-h-row items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface-1 px-3 py-2"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-col gap-1">
                     <Badge
                       variant={
                         movement.type === "PAY_IN"
@@ -253,17 +287,19 @@ export function CashMovementPanel({
                           : t("movement.payOut")}
                     </Badge>
 
-                    <Amount value={movement.amount} className="font-semibold" />
+                    <span className="truncate type-body text-foreground">
+                      {movement.reason}
+                    </span>
+
+                    <span className="type-caption text-muted-foreground">
+                      {formatShiftDateTime(
+                        movement.createdAt,
+                        locale === "en" ? "en" : "fr",
+                      )}
+                    </span>
                   </div>
 
-                  <p className="text-sm">{movement.reason}</p>
-
-                  <p className="text-xs text-muted-foreground">
-                    {formatShiftDateTime(
-                      movement.createdAt,
-                      locale === "en" ? "en" : "fr",
-                    )}
-                  </p>
+                  <Amount value={movement.amount} className="font-semibold" />
                 </li>
               ))}
             </ul>

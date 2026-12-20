@@ -21,6 +21,12 @@ import { formatShiftDateTime } from "@/lib/pos-shift";
  * Le bandeau ne montre **aucun** montant : ni fond, ni solde, ni attendu. Il
  * ne pourrait donc pas servir à reconstituer le montant attendu de la clôture
  * (`RG-021`).
+ *
+ * ## Les couleurs sont des **jetons**
+ *
+ * L'état est porté par les surfaces `success-subtle` et `warning-subtle` du
+ * design system : le bandeau suit donc le thème, **Mode ENEO** compris
+ * (`UI-09`), et son texte reste lisible dans les deux thèmes.
  */
 
 /** Propriétés du {@link ShiftStateBanner}. */
@@ -46,10 +52,10 @@ export async function ShiftStateBanner({
 
   if (shift === null) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-amber-500/40 bg-amber-500/10 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning/40 bg-warning-subtle p-4">
         <div className="flex flex-col gap-1">
-          <p className="font-semibold">{t("state.none")}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-heading text-foreground">{t("state.none")}</p>
+          <p className="type-body text-muted-foreground">
             {t("state.warning")}
           </p>
         </div>
@@ -57,7 +63,7 @@ export async function ShiftStateBanner({
         {canManage ? (
           <Link
             href="/pos/shift"
-            className="inline-flex min-h-touch items-center justify-center rounded-2xl bg-primary px-6 py-3 font-medium text-primary-foreground shadow-clay"
+            className="inline-flex min-h-touch items-center justify-center rounded-control bg-primary px-6 py-3 type-body font-medium text-primary-foreground"
           >
             {t("state.manage")}
           </Link>
@@ -67,14 +73,14 @@ export async function ShiftStateBanner({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-success/40 bg-success-subtle p-4">
       <div className="flex flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-2 font-semibold">
+        <p className="flex flex-wrap items-center gap-2 type-heading text-foreground">
           {t("state.open")}
           <Badge variant="success">{shift.registerName}</Badge>
         </p>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="type-body text-muted-foreground">
           {t("state.openedAt", {
             date: formatShiftDateTime(
               shift.openedAt,
@@ -89,7 +95,7 @@ export async function ShiftStateBanner({
       {canManage ? (
         <Link
           href="/pos/shift"
-          className="inline-flex min-h-touch items-center justify-center rounded-2xl bg-primary px-6 py-3 font-medium text-primary-foreground shadow-clay"
+          className="inline-flex min-h-touch items-center justify-center rounded-control bg-primary px-6 py-3 type-body font-medium text-primary-foreground"
         >
           {t("state.manage")}
         </Link>

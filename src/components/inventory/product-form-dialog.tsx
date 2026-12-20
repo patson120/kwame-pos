@@ -233,8 +233,8 @@ export function ProductFormDialog({
             void handleSubmit(event);
           }}
         >
-          <fieldset className="flex flex-col gap-4">
-            <legend className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <fieldset className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface-2 p-4">
+            <legend className="type-label text-muted-foreground">
               {t("form.sectionIdentity")}
             </legend>
 
@@ -250,7 +250,7 @@ export function ProductFormDialog({
                   setName(event.target.value);
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("form.nameHint")}
               </p>
             </div>
@@ -266,7 +266,7 @@ export function ProductFormDialog({
                   setBarcode(event.target.value);
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("form.barcodeHint")}
               </p>
             </div>
@@ -339,8 +339,8 @@ export function ProductFormDialog({
             </div>
           </fieldset>
 
-          <fieldset className="flex flex-col gap-4">
-            <legend className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <fieldset className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface-2 p-4">
+            <legend className="type-label text-muted-foreground">
               {t("form.sectionPricing")}
             </legend>
 
@@ -391,7 +391,7 @@ export function ProductFormDialog({
                     setWholesalePrice(event.target.value);
                   }}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="type-caption text-muted-foreground">
                   {t("form.wholesalePriceHint")}
                 </p>
               </div>
@@ -410,7 +410,7 @@ export function ProductFormDialog({
                     setWholesaleMinQty(event.target.value);
                   }}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="type-caption text-muted-foreground">
                   {t("form.wholesaleMinQtyHint")}
                 </p>
               </div>
@@ -431,18 +431,18 @@ export function ProductFormDialog({
                   setAlertThreshold(event.target.value);
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("form.alertThresholdHint")}
               </p>
             </div>
           </fieldset>
 
-          <fieldset className="flex flex-col gap-4">
-            <legend className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <fieldset className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface-2 p-4">
+            <legend className="type-label text-muted-foreground">
               {t("form.sectionPack")}
             </legend>
 
-            <label className="flex min-h-touch cursor-pointer items-center gap-3 rounded-2xl border border-border px-4 py-3">
+            <label className="flex min-h-touch cursor-pointer items-center gap-3 rounded-card border border-border-subtle bg-surface-2 px-4 py-3">
               <input
                 type="checkbox"
                 name="isParentPack"
@@ -453,10 +453,10 @@ export function ProductFormDialog({
                 }}
               />
               <span className="flex flex-col gap-1">
-                <span className="text-sm font-medium text-foreground">
+                <span className="type-body font-medium text-foreground">
                   {t("form.isParentPack")}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="type-caption text-muted-foreground">
                   {t("form.isParentPackHint")}
                 </span>
               </span>
@@ -486,7 +486,7 @@ export function ProductFormDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-caption text-muted-foreground">
                     {t("form.childProductHint")}
                   </p>
                 </div>
@@ -503,7 +503,7 @@ export function ProductFormDialog({
                       setPackSize(event.target.value);
                     }}
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-caption text-muted-foreground">
                     {t("form.packSizeHint")}
                   </p>
                 </div>
@@ -514,7 +514,7 @@ export function ProductFormDialog({
           {errorCode !== null ? (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(PRODUCT_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

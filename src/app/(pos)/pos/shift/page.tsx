@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { PosToastProvider } from "@/components/pos/pos-toast";
 import { ShiftOpenPanel } from "@/components/pos/shift-open-panel";
 import { ShiftOpeningForm } from "@/components/pos/shift-opening-form";
 import { auth } from "@/server/auth/config";
@@ -110,27 +111,41 @@ export default async function ShiftPage({ searchParams }: ShiftPageProps) {
       : await getLastStartingCash(selected.id);
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </header>
+    <PosToastProvider>
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="type-title text-foreground">{t("title")}</h2>
+          <p className="type-body text-muted-foreground">{t("subtitle")}</p>
+        </header>
 
-      {selected === null ? (
-        <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          {t("errors.register-not-found")}
-        </p>
-      ) : openShift === null ? (
-        <ShiftOpeningForm
-          registers={registers}
-          selectedRegisterId={selected.id}
-          defaultStartingCash={defaultStartingCash}
-        />
-      ) : (
-        <ShiftOpenPanel shift={openShift} />
-      )}
-    </section>
+        {selected === null ? (
+          <p className="rounded-card border border-border-subtle bg-surface-1 p-4 type-body text-muted-foreground">
+            {t("errors.register-not-found")}
+          </p>
+        ) : openShift === null ? (
+          /*
+           * **État 1 — aucune caisse ouverte** : l'action primaire de l'écran
+           * est le formulaire d'ouverture (fond de caisse obligatoire,
+           * `RG-020`). Il n'y a rien d'autre à faire tant que la caisse n'est
+           * pas ouverte.
+           */
+          <ShiftOpeningForm
+            registers={registers}
+            selectedRegisterId={selected.id}
+            defaultStartingCash={defaultStartingCash}
+          />
+        ) : (
+          /*
+           * **État 2 — caisse ouverte** : les trois mouvements de caisse
+           * (ouverture, Pay-In, Pay-Out) sont hiérarchisés en grappes — la
+           * carte d'identité et les totaux du tiroir d'abord, puis les deux
+           * actions de caisse, chacune avec **une** action primaire. La
+           * clôture à l'aveugle reste dans sa **propre** grappe : elle n'est
+           * jamais mise en avant aux côtés des mouvements de fonds.
+           */
+          <ShiftOpenPanel shift={openShift} />
+        )}
+      </section>
+    </PosToastProvider>
   );
 }

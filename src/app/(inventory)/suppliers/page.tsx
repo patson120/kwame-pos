@@ -1,9 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { InventoryKpiRow } from "@/components/inventory/inventory-kpi";
 import { PurchaseOrderManager } from "@/components/inventory/purchase-order-manager";
 import { SupplierDebtsPanel } from "@/components/inventory/supplier-debts-panel";
 import { SupplierManager } from "@/components/inventory/supplier-manager";
+import { formatFCFA } from "@/lib/format";
 import { auth } from "@/server/auth/config";
 import { listSupplierDebts } from "@/server/purchase/debts";
 import {
@@ -44,6 +46,14 @@ import { listSuppliers } from "@/server/purchase/suppliers";
  * dettes fournisseurs est exposé au tableau de bord par la fonction serveur
  * `getSupplierDebtTotals()` ; son **affichage** dans le tableau de bord
  * graphique est livré par le sous-lot `P4.3`.
+ *
+ * ## La structure de l'écran (`CDC v2.32` § 4.3)
+ *
+ * Trois **grappes** se succèdent : les **fournisseurs** (action primaire :
+ * « Nouveau fournisseur »), les **bons de commande** (un **tableau** à en-tête
+ * collant) et les **dettes fournisseurs** (montants alignés à droite en
+ * chiffres tabulaires). Les **indicateurs** du haut résument la situation en
+ * trois chiffres : fournisseurs, dettes, bons de commande.
  */
 export const dynamic = "force-dynamic";
 
@@ -75,14 +85,39 @@ export default async function SuppliersPage() {
     listPurchaseProductOptions(),
   ]);
 
+  /*
+   * Le nombre de fournisseurs **endettés** est lu dans le grand livre lu par
+   * le serveur : il détermine la **tonalité** de la tuile « dettes » sans
+   * qu'aucun montant ne soit recalculé par le client (`RG-030`).
+   */
+  const debtors = debts.suppliers.filter(
+    (supplier) => supplier.hasDebt || supplier.debts.length > 0,
+  ).length;
+
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
+
+      <InventoryKpiRow
+        items={[
+          {
+            label: t("suppliers.title"),
+            value: String(suppliers.length),
+          },
+          {
+            label: t("debts.totalGlobal"),
+            value: formatFCFA(debts.totalGlobal),
+            tone: debtors > 0 ? "warning" : "success",
+          },
+          {
+            label: t("orders.title"),
+            value: String(orders.length),
+          },
+        ]}
+      />
 
       <SupplierManager suppliers={suppliers} />
 

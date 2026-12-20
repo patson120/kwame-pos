@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { PinManagerProvider } from "@/components/pos/pin-manager-provider";
+import { PosToastProvider } from "@/components/pos/pos-toast";
 import { RefundManager } from "@/components/pos/refund-manager";
 import { auth } from "@/server/auth/config";
 import {
@@ -91,21 +92,21 @@ export default async function RefundsPage({ searchParams }: RefundsPageProps) {
 
   return (
     <PinManagerProvider>
-      <section className="flex flex-col gap-4">
-        <header className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl font-semibold tracking-tight">
-            {t("title")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </header>
+      <PosToastProvider>
+        <section className="flex flex-col gap-4">
+          <header className="flex flex-col gap-1">
+            <h2 className="type-title text-foreground">{t("title")}</h2>
+            <p className="type-body text-muted-foreground">{t("subtitle")}</p>
+          </header>
 
-        <RefundManager
-          sales={sales}
-          query={query}
-          registerName={shift?.registerName ?? null}
-          shiftOpenedAt={shift?.openedAt ?? null}
-        />
-      </section>
+          <RefundManager
+            sales={sales}
+            query={query}
+            registerName={shift?.registerName ?? null}
+            shiftOpenedAt={shift?.openedAt ?? null}
+          />
+        </section>
+      </PosToastProvider>
     </PinManagerProvider>
   );
 }

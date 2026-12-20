@@ -12,10 +12,12 @@ import { CartPanel } from "@/components/pos/cart-panel";
 import { PaymentModal } from "@/components/pos/payment-modal";
 import { PinManagerProvider } from "@/components/pos/pin-manager-provider";
 import { PosCartProvider } from "@/components/pos/pos-cart-provider";
+import { PosKpiRow } from "@/components/pos/pos-kpi-row";
 import { PosPaymentProvider } from "@/components/pos/pos-payment-provider";
 import { PosSelectionProvider } from "@/components/pos/pos-selection-provider";
 import { PosTicketsProvider } from "@/components/pos/pos-tickets-provider";
 import { PosTerminal } from "@/components/pos/pos-terminal";
+import { PosToastProvider } from "@/components/pos/pos-toast";
 import { ShiftStateBanner } from "@/components/pos/shift-state-banner";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { POS_PAGE_SIZE, parsePosQuery } from "@/lib/pos-query";
@@ -138,6 +140,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
   );
 
   return (
+    <PosToastProvider>
     <OfflineCatalogProvider
       items={catalog.items}
       total={catalog.total}
@@ -189,6 +192,18 @@ export default async function PosPage({ searchParams }: PosPageProps) {
           <PosTicketsProvider shiftId={openShift?.id ?? null}>
             <section className="flex flex-col gap-4">
             {/*
+              Le **titre** de l'écran ouvre la lecture : il porte le rôle
+              `title` (20/28), le sous-titre le rôle `body` (CDC v2.32 § 4.3,
+              n° 4).
+            */}
+            <header className="flex flex-col gap-1">
+              <h2 className="type-title text-foreground">
+                {t("title")}
+              </h2>
+              <p className="type-body text-muted-foreground">{t("subtitle")}</p>
+            </header>
+
+            {/*
               L'état **hors ligne** est annoncé explicitement (`D15`) : le
               poste sait qu'il travaille sur son catalogue local.
             */}
@@ -204,12 +219,13 @@ export default async function PosPage({ searchParams }: PosPageProps) {
               canManage={user.capabilities.includes("cashClose")}
             />
 
-            <header className="flex flex-col gap-1">
-              <h2 className="font-display text-2xl font-semibold tracking-tight">
-                {t("title")}
-              </h2>
-              <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-            </header>
+            {/*
+              Les **indicateurs** du poste (`CDC v2.32` § 4.3, pattern « tuile
+              KPI ») : le total du ticket et l'état du catalogue, sur **une**
+              ligne compacte, au-dessus de la grille. Ils ne volent pas de
+              place à la vente : ils sont lus, pas cliqués.
+            */}
+            <PosKpiRow />
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
               <PosTerminal />
@@ -222,7 +238,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
               */}
               <aside
                 aria-label={t("cart.label")}
-                className="hidden flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-clay lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-7rem)]"
+                className="hidden flex-col gap-3 rounded-card border border-border-subtle bg-surface-1 p-4 shadow-elev-1 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-7rem)]"
               >
                 <CartPanel />
               </aside>
@@ -265,5 +281,6 @@ export default async function PosPage({ searchParams }: PosPageProps) {
     </PosSelectionProvider>
     </OfflineSyncProvider>
     </OfflineCatalogProvider>
+    </PosToastProvider>
   );
 }

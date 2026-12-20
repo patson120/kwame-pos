@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, History } from "lucide-react";
 
-import { MovementFilters } from "@/components/inventory/movement-filters";
 import { MovementHistory } from "@/components/inventory/movement-history";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,13 +42,19 @@ import {
  * `StockMovement` est le grand livre du stock : cet écran ne propose **aucune**
  * écriture (`SEC-01`). La seule action possible est un **lien** vers la fiche
  * produit correspondante.
+ *
+ * ## La structure de l'écran (`CDC v2.32` § 4.3)
+ *
+ * L'écran est une **seule** grappe : la barre de filtres (outil du tableau)
+ * et le tableau d'historique partagent la même carte. Le **retour au stock**
+ * est un geste **tertiaire** (`ghost`) : il ne concurrence pas la lecture.
  */
 export const dynamic = "force-dynamic";
 
 /**
  * Paramètres de requête de la page.
  *
- * `searchParams` est une **Promesse** depuis `next@16` (CDC `v2.30` § 4.2,
+ * `searchParams` est une **Promise** depuis `next@16` (CDC `v2.30` § 4.2,
  * Règle 1) : la compatibilité synchrone de `next@15` est retirée.
  */
 interface MovementsPageProps {
@@ -110,17 +115,13 @@ export default async function MovementsPage({ searchParams }: MovementsPageProps
 
         <div className="flex items-center gap-2">
           <History aria-hidden="true" className="size-6 text-primary" />
-          <h2 className="font-display text-2xl font-semibold tracking-tight">
-            {t("title")}
-          </h2>
+          <h2 className="type-title text-foreground">{t("title")}</h2>
         </div>
 
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
 
-      <MovementFilters state={state} products={products} />
-
-      <MovementHistory result={result} state={state} />
+      <MovementHistory result={result} state={state} products={products} />
     </section>
   );
 }

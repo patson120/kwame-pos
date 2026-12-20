@@ -47,7 +47,7 @@ export function TicketActionsBar() {
   const hintId = useId();
 
   return (
-    <div className="flex flex-col gap-2 border-t border-border pt-3">
+    <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -70,7 +70,7 @@ export function TicketActionsBar() {
         </Button>
       </div>
 
-      <p id={hintId} className="text-xs text-muted-foreground">
+      <p id={hintId} className="type-caption text-muted-foreground">
         {t("tickets.suspend.hint")}
       </p>
 

@@ -117,7 +117,7 @@ export function CartBottomSheet() {
           onClick={() => {
             setIsOpen(false);
           }}
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-overlay lg:hidden"
         />
       ) : null}
 
@@ -125,8 +125,9 @@ export function CartBottomSheet() {
         id={CART_SHEET_ID}
         aria-label={t("cart.label")}
         className={cn(
-          "fixed inset-x-0 z-50 flex flex-col rounded-t-3xl border-t border-border bg-card shadow-clay-lg",
-          "transition-transform duration-200 ease-clay lg:hidden",
+          "fixed inset-x-0 z-50 flex flex-col rounded-t-[20px] border-t border-border-subtle",
+          "bg-surface-1 shadow-elev-2",
+          "transition-transform duration-slow ease-clay lg:hidden",
           "h-[75vh] max-h-[34rem]",
           isOpen ? "translate-y-0" : "translate-y-[calc(100%_-_5rem)]",
         )}
@@ -141,7 +142,7 @@ export function CartBottomSheet() {
         >
           <span
             aria-hidden="true"
-            className="mx-auto h-1 w-10 rounded-full bg-border"
+            className="mx-auto h-1 w-10 rounded-pill bg-border"
           />
 
           {/*
@@ -154,21 +155,21 @@ export function CartBottomSheet() {
             onClick={toggle}
             aria-expanded={isOpen}
             aria-controls={CART_SHEET_ID}
-            className="flex min-h-touch w-full items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-2 text-left shadow-clay-inset"
+            className="flex min-h-touch w-full items-center justify-between gap-2 rounded-control border border-border-subtle bg-surface-2 px-4 py-2 text-left"
           >
-            <span className="flex items-center gap-2 text-sm font-medium">
+            <span className="flex items-center gap-2 type-body font-medium">
               <ShoppingCart className="size-5" aria-hidden="true" />
               {t("cart.count", { count: totals.lineCount })}
             </span>
 
-            <span className="text-base font-semibold tabular-nums">
+            <span className="type-title text-amount tabular-nums text-foreground">
               {formatCartFCFA(totals.totalCents)}
             </span>
 
             <ChevronUp
               aria-hidden="true"
               className={cn(
-                "size-5 transition-transform duration-200 ease-clay",
+                "size-5 transition-transform duration-slow ease-clay",
                 isOpen ? "rotate-180" : "rotate-0",
               )}
             />

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Pencil, Trash2, Truck } from "lucide-react";
 import { useState } from "react";
 
+import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
+import { InventorySection } from "@/components/inventory/inventory-section";
 import {
   SupplierFormDialog,
   type SupplierFormMode,
@@ -12,7 +14,6 @@ import {
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -56,7 +57,16 @@ import {
  *
  * Un fournisseur qui porte des **bons de commande**, des **produits** ou une
  * **dette non soldée** n'est pas supprimé : la traçabilité des achats et des
- * dettes doit rester intacte (`FCT-602`, `FCT-603`).
+ * dettes doit rester intacte (`FCT-602`, `FCT-603`). La suppression est
+ * confirmée par un **dialogue** — jamais par une confirmation native.
+ *
+ * ## La structure de la section (`CDC v2.32` § 4.3)
+ *
+ * La liste des fournisseurs est **une** grappe : le **solde impayé** est
+ * aligné à **droite** en chiffres **tabulaires** (`UI-04`), les gestes de la
+ * ligne sont **discrets** (`outline` et `ghost`), et l'**action primaire** de
+ * l'écran — « Nouveau fournisseur » — est portée par l'en-tête de la
+ * section.
  *
  * ## Accessibilité — `NFR-07`
  *
@@ -163,62 +173,61 @@ export function SupplierManager({ suppliers }: SupplierManagerProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Truck aria-hidden="true" />
-          {t("suppliers.title")}
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">{t("suppliers.subtitle")}</p>
-      </CardHeader>
-
-      <CardContent className="flex flex-col gap-4">
-        <Button onClick={openCreate} className="w-fit">
-          {t("suppliers.create")}
-        </Button>
-
-        {errorCode === null ? null : (
-          <p
-            role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+    <>
+      <InventorySection
+        title={t("suppliers.title")}
+        description={t("suppliers.subtitle")}
+        icon={<Truck aria-hidden="true" className="size-5 text-primary" />}
+        action={
+          <Button
+            onClick={openCreate}
           >
-            {t(PURCHASE_ERROR_MESSAGE_KEYS[errorCode])}
-          </p>
-        )}
+            {t("suppliers.create")}
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {errorCode === null ? null : (
+            <p
+              role="alert"
+              className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
+            >
+              {t(PURCHASE_ERROR_MESSAGE_KEYS[errorCode])}
+            </p>
+          )}
 
-        {suppliers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("suppliers.empty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {suppliers.map((supplier) => (
-              <li
-                key={supplier.id}
-                className="flex flex-col gap-3 rounded-2xl border border-border p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+          {suppliers.length === 0 ? (
+            <InventoryEmptyState variant="suppliers" title={t("suppliers.empty")} />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {suppliers.map((supplier) => (
+                <li
+                  key={supplier.id}
+                  className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-2 p-4 sm:flex-row sm:items-start sm:justify-between"
+                >
                   <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-semibold text-foreground">
+                    <span className="type-heading truncate text-foreground">
                       {supplier.name}
                     </span>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="type-body truncate text-muted-foreground">
                       {supplier.phone}
                       {supplier.company === null
                         ? ""
                         : ` · ${supplier.company}`}
                     </span>
                     {supplier.address === null ? null : (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="type-caption truncate text-muted-foreground">
                         {supplier.address}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                  <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+                    <span className="type-label text-muted-foreground">
                       {t("suppliers.balance")}
                     </span>
-                    <Amount value={supplier.balance} className="font-semibold" />
-                    <span className="text-xs text-muted-foreground">
+                    <Amount value={supplier.balance} size="title" />
+                    <span className="type-caption text-amount tabular-nums text-muted-foreground">
                       {t("suppliers.openingBalance", {
                         amount: formatFCFA(supplier.openingBalance, {
                           withCurrency: false,
@@ -233,82 +242,83 @@ export function SupplierManager({ suppliers }: SupplierManagerProps) {
                       </Badge>
                     ) : null}
                   </div>
-                </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={() => {
-                    openEdit(supplier);
-                  }}>
-                    <Pencil aria-hidden="true" />
-                    {t("actions.edit")}
-                  </Button>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => {
+                      openEdit(supplier);
+                    }}>
+                      <Pencil aria-hidden="true" />
+                      {t("actions.edit")}
+                    </Button>
 
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => {
-                      setErrorCode(null);
-                      setToDelete(supplier);
-                    }}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    {t("actions.delete")}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => {
+                        setErrorCode(null);
+                        setToDelete(supplier);
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      {t("actions.delete")}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </InventorySection>
 
-        <SupplierFormDialog
-          open={isFormOpen}
-          onOpenChange={setIsFormOpen}
-          mode={mode}
-          supplier={edited}
-          onSubmit={handleSubmit}
-        />
+      <SupplierFormDialog
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        mode={mode}
+        supplier={edited}
+        onSubmit={handleSubmit}
+      />
 
-        <Dialog
-          open={toDelete !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setToDelete(null);
-            }
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("suppliers.deleteTitle")}</DialogTitle>
-              <DialogDescription>
-                {t("suppliers.deleteDescription", {
-                  name: toDelete?.name ?? "",
-                })}
-              </DialogDescription>
-            </DialogHeader>
+      <Dialog
+        open={toDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setToDelete(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("suppliers.deleteTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("suppliers.deleteDescription", {
+                name: toDelete?.name ?? "",
+              })}
+            </DialogDescription>
+          </DialogHeader>
 
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setToDelete(null);
-                }}
-                disabled={isSubmitting}
-              >
-                {t("actions.cancel")}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  void handleDelete();
-                }}
-                disabled={isSubmitting}
-              >
-                {t("actions.delete")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setToDelete(null);
+              }}
+              disabled={isSubmitting}
+            >
+              {t("actions.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                void handleDelete();
+              }}
+              disabled={isSubmitting}
+            >
+              {t("actions.delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

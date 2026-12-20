@@ -188,7 +188,7 @@ export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
           ref={triggerRef}
           variant="accent"
           size="lg"
-          className="h-16 w-full text-lg font-semibold tracking-tight"
+          className="h-16 w-full type-title text-amount"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={PAYMENT_MODAL_ID}
@@ -223,7 +223,7 @@ export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
           aria-label={t("modal.label")}
           data-state={isOpen ? "open" : "closed"}
           tabIndex={-1}
-          className="relative z-10 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl outline-none"
+          className="relative z-10 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-dialog outline-none"
         >
           <Button
             variant="ghost"

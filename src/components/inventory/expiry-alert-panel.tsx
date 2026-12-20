@@ -3,8 +3,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarClock } from "lucide-react";
 
+import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
+import { InventorySection } from "@/components/inventory/inventory-section";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { isOpeningBatchNumber } from "@/lib/batch-opening";
 import type { ExpiryAlertView } from "@/lib/batch-types";
 import { formatFCFA } from "@/lib/format";
@@ -36,6 +37,12 @@ import { formatFCFA } from "@/lib/format";
  * caisse relève du sous-lot `P3.4` et de la validation PIN Manager
  * (`RG-008`, `RG-009`). Ce panneau n'écrit donc **rien** : il n'affiche que
  * l'aide à la décision.
+ *
+ * ## La liste est **non interactive** — donc **compacte**
+ *
+ * Les alertes ne portent **aucune** cible tactile : la liste peut donc
+ * adopter la densité `compact` (36 px) de l'audit de design (§ 6.9). Les
+ * gestes (sortir le lot périmé) sont faits dans les panneaux voisins.
  */
 
 /** Propriétés du panneau d'alertes de péremption. */
@@ -59,33 +66,34 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
   const expiring = alerts.filter((alert) => alert.status === "expiring");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <CalendarClock aria-hidden="true" />
-          {t("alerts.title")}
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">{t("alerts.subtitle")}</p>
-      </CardHeader>
-
-      <CardContent className="flex flex-col gap-4">
+    <InventorySection
+      title={t("alerts.title")}
+      description={t("alerts.subtitle")}
+      icon={<CalendarClock aria-hidden="true" className="size-5 text-primary" />}
+    >
+      <div className="flex flex-col gap-4">
         {alerts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("alerts.empty")}</p>
+          <InventoryEmptyState variant="batches" title={t("alerts.empty")} />
         ) : null}
 
         {expired.length === 0 ? null : (
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold text-destructive">
+            <h3 className="type-heading text-destructive">
               {t("alerts.expiredTitle")}
             </h3>
-            <ul className="flex flex-col gap-2">
+            {/*
+              La liste est **non interactive** : elle adopte la densité
+              `compact` (36 px) — la règle « jamais de densité compacte sur
+              une cible tactile » reste donc respectée.
+            */}
+            <ul data-density="compact" className="flex flex-col gap-2">
               {expired.map((alert) => (
                 <li
                   key={`${alert.productId}-${alert.batchNumber}`}
-                  className="flex flex-col gap-1 rounded-2xl border border-destructive/40 bg-destructive/5 px-4 py-3"
+                  className="flex min-h-row flex-col gap-1 rounded-card border border-destructive/40 bg-destructive-subtle px-4 py-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground">
+                    <span className="type-body font-medium text-foreground">
                       {alert.productName}
                     </span>
                     <Badge variant="destructive">
@@ -97,16 +105,16 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
                       </Badge>
                     ) : null}
                   </div>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("alerts.batch", { batch: alert.batchNumber })}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("alerts.quantity", {
                       quantity: alert.quantity,
                       unit: alert.unit,
                     })}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("alerts.expiration", {
                       date: dateFormat.format(new Date(alert.expirationDate)),
                     })}
@@ -119,17 +127,17 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
 
         {expiring.length === 0 ? null : (
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="type-heading text-foreground">
               {t("alerts.expiringTitle")}
             </h3>
-            <ul className="flex flex-col gap-2">
+            <ul data-density="compact" className="flex flex-col gap-2">
               {expiring.map((alert) => (
                 <li
                   key={`${alert.productId}-${alert.batchNumber}`}
-                  className="flex flex-col gap-1 rounded-2xl border border-border bg-card px-4 py-3"
+                  className="flex min-h-row flex-col gap-1 rounded-card border border-border-subtle bg-surface-2 px-4 py-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground">
+                    <span className="type-body font-medium text-foreground">
                       {alert.productName}
                     </span>
                     <Badge variant="warning">
@@ -141,36 +149,36 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
                       </Badge>
                     ) : null}
                   </div>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("alerts.batch", { batch: alert.batchNumber })}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("alerts.quantity", {
                       quantity: alert.quantity,
                       unit: alert.unit,
                     })}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="type-caption text-muted-foreground">
                     {t("alerts.expiration", {
                       date: dateFormat.format(new Date(alert.expirationDate)),
                     })}
                   </span>
 
                   {alert.discount === null ? null : alert.discount.isProfitable ? (
-                    <span className="text-sm font-medium text-primary">
+                    <span className="type-body font-medium text-amount tabular-nums text-primary">
                       {t("alerts.discount", {
                         rate: alert.discount.rate ?? 0,
                         price: formatFCFA(alert.discount.suggestedPrice),
                       })}
                     </span>
                   ) : (
-                    <span className="text-sm font-medium text-destructive">
+                    <span className="type-body font-medium text-destructive">
                       {t("alerts.notProfitable")}
                     </span>
                   )}
 
                   {alert.discount === null ? null : (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="type-caption text-amount tabular-nums text-muted-foreground">
                       {t("alerts.currentPrice", {
                         price: formatFCFA(alert.discount.sellPrice),
                       })}
@@ -181,7 +189,7 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
             </ul>
           </section>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </InventorySection>
   );
 }

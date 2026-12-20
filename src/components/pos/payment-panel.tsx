@@ -289,13 +289,13 @@ export function PaymentPanel() {
   return (
     <section
       aria-label={t("title")}
-      className="flex flex-col gap-4 rounded-3xl border border-border bg-card p-4 shadow-clay"
+      className="flex flex-col gap-4 rounded-card border border-border-subtle bg-surface-1 p-4 shadow-elev-1"
     >
       <header className="flex flex-col gap-1">
-        <h3 className="font-display text-lg font-semibold tracking-tight">
+        <h3 className="type-heading font-semibold ">
           {t("title")}
         </h3>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
 
       {/*
@@ -304,7 +304,7 @@ export function PaymentPanel() {
       */}
       <div
         aria-live="polite"
-        className="flex items-center justify-between text-base font-semibold"
+        className="flex items-center justify-between type-body font-semibold"
       >
         <span>{t("total")}</span>
         <Amount value={centsToDecimalString(payment.totals.totalCents)} />
@@ -316,8 +316,8 @@ export function PaymentPanel() {
         a été demandée.
       */}
       {payment.loyaltyPointsToRedeem > 0 ? (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
+        <div className="flex items-center justify-between type-body">
+          <span className="text-amount text-muted-foreground">
             {tLoyalty("appliedOnTicket", {
               amount: formatCartFCFA(payment.loyaltyDiscountCents),
             })}
@@ -359,11 +359,11 @@ export function PaymentPanel() {
       {payment.draftMethod === "CASH" ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium">{t("cash.amount")}</p>
-            <p className="text-2xl font-semibold tabular-nums">
+            <p className="type-body font-medium">{t("cash.amount")}</p>
+            <p className="type-title font-semibold tabular-nums">
               <Amount value={centsToDecimalString(payment.draftAmountCents)} />
             </p>
-            <p className="text-xs text-muted-foreground">{t("cash.hint")}</p>
+            <p className="type-caption text-muted-foreground">{t("cash.hint")}</p>
           </div>
 
           {/*
@@ -399,11 +399,11 @@ export function PaymentPanel() {
             branche du crédit (`A11`).
           */}
           {customer === null ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {tCustomer("creditRequired")}
             </p>
           ) : creditRemainingCents === null ? null : (
-            <p className="text-xs font-medium">
+            <p className="type-caption font-medium text-amount">
               {t("credit.remaining")} :{" "}
               {formatCartFCFA(creditRemainingCents)}
             </p>
@@ -432,7 +432,7 @@ export function PaymentPanel() {
               />
               <p
                 id="pos-payment-credit-due-date-hint"
-                className="text-xs text-muted-foreground"
+                className="type-caption text-muted-foreground"
               >
                 {t("credit.dueDateHint")}
               </p>
@@ -457,7 +457,7 @@ export function PaymentPanel() {
             />
             <p
               id="pos-payment-credit-amount-hint"
-              className="text-xs text-muted-foreground"
+              className="type-caption text-muted-foreground"
             >
               {t("credit.amountHint")}
             </p>
@@ -509,7 +509,7 @@ export function PaymentPanel() {
             />
             <p
               id="pos-payment-reference-hint"
-              className="text-xs text-muted-foreground"
+              className="type-caption text-muted-foreground"
             >
               {t("mobile.referenceHint")}
             </p>
@@ -533,7 +533,7 @@ export function PaymentPanel() {
       {refusal !== null ? (
         <p
           role="alert"
-          className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+          className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
         >
           {t(ERROR_KEYS[refusal])}
         </p>
@@ -544,23 +544,23 @@ export function PaymentPanel() {
         lignes sont possibles, y compris plusieurs fois le même mode (`A6`).
       */}
       <div className="flex flex-col gap-2 border-t border-border pt-3">
-        <h4 className="text-sm font-semibold">{t("plan.title")}</h4>
+        <h4 className="type-body font-semibold">{t("plan.title")}</h4>
 
         {payment.entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("plan.empty")}</p>
+          <p className="type-body text-muted-foreground">{t("plan.empty")}</p>
         ) : (
           <ul aria-label={t("plan.label")} className="flex flex-col gap-2">
             {payment.entries.map((entry) => (
               <li
                 key={entry.id}
-                className="flex items-center justify-between gap-2 rounded-2xl border border-border px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-card border border-border-subtle px-3 py-2"
               >
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">
+                  <span className="type-body font-medium">
                     {t(MODE_LABEL_KEYS[entry.method])}
                   </span>
                   {entry.reference !== null ? (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="type-caption text-muted-foreground">
                       {t("plan.reference")} : {entry.reference}
                     </span>
                   ) : null}
@@ -589,7 +589,7 @@ export function PaymentPanel() {
           l'échéance ne changent plus : le serveur les relit de toute façon.
         */}
         {payment.planCredit === null ? null : (
-          <p className="text-xs text-muted-foreground">
+          <p className="type-caption text-muted-foreground">
             {t("credit.frozen", {
               name: payment.planCredit.customer.name,
               date: payment.planCredit.dueDate,
@@ -604,36 +604,36 @@ export function PaymentPanel() {
         avant toute validation.
       */}
       <div className="flex flex-col gap-1 border-t border-border pt-3">
-        <h4 className="text-sm font-semibold">{t("split.title")}</h4>
+        <h4 className="type-body font-semibold">{t("split.title")}</h4>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("split.cash")}</span>
           <Amount value={centsToDecimalString(payment.totals.cashCents)} />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("split.momo")}</span>
           <Amount value={centsToDecimalString(payment.totals.momoCents)} />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("split.orange")}</span>
           <Amount value={centsToDecimalString(payment.totals.orangeCents)} />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("split.credit")}</span>
           <Amount value={centsToDecimalString(payment.totals.creditCents)} />
         </div>
 
-        <div className="flex items-center justify-between text-base font-semibold">
+        <div className="flex items-center justify-between type-body font-semibold">
           <span>{t("split.covered")}</span>
           <Amount value={centsToDecimalString(coveredCents)} />
         </div>
 
         <p
           aria-live="polite"
-          className="text-xs font-medium text-muted-foreground"
+          className="type-caption font-medium text-amount text-muted-foreground"
         >
           {isExact
             ? t("split.exact")
@@ -652,9 +652,9 @@ export function PaymentPanel() {
       */}
       <div
         aria-live="polite"
-        className="flex flex-col gap-1 rounded-2xl bg-secondary/60 px-4 py-3"
+        className="flex flex-col gap-1 rounded-control bg-surface-2 px-4 py-3"
       >
-        <div className="flex items-center justify-between text-base font-semibold">
+        <div className="flex items-center justify-between type-body font-semibold">
           <span>{t("totals.received")}</span>
           <Amount value={centsToDecimalString(payment.totals.receivedCents)} />
         </div>
@@ -664,17 +664,17 @@ export function PaymentPanel() {
           argent à la caisse (`RG-019`).
         */}
         {payment.totals.creditCents > 0 ? (
-          <div className="flex items-center justify-between text-base font-semibold">
+          <div className="flex items-center justify-between type-body font-semibold">
             <span>{t("totals.credit")}</span>
             <Amount value={centsToDecimalString(payment.totals.creditCents)} />
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between text-base font-semibold">
+        <div className="flex items-center justify-between type-body font-semibold">
           <span>{t("totals.change")}</span>
           <Amount value={centsToDecimalString(changeCents)} />
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-caption text-muted-foreground">
           {isIncomplete ? t("totals.incomplete") : t("totals.changeHint")}
         </p>
       </div>
@@ -686,30 +686,30 @@ export function PaymentPanel() {
         (`RG-019`).
       */}
       <div className="flex flex-col gap-1 border-t border-border pt-3">
-        <h4 className="text-sm font-semibold">{t("floats.title")}</h4>
+        <h4 className="type-body font-semibold">{t("floats.title")}</h4>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("floats.cash")}</span>
           <Amount
             value={centsToDecimalString(payment.floatIncrements.cashCents)}
           />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("floats.momo")}</span>
           <Amount
             value={centsToDecimalString(payment.floatIncrements.momoCents)}
           />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between type-body">
           <span className="text-muted-foreground">{t("floats.orange")}</span>
           <Amount
             value={centsToDecimalString(payment.floatIncrements.orangeCents)}
           />
         </div>
 
-        <p className="text-xs text-muted-foreground">{t("floats.hint")}</p>
+        <p className="type-caption text-muted-foreground">{t("floats.hint")}</p>
       </div>
 
       {/*
@@ -730,12 +730,12 @@ export function PaymentPanel() {
           {isPending ? t("validate.pending") : t("validate.button")}
         </Button>
 
-        <p className="text-xs text-muted-foreground">{t("validate.hint")}</p>
+        <p className="type-caption text-muted-foreground">{t("validate.hint")}</p>
 
         {verification !== null ? (
           <p
             role="status"
-            className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm font-medium"
+            className="rounded-control bg-surface-2 px-4 py-3 type-body font-medium text-amount"
           >
             {verification.ok
               ? t("validate.success", {
@@ -769,12 +769,12 @@ export function PaymentPanel() {
             : tSale("validate")}
         </Button>
 
-        <p className="text-xs text-muted-foreground">{tSale("validateHint")}</p>
+        <p className="type-caption text-muted-foreground">{tSale("validateHint")}</p>
 
         {saleErrorMessage === null ? null : (
           <p
             role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
           >
             {saleErrorMessage}
           </p>

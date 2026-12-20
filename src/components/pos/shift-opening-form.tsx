@@ -4,17 +4,18 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callServerAction } from "@/lib/action-result";
+import { formatFCFA } from "@/lib/format";
 import type { RegisterView, ShiftErrorCode } from "@/lib/pos-shift";
 import { toKeypadDigits } from "@/lib/pos-shift";
 import { openShiftAction } from "@/server/cash/actions";
 
 import { AmountKeypad } from "./amount-keypad";
+import { usePosToast } from "./pos-toast";
 import { QuickDenominations } from "./quick-denominations";
 
 /**
@@ -65,6 +66,7 @@ export function ShiftOpeningForm({
 }: ShiftOpeningFormProps) {
   const t = useTranslations("pos.shift");
   const router = useRouter();
+  const { notify } = usePosToast();
   const [amount, setAmount] = useState(
     defaultStartingCash === null ? "" : toKeypadDigits(defaultStartingCash),
   );
@@ -88,10 +90,19 @@ export function ShiftOpeningForm({
 
     if (!result.ok) {
       setError(result.code);
+
       return;
     }
 
     setAmount("");
+
+    /*
+     * La caisse est ouverte : la confirmation est **éphémère** (toast), pas
+     * un bandeau qui resterait à l'écran (`CDC v2.32` § 4.3, pattern
+     * « toast »).
+     */
+    notify("success", t("state.open"));
+
     router.refresh();
   }
 
@@ -99,7 +110,7 @@ export function ShiftOpeningForm({
     <Card>
       <CardHeader>
         <CardTitle>{t("opening.title")}</CardTitle>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-body text-muted-foreground">
           {t("opening.description")}
         </p>
       </CardHeader>
@@ -109,7 +120,7 @@ export function ShiftOpeningForm({
           <Label htmlFor="shift-register">{t("opening.register")}</Label>
           <select
             id="shift-register"
-            className="min-h-touch w-full rounded-2xl border border-input bg-card px-4 py-3 text-base shadow-clay-inset"
+            className="min-h-touch w-full rounded-control border border-input bg-surface-1 px-4 py-3 type-body"
             value={selectedRegisterId ?? ""}
             onChange={(event) => {
               const next = event.target.value;
@@ -129,18 +140,27 @@ export function ShiftOpeningForm({
         <div className="flex flex-col gap-2">
           <Label htmlFor="shift-starting-cash">{t("opening.amount")}</Label>
 
+          {/*
+            Le montant saisi est **le** point de lecture : il est affiché en
+            chiffres tabulaires, sur une surface **enfoncée** (le creux, pas
+            l'élément), au format FCFA (`RG-029`).
+          */}
           <div
-            className="flex min-h-16 items-center justify-center rounded-3xl bg-card px-4 py-4 shadow-clay-inset"
+            className="flex min-h-16 items-center justify-center rounded-card border border-border-subtle bg-surface-sunken px-4 py-4"
             role="status"
             aria-live="polite"
           >
-            <Amount
-              value={amount}
-              className="text-3xl font-semibold tracking-tight"
-            />
+            {/*
+              Le montant est le **bonheur d'entrée** de l'écran : il porte
+              le rôle `display` (30/36) et des chiffres **tabulaires** —
+              `UI-04`.
+            */}
+            <span className="type-display text-amount text-foreground">
+              {formatFCFA(amount)}
+            </span>
           </div>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("opening.amountHint")}
           </p>
 
@@ -167,11 +187,19 @@ export function ShiftOpeningForm({
         </div>
 
         {error !== null ? (
-          <p role="alert" className="text-sm font-medium text-destructive">
+          <p
+            role="alert"
+            className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+          >
             {t(`errors.${error}`)}
           </p>
         ) : null}
 
+        {/*
+          L'action **primaire** de l'état « aucune caisse ouverte » : ouvrir
+          la caisse. Elle est la seule action principale de cet état
+          (`RG-020`).
+        */}
         <Button
           className="min-h-touch"
           disabled={pending}

@@ -11,6 +11,7 @@ import { SessionPanel } from "@/components/shell/session-panel";
 import { SidebarNav } from "@/components/shell/sidebar-nav";
 import { SwitchCashierButton } from "@/components/shell/switch-cashier-button";
 import type { ShellUser } from "@/components/shell/types";
+import { ToastProvider } from "@/components/ui/toast";
 import { resolveShellNavigation } from "@/lib/shell/navigation";
 
 /** Propriétés du {@link AppShell}. */
@@ -71,59 +72,69 @@ export interface AppShellProps {
  * ⚠️ « Hors-ligne — N ventes en attente ») et le **bouton du Mode ENEO
  * Outage** (bascule OLED en **1 clic**). Les deux sont donc présents en
  * permanence, sur **tous** les écrans (`D1`, `D5`, `D7`).
+ *
+ * ## Le **toast** est monté **une seule fois** — `CDC v2.32` § 4.3
+ *
+ * Le shell est la seule charpente commune à tous les écrans : c'est donc
+ * lui qui porte le {@link ToastProvider} (pattern **toast**). La pile de
+ * notifications est ainsi **unique** dans l'application — un seul coin
+ * bas-droit, une seule instance — et le provider est disponible sur
+ * **tous** les écrans, sans duplication.
  */
 export async function AppShell({ user, children }: AppShellProps) {
   const t = await getTranslations("common");
   const navigation = resolveShellNavigation(user.capabilities);
 
   return (
-    <div
-      data-density="comfortable"
-      className="flex min-h-dvh flex-col bg-background text-foreground"
-    >
-      <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface-1/95 backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-          <Link
-            href="/"
-            className="font-display type-title text-foreground"
-          >
-            {t("appName")}
-          </Link>
+    <ToastProvider>
+      <div
+        data-density="comfortable"
+        className="flex min-h-dvh flex-col bg-background text-foreground"
+      >
+        <header className="sticky top-0 z-30 border-b border-border-subtle bg-surface-1/95 backdrop-blur">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+            <Link
+              href="/"
+              className="font-display type-title text-foreground"
+            >
+              {t("appName")}
+            </Link>
 
-          {/*
-            L'en-tête porte l'**indicateur réseau permanent** (`FCT-904`) et
-            le **bouton du Mode ENEO Outage** (`FCT-905`) : les deux sont donc
-            atteignables sur **tous** les écrans, sans passer par un menu
-            (`D1`, `D5`, `D7`).
-          */}
-          <div className="flex flex-wrap items-center gap-2">
-            <NetworkIndicator />
-            <EneoModeToggle />
-            <LanguageSwitcher compact />
-            <SwitchCashierButton />
+            {/*
+              L'en-tête porte l'**indicateur réseau permanent** (`FCT-904`) et
+              le **bouton du Mode ENEO Outage** (`FCT-905`) : les deux sont donc
+              atteignables sur **tous** les écrans, sans passer par un menu
+              (`D1`, `D5`, `D7`).
+            */}
+            <div className="flex flex-wrap items-center gap-2">
+              <NetworkIndicator />
+              <EneoModeToggle />
+              <LanguageSwitcher compact />
+              <SwitchCashierButton />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div className="flex flex-1 flex-col md:flex-row">
-        <SidebarNav
+        <div className="flex flex-1 flex-col md:flex-row">
+          <SidebarNav
+            primary={navigation.primary}
+            admin={navigation.admin}
+          />
+
+          <main className="flex-1 px-4 pb-28 pt-4 sm:px-6 md:pb-8">
+            <DualPanel
+              main={children}
+              side={<SessionPanel user={user} />}
+            />
+          </main>
+        </div>
+
+        <BottomNav
           primary={navigation.primary}
           admin={navigation.admin}
+          user={user}
         />
-
-        <main className="flex-1 px-4 pb-28 pt-4 sm:px-6 md:pb-8">
-          <DualPanel
-            main={children}
-            side={<SessionPanel user={user} />}
-          />
-        </main>
       </div>
-
-      <BottomNav
-        primary={navigation.primary}
-        admin={navigation.admin}
-        user={user}
-      />
-    </div>
+    </ToastProvider>
   );
 }

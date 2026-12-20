@@ -13,6 +13,8 @@ import type { ZAlert, ZReportView } from "@/lib/pos-shift";
 import { formatShiftDate, formatShiftDateTime } from "@/lib/pos-shift";
 
 import { downloadCsvFile } from "./csv-download";
+import { PosEmptyState } from "./pos-empty-state";
+import { usePosToast } from "./pos-toast";
 
 /**
  * Rapport Z — `FCT-204`, `§13.3`, `AD-14`.
@@ -79,6 +81,7 @@ export interface ZReportViewProps {
 export function ZReportView({ report }: ZReportViewProps) {
   const t = useTranslations("pos.report");
   const locale = useLocale();
+  const { notify } = usePosToast();
   const language = locale === "en" ? "en" : "fr";
 
   function alertLabel(alert: ZAlert): string {
@@ -214,6 +217,12 @@ export function ZReportView({ report }: ZReportViewProps) {
     }
 
     downloadCsvFile(`rapport-z-${report.identity.shiftId}.csv`, buildCsv(rows));
+
+    /*
+     * L'export est produit : la confirmation est **éphémère** (toast)
+     * (`CDC v2.32` § 4.3, pattern « toast »).
+     */
+    notify("info", t("z.export"));
   }
 
   return (
@@ -223,18 +232,19 @@ export function ZReportView({ report }: ZReportViewProps) {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="font-display text-2xl font-semibold tracking-tight">
-              {t("z.title")}
-            </h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="type-title text-foreground">{t("z.title")}</h2>
+            <p className="type-body text-muted-foreground">
               {t("z.subtitle", { shop: report.identity.shopName })}
             </p>
           </div>
 
+          {/*
+            Les **actions** du rapport : l'export est l'action **primaire**
+            (couleur de marque), l'impression est **secondaire** (contour) et
+            le retour est **tertiaire** (fantôme, sans bordure).
+          */}
           <div className="kwame-z-report-actions flex flex-wrap gap-2">
-            <Button variant="outline" onClick={exportCsv}>
-              {t("z.export")}
-            </Button>
+            <Button onClick={exportCsv}>{t("z.export")}</Button>
 
             <Button
               variant="outline"
@@ -247,7 +257,7 @@ export function ZReportView({ report }: ZReportViewProps) {
 
             <Link
               href="/reports/shifts"
-              className="inline-flex min-h-touch items-center justify-center rounded-2xl border border-border bg-card px-6 py-3 font-medium shadow-clay-inset"
+              className="inline-flex min-h-touch items-center justify-center rounded-control px-6 py-3 type-body font-medium text-foreground"
             >
               {t("z.back")}
             </Link>
@@ -287,8 +297,7 @@ export function ZReportView({ report }: ZReportViewProps) {
                 : formatShiftDateTime(report.identity.closedAt, language)
             }
           />
-        </CardContent>
-      </Card>
+        </CardContent>      </Card>
 
       <Card>
         <CardHeader>
@@ -392,17 +401,23 @@ export function ZReportView({ report }: ZReportViewProps) {
 
         <CardContent>
           {report.movements.entries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("z.fields.noMovements")}
-            </p>
+            <PosEmptyState variant="list" title={t("z.fields.noMovements")} />
           ) : (
-            <ul className="flex flex-col gap-2">
+            /*
+              Les **mouvements** du shift : une liste de consultation, donc en
+              **densité compacte** (36 px) — elle ne porte aucune cible
+              tactile (`CDC v2.32` § 4.3, n° 8).
+            */
+            <ul
+              className="flex flex-col gap-2"
+              data-density="compact"
+            >
               {report.movements.entries.map((movement) => (
                 <li
                   key={movement.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3"
+                  className="flex min-h-row flex-wrap items-center justify-between gap-2 rounded-card border border-border-subtle bg-surface-1 px-3 py-2"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <Badge
                       variant={
                         movement.type === "PAY_IN"
@@ -414,11 +429,13 @@ export function ZReportView({ report }: ZReportViewProps) {
                     >
                       {movementLabel(movement.type)}
                     </Badge>
-                    <span className="text-sm">{movement.reason}</span>
+                    <span className="truncate type-body text-foreground">
+                      {movement.reason}
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-muted-foreground">
+                    <span className="type-caption text-muted-foreground">
                       {formatShiftDateTime(movement.createdAt, language)}
                     </span>
                     <Amount value={movement.amount} className="font-semibold" />
@@ -437,27 +454,45 @@ export function ZReportView({ report }: ZReportViewProps) {
 
         <CardContent>
           {report.debts.lines.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("z.fields.noDebts")}
-            </p>
+            <PosEmptyState variant="list" title={t("z.fields.noDebts")} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[40rem] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left">
-                    <th scope="col" className="p-2 font-semibold">
+            /*
+              Les **dettes** du shift : l'en-tête du tableau est **collant** et
+              les montants sont alignés à droite en chiffres **tabulaires**
+              (`CDC v2.32` § 4.3, pattern « en-tête de tableau collant »).
+            */
+            <div className="max-h-[28rem] overflow-auto rounded-card border border-border-subtle">
+              <table className="w-full min-w-[40rem] border-collapse">
+                <thead className="sticky top-0 z-10 bg-surface-2">
+                  <tr className="border-b border-border-subtle">
+                    <th
+                      scope="col"
+                      className="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("z.fields.invoiceNo")}
                     </th>
-                    <th scope="col" className="p-2 font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("z.fields.customer")}
                     </th>
-                    <th scope="col" className="p-2 font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("z.fields.dueDate")}
                     </th>
-                    <th scope="col" className="p-2 text-right font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
                       {t("z.fields.amount")}
                     </th>
-                    <th scope="col" className="p-2 text-right font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
                       {t("z.fields.outstanding")}
                     </th>
                   </tr>
@@ -467,22 +502,26 @@ export function ZReportView({ report }: ZReportViewProps) {
                   {report.debts.lines.map((debt) => (
                     <tr
                       key={`${debt.saleId}-${debt.invoiceNo}`}
-                      className="border-b border-border/60"
+                      className="border-b border-border-subtle last:border-b-0"
                     >
-                      <td className="p-2">{debt.invoiceNo}</td>
-                      <td className="p-2">
-                        {debt.customerName}
-                        <span className="block text-xs text-muted-foreground">
+                      <td className="sticky left-0 bg-surface-1 px-3 py-2 type-body text-foreground">
+                        {debt.invoiceNo}
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className="block type-body text-foreground">
+                          {debt.customerName}
+                        </span>
+                        <span className="block type-caption text-muted-foreground">
                           {debt.customerPhone}
                         </span>
                       </td>
-                      <td className="p-2">
+                      <td className="px-3 py-2 type-body text-muted-foreground">
                         {formatShiftDate(debt.dueDate, language)}
                       </td>
-                      <td className="p-2 text-right">
+                      <td className="px-3 py-2 text-right">
                         <Amount value={debt.amount} />
                       </td>
-                      <td className="p-2 text-right">
+                      <td className="px-3 py-2 text-right">
                         <Amount value={debt.outstanding} />
                       </td>
                     </tr>
@@ -501,30 +540,28 @@ export function ZReportView({ report }: ZReportViewProps) {
 
         <CardContent>
           {report.alerts.alerts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("z.fields.noAlerts")}
-            </p>
+            <PosEmptyState variant="list" title={t("z.fields.noAlerts")} />
           ) : (
             <ul className="flex flex-col gap-2">
               {report.alerts.alerts.map((alert, index) => (
                 <li
                   key={`${alert.kind}-${alert.occurredAt}-${String(index)}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-warning/40 bg-warning-subtle px-3 py-2"
                 >
                   <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold">
+                    <span className="type-body font-semibold text-foreground">
                       {alertLabel(alert)}
                     </span>
 
                     {alert.detail === null ? null : (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="type-caption text-muted-foreground">
                         {alert.detail}
                       </span>
                     )}
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-muted-foreground">
+                    <span className="type-caption text-muted-foreground">
                       {formatShiftDateTime(alert.occurredAt, language)}
                     </span>
 
@@ -574,10 +611,14 @@ interface FieldProps {
 function Field({ label, value, mono = false }: FieldProps) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs uppercase tracking-wide text-muted-foreground">
-        {label}
-      </span>
-      <span className={mono ? "font-mono text-sm" : "font-medium"}>
+      <span className="type-label text-muted-foreground">{label}</span>
+      <span
+        className={
+          mono
+            ? "font-mono type-body text-foreground"
+            : "type-body font-medium text-foreground"
+        }
+      >
         {value}
       </span>
     </div>
@@ -605,11 +646,13 @@ function PaymentRow({ label, value, emphasis = false }: PaymentRowProps) {
     <div
       className={
         emphasis
-          ? "flex items-center justify-between gap-3 border-t border-border pt-2 font-semibold"
-          : "flex items-center justify-between gap-3"
+          ? "flex items-center justify-between gap-3 border-t border-border-subtle pt-2 type-body font-semibold"
+          : "flex items-center justify-between gap-3 type-body"
       }
     >
-      <span className={emphasis ? "font-semibold" : "text-sm"}>{label}</span>
+      <span className={emphasis ? "font-semibold" : "text-muted-foreground"}>
+        {label}
+      </span>
       <Amount value={value} />
     </div>
   );

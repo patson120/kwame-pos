@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/toast";
 import { formatFCFA } from "@/lib/format";
 import {
   PACK_ERROR_MESSAGE_KEYS,
@@ -80,6 +81,7 @@ export function PackBreakdownDialog({
   onSubmit,
 }: PackBreakdownDialogProps) {
   const t = useTranslations("packs");
+  const toast = useToast();
 
   const [errorCode, setErrorCode] = useState<PackErrorCode | null>(null);
   const [outcome, setOutcome] = useState<PackBreakdownOutcomeView | null>(null);
@@ -123,6 +125,13 @@ export function PackBreakdownDialog({
       }
 
       setOutcome(result.outcome);
+
+      /*
+       * La décomposition est confirmée par un **toast** : le **bilan** (stocks
+       * parent et enfant avant/après, lot touché) reste **affiché** dans le
+       * dialogue — c'est lui qui porte la preuve de l'écriture (`SEC-01`).
+       */
+      toast.success(t("dialog.resultTitle"));
     } finally {
       setIsSubmitting(false);
     }
@@ -157,8 +166,8 @@ export function PackBreakdownDialog({
         </DialogHeader>
 
         {pack === null ? null : (
-          <ul className="flex flex-col gap-1 rounded-2xl bg-secondary/60 px-4 py-3 text-sm text-foreground">
-            <li className="font-medium">
+          <ul className="flex flex-col gap-1 rounded-field border border-border-subtle bg-surface-2 px-4 py-3 type-body text-foreground">
+            <li className="type-body font-medium">
               {t("packSummary", {
                 size: pack.packSize,
                 child: pack.childName,
@@ -188,7 +197,7 @@ export function PackBreakdownDialog({
           </ul>
         )}
 
-        <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground">
+        <p className="rounded-field border border-border-subtle bg-surface-2 px-4 py-3 type-body text-muted-foreground">
           {t("dialog.warning")}
         </p>
 
@@ -210,7 +219,7 @@ export function PackBreakdownDialog({
             }}
             disabled={isSubmitting}
           />
-          <span className="text-xs text-muted-foreground">
+          <span className="type-caption text-muted-foreground">
             {t("dialog.quantityHint")}
           </span>
         </div>
@@ -227,7 +236,7 @@ export function PackBreakdownDialog({
             }}
             disabled={isSubmitting}
           />
-          <span className="text-xs text-muted-foreground">
+          <span className="type-caption text-muted-foreground">
             {t("dialog.reasonHint", { code: PACK_BREAKDOWN_REASON_CODE })}
           </span>
         </div>
@@ -235,7 +244,7 @@ export function PackBreakdownDialog({
         {errorCode !== null ? (
           <p
             role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
           >
             {t(PACK_ERROR_MESSAGE_KEYS[errorCode])}
           </p>
@@ -244,9 +253,9 @@ export function PackBreakdownDialog({
         {outcome !== null ? (
           <div
             role="status"
-            className="flex flex-col gap-1 rounded-2xl bg-primary/10 px-4 py-3 text-sm text-primary"
+            className="flex flex-col gap-1 rounded-field border border-border-subtle bg-success-subtle px-4 py-3 type-body text-success"
           >
-            <span className="font-semibold">{t("dialog.resultTitle")}</span>
+            <span className="type-body font-semibold">{t("dialog.resultTitle")}</span>
             <span>
               {t("dialog.parentResult", {
                 before: outcome.parentStockBefore,
@@ -279,7 +288,7 @@ export function PackBreakdownDialog({
             )}
             <span>{t("dialog.movements", { count: outcome.movementCount })}</span>
             <span>{t("dialog.reasonResult", { reason: recordedReason })}</span>
-            <span>
+            <span className="text-amount tabular-nums">
               {t("dialog.cost", {
                 parent: formatFCFA(outcome.parentUnitCost),
                 child: formatFCFA(outcome.childUnitCost),

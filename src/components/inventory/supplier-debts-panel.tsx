@@ -8,7 +8,8 @@ import { useState, type SubmitEvent } from "react";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
+import { InventorySection } from "@/components/inventory/inventory-section";
 import {
   Dialog,
   DialogContent,
@@ -159,64 +160,72 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("debts.title")}</CardTitle>
-        <p className="text-sm text-muted-foreground">{t("debts.subtitle")}</p>
-      </CardHeader>
+    <>
+      <InventorySection
+        title={t("debts.title")}
+        description={t("debts.subtitle")}
+        icon={<Wallet aria-hidden="true" className="size-5 text-primary" />}
+      >
+        <div className="flex flex-col gap-4">
+          {/*
+            Le **total global** des dettes fournisseurs est aligné à droite,
+            en chiffres **tabulaires** (`UI-04`) : il est comparé d'un coup
+            d'œil avec le total des dettes clients, sans que l'on confonde
+            les deux (`RG-030`).
+          */}
+          <div className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-border-subtle bg-surface-2 px-4 py-3">
+            <div className="flex flex-col gap-1">
+              <span className="type-label text-muted-foreground">
+                {t("debts.totalGlobal")}
+              </span>
+              <Amount value={debts.totalGlobal} size="title" />
+            </div>
 
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground">
-              {t("debts.totalGlobal")}
-            </span>
-            <Amount value={debts.totalGlobal} className="text-xl font-semibold" />
+            <div className="flex flex-col gap-1 text-right type-body text-muted-foreground">
+              <span className="text-amount tabular-nums">
+                {t("debts.totalUnpaidOrders", {
+                  amount: formatFCFA(debts.totalUnpaidOrders, {
+                    withCurrency: false,
+                  }),
+                })}
+              </span>
+              <span className="text-amount tabular-nums">
+                {t("debts.totalOpeningBalance", {
+                  amount: formatFCFA(debts.totalOpeningBalance, {
+                    withCurrency: false,
+                  }),
+                })}
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-            <span>
-              {t("debts.totalUnpaidOrders", {
-                amount: formatFCFA(debts.totalUnpaidOrders, {
-                  withCurrency: false,
-                }),
-              })}
-            </span>
-            <span>
-              {t("debts.totalOpeningBalance", {
-                amount: formatFCFA(debts.totalOpeningBalance, {
-                  withCurrency: false,
-                }),
-              })}
-            </span>
-          </div>
-        </div>
+          <p className="type-caption text-muted-foreground">
+            {t("debts.distinctionNote")}
+          </p>
 
-        <p className="text-xs text-muted-foreground">{t("debts.distinctionNote")}</p>
-
-        {listed.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("debts.empty")}</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
+          {listed.length === 0 ? (
+            <InventoryEmptyState variant="debts" title={t("debts.empty")} />
+          ) : (
+            <ul className="flex flex-col gap-3">
             {listed.map((supplier) => (
               <li
                 key={supplier.supplierId}
-                className="flex flex-col gap-3 rounded-2xl border border-border p-4"
+                className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-2 p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-semibold text-foreground">
+                    <span className="type-heading truncate text-foreground">
                       {supplier.supplierName}
                     </span>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="type-body truncate text-muted-foreground">
                       {supplier.phone}
                       {supplier.company === null ? "" : ` · ${supplier.company}`}
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1">
-                    <Amount value={supplier.balance} className="font-semibold" />
-                    <span className="text-xs text-muted-foreground">
+                  <div className="flex flex-col items-end gap-1 text-right">
+                    <Amount value={supplier.balance} size="title" />
+                    <span className="type-caption text-amount tabular-nums text-muted-foreground">
                       {t("debts.unpaidOrders", {
                         count: supplier.unpaidOrderCount,
                         amount: formatFCFA(supplier.unpaidOrderTotal, {
@@ -224,7 +233,7 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
                         }),
                       })}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="type-caption text-amount tabular-nums text-muted-foreground">
                       {t("debts.openingBalance", {
                         amount: formatFCFA(supplier.openingBalance, {
                           withCurrency: false,
@@ -243,7 +252,7 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
                 )}
 
                 {supplier.debts.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-caption text-muted-foreground">
                     {t("debts.noDebts")}
                   </p>
                 ) : (
@@ -251,21 +260,21 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
                     {supplier.debts.map((debt) => (
                       <li
                         key={debt.id}
-                        className="flex flex-col gap-2 rounded-2xl border border-border p-3"
+                        className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex min-w-0 flex-col gap-1">
-                            <span className="text-sm font-medium text-foreground">
+                            <span className="type-body font-medium text-foreground">
                               {debt.label}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="type-caption text-amount tabular-nums text-muted-foreground">
                               {t("debts.debtTotal", {
                                 amount: formatFCFA(debt.totalAmount, {
                                   withCurrency: false,
                                 }),
                               })}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="type-caption text-amount tabular-nums text-muted-foreground">
                               {t("debts.debtRemaining", {
                                 amount: formatFCFA(debt.remainingAmount, {
                                   withCurrency: false,
@@ -303,7 +312,7 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
                         </div>
 
                         {debt.payments.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="type-caption text-muted-foreground">
                             {t("debts.noPayments")}
                           </p>
                         ) : (
@@ -311,9 +320,9 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
                             {debt.payments.map((payment) => (
                               <li
                                 key={payment.id}
-                                className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+                                className="flex flex-wrap items-center justify-between gap-2 type-caption text-muted-foreground"
                               >
-                                <span>
+                                <span className="truncate">
                                   {t(SUPPLIER_PAYMENT_METHOD_LABEL_KEYS[payment.method])}
                                   {" · "}
                                   {dateFormat.format(new Date(payment.createdAt))}
@@ -339,22 +348,24 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
           </ul>
         )}
 
-        <div className="flex flex-col gap-2">
-          <Badge variant="outline">{t("debts.scopeBadge")}</Badge>
+          <div className="flex flex-col gap-2">
+            <Badge variant="outline">{t("debts.scopeBadge")}</Badge>
+          </div>
         </div>
+      </InventorySection>
 
-        <Dialog
-          open={target !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setTarget(null);
-            }
-          }}
-        >
-          <DialogContent className="max-h-[90dvh] overflow-y-auto">
+    <Dialog
+        open={target !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setTarget(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{t("debts.settleTitle")}</DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-amount tabular-nums">
                 {t("debts.settleDescription", {
                   label: target?.label ?? "",
                   amount: formatFCFA(target?.remainingAmount ?? "0"),
@@ -377,7 +388,7 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
                   autoComplete="off"
                   required
                 />
-                <span className="text-xs text-muted-foreground">
+                <span className="type-caption text-muted-foreground">
                   {t("debts.amountHint")}
                 </span>
               </div>
@@ -415,7 +426,7 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
                     setReference(event.target.value);
                   }}
                 />
-                <span className="text-xs text-muted-foreground">
+                <span className="type-caption text-muted-foreground">
                   {t("debts.referenceHint")}
                 </span>
               </div>
@@ -423,7 +434,7 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
               {errorCode === null ? null : (
                 <p
                   role="alert"
-                  className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+                  className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
                 >
                   {t(PURCHASE_ERROR_MESSAGE_KEYS[errorCode])}
                 </p>
@@ -446,7 +457,6 @@ export function SupplierDebtsPanel({ debts }: SupplierDebtsPanelProps) {
             </form>
           </DialogContent>
         </Dialog>
-      </CardContent>
-    </Card>
+    </>
   );
 }

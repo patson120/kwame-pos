@@ -112,6 +112,10 @@
       "manager": "Manager"
     }
   },
+  "toast": {
+    "exportDone": "Export complete.",
+    "clientSaved": "Customer saved."
+  },
   "nav": {
     "home": "Home",
     "pos": "Checkout",
@@ -537,6 +541,9 @@
     "readOnlyNotice": "Read-only access: the Manager role cannot modify any account.",
     "createUser": "Create an account",
     "listTitle": "Accounts",
+    "kpi": {
+      "active": "{count, plural, one {# active account} other {# active accounts}}"
+    },
     "emptyList": "No account registered.",
     "notProvided": "Not provided",
     "columns": {
@@ -546,12 +553,17 @@
       "role": "Role",
       "language": "Language",
       "status": "Status",
-      "actions": "Actions"
+      "actions": "Actions",
+      "access": "Access"
     },
     "roles": {
       "ADMIN": "Administrator",
       "MANAGER": "Manager",
       "CASHIER": "Cashier"
+    },
+    "access": {
+      "pin": "PIN",
+      "email": "E-mail"
     },
     "languages": {
       "FR": "Français",
@@ -652,6 +664,9 @@
     "intro": "Rights matrix per role: each box grants or removes a business right. The mapping of routes to permissions is structural and cannot be modified.",
     "nextLoginNotice": "A change takes effect at the next login of the affected users: an open session keeps the permissions it was issued with.",
     "readOnlyNotice": "Read-only: editing the matrix is reserved for the administrator.",
+    "guard": {
+      "title": "Self-protection guard"
+    },
     "matrixTitle": "Role × permissions matrix",
     "columns": {
       "permission": "Permission",

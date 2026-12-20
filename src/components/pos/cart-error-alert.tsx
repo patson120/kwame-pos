@@ -47,7 +47,7 @@ export function CartErrorAlert({ error }: CartErrorAlertProps) {
   return (
     <p
       role="alert"
-      className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+      className="flex-1 rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
     >
       {t(ERROR_MESSAGE_KEYS[error.code])}
     </p>

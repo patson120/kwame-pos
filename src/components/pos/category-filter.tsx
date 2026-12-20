@@ -75,11 +75,11 @@ export function CategoryFilter({
           onSelect(null);
         }}
         className={cn(
-          "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-2xl border px-4",
-          "text-sm font-medium transition-colors duration-200 ease-clay",
+          "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-pill border px-4",
+          "type-body font-medium transition-colors duration-fast ease-clay",
           selectedId === null
-            ? "border-transparent bg-primary text-primary-foreground shadow-clay-primary"
-            : "border-border bg-card text-foreground shadow-clay-sm hover:bg-secondary",
+            ? "border-transparent bg-primary text-primary-foreground"
+            : "border-border-subtle bg-surface-1 text-foreground enabled:hover:bg-surface-2",
         )}
       >
         {t("categories.all")}
@@ -97,11 +97,11 @@ export function CategoryFilter({
               onSelect(isActive ? null : category.id);
             }}
             className={cn(
-              "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-2xl border px-4",
-              "text-sm font-medium transition-colors duration-200 ease-clay",
+              "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-pill border px-4",
+              "type-body font-medium transition-colors duration-fast ease-clay",
               isActive
-                ? "border-transparent bg-primary text-primary-foreground shadow-clay-primary"
-                : "border-border bg-card text-foreground shadow-clay-sm hover:bg-secondary",
+                ? "border-transparent bg-primary text-primary-foreground"
+                : "border-border-subtle bg-surface-1 text-foreground enabled:hover:bg-surface-2",
             )}
           >
             {category.image3dUrl === null ? (
@@ -122,7 +122,7 @@ export function CategoryFilter({
                 aria-hidden="true"
                 width={24}
                 height={24}
-                className="size-6 shrink-0 rounded-lg object-cover"
+                className="size-6 shrink-0 rounded-control object-cover"
               />
             )}
             {category.label}

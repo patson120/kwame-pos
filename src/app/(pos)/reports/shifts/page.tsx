@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { PosToastProvider } from "@/components/pos/pos-toast";
 import { ShiftHistoryTable } from "@/components/pos/shift-history-table";
 import { parseShiftHistoryFilters } from "@/lib/pos-shift";
 import { auth } from "@/server/auth/config";
@@ -75,20 +76,20 @@ export default async function ShiftHistoryPage({
   ]);
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </header>
+    <PosToastProvider>
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="type-title text-foreground">{t("title")}</h2>
+          <p className="type-body text-muted-foreground">{t("subtitle")}</p>
+        </header>
 
-      <ShiftHistoryTable
-        shifts={shifts}
-        registers={registers}
-        cashiers={cashiers}
-        filters={filters}
-      />
-    </section>
+        <ShiftHistoryTable
+          shifts={shifts}
+          registers={registers}
+          cashiers={cashiers}
+          filters={filters}
+        />
+      </section>
+    </PosToastProvider>
   );
 }

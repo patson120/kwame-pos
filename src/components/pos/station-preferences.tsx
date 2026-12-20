@@ -87,7 +87,7 @@ function PreferenceSwitch({
       onClick={() => {
         onCheckedChange(!checked);
       }}
-      className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-2xl focus-visible:outline-none"
+      className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-control"
     >
       <span
         aria-hidden="true"
@@ -101,7 +101,7 @@ function PreferenceSwitch({
       >
         <span
           className={cn(
-            "size-5 rounded-full bg-card shadow-clay-sm",
+            "size-5 rounded-full bg-surface-2",
             "transition-transform duration-200 ease-clay",
             checked ? "translate-x-7" : "translate-x-0",
           )}
@@ -139,12 +139,12 @@ export function StationPreferencesDialog({
         </DialogHeader>
 
         <ul className="flex flex-col gap-3">
-          <li className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-3">
+          <li className="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-surface-1 p-3">
             <span className="flex min-w-0 flex-col">
               <span id={soundLabelId} className="font-medium">
                 {t("feedback.sound")}
               </span>
-              <span className="text-sm text-muted-foreground">
+              <span className="type-body text-muted-foreground">
                 {t("feedback.soundHint")}
               </span>
             </span>
@@ -156,12 +156,12 @@ export function StationPreferencesDialog({
             />
           </li>
 
-          <li className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-3">
+          <li className="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-surface-1 p-3">
             <span className="flex min-w-0 flex-col">
               <span id={hapticsLabelId} className="font-medium">
                 {t("feedback.haptics")}
               </span>
-              <span className="text-sm text-muted-foreground">
+              <span className="type-body text-muted-foreground">
                 {t("feedback.hapticsHint")}
               </span>
             </span>

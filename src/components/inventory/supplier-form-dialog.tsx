@@ -197,7 +197,7 @@ export function SupplierFormDialog({
                 setPhone(event.target.value);
               }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("suppliers.phoneHint")}
             </p>
           </div>
@@ -240,11 +240,11 @@ export function SupplierFormDialog({
                 setUnpaidBalance(event.target.value);
               }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("suppliers.balanceHint")}
             </p>
             {isCreate ? null : (
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-amount tabular-nums text-muted-foreground">
                 {t("suppliers.openingBalanceHint", {
                   amount: formatFCFA(supplier?.openingBalance ?? "0", {
                     withCurrency: false,
@@ -257,7 +257,7 @@ export function SupplierFormDialog({
           {errorCode === null ? null : (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
             >
               {t(PURCHASE_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

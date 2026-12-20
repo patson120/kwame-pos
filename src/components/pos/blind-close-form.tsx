@@ -4,16 +4,17 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callServerAction } from "@/lib/action-result";
+import { formatFCFA } from "@/lib/format";
 import type { ShiftErrorCode } from "@/lib/pos-shift";
 import { closeShiftBlindAction } from "@/server/cash/actions";
 
 import { AmountKeypad } from "./amount-keypad";
+import { usePosToast } from "./pos-toast";
 import { QuickDenominations } from "./quick-denominations";
 
 /**
@@ -60,6 +61,7 @@ export interface BlindCloseFormProps {
 export function BlindCloseForm({ shiftId }: BlindCloseFormProps) {
   const t = useTranslations("pos.shift");
   const router = useRouter();
+  const { notify } = usePosToast();
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<ShiftErrorCode | null>(null);
@@ -84,10 +86,19 @@ export function BlindCloseForm({ shiftId }: BlindCloseFormProps) {
 
     if (!result.ok) {
       setError(result.code);
+
       return;
     }
 
     setClosed(true);
+
+    /*
+     * La caisse est clôturée : la confirmation est **éphémère** (toast).
+     * L'écran passe alors à l'état « aucune caisse ouverte » : l'Admin seul
+     * verra l'attendu et l'écart, dans le Rapport Z (`RG-021`, `RG-023`).
+     */
+    notify("success", t("close.success"));
+
     router.refresh();
   }
 
@@ -95,33 +106,28 @@ export function BlindCloseForm({ shiftId }: BlindCloseFormProps) {
     <Card>
       <CardHeader>
         <CardTitle>{t("close.title")}</CardTitle>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-body text-muted-foreground">
           {t("close.description")}
         </p>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-5">
-        {closed ? (
-          <p
-            role="status"
-            className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm font-medium"
-          >
-            {t("close.success")}
-          </p>
-        ) : null}
-
         <div className="flex flex-col gap-2">
           <Label htmlFor="blind-close-counted">{t("close.counted")}</Label>
 
           <div
-            className="flex min-h-16 items-center justify-center rounded-3xl bg-card px-4 py-4 shadow-clay-inset"
+            className="flex min-h-16 items-center justify-center rounded-card border border-border-subtle bg-surface-sunken px-4 py-4"
             role="status"
             aria-live="polite"
           >
-            <Amount
-              value={counted}
-              className="text-3xl font-semibold tracking-tight"
-            />
+            {/*
+              Le montant est le **bonheur d'entrée** de l'écran : il porte
+              le rôle `display` (30/36) et des chiffres **tabulaires** —
+              `UI-04`.
+            */}
+            <span className="type-display text-amount text-foreground">
+              {formatFCFA(counted)}
+            </span>
           </div>
 
           <QuickDenominations
@@ -150,7 +156,7 @@ export function BlindCloseForm({ shiftId }: BlindCloseFormProps) {
             }}
           />
 
-          <p className="text-sm text-muted-foreground">{t("close.noteHint")}</p>
+          <p className="type-body text-muted-foreground">{t("close.noteHint")}</p>
 
           <div className="flex flex-wrap gap-2">
             {QUICK_NOTE_KEYS.map((key) => (
@@ -170,13 +176,23 @@ export function BlindCloseForm({ shiftId }: BlindCloseFormProps) {
         </div>
 
         {error !== null ? (
-          <p role="alert" className="text-sm font-medium text-destructive">
+          <p
+            role="alert"
+            className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+          >
             {t(`errors.${error}`)}
           </p>
         ) : null}
 
-        <p className="text-xs text-muted-foreground">{t("close.blindNotice")}</p>
+        <p className="type-caption text-muted-foreground">
+          {t("close.blindNotice")}
+        </p>
 
+        {/*
+          L'action **primaire** de la clôture : elle est la seule action
+          principale de ce panneau. Le montant attendu n'apparaît nulle part
+          (`RG-021`, `SEC-03`).
+        */}
         <Button
           className="min-h-touch"
           disabled={pending || closed}

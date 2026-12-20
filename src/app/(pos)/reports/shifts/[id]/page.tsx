@@ -1,6 +1,6 @@
-import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 
+import { PosToastProvider } from "@/components/pos/pos-toast";
 import { ZReportView } from "@/components/pos/z-report-view";
 import { auth } from "@/server/auth/config";
 import { buildZReport } from "@/server/cash/report-z";
@@ -71,34 +71,15 @@ export default async function ZReportPage({ params }: ZReportPageProps) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <ShiftReportHeading shopName={report.identity.shopName} />
-      <ZReportView report={report} />
-    </section>
-  );
-}
-
-/**
- * En-tête de la page — boutique et identifiant du shift.
- *
- * @param props Propriétés de l'en-tête.
- * @returns L'en-tête.
- */
-async function ShiftReportHeading({
-  shopName,
-}: {
-  readonly shopName: string;
-}) {
-  const t = await getTranslations("pos.report");
-
-  return (
-    <header className="flex flex-col gap-1">
-      <h2 className="font-display text-2xl font-semibold tracking-tight">
-        {t("z.title")}
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        {t("z.subtitle", { shop: shopName })}
-      </p>
-    </header>
+    <PosToastProvider>
+      {/*
+        Le **titre** de l'écran est porté par le rapport lui-même (bloc
+        d'identité) : il n'est pas dupliqué dans un en-tête de page, et il
+        fait partie de la zone imprimée (`AD-14`).
+      */}
+      <section className="flex flex-col gap-4">
+        <ZReportView report={report} />
+      </section>
+    </PosToastProvider>
   );
 }

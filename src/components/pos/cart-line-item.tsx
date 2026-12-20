@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useRef } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   formatCartFCFA,
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 import { CartLinePopover } from "./cart-line-popover";
 import { usePosCart } from "./pos-cart-provider";
+import { usePosToast } from "./pos-toast";
 import { useSwipeGesture } from "./use-swipe-gesture";
 
 /**
@@ -80,6 +82,7 @@ export function CartLineItem({
   const t = useTranslations("pos");
   const locale = useLocale();
   const { removeLine, applyQuickDiscount, gesturesEnabled } = usePosCart();
+  const { notify } = usePosToast();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const suppressClickRef = useRef(false);
 
@@ -104,14 +107,32 @@ export function CartLineItem({
         discount.kind === "percent" &&
         discount.basisPoints === QUICK_DISCOUNT_BASIS_POINTS.five;
 
-      applyQuickDiscount(
-        line.productId,
-        escalate
-          ? QUICK_DISCOUNT_BASIS_POINTS.ten
-          : QUICK_DISCOUNT_BASIS_POINTS.five,
+      const basisPoints = escalate
+        ? QUICK_DISCOUNT_BASIS_POINTS.ten
+        : QUICK_DISCOUNT_BASIS_POINTS.five;
+
+      applyQuickDiscount(line.productId, basisPoints);
+
+      /*
+       * Le geste est **muet** : un toast confirme la remise appliquée, sans
+       * interrompre le caissier (`CDC v2.32` § 4.3, pattern « toast »).
+       */
+      notify(
+        "success",
+        t("cart.discountPercentBadge", {
+          percent: formatQuantityMilli(basisPoints * 10, locale),
+        }),
       );
     },
-    [applyQuickDiscount, line.discount, line.productId, removeLine],
+    [
+      applyQuickDiscount,
+      line.discount,
+      line.productId,
+      locale,
+      notify,
+      removeLine,
+      t,
+    ],
   );
 
   const { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, offsetX } =
@@ -139,12 +160,12 @@ export function CartLineItem({
       */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 flex items-stretch justify-between overflow-hidden rounded-2xl"
+        className="absolute inset-0 flex items-stretch justify-between overflow-hidden rounded-card"
       >
-        <span className="flex items-center gap-2 bg-brand-emerald px-4 text-sm font-semibold text-white">
+        <span className="flex items-center gap-2 bg-primary px-4 type-body font-semibold text-primary-foreground">
           {t("swipe.discountAction")}
         </span>
-        <span className="flex items-center gap-2 bg-destructive px-4 text-sm font-semibold text-destructive-foreground">
+        <span className="flex items-center gap-2 bg-destructive px-4 type-body font-semibold text-destructive-foreground">
           {t("swipe.deleteAction")}
         </span>
       </div>
@@ -156,8 +177,9 @@ export function CartLineItem({
         onPointerCancel={onPointerCancel}
         style={{ transform: `translateX(${String(offsetX)}px)` }}
         className={cn(
-          "relative flex items-stretch gap-1 rounded-2xl border border-border bg-card p-2",
-          "shadow-clay-sm transition-transform duration-200 ease-clay",
+          "relative flex items-stretch gap-1 rounded-card border border-border-subtle bg-surface-1 p-2",
+          "shadow-elev-1 transition-[transform,background-color,border-color] duration-base ease-clay",
+          "hover:border-border",
           "touch-pan-y select-none",
         )}
       >
@@ -176,18 +198,18 @@ export function CartLineItem({
 
             onTogglePopover();
           }}
-          className="flex min-h-touch flex-1 flex-col items-start gap-1 rounded-xl px-2 py-1 text-left"
+          className="flex min-h-touch flex-1 flex-col items-start gap-1 rounded-control px-2 py-1 text-left"
         >
           {/*
             Le libellé « (Prix gros) » est affiché **entre parenthèses après
             le nom du produit** (§13, règle 3 de rendu — `RG-008`).
           */}
-          <span className="line-clamp-2 text-sm font-medium text-foreground">
+          <span className="line-clamp-2 type-body font-medium text-foreground">
             {line.name}
             {line.isWholesale ? ` (${t("wholesale.label")})` : ""}
           </span>
 
-          <span className="text-xs text-muted-foreground">
+          <span className="type-caption text-amount text-muted-foreground">
             {formatQuantityMilli(line.quantityMilli, locale)}
             {" × "}
             {formatCartFCFA(line.unitPriceCents)}
@@ -200,9 +222,9 @@ export function CartLineItem({
             ambiguïté (`AD-17.5`).
           */}
           {line.isWholesale ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-emerald/15 px-2 py-0.5 text-xs font-semibold text-foreground">
+            <Badge variant="success" className="text-amount">
               {t("wholesale.badge", { price: formatCartFCFA(line.unitPriceCents) })}
-            </span>
+            </Badge>
           ) : null}
 
           {/*
@@ -211,15 +233,15 @@ export function CartLineItem({
             ligne a été dérogée par un responsable, et l'interface le dit.
           */}
           {derogationApplicable ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-foreground">
+            <Badge variant="warning" className="text-amount">
               {t("wholesale.detailPriceBadge", {
                 price: formatCartFCFA(line.unitPriceCents),
               })}
-            </span>
+            </Badge>
           ) : null}
 
           {discount !== null ? (
-            <span className="inline-flex items-center rounded-full bg-accent/20 px-2 py-0.5 text-xs font-semibold text-foreground">
+            <Badge variant="accent" className="text-amount">
               {discount.kind === "percent"
                 ? t("cart.discountPercentBadge", {
                     percent: formatQuantityMilli(discount.basisPoints * 10, locale),
@@ -227,22 +249,20 @@ export function CartLineItem({
                 : t("cart.discountAmountBadge", {
                     amount: formatCartFCFA(discount.amountCents),
                   })}
-            </span>
+            </Badge>
           ) : null}
 
           {line.note.length > 0 ? (
-            <span className="line-clamp-2 text-xs italic text-muted-foreground">
+            <span className="line-clamp-2 type-caption italic text-muted-foreground">
               {line.note}
             </span>
           ) : null}
 
           {line.stockLevel === "out-of-stock" ? (
-            <span className="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-destructive">
-              {t("stock.outOfStock")}
-            </span>
+            <Badge variant="destructive">{t("stock.outOfStock")}</Badge>
           ) : null}
 
-          <span className="text-sm font-semibold text-foreground">
+          <span className="type-body font-semibold text-amount text-foreground">
             {formatCartFCFA(lineTotalCents(line))}
           </span>
         </button>

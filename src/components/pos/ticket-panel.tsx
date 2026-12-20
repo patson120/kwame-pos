@@ -243,14 +243,14 @@ export function TicketPanel({
           {error !== null ? (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
             >
               {t(TICKET_ERROR_MESSAGE_KEYS[error])}
             </p>
           ) : null}
 
           {tickets.length === 0 ? (
-            <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+            <p className="rounded-card border border-border-subtle bg-surface-1 p-4 type-body text-muted-foreground">
               {t("tickets.panel.empty")}
             </p>
           ) : (
@@ -258,11 +258,11 @@ export function TicketPanel({
               {tickets.map((ticket) => (
                 <li
                   key={ticket.id}
-                  className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3"
+                  className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-1 p-3"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-medium">{ticket.ticketName}</span>
-                    <span className="text-sm tabular-nums">
+                    <span className="type-body tabular-nums">
                       {formatFCFA(ticket.totalAmount)}
                     </span>
                   </div>
@@ -271,7 +271,7 @@ export function TicketPanel({
                     Transparence de la reprise : le caissier sait **de qui** il
                     reprend le ticket et **depuis quand** il est suspendu.
                   */}
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-caption text-muted-foreground">
                     {ticket.invoiceNo}
                     {" · "}
                     {t("tickets.panel.suspendedBy", {
@@ -297,7 +297,7 @@ export function TicketPanel({
                       {ticket.lines.map((line, index) => (
                         <li
                           key={`${line.productId}-${String(index)}`}
-                          className="flex flex-col gap-1 text-xs"
+                          className="flex flex-col gap-1 type-caption"
                         >
                           <span className="flex flex-wrap items-baseline justify-between gap-2">
                             <span className="font-medium text-foreground">
@@ -373,7 +373,7 @@ export function TicketPanel({
                   )}
 
                   {ticket.resumable ? null : (
-                    <p className="text-xs font-medium text-destructive">
+                    <p className="type-caption font-medium text-destructive">
                       {t("tickets.panel.notResumable")}
                     </p>
                   )}
@@ -416,7 +416,7 @@ export function TicketPanel({
                   </div>
 
                   {mergeSourceId === ticket.id ? (
-                    <p className="text-xs font-medium text-foreground">
+                    <p className="type-caption font-medium text-foreground">
                       {t("tickets.panel.mergeHint")}
                     </p>
                   ) : null}
@@ -431,8 +431,8 @@ export function TicketPanel({
             confirmation.
           */}
           {mergeSourceId !== null ? (
-            <div className="flex flex-col gap-2 rounded-2xl border border-border p-3">
-              <p className="text-sm font-medium">
+            <div className="flex flex-col gap-2 rounded-card border border-border-subtle p-3">
+              <p className="type-body font-medium">
                 {t("tickets.panel.mergeSource")}
               </p>
 
@@ -509,20 +509,20 @@ export function TicketPanel({
 
           {pendingMerge === null ? null : (
             <div className="flex flex-col gap-3">
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("tickets.mergeConfirm.cumulative")}
               </p>
 
               <section className="flex flex-col gap-2">
-                <h3 className="text-sm font-semibold">
+                <h3 className="type-body font-semibold">
                   {t("tickets.mergeConfirm.resultingLines")}
                 </h3>
 
-                <ul className="flex flex-col gap-2 rounded-2xl border border-border p-3">
+                <ul className="flex flex-col gap-2 rounded-card border border-border-subtle p-3">
                   {pendingMerge.preview.lines.map((line) => (
                     <li
                       key={line.productId}
-                      className="flex flex-col gap-1 text-sm"
+                      className="flex flex-col gap-1 type-body"
                     >
                       <span className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="font-medium">
@@ -536,14 +536,14 @@ export function TicketPanel({
                       </span>
 
                       {line.isWholesale ? (
-                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-brand-emerald/15 px-2 py-0.5 text-xs font-semibold text-foreground">
+                        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-brand-emerald/15 px-2 py-0.5 type-caption font-semibold text-foreground">
                           {t("wholesale.badge", {
                             price: formatFCFA(line.unitPrice),
                           })}
                         </span>
                       ) : null}
 
-                      <span className="text-xs text-muted-foreground">
+                      <span className="type-caption text-muted-foreground">
                         {t("tickets.mergeConfirm.lineTotal", {
                           total: formatFCFA(line.totalAmount),
                         })}
@@ -553,7 +553,7 @@ export function TicketPanel({
                 </ul>
               </section>
 
-              <dl className="flex flex-col gap-1 text-sm">
+              <dl className="flex flex-col gap-1 type-body">
                 <div className="flex items-baseline justify-between gap-2">
                   <dt className="text-muted-foreground">
                     {t("tickets.mergeConfirm.beforeTotal")}
@@ -571,7 +571,7 @@ export function TicketPanel({
                 </div>
               </dl>
 
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("tickets.mergeConfirm.repricingNotice")}
               </p>
 
@@ -585,7 +585,7 @@ export function TicketPanel({
               {pendingMerge.preview.totalIncreaseDetected ? (
                 <p
                   role="alert"
-                  className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+                  className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
                 >
                   {t("tickets.mergeConfirm.totalIncrease", {
                     total: formatFCFA(pendingMerge.preview.totalAmount),

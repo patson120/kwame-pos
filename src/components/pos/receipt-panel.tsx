@@ -301,7 +301,7 @@ export function ReceiptPanel({ saleId }: ReceiptPanelProps) {
 
   if (failure !== null) {
     return (
-      <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm">
+      <p className="rounded-control bg-surface-2 px-4 py-3 type-body">
         {t(FAILURE_KEYS[failure])}
       </p>
     );
@@ -309,7 +309,7 @@ export function ReceiptPanel({ saleId }: ReceiptPanelProps) {
 
   if (isLoading) {
     return (
-      <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm">
+      <p className="rounded-control bg-surface-2 px-4 py-3 type-body">
         {t("loading")}
       </p>
     );
@@ -317,7 +317,7 @@ export function ReceiptPanel({ saleId }: ReceiptPanelProps) {
 
   if (receipt === null) {
     return (
-      <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-sm">
+      <p className="rounded-control bg-surface-2 px-4 py-3 type-body">
         {t("unavailable")}
       </p>
     );
@@ -328,7 +328,7 @@ export function ReceiptPanel({ saleId }: ReceiptPanelProps) {
       <style>{RECEIPT_PRINT_STYLES}</style>
 
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">{t("preview")}</h4>
+        <h4 className="type-body font-semibold">{t("preview")}</h4>
 
         {/*
           La **largeur du papier** est choisie par le caissier (`B9`) : le
@@ -364,7 +364,7 @@ export function ReceiptPanel({ saleId }: ReceiptPanelProps) {
       */}
       <pre
         aria-label={t("previewLabel", { columns })}
-        className="kwame-receipt-print overflow-x-auto rounded-2xl bg-card p-3 font-mono text-[10px] leading-tight shadow-clay-inset"
+        className="kwame-receipt-print overflow-x-auto rounded-control bg-surface-1 p-3 font-mono text-[10px] leading-tight"
       >
         {receipt.text}
       </pre>
@@ -412,7 +412,7 @@ export function ReceiptPanel({ saleId }: ReceiptPanelProps) {
         </Button>
       </div>
 
-      <p aria-live="polite" className="min-h-5 text-xs text-muted-foreground">
+      <p aria-live="polite" className="min-h-5 type-caption text-muted-foreground">
         {status === null ? t("hint") : status}
       </p>
     </section>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { BatchReceiptPanel } from "@/components/inventory/batch-receipt-panel";
 import { ExpiryAlertPanel } from "@/components/inventory/expiry-alert-panel";
+import { InventoryKpiRow } from "@/components/inventory/inventory-kpi";
 import { InventoryManager } from "@/components/inventory/inventory-manager";
 import { LossPanel } from "@/components/inventory/loss-panel";
 import { PackBreakdownPanel } from "@/components/inventory/pack-breakdown-panel";
@@ -46,7 +47,7 @@ import { listStocktakeProductOptions } from "@/server/stock/stocktake";
  *
  * ## Les lots : alerte J-30, réception et pertes
  *
- * L'écran porte désormais trois panneaux dédiés aux **lots** :
+ * L'écran porte trois panneaux dédiés aux **lots** :
  *
  * - « Alertes de péremption (J-30) » (`RG-007`) : les lots non soldés dont la
  *   péremption tombe dans les 30 jours, avec le **J-J** exact et la
@@ -72,6 +73,16 @@ import { listStocktakeProductOptions } from "@/server/stock/stocktake";
  * et la décomposition sont des **Server Actions**
  * (`src/server/stock/actions.ts`), appelées depuis les composants clients
  * (`NFR-03`).
+ *
+ * ## La structure de l'écran (`CDC v2.32` § 4.3)
+ *
+ * L'écran est hiérarchisé en trois temps : le **titre** (`type-title`), les
+ * **indicateurs** (tuiles KPI — produits, ruptures, stock limite) puis le
+ * **catalogue**, qui porte l'**action primaire** de l'écran (« Nouveau
+ * produit »). Les **opérations sur le stock** (cartons, lots, pertes,
+ * inventaire physique) sont regroupées dans une grille de cartes **en
+ * dessous** du catalogue : elles sont des gestes d'exception, elles ne doivent
+ * pas passer devant le travail quotidien du gérant.
  */
 export const dynamic = "force-dynamic";
 
@@ -124,6 +135,9 @@ export default async function InventoryPage({
     alerts,
     batchProducts,
     stocktakeProducts,
+    catalogueTotal,
+    outOfStockTotal,
+    lowStockTotal,
   ] = await Promise.all([
     listProducts({
       search: state.search,
@@ -140,6 +154,39 @@ export default async function InventoryPage({
     computeExpiryAlerts(),
     listBatchProductOptions(),
     listStocktakeProductOptions(),
+    /*
+     * Les **indicateurs** de l'écran (`CDC v2.32` § 4.3, pattern « tuile
+     * KPI ») sont des chiffres **du catalogue entier** : ils ne dépendent donc
+     * **pas** des filtres courants de la liste. Le serveur les compte en base
+     * (un simple `count` par filtre) — le client ne recalcule rien.
+     */
+    listProducts({
+      search: "",
+      categoryId: null,
+      stockFilter: "all",
+      sort: "name-asc",
+      page: 1,
+      pageSize: 1,
+      locale,
+    }),
+    listProducts({
+      search: "",
+      categoryId: null,
+      stockFilter: "out",
+      sort: "name-asc",
+      page: 1,
+      pageSize: 1,
+      locale,
+    }),
+    listProducts({
+      search: "",
+      categoryId: null,
+      stockFilter: "low",
+      sort: "name-asc",
+      page: 1,
+      pageSize: 1,
+      locale,
+    }),
   ]);
 
   const t = await getTranslations("products");
@@ -147,21 +194,28 @@ export default async function InventoryPage({
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+        <h2 className="type-title text-foreground">{t("title")}</h2>
+        <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
 
-      <PackBreakdownPanel packs={packs} />
-
-      <ExpiryAlertPanel alerts={alerts} />
-
-      <BatchReceiptPanel products={batchProducts} />
-
-      <LossPanel products={batchProducts} />
-
-      <StocktakePanel products={stocktakeProducts} />
+      <InventoryKpiRow
+        items={[
+          {
+            label: t("title"),
+            value: String(catalogueTotal.total),
+          },
+          {
+            label: t("badges.outOfStock"),
+            value: String(outOfStockTotal.total),
+            tone: outOfStockTotal.total > 0 ? "destructive" : "success",
+          },
+          {
+            label: t("badges.lowStock"),
+            value: String(lowStockTotal.total),
+            tone: lowStockTotal.total > 0 ? "warning" : "success",
+          },
+        ]}
+      />
 
       <InventoryManager
         items={result.items}
@@ -172,6 +226,24 @@ export default async function InventoryPage({
         categories={categories}
         childCandidates={childCandidates}
       />
+
+      {/*
+        Les **opérations sur le stock** sont des gestes d'exception : elles
+        sont regroupées dans une grille de cartes, **en dessous** du
+        catalogue, pour que le travail quotidien (consulter, corriger un
+        prix) reste au premier plan.
+      */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ExpiryAlertPanel alerts={alerts} />
+
+        <PackBreakdownPanel packs={packs} />
+
+        <BatchReceiptPanel products={batchProducts} />
+
+        <LossPanel products={batchProducts} />
+
+        <StocktakePanel products={stocktakeProducts} />
+      </div>
     </section>
   );
 }

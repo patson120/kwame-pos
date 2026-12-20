@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import type { SubmitEvent } from "react";
 
 import { Amount } from "@/components/ui/amount";
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatFCFA } from "@/lib/format";
 import {
   formatRefundCents,
@@ -31,8 +32,11 @@ import {
   type RefundableSaleView,
   type RefundErrorCode,
 } from "@/lib/pos-refund";
+import { formatShiftDateTime } from "@/lib/pos-shift";
 import { refundSaleAction } from "@/server/sales/refund-actions";
 
+import { PosEmptyState } from "./pos-empty-state";
+import { usePosToast } from "./pos-toast";
 import { usePinManager } from "./pin-manager-provider";
 
 /**
@@ -61,7 +65,19 @@ import { usePinManager } from "./pin-manager-provider";
  * Le motif saisi ici est **pré-repris** dans la modale du PIN Manager, qui
  * le **scelle** dans la signature du jeton (`E1`) ; le PIN transite par un
  * champ caché et n'est **jamais** renvoyé par une réponse.
+ *
+ * ## La liste est un **tableau lisible**
+ *
+ * Les ventes remboursables sont rendues dans un tableau dont l'en-tête est
+ * **collant** (`CDC v2.32` § 4.3, pattern « en-tête de tableau collant ») :
+ * le caissier cherche un reçu dans une liste de trente jours sans perdre la
+ * ligne des colonnes. Les montants sont alignés à droite en chiffres
+ * **tabulaires**, la liste vide est **illustrée**, et le remboursement
+ * traité est confirmé par un **toast**.
  */
+
+/** Nombre de lignes de squelette rendues pendant la recherche. */
+const SKELETON_ROWS = 6;
 
 /**
  * Clés de traduction des refus du remboursement — `I18N-03`.
@@ -86,6 +102,20 @@ const ERROR_KEYS = {
   "refund-conflict": "errors.refund-conflict",
   unknown: "errors.unknown",
 } as const satisfies Record<RefundErrorCode, string>;
+
+/**
+ * Clés de traduction des **modes de paiement** d'une vente remboursable.
+ *
+ * Le mode est stocké en majuscules (`CASH`, `MOMO`…) : il est rendu dans la
+ * langue de la session (`I18N-03`). Un mode inconnu reste lisible : il est
+ * rendu comme « Autre » plutôt que comme un code brut.
+ */
+const PAYMENT_METHOD_KEYS = {
+  CASH: "paymentMethod.cash",
+  MOMO: "paymentMethod.momo",
+  ORANGE_MONEY: "paymentMethod.orangeMoney",
+  CREDIT: "paymentMethod.credit",
+} as const satisfies Record<string, string>;
 
 /** Propriétés du {@link RefundManager}. */
 export interface RefundManagerProps {
@@ -156,17 +186,19 @@ export function RefundManager({
   shiftOpenedAt,
 }: RefundManagerProps) {
   const t = useTranslations("refunds");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const { requestAuthorization } = usePinManager();
+  const { notify } = usePosToast();
 
   const [search, setSearch] = useState(query ?? "");
   const [selected, setSelected] = useState<RefundableSaleView | null>(null);
   const [reason, setReason] = useState("");
   const [expirations, setExpirations] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [isSearching, startSearch] = useTransition();
 
   const language = locale === "en" ? "en" : "fr";
 
@@ -186,6 +218,10 @@ export function RefundManager({
   /**
    * Applique la recherche courante.
    *
+   * La navigation est marquée comme **transition** : pendant son durée, la
+   * liste affiche un **squelette** (`CDC v2.32` § 4.3, pattern
+   * « squelette »), et non une liste vide qui clignoterait.
+   *
    * @param event Événement de soumission du formulaire.
    */
   function applySearch(event: SubmitEvent<HTMLFormElement>): void {
@@ -200,9 +236,11 @@ export function RefundManager({
 
     const queryString = params.toString();
 
-    router.push(
-      queryString.length === 0 ? "/pos/refunds" : `/pos/refunds?${queryString}`,
-    );
+    startSearch(() => {
+      router.push(
+        queryString.length === 0 ? "/pos/refunds" : `/pos/refunds?${queryString}`,
+      );
+    });
   }
 
   /**
@@ -281,7 +319,14 @@ export function RefundManager({
     }
 
     setSelected(null);
-    setSuccess(t("state.done", { invoiceNo: sale.invoiceNo }));
+
+    /*
+     * Le remboursement est écrit : la confirmation est **éphémère** (toast),
+     * et non un bandeau qui resterait à l'écran (`CDC v2.32` § 4.3, pattern
+     * « toast »).
+     */
+    notify("success", t("state.done", { invoiceNo: sale.invoiceNo }));
+
     router.refresh();
   }
 
@@ -308,7 +353,10 @@ export function RefundManager({
                   setSearch(event.target.value);
                 }}
               />
-              <p id="refund-search-hint" className="text-xs text-muted-foreground">
+              <p
+                id="refund-search-hint"
+                className="type-caption text-muted-foreground"
+              >
                 {t("searchPlaceholder")}
               </p>
             </div>
@@ -336,12 +384,12 @@ export function RefundManager({
       {registerName === null ? (
         <p
           role="status"
-          className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+          className="rounded-card border border-warning/40 bg-warning-subtle px-4 py-3 type-body text-foreground"
         >
           {t("noShift")}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="type-body text-muted-foreground">
           {t("shiftOpen", {
             register: registerName,
             date:
@@ -355,59 +403,134 @@ export function RefundManager({
         </p>
       )}
 
-      {/*
-        L'état du geste est **annoncé** (`aria-live`) : le caissier sait ce
-        qui vient de se passer, sans avoir à surveiller l'écran (`NFR-07`).
-      */}
-      <p aria-live="polite" className="text-sm font-medium">
-        {success ?? ""}
-      </p>
-
       <Card>
         <CardHeader>
           <CardTitle>{t("listTitle")}</CardTitle>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-3">
-          {sales.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("empty")}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {sales.map((sale) => (
-                <li
-                  key={sale.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3"
-                >
-                  <div className="flex flex-col gap-1">
-                    <span className="font-mono text-sm font-semibold">
-                      {sale.invoiceNo}
-                    </span>
-
-                    <span className="text-xs text-muted-foreground">
-                      {sale.customerName === null
-                        ? t("noCustomer")
-                        : `${sale.customerName} · ${sale.customerPhone ?? ""}`}
-                    </span>
-
-                    <Badge variant="secondary">{sale.paymentMethod}</Badge>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Amount value={sale.totalAmount} className="font-semibold" />
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        openRefund(sale);
-                      }}
-                    >
-                      {t("refund")}
-                    </Button>
-                  </div>
-                </li>
+          {isSearching ? (
+            /*
+              Pendant la recherche, la liste affiche un **squelette** : la
+              forme de la future donnée est déjà là, donc la page ne « saute »
+              pas (`CDC v2.32` § 4.3, pattern « squelette »).
+            */
+            <div aria-hidden="true" className="flex flex-col gap-2">
+              {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                <Skeleton key={index} className="h-12 w-full" />
               ))}
-            </ul>
+            </div>
+          ) : sales.length === 0 ? (
+            <PosEmptyState variant="search" title={t("empty")} />
+          ) : (
+            /*
+              Le **tableau** des ventes remboursables : l'en-tête est
+              **collant** (il reste lisible au défilement de la liste), la
+              première colonne est **collante** à gauche (le reçu reste lisible
+              quand les colonnes défilent), les montants sont alignés à droite
+              en chiffres **tabulaires**, et les lignes restent en densité
+              **confortable** — elles portent une cible tactile (`UI-07`).
+            */
+            <div className="max-h-[32rem] overflow-auto rounded-card border border-border-subtle">
+              <table className="w-full min-w-[44rem] border-collapse">
+                <thead className="sticky top-0 z-10 bg-surface-2">
+                  <tr className="border-b border-border-subtle">
+                    <th
+                      scope="col"
+                      className="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left type-label text-foreground"
+                    >
+                      {t("invoiceNo")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
+                      {t("date")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
+                      {t("customer")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
+                      {t("payment")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
+                      {t("total")}
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
+                      {tc("actions")}
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {sales.map((sale) => (
+                    <tr
+                      key={sale.id}
+                      className="border-b border-border-subtle last:border-b-0"
+                    >
+                      <td className="sticky left-0 bg-surface-1 px-3 py-2">
+                        <span className="font-mono type-body font-semibold text-foreground">
+                          {sale.invoiceNo}
+                        </span>
+                      </td>
+
+                      <td className="px-3 py-2 type-body text-muted-foreground">
+                        {formatShiftDateTime(sale.soldAt, language)}
+                      </td>
+
+                      <td className="px-3 py-2">
+                        <span className="block type-body text-foreground">
+                          {sale.customerName === null
+                            ? t("noCustomer")
+                            : sale.customerName}
+                        </span>
+
+                        {sale.customerPhone === null ? null : (
+                          <span className="block type-caption text-muted-foreground">
+                            {sale.customerPhone}
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-3 py-2">
+                        <PaymentMethodBadge method={sale.paymentMethod} />
+                      </td>
+
+                      <td className="px-3 py-2 text-right">
+                        <Amount
+                          value={sale.totalAmount}
+                          className="font-semibold"
+                        />
+                      </td>
+
+                      <td className="px-3 py-2 text-right">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            openRefund(sale);
+                          }}
+                        >
+                          {t("refund")}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -441,18 +564,18 @@ export function RefundManager({
                   setReason(event.target.value);
                 }}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("dialog.reasonHint")}
               </p>
             </div>
 
             {trackedLines.length === 0 ? null : (
               <div className="flex flex-col gap-3">
-                <p className="text-sm font-semibold">
+                <p className="type-heading text-foreground">
                   {t("dialog.expiration")}
                 </p>
 
-                <p className="text-xs text-muted-foreground">
+                <p className="type-caption text-muted-foreground">
                   {t("dialog.expirationHint")}
                 </p>
 
@@ -482,8 +605,10 @@ export function RefundManager({
               </div>
             )}
 
-            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-3">
-              <p className="text-sm font-semibold">{t("dialog.recapTitle")}</p>
+            <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
+              <p className="type-heading text-foreground">
+                {t("dialog.recapTitle")}
+              </p>
 
               <RecapRow
                 label={t("dialog.cash")}
@@ -516,7 +641,7 @@ export function RefundManager({
               />
 
               {selected?.hasDebt === true ? (
-                <p className="text-xs text-muted-foreground">
+                <p className="type-caption text-muted-foreground">
                   {t("dialog.debt")}
                 </p>
               ) : null}
@@ -525,7 +650,7 @@ export function RefundManager({
             {error === null ? null : (
               <p
                 role="alert"
-                className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+                className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
               >
                 {error}
               </p>
@@ -560,6 +685,35 @@ export function RefundManager({
   );
 }
 
+/** Propriétés du {@link PaymentMethodBadge}. */
+interface PaymentMethodBadgeProps {
+  /** Mode de paiement effectif de la vente. */
+  readonly method: string;
+}
+
+/**
+ * Badge du **mode de paiement** d'une vente remboursable — traduit dans la
+ * langue de la session (`I18N-03`).
+ *
+ * @param props Propriétés du badge.
+ * @returns Le badge.
+ */
+function PaymentMethodBadge({ method }: PaymentMethodBadgeProps) {
+  const tc = useTranslations("common");
+  const t = useTranslations("pos");
+
+  if (method === "SPLIT") {
+    return <Badge variant="secondary">{t("payment.modes.split")}</Badge>;
+  }
+
+  const key =
+    method in PAYMENT_METHOD_KEYS
+      ? PAYMENT_METHOD_KEYS[method as keyof typeof PAYMENT_METHOD_KEYS]
+      : "paymentMethod.other";
+
+  return <Badge variant="secondary">{tc(key)}</Badge>;
+}
+
 /** Propriétés du {@link RecapRow}. */
 interface RecapRowProps {
   /** Libellé de la ligne. */
@@ -576,7 +730,7 @@ interface RecapRowProps {
  */
 function RecapRow({ label, value }: RecapRowProps) {
   return (
-    <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex items-center justify-between gap-3 type-body">
       <span className="text-muted-foreground">{label}</span>
       <Amount value={value} />
     </div>

@@ -35,8 +35,8 @@ export function PosCustomerPicker() {
   const customer = payment.planCredit?.customer ?? payment.customer;
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-border p-3">
-      <p className="text-sm font-semibold">{t("label")}</p>
+    <div className="flex flex-col gap-2 rounded-card border border-border-subtle p-3">
+      <p className="type-body font-semibold">{t("label")}</p>
 
       <Label htmlFor="pos-sale-customer-search">{t("search")}</Label>
 
@@ -63,7 +63,7 @@ export function PosCustomerPicker() {
 
       <p
         id="pos-sale-customer-search-hint"
-        className="text-xs text-muted-foreground"
+        className="type-caption text-muted-foreground"
       >
         {t("searchHint")}
       </p>
@@ -80,11 +80,11 @@ export function PosCustomerPicker() {
                   payment.selectCustomer(result);
                 }}
               >
-                <span className="text-sm font-medium">{result.name}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="type-body font-medium">{result.name}</span>
+                <span className="type-caption text-muted-foreground">
                   {result.phone}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="type-caption text-amount text-muted-foreground">
                   {t("loyalty")} : {result.loyaltyPoints} · {t("outstanding")} :{" "}
                   {formatCartFCFA(result.outstandingCents)} · {t("limit")} :{" "}
                   {formatCartFCFA(result.creditLimitCents)}
@@ -98,7 +98,7 @@ export function PosCustomerPicker() {
       {payment.customerResults.length === 0 &&
       payment.customerSearched &&
       !payment.customerSearchPending ? (
-        <p className="text-sm text-muted-foreground">{t("noResults")}</p>
+        <p className="type-body text-muted-foreground">{t("noResults")}</p>
       ) : null}
 
       {/*
@@ -106,11 +106,11 @@ export function PosCustomerPicker() {
         affichés au moment du choix (`FCT-310`).
       */}
       {customer === null ? (
-        <p className="text-sm text-muted-foreground">{t("noCustomer")}</p>
+        <p className="type-body text-muted-foreground">{t("noCustomer")}</p>
       ) : (
-        <div className="flex flex-col gap-1 rounded-2xl bg-secondary/60 px-4 py-3">
+        <div className="flex flex-col gap-1 rounded-control bg-surface-2 px-4 py-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-sm font-medium">
+            <p className="flex items-center gap-2 type-body font-medium">
               <UserRound aria-hidden="true" className="size-4" />
               {t("selected", { name: customer.name })}
             </p>
@@ -125,8 +125,8 @@ export function PosCustomerPicker() {
               <X aria-hidden="true" />
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">{customer.phone}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="type-caption text-muted-foreground">{customer.phone}</p>
+          <p className="type-caption text-amount text-muted-foreground">
             {t("loyalty")} : {customer.loyaltyPoints} · {t("outstanding")} :{" "}
             {formatCartFCFA(customer.outstandingCents)} · {t("limit")} :{" "}
             {formatCartFCFA(customer.creditLimitCents)}

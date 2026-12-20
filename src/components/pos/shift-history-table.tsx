@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import type { SubmitEvent } from "react";
 
 import { Amount } from "@/components/ui/amount";
@@ -11,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatFCFA } from "@/lib/format";
 import { buildCsv } from "@/lib/pos-shift";
 import type {
   RegisterView,
@@ -20,7 +23,10 @@ import type {
 import { formatShiftDateTime } from "@/lib/pos-shift";
 
 import { downloadCsvFile } from "./csv-download";
-
+import { PosEmptyState } from "./pos-empty-state";
+import { PosKpiTile } from "./pos-kpi-tile";
+import { sumDecimalStrings } from "./pos-decimal-sum";
+import { usePosToast } from "./pos-toast";
 /**
  * Historique des **shifts** — `FCT-205`.
  *
@@ -34,7 +40,18 @@ import { downloadCsvFile } from "./csv-download";
  *
  * Il n'y a **aucune dépendance** supplémentaire : le CSV est assemblé à
  * partir des lignes affichées (`AD-14`).
+ *
+ * ## L'écran se lit en trois temps
+ *
+ * 1. les **indicateurs** de la sélection (ventes, chiffre d'affaires, écart
+ *    cumulé) ;
+ * 2. les **filtres** — l'action primaire de l'écran ;
+ * 3. le **tableau**, à en-tête collant, montants alignés à droite en chiffres
+ *    tabulaires, première colonne collante.
  */
+
+/** Nombre de lignes de squelette rendues pendant le filtrage. */
+const SKELETON_ROWS = 6;
 
 /** Propriétés du {@link ShiftHistoryTable}. */
 export interface ShiftHistoryTableProps {
@@ -63,7 +80,36 @@ export function ShiftHistoryTable({
   const t = useTranslations("pos.report");
   const locale = useLocale();
   const router = useRouter();
+  const { notify } = usePosToast();
+  const [isFiltering, startFiltering] = useTransition();
 
+  const language = locale === "en" ? "en" : "fr";
+
+  /*
+   * Les **indicateurs** de la sélection sont agrégés **exactement** : les
+   * montants sont des chaînes décimales, leur somme est donc calculée en
+   * arithmétique entière (`RG-014`, `AD-13`) — jamais en `Float`.
+   */
+  const totalSales = shifts.reduce(
+    (sum, shift) => sum + shift.salesCount,
+    0,
+  );
+  const totalRevenue = sumDecimalStrings(shifts.map((shift) => shift.revenue));
+  const totalDifference = sumDecimalStrings(
+    shifts
+      .map((shift) => shift.difference)
+      .filter((difference): difference is string => difference !== null),
+  );
+
+  /**
+   * Applique les filtres courants.
+   *
+   * La navigation est marquée comme **transition** : pendant sa durée, le
+   * tableau affiche un **squelette** (`CDC v2.32` § 4.3, pattern
+   * « squelette »).
+   *
+   * @param event Événement de soumission du formulaire.
+   */
   function applyFilters(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
 
@@ -78,9 +124,11 @@ export function ShiftHistoryTable({
 
     const query = params.toString();
 
-    router.push(
-      query.length === 0 ? "/reports/shifts" : `/reports/shifts?${query}`,
-    );
+    startFiltering(() => {
+      router.push(
+        query.length === 0 ? "/reports/shifts" : `/reports/shifts?${query}`,
+      );
+    });
   }
 
   function exportCsv(): void {
@@ -98,10 +146,10 @@ export function ShiftHistoryTable({
     const rows = shifts.map((shift) => [
       shift.registerName,
       shift.cashierName,
-      formatShiftDateTime(shift.openedAt, locale === "en" ? "en" : "fr"),
+      formatShiftDateTime(shift.openedAt, language),
       shift.closedAt === null
         ? t("history.statusOpen")
-        : formatShiftDateTime(shift.closedAt, locale === "en" ? "en" : "fr"),
+        : formatShiftDateTime(shift.closedAt, language),
       String(shift.salesCount),
       shift.revenue,
       shift.difference ?? "",
@@ -109,10 +157,39 @@ export function ShiftHistoryTable({
     ]);
 
     downloadCsvFile("shifts-historique.csv", buildCsv([header, ...rows]));
+
+    /*
+     * L'export est produit : la confirmation est **éphémère** (toast)
+     * (`CDC v2.32` § 4.3, pattern « toast »).
+     */
+    notify("info", t("history.export"));
   }
 
   return (
     <div className="flex flex-col gap-4">
+      {/*
+        Les **indicateurs** de la sélection courante : ils résument la
+        liste **avant** de la lire, et sont alignés en chiffres tabulaires.
+      */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <PosKpiTile
+          label={t("history.columns.sales")}
+          value={String(totalSales)}
+        />
+
+        <PosKpiTile
+          label={t("history.columns.revenue")}
+          value={formatFCFA(totalRevenue)}
+        />
+
+        <PosKpiTile
+          label={t("history.columns.difference")}
+          value={formatFCFA(totalDifference)}
+          tone={totalDifference === "0.00" ? "default" : "warning"}
+          className="col-span-2 sm:col-span-1"
+        />
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>{t("history.filters")}</CardTitle>
@@ -131,7 +208,7 @@ export function ShiftHistoryTable({
                 id="filter-register"
                 name="register"
                 defaultValue={filters.registerId ?? ""}
-                className="min-h-touch w-full rounded-2xl border border-input bg-card px-4 py-3 text-base shadow-clay-inset"
+                className="min-h-touch w-full rounded-control border border-input bg-surface-1 px-4 py-3 type-body"
               >
                 <option value="">{t("history.allRegisters")}</option>
                 {registers.map((register) => (
@@ -148,7 +225,7 @@ export function ShiftHistoryTable({
                 id="filter-cashier"
                 name="cashier"
                 defaultValue={filters.cashierId ?? ""}
-                className="min-h-touch w-full rounded-2xl border border-input bg-card px-4 py-3 text-base shadow-clay-inset"
+                className="min-h-touch w-full rounded-control border border-input bg-surface-1 px-4 py-3 type-body"
               >
                 <option value="">{t("history.allCashiers")}</option>
                 {cashiers.map((cashier) => (
@@ -180,6 +257,10 @@ export function ShiftHistoryTable({
             </div>
 
             <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+              {/*
+                L'action **primaire** de l'écran : appliquer les filtres. Les
+                deux autres actions sont **secondaires**.
+              */}
               <Button type="submit">{t("history.apply")}</Button>
 
               <Button
@@ -211,40 +292,82 @@ export function ShiftHistoryTable({
         </CardHeader>
 
         <CardContent>
-          {shifts.length === 0 ? (
-            <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-              {t("history.empty")}
-            </p>
+          {isFiltering ? (
+            /*
+              Pendant l'application des filtres, le tableau affiche un
+              **squelette** : la forme de la future donnée est déjà là
+              (`CDC v2.32` § 4.3, pattern « squelette »).
+            */
+            <div aria-hidden="true" className="flex flex-col gap-2">
+              {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                <Skeleton key={index} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : shifts.length === 0 ? (
+            <PosEmptyState variant="list" title={t("history.empty")} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[56rem] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left">
-                    <th scope="col" className="p-2 font-semibold">
+            /*
+              Le **tableau** des shifts : l'en-tête est **collant** (il reste
+              lisible au défilement), la première colonne est **collante** à
+              gauche (la caisse reste lisible quand les colonnes défilent),
+              et les montants sont alignés à droite en chiffres **tabulaires**.
+            */
+            <div className="max-h-[36rem] overflow-auto rounded-card border border-border-subtle">
+              <table className="w-full min-w-[56rem] border-collapse">
+                <thead className="sticky top-0 z-10 bg-surface-2">
+                  <tr className="border-b border-border-subtle">
+                    <th
+                      scope="col"
+                      className="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("history.columns.register")}
                     </th>
-                    <th scope="col" className="p-2 font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("history.columns.cashier")}
                     </th>
-                    <th scope="col" className="p-2 font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("history.columns.openedAt")}
                     </th>
-                    <th scope="col" className="p-2 font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("history.columns.closedAt")}
                     </th>
-                    <th scope="col" className="p-2 text-right font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
                       {t("history.columns.sales")}
                     </th>
-                    <th scope="col" className="p-2 text-right font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
                       {t("history.columns.revenue")}
                     </th>
-                    <th scope="col" className="p-2 text-right font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
                       {t("history.columns.difference")}
                     </th>
-                    <th scope="col" className="p-2 font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-left type-label text-foreground"
+                    >
                       {t("history.columns.status")}
                     </th>
-                    <th scope="col" className="p-2 font-semibold">
+                    <th
+                      scope="col"
+                      className="px-3 py-2 text-right type-label text-foreground"
+                    >
                       {t("history.columns.actions")}
                     </th>
                   </tr>
@@ -252,39 +375,40 @@ export function ShiftHistoryTable({
 
                 <tbody>
                   {shifts.map((shift) => (
-                    <tr key={shift.id} className="border-b border-border/60">
-                      <td className="p-2">{shift.registerName}</td>
-                      <td className="p-2">{shift.cashierName}</td>
-                      <td className="p-2">
-                        {formatShiftDateTime(
-                          shift.openedAt,
-                          locale === "en" ? "en" : "fr",
-                        )}
+                    <tr
+                      key={shift.id}
+                      className="border-b border-border-subtle last:border-b-0"
+                    >
+                      <td className="sticky left-0 bg-surface-1 px-3 py-2 type-body text-foreground">
+                        {shift.registerName}
                       </td>
-                      <td className="p-2">
+                      <td className="px-3 py-2 type-body text-foreground">
+                        {shift.cashierName}
+                      </td>
+                      <td className="px-3 py-2 type-body text-muted-foreground">
+                        {formatShiftDateTime(shift.openedAt, language)}
+                      </td>
+                      <td className="px-3 py-2 type-body text-muted-foreground">
                         {shift.closedAt === null
                           ? t("history.statusOpen")
-                          : formatShiftDateTime(
-                              shift.closedAt,
-                              locale === "en" ? "en" : "fr",
-                            )}
+                          : formatShiftDateTime(shift.closedAt, language)}
                       </td>
-                      <td className="p-2 text-right tabular-nums">
+                      <td className="px-3 py-2 text-right type-body text-amount tabular-nums text-foreground">
                         {shift.salesCount}
                       </td>
-                      <td className="p-2 text-right">
+                      <td className="px-3 py-2 text-right">
                         <Amount value={shift.revenue} />
                       </td>
-                      <td className="p-2 text-right">
+                      <td className="px-3 py-2 text-right">
                         {shift.difference === null ? (
-                          <span className="text-muted-foreground">
+                          <span className="type-body text-muted-foreground">
                             {t("history.noValue")}
                           </span>
                         ) : (
                           <Amount value={shift.difference} />
                         )}
                       </td>
-                      <td className="p-2">
+                      <td className="px-3 py-2">
                         <Badge
                           variant={
                             shift.closedAt === null ? "success" : "secondary"
@@ -295,10 +419,10 @@ export function ShiftHistoryTable({
                             : t("history.statusClosed")}
                         </Badge>
                       </td>
-                      <td className="p-2">
+                      <td className="px-3 py-2 text-right">
                         <Link
                           href={`/reports/shifts/${shift.id}`}
-                          className="inline-flex min-h-touch items-center rounded-2xl border border-border bg-card px-4 py-2 font-medium shadow-clay-inset"
+                          className="inline-flex min-h-touch items-center justify-center rounded-control border border-border bg-surface-1 px-4 py-2 type-body font-medium"
                         >
                           {t("history.view")}
                         </Link>

@@ -254,10 +254,10 @@ export function CartLinePopover({
         width: position?.width ?? 0,
         maxWidth: "26rem",
       }}
-      className="fixed z-[60] flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-clay-lg"
+      className="fixed z-[60] flex flex-col gap-3 rounded-dialog border border-border-subtle bg-surface-raised p-4 shadow-elev-2"
     >
       <div className="flex items-start justify-between gap-2">
-        <p id={titleId} className="font-display text-base font-semibold">
+        <p id={titleId} className="type-body font-semibold">
           {line.name}
         </p>
         <Button
@@ -328,7 +328,7 @@ export function CartLinePopover({
             <Plus aria-hidden="true" />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-caption text-muted-foreground">
           {t("cart.quantityUnit", { unit: line.unit })}
         </p>
       </div>
@@ -340,12 +340,12 @@ export function CartLinePopover({
         popover (`role="alert"`) — jamais en silence.
       */}
       {line.isWholesale ? (
-        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-3">
-          <p className="text-sm font-semibold">
+        <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
+          <p className="type-body font-semibold text-amount">
             {t("wholesale.badge", { price: formatCartFCFA(line.unitPriceCents) })}
           </p>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="type-caption text-amount text-muted-foreground">
             {t("wholesale.detailPrice", {
               price: formatCartFCFA(line.detailUnitPriceCents),
             })}
@@ -369,14 +369,14 @@ export function CartLinePopover({
         responsable.
       */}
       {derogationApplicable ? (
-        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-3">
-          <p className="text-sm font-semibold">
+        <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
+          <p className="type-body font-semibold text-amount">
             {t("wholesale.detailPriceBadge", {
               price: formatCartFCFA(line.unitPriceCents),
             })}
           </p>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="type-caption text-muted-foreground">
             {t("wholesale.detailPriceAuthorized", {
               manager: derogation?.managerName ?? "",
             })}
@@ -392,7 +392,7 @@ export function CartLinePopover({
       {derogation !== null && !derogationApplicable ? (
         <p
           role="alert"
-          className="rounded-2xl bg-brand-amber/15 px-4 py-3 text-sm font-medium text-foreground"
+          className="rounded-control border border-warning/40 bg-warning-subtle px-4 py-3 type-body font-medium text-foreground"
         >
           {t("wholesale.detailPriceInvalidated")}
         </p>
@@ -439,7 +439,7 @@ export function CartLinePopover({
             }
           }}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="type-caption text-muted-foreground">
           {discountMode === "percent"
             ? t("cart.discountPercentHint")
             : t("cart.discountAmountHint")}
@@ -479,8 +479,8 @@ export function CartLinePopover({
           rows={2}
           value={noteText}
           className={cn(
-            "w-full rounded-2xl border border-input bg-card px-4 py-3",
-            "text-base text-foreground shadow-clay-inset",
+            "w-full rounded-field border border-input bg-surface-1 px-4 py-3",
+            "type-body text-foreground",
           )}
           onChange={(event) => {
             setNoteText(event.target.value);
@@ -489,7 +489,7 @@ export function CartLinePopover({
             setNote(line.productId, noteText);
           }}
         />
-        <p className="text-xs text-muted-foreground">{t("cart.noteHint")}</p>
+        <p className="type-caption text-muted-foreground">{t("cart.noteHint")}</p>
       </div>
 
       {lineError !== null ? <CartErrorAlert error={lineError} /> : null}

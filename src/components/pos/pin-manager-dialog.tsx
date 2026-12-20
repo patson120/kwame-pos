@@ -184,7 +184,7 @@ export function PinManagerDialog({
                 setReason(event.target.value);
               }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-muted-foreground">
               {t("pinManager.reasonHint")}
             </p>
           </div>
@@ -206,7 +206,7 @@ export function PinManagerDialog({
           {error !== null ? (
             <p
               role="alert"
-              className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+              className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
             >
               {error}
             </p>
