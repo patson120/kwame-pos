@@ -376,10 +376,18 @@ un poste réel**.
 > **État des deux réserves `AC` après la migration.** Le **relevé de terrain**
 > sur l'ancienne pile (`next@14.2.35`) **n'a jamais été produit** : le poste
 > n'était pas instrumenté. La **base de comparaison « avant »** manque donc
-> sur `AC-01` et `AC-13`, et le choix entre (A) un relevé sur la seule pile
-> migrée et (B) une campagne de terrain sur l'ancienne pile **appartient au
-> chef de projet** : il n'est **pas** pris ici. Les deux réserves restent
-> **entières** — voir [le dossier de sign-off](docs/SIGNOFF.md) § 3.2.
+> sur `AC-01` et `AC-13`. La **méthode** de relevé est **décidée** depuis le
+> **2026-12-2026** : **option A** — les **deux** réserves sont relevées sur la
+> **pile livrée** (`next@16.4.6` + React 19.3.1), l'**option B** (campagne de
+> terrain sur l'ancienne pile) est **écartée**. Le fondement est **chiffré** :
+> `AC-13` n'a jamais eu de « avant » (réserve ouverte depuis `P6.1`), le volet
+> **machine** de `AC-01` est **gelé et re-mesuré** (cycle serveur
+> **132,3 → 247,8 ms** de médiane, recherche **52,0 → 81,7 ms**, marge `AC-01`
+> **29 705,4 → 29 445,3 ms**), et le volet **humain** du geste est
+> **indépendant** de la version du framework. Les deux réserves restent
+> **entières** — la **levée** reste une **décision humaine**. Voir
+> [le dossier de sign-off](docs/SIGNOFF.md) § 3.1 et § 3.1.1, et
+> [le journal de recette](docs/RECETTE.md) § 4.11.1.
 
 ### 8.2 La réserve d'ergonomie `AN-P6.2BIS-1` — **levée**
 

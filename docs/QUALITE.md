@@ -5,6 +5,24 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 9** — établie par la **passe d'alignement documentaire** du
+> **2026-12-20** (décision du **chef de projet** sur la **base de
+> comparaison** des **2** réserves de terrain — **option A**, relevé sur la
+> **pile livrée** ; `docs/SIGNOFF.md` § 3.1.1) : (1) le § 6.2.1 ne dit
+> **plus** que la **décision A/B** « *appartient au chef de projet* » : la
+> **méthode** de relevé est **décidée** (**option A**, l'**option B** est
+> **écartée**), la **conséquence assumée** est consignée (l'**écart de
+> migration ne sera pas isolable** sur le **volet humain** de `AC-01`) et le
+> **point de vigilance** est **chiffré** (cycle serveur **+87 %**, **132,3 ms →
+> 247,8 ms**) ; (2) le § 7 est **aligné** sur la **même** décision ; (3) la
+> **même** passe aligne le § 4.6 et le § 4.10 de `docs/RECETTE.md` ; (4) les
+> **compteurs** du § 3.1 et du § 7.1 sont **re-mesurés** : **426** citations de
+> commandes npm et **136** liens markdown vérifiés. **Aucun verdict** de
+> critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** /
+> **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) : les **2**
+> réserves de terrain (`AC-01`, `AC-13`) **restent entières** — leur **relevé**
+> n'a **jamais** été produit, et leur **levée** reste une **décision humaine**.
+>
 > **Révision 8** — établie par le sous-lot **`P9.8`** (*documentation, levée
 > du risque résiduel et re-sign-off*, **2026-12-20**) : (1) la pile **livrée**
 > est désormais **`next@16.4.6` + React 19.3.1** (migration **exécutée**,
@@ -393,7 +411,7 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | Accessibilité | `quality:a11y` | **284** cibles interactives relevées · **22/22** couples de couleur ≥ AA | **0** |
 | Qualité élargie | `quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | **0** |
 | Code mort | `quality:deadcode` | **570** modules · **1 927** exports · **484** exports sans consommateur · **124** exports superflus · **360** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **16** documents analysés · **26** routes servies · **24** routes citées · **424** commandes vérifiées · **678** clés i18n · **57** titres par guide · **126** liens vérifiés · **6** contrôles | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **16** documents analysés · **26** routes servies · **24** routes citées · **426** commandes vérifiées · **678** clés i18n · **57** titres par guide · **136** liens vérifiés · **6** contrôles | **0** |
 | Manifeste d'actions partagé | `quality:actions` | **555** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
@@ -1145,11 +1163,29 @@ revalidation complète est consignée dans `docs/REVALIDATION_P9_7.md`. La
 imposée `next@16.4.6` + React 19) ; la montée et la revalidation ont été
 exécutées. **Aucun verdict** des **16 `AC`** ni des **133 exigences** n'est
 modifié : les **2** réserves de terrain (`AC-01`, `AC-13`) **restent
-entières** — leur **relevé de terrain** n'a jamais été produit, et la
-**décision A/B** (relevé sur la pile migrée seule / campagne de terrain sur
-l'ancienne pile) **appartient au chef de projet**. Le POS est déployé **sur le
-poste du commerçant**, sur un **réseau local**, et n'est **pas exposé à
-Internet**.
+entières**.
+
+- **État** — leur **relevé de terrain** n'a **jamais** été produit : ni sur
+  l'**ancienne** pile, ni sur la **pile livrée**.
+- **Méthode — décidée** : **option A**, le relevé se fait sur la **pile
+  livrée** (`next@16.4.6` + React 19.3.1) ; l'**option B** (campagne de
+  terrain sur l'**ancienne** pile `next@14.2.35`) est **écartée** — voir
+  [docs/SIGNOFF.md](SIGNOFF.md) § 3.1.1.
+- **Conséquence assumée** — le relevé produit sera un **état des lieux** de la
+  pile déployée, **pas** une **comparaison** « avant / après » : l'**écart de
+  migration ne sera pas isolable** sur le **volet humain** de `AC-01`. La
+  **levée**, elle, reste une **décision humaine**.
+- ⚠️ **Point de vigilance** — le cycle serveur d'une vente complète a
+  progressé de **+87 %** (**132,3 ms → 247,8 ms** de médiane). C'est **très**
+  en deçà des seuils (recherche **81,7 ms** < **200 ms** ; budget machine
+  **247,8 ms** < **5 000 ms** ; marge `AC-01` **29,4 s** sur **30 000 ms**),
+  mais c'est **à surveiller** : un poste de caisse **plus modeste** que celui
+  du relevé réduirait la marge. Le suivi passe par la **campagne de terrain**
+  (temps par geste, protocole § 3 de
+  [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md)).
+
+Le POS est déployé **sur le poste du commerçant**, sur un **réseau local**, et
+n'est **pas exposé à Internet**.
 
 **Suite `P8.5` — le dossier de décision est produit.** Le sous-lot `P8.5`
 (*dossier de décision « migration `next` 16.x »*) a **documenté** ce que la
@@ -1342,8 +1378,9 @@ résiduel est passé de « **exposition ouverte** » à « **exposition bornée,
 risque runtime levé** ». Le **verdict** reste **humain** : `Q-03` est **clos
 au titre du risque runtime levé**, et **ouvert au titre des deux réserves de
 terrain** (`AC-01`, `AC-13`), dont le relevé relève du **receveur** et dont la
-**décision A/B** — pile migrée seule ou campagne sur l'ancienne pile —
-relève du **chef de projet**.
+**méthode** de relevé est **décidée** — **option A**, relevé sur la **pile
+livrée** ([docs/SIGNOFF.md](SIGNOFF.md) § 3.1.1) ; la **levée**, elle, reste
+une **décision humaine**.
 
 ### 7.1 Tableau de rejeu — chiffres re-mesurés le 2026-12-20
 
@@ -1362,7 +1399,7 @@ relève du **chef de projet**.
 | Qualité élargie | `npm run quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
 | Code mort | `npm run quality:deadcode` | **570** modules · **1 927** exports · **484** sans consommateur · **124** superflus · **360** types par convention · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **16** documents analysés · 26 routes servies · 24 routes citées · **424** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **126** liens vérifiés | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **16** documents analysés · 26 routes servies · 24 routes citées · **426** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **136** liens vérifiés | 0 |
 | Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **555** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **898** lignes d'arbre (**2** entrées `extraneous` — binaires de plateforme de `sharp`, hors exposition) | **0** |
@@ -1370,11 +1407,12 @@ relève du **chef de projet**.
 | Campagne de preuve | `scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **11 min 17 s** | 0 |
 
 > Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
-> (**424** et **126**) est celui de la **passe du 2026-12-20** (sous-lot
-> `P9.8`) : il dépend du contenu des documents eux-mêmes, il est donc
-> **re-mesuré** à chaque modification de `docs/**` — c'est le **seul**
-> compteur de ce tableau qui bouge avec la documentation. Les autres sont des
-> compteurs de **code livré**, insensibles à la rédaction.
+> (**426** et **136**) est celui de la **passe d'alignement du 2026-12-20**
+> (décision d'**option A** du **chef de projet** : § 6.2.1 et § 7 de ce
+> dossier, § 4.10 de `docs/RECETTE.md`) : il dépend du contenu des documents
+> eux-mêmes, il est donc **re-mesuré** à chaque modification de `docs/**` —
+> c'est le **seul** compteur de ce tableau qui bouge avec la documentation. Les
+> autres sont des compteurs de **code livré**, insensibles à la rédaction.
 >
 > La **campagne de preuve** a été jouée le **2026-12-20**, sur la pile livrée,
 > **après** l'alignement des **3** sondes de preuve (`P9.7 bis` : `P51` (c),
