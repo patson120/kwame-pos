@@ -9,7 +9,7 @@
 | **Date de recette** | 2026-11-26 |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
-| **Mise à jour** | **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* : les cellules « Preuve » des exigences **`SEC-01`**, **`FCT-503`** et **`RG-002`** citent désormais la preuve `src/lib/__tests__/p84-pack-breakdown-proof.test.ts` (**6/6**, `P84_HTTP_PROOF=1`) et l'action d'audit **`STOCK_PACK_BREAKDOWN`** (§ 16) ; la **répartition** de l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** (`docs/DURCISSEMENT.md` § 2). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **190** à **192**. Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* : **index** du nouvel audit (§ 15) et **cellules de preuve** complétées pour **`SEC-01`**, **`SEC-04`** et **`NFR-05`** (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts` — **6/6**, `docs/MANIFESTE_ACTIONS.md`). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **187** à **190**. |
+| **Mise à jour** | **2026-12-20 — passe documentaire `p6-recette`**, sous-lot **`P10.5`** (*documentation & clôture de la phase 10*) : la preuve `src/lib/__tests__/design-system-contrast.test.ts` (**36** paires de contraste recalculées — **19** clair + **17** OLED — plus **12** alias de rôle et **5** surfaces OLED vérifiées inchangées) est désormais **citée** dans les colonnes « Preuve » des exigences **`UI-01`**, **`NFR-07`** et **`UI-09`** (§ 17) : le compteur du garde-fou passe de **192** à **193** fichiers de preuve cités, **193** présents, **0** introuvable — *une preuve qui existe doit être citée : c'est la raison d'être de `npm run quality:coverage`*. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** de la phase 10 restent **entières**. Mise à jour antérieure : **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* : les cellules « Preuve » des exigences **`SEC-01`**, **`FCT-503`** et **`RG-002`** citent désormais la preuve `src/lib/__tests__/p84-pack-breakdown-proof.test.ts` (**6/6**, `P84_HTTP_PROOF=1`) et l'action d'audit **`STOCK_PACK_BREAKDOWN`** (§ 16) ; la **répartition** de l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** (`docs/DURCISSEMENT.md` § 2). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **190** à **192**. Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* : **index** du nouvel audit (§ 15) et **cellules de preuve** complétées pour **`SEC-01`**, **`SEC-04`** et **`NFR-05`** (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts` — **6/6**, `docs/MANIFESTE_ACTIONS.md`). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **187** à **190**. |
 
 > **Aucun angle mort** : chaque exigence du CDC est routée vers un **test**
 > (fichier + cas), une **preuve HTTP** rejouée, ou une **démonstration de
@@ -131,8 +131,8 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-119` | P1 | `src/lib/__tests__/role-permissions.test.ts` + `src/lib/__tests__/auth-permissions.test.ts` — écran `/admin/roles`, 403 sans la permission `users` | `src/app/admin/roles/page.tsx` | ✅ | — |
 | `NFR-04` | P1 | `src/lib/__tests__/auth-session.test.ts` — PIN et mot de passe hashés (bcrypt), session JWT signée | `src/server/auth/credentials.ts` | ✅ | — |
 | `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** ; `npm run quality:code` → **0 anomalie** (**7** contrôles) ; `npm run quality:deadcode` → **0** code mort ; `npm run quality:all` → **0** anomalie (**8** garde-fous) ; `npm run quality:actions` → **0** anomalie (**34** composants clients · **22** modules `"use server"` · **55** actions exposées · **0** sans re-vérification de session **et** de permission) ; `scripts/audit-action-manifest.ts` ; `tests/p83-action-manifest-http.test.ts` — **6/6** (`P83_HTTP_PROOF=1`) ; `docs/MANIFESTE_ACTIONS.md` ; `docs/QUALITE.md` | `src/lib/quality/check-todos.ts` | ✅ | — |
-| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : **largeur** ≥ 48 px garantie au même titre que la hauteur sur les cibles du geste de caisse (pastilles de catégorie, coupures rapides) ; le garde-fou traite une largeur non garantie (absence ou `min-w-0`) comme une **anomalie bloquante** (sortie **1**) et contrôle désormais la **densité compacte** (36 px, jamais sur une cible tactile) ; `docs/ACCESSIBILITE.md` § 3, § 4 et § 7 ; `npm run quality:a11y` — **281** cibles relevées, **277** conformes, **0** sous 48 px, **0** réserve de largeur, **36/36** couples ≥ AA (**18** par thème), **0** cible tactile en densité compacte | `src/app/globals.css` | ✅ | — |
-| `UI-01` | P1 | `src/lib/__tests__/design-system.test.ts` + `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : style claymorphic | `src/app/globals.css` | ✅ | — |
+| `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : **largeur** ≥ 48 px garantie au même titre que la hauteur sur les cibles du geste de caisse (pastilles de catégorie, coupures rapides) ; `src/lib/__tests__/design-system-contrast.test.ts` — **36** paires de contraste recalculées sur la feuille de style livrée (**19** clair + **17** OLED) + **12** alias de rôle vérifiés ; le garde-fou traite une largeur non garantie (absence ou `min-w-0`) comme une **anomalie bloquante** (sortie **1**) et contrôle désormais la **densité compacte** (36 px, jamais sur une cible tactile) ; `docs/ACCESSIBILITE.md` § 3, § 4 et § 7 ; `npm run quality:a11y` — **281** cibles relevées, **277** conformes, **0** sous 48 px, **0** réserve de largeur, **40/40** couples ≥ AA (**20** par thème), **0** cible tactile en densité compacte | `src/app/globals.css` | ✅ | — |
+| `UI-01` | P1 | `src/lib/__tests__/design-system.test.ts` + `src/lib/__tests__/pos-visuals.test.ts` — 7 cas : style claymorphic ; `src/lib/__tests__/design-system-contrast.test.ts` — **36** paires de contraste recalculées (**19** clair + **17** OLED) + **12** alias de rôle vérifiés sur les **6** plans de surfaces du design system « claymorphic modernisé » (`CDC v2.32` § 4.3) | `src/app/globals.css` | ✅ | — |
 | `UI-02` | P1 | `src/lib/__tests__/design-system.test.ts` — visuels WebP pré-rendus, aucun moteur 3D temps réel | `public/visuals/clay-orb-emerald.webp` | ✅ | — |
 | `UI-03` | P1 | `src/lib/__tests__/design-system.test.ts` — palette `#059669` / `#F59E0B` / `#09090B` | `tailwind.config.ts` | ✅ | — |
 | `UI-04` | P1 | `src/lib/__tests__/design-system.test.ts` — Inter + chiffres tabulaires pour les montants | `src/app/fonts/Inter-Variable-latin.woff2` | ✅ | — |
@@ -266,7 +266,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-904` | P5 | `src/lib/__tests__/p53-http-proof.test.ts` — cas (a) (c) : indicateur « En ligne » / « Hors-ligne — N ventes en attente » sur tous les écrans | `src/components/offline/network-indicator.tsx` | ✅ | — |
 | `FCT-905` | P5 | `src/lib/__tests__/p53-http-proof.test.ts` — cas (b) : script inline applique le thème OLED ; `src/lib/__tests__/shell-dark-theme.test.ts` — 7 cas : bascule **1 clic**, **14/14** contrastes OLED AA/AAA | `src/components/offline/eneo-mode-toggle.tsx` | ✅ | — |
 | `NFR-02` | P5 | `src/lib/__tests__/p52-http-proof.test.ts` — cas (b) : 5 ventes, 0 perte ; `src/lib/__tests__/p51-http-proof.test.ts` — cas (i) : stock local décrémenté à chaque ligne | `src/lib/offline/dexie-store.ts` | ⚠️ | **Réserve** : la persistance IndexedDB et la synchronisation **sans perte** sont prouvées ; la **coupure brutale** (arrêt du poste en cours de saisie) n'est pas reproductible en environnement automatisé. **Action** : test de coupure brutale en recette terrain — sous-lot **P6.1**. |
-| `UI-09` | P5 | `src/lib/__tests__/shell-dark-theme.test.ts` — 7 cas : mode sombre complet + Mode ENEO OLED | `src/app/globals.css` | ✅ | — |
+| `UI-09` | P5 | `src/lib/__tests__/shell-dark-theme.test.ts` — 7 cas : mode sombre complet + Mode ENEO OLED ; `src/lib/__tests__/design-system-contrast.test.ts` — **17** paires OLED recalculées sur la feuille de style livrée + **5** surfaces OLED vérifiées **inchangées** (`#09090B` · `#131315` · `#27272A` · `#222225` · `#161618`) | `src/app/globals.css` | ✅ | — |
 | `I18N-03` | P5 | `src/lib/__tests__/i18n-coverage.test.ts` — 5 cas : aucun littéral utilisateur non internationalisé dans le code livré ; `src/lib/__tests__/p42b-http-proof.test.ts` — cas (d) : message WhatsApp dans la langue du client ; `src/lib/__tests__/p38b-http-proof.test.ts` — cas (c) : reçu WhatsApp dans la langue du client | `src/components/i18n/language-switcher.tsx` | ✅ | — |
 | `CTX-01` | P5 | `src/lib/__tests__/p53-http-proof.test.ts` — cas (b) (d) : Mode ENEO Outage 1 clic, aucune écriture ni audit ; `src/lib/__tests__/shell-dark-theme.test.ts` — 7 cas | `src/components/offline/eneo-mode-toggle.tsx` | ✅ | — |
 | `CTX-03` | P5 | `src/lib/__tests__/p51-http-proof.test.ts` + `src/lib/__tests__/p52-http-proof.test.ts` — synchronisation automatique au retour réseau, sans perte, « dernier horodatage gagne » | `src/components/offline/offline-sync-provider.tsx` | ✅ | — |
@@ -287,7 +287,7 @@ quality:coverage — matrice de couverture des exigences
   §16.9 détail         : 133 exigences énumérées par phase
   docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
   Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 190 cités, 190 présents, 0 introuvables
+  Fichiers de preuve   : 193 cités, 193 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 
@@ -313,7 +313,7 @@ npm run quality:a11y
 | Garde-fou | Ce qu'il contrôle | Sortie attendue |
 | :--- | :--- | :--- |
 | `scripts/check-security.ts` | inventaire anti-fraude exhaustif des actions sensibles, journal `AuditLog` **append-only**, traces **transactionnelles**, épuisement de l'inventaire et des actions d'audit, présence effective du PIN Manager | **0 anomalie** — 59 Server Actions · **38** en écriture · **21** en lecture seule · **51** sites d'audit · **46** actions distinctes · 41 lignes d'inventaire (**41** ✅ · **0** ⚠️ · **0** ❌) |
-| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px **en hauteur comme en largeur**, contrastes AA dans les deux thèmes (**18** paires par thème), structure « une main », **densité compacte** exclue des cibles tactiles | **0 anomalie** — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **36/36** couples ≥ AA · **9** régions compactes |
+| `scripts/check-a11y.ts` | échelle tactile déclarée et primitives du design system, cibles tactiles livrées ≥ 48 px **en hauteur comme en largeur**, contrastes AA dans les deux thèmes (**20** paires par thème), structure « une main », **densité compacte** exclue des cibles tactiles | **0 anomalie** — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **40/40** couples ≥ AA · **9** régions compactes |
 
 > Les **dents** de ces deux garde-fous sont **prouvées** par mutation contrôlée
 > (`D4`) : voir `docs/DURCISSEMENT.md` § 6.1 (3 mutations) et
@@ -470,3 +470,50 @@ npm run quality:a11y
 > touché. La **pile imposée**
 > (`next@16.4.6` + React 19, § 4) reste celle fixée par l'amendement `v2.30`
 > (`P9.2`, même date).
+
+---
+
+## 17. Preuve ajoutée par le sous-lot `P10.5`
+
+> Le sous-lot `P10.5` (*documentation & clôture de la phase 10*) a ajouté
+> **une** preuve à la matrice : le fichier
+> `src/lib/__tests__/design-system-contrast.test.ts` est désormais cité dans
+> les colonnes « Preuve » des exigences **`UI-01`**, **`NFR-07`** et
+> **`UI-09`**.
+>
+> **Pourquoi cette preuve était absente.** Elle existe dans le dépôt
+> (`p1-socle`, phase 10 — `P10.1`) et **rejoue** les **36** paires de
+> contraste du design system « claymorphic modernisé » (`CDC v2.32` § 4.3) sur
+> la feuille de style **réellement servie** : **19** paires en thème clair et
+> **17** paires en thème OLED (Mode ENEO), plus les **12** alias de rôle
+> (`--surface-bg`, `--surface-1`, …) vérifiés **deux fois écrits** — et les
+> **5** surfaces OLED vérifiées **inchangées**. Elle était déjà citée dans
+> `docs/ACCESSIBILITE.md` § 4 et § 9, mais **pas** dans la matrice de
+> couverture : la traçabilité « exigence → preuve » était donc **incomplète**
+> sur ce point.
+>
+> **Décision de recette : citer, pas laisser en angle mort.** Une preuve qui
+> existe **doit** être citée : c'est la raison d'être du garde-fou
+> `npm run quality:coverage`. Le compteur du gate passe donc de **192** à
+> **193** fichiers de preuve cités, **193** présents, **0** introuvable.
+>
+> **Aucun statut n'a été modifié.** `UI-01`, `NFR-07` et `UI-09` étaient déjà
+> `✅` et le restent. La matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ ·
+> 0 ❌** et les **16** `AC` à **14 ✅ / 2 ⚠️ / 0 ❌**. Les **deux** réserves de
+> terrain (`AC-01`, `AC-13`) restent **entières**, et la **réserve de
+> validation perceptive** de la phase 10 reste **entière** (§ 4.13 de
+> `docs/RECETTE.md`).
+
+| Preuve | Cas | Ce qu'elle prouve | Exigences |
+| :--- | ---: | :--- | :--- |
+| `src/lib/__tests__/design-system-contrast.test.ts` | **36** paires recalculées (**19** clair + **17** OLED) + **12** alias de rôle + **5** surfaces OLED inchangées | le design system livré respecte le seuil **AA** sur **36** couples texte/fond mesurés **sur la feuille de style servie** (et non sur un rapport) ; les **6** plans de surfaces sont **rôle par rôle** ; le Mode ENEO reste un **OLED pur** (`#09090B` · `#131315` · `#27272A` · `#222225` · `#161618` — inchangés) | `UI-01` · `NFR-07` · `UI-09` (colonnes « Preuve » complétées) |
+
+> **Le couple `border` / `surface-2` en OLED n'est plus hors garde-fou.** Il
+> valait **2,62:1** (valeur **re-mesurée** par le garde-fou ; les dossiers de
+> la phase 10 annonçaient **2,82:1**) — sous le seuil **3:1** — et le jeton
+> `--border` du Mode ENEO était **inchangé** depuis `P5.3`. Il est
+> **corrigé** le **2026-12-21** : le jeton passe à `240 5% 48%`, le couple à
+> **3,23:1** ≥ 3:1 (**Δ +0,61**), et le garde-fou `npm run quality:a11y` le
+> **mesure désormais** dans les **deux** thèmes — **20** paires par thème,
+> **40** mesures, **0** anomalie. L'écart `AN-P10.4-1` est **levé**
+> (`docs/ACCESSIBILITE.md` § 8, `docs/RECETTE.md` § 4.14).

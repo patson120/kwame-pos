@@ -1,10 +1,21 @@
 # Dossier d'audit de design — KWAMÉ POS Super-App
 
-> **Étape 1/5 de la phase 10 — audit visuel et direction de design.**
-> **Lot de mesure** : ce dossier est **exclusivement descriptif**. Aucun fichier de
-> code (`src/**`, `locales/**`, `prisma/**`, `tests/**`, `scripts/**`, configuration)
-> n'a été modifié, aucun fichier contractuel n'a été touché, aucun verdict d'`AC`
-> ni d'exigence n'a été changé.
+> **La référence de la phase 10** — audit visuel et direction de design,
+> **puis passe finale** de la spécification telle qu'elle a été **implémentée**.
+>
+> **Étape 1/5 — audit et direction (`P10.0`)** : ce dossier était alors
+> **exclusivement descriptif**. Aucun fichier de code (`src/**`, `locales/**`,
+> `prisma/**`, `tests/**`, `scripts/**`, configuration) n'a été modifié, aucun
+> fichier contractuel n'a été touché, aucun verdict d'`AC` ni d'exigence n'a été
+> changé.
+>
+> **Étape 5/5 — passe finale (`P10.5`) : le § 13** est **ajouté**. Il décrit la
+> **spécification cible telle qu'elle a été implémentée** — et **non** telle
+> qu'elle était prévue : **tout écart** entre la spécification du § 6 et le
+> **livré** y est signalé. Il donne l'inventaire des **5 patterns** livrés et
+> leur **emplacement**, et le **delta réel**, mesuré. Cette passe reste
+> **documentaire** : aucun fichier de code, aucun fichier contractuel, aucun
+> verdict d'`AC` ni d'exigence n'a été modifié.
 >
 > **Agent** `p6-recette` · **Dépôt** `docs/**` · **Fichier unique** `docs/DESIGN_AUDIT.md`.
 >
@@ -35,6 +46,8 @@
 9. [Amendement CDC `v2.32` — projet, ratifié et appliqué](#9-amendement-cdc-v232--projet-ratifié-et-appliqué)
 10. [Contrôles exécutés et résultats chiffrés](#10-contrôles-exécutés-et-résultats-chiffrés)
 11. [Écarts et points à valider](#11-écarts-et-points-à-valider)
+12. [Ce que ce dossier **ne** fait pas](#12-ce-que-ce-dossier-ne-fait-pas)
+13. [Passe finale — la spécification **telle qu'elle a été implémentée**](#13-passe-finale--la-spécification-telle-quelle-a-été-implémentée)
 
 ---
 
@@ -822,7 +835,7 @@ P10.1 (fondations)  ──►  P10.2 (caisse & stock)  ──►  P10.4 (non-ré
 | **Palette de marque** `#059669` / `#F59E0B` / `#09090B` | `UI-03` | ✅ **conservé** (les **3** jetons sont inchangés, preuve à l'appui) |
 | **Typographie Inter / Plus Jakarta**, chiffres tabulaires pour les montants | `UI-04` | ✅ **conservé** — l'exigence est **élargie**, pas réduite |
 | **Cibles tactiles ≥ 48 × 48 px**, utilisable à une main | `NFR-07`, `UI-07` | ✅ **conservé** — **280/280** |
-| **Contrastes AA** (4,5:1 texte · 3:1 composants) | `NFR-07`, `UI-07` | ✅ **conservé** — **36** paires mesurées |
+| **Contrastes AA** (4,5:1 texte · 3:1 composants) | `NFR-07`, `UI-07` | ✅ **conservé** — **40** paires mesurées (**20** par thème) |
 | **Mode ENEO Outage OLED pur** (`#09090B`), bascule 1 clic, sans flash | `UI-09`, `CTX-01`, `FCT-905` | ✅ **conservé** — le bloc `.dark` est **inchangé** |
 | **Mode sombre complet** | `UI-09` | ✅ **conservé** — et **inchangé** : le Mode ENEO reste un **OLED pur**, distinct ; le mode sombre d'usage (`V11`) **n'est pas** repris par l'amendement appliqué (note de lecture ci-dessous) |
 | **Précache borné au shell**, `NetworkOnly` sur les écritures, caches versionnés | `§4.1` (8 garde-fous) | ✅ **conservé** |
@@ -939,9 +952,9 @@ quality:a11y — garde-fou d'accessibilité tactile
 
 | Ce qui n'est pas fait | Raison |
 | :--- | :--- |
-| **Aucun fichier de code modifié** (`src/**`, `locales/**`, `prisma/**`, `tests/**`, `scripts/**`, `next.config.mjs`, `tsconfig.json`, `package.json`) | cette étape est une **mesure** ; l'implémentation relève de `P10.1`→`P10.3` |
+| **Aucun fichier de code modifié par ce dossier** (`src/**`, `locales/**`, `prisma/**`, `tests/**`, `scripts/**`, `next.config.mjs`, `tsconfig.json`, `package.json`) | l'étape `P10.0` était une **mesure** ; l'implémentation a été faite par `P10.1`→`P10.3` (**autres dépôts**), et la **passe finale `P10.5`** (§ 13) est **documentaire** : elle ne produit **aucun** code |
 | **Aucun fichier contractuel modifié** (`CAHIER_DES_CHARGES.md`, `CRITERES_ACCEPTATION.md`, `MASTER_PROMPT.md`, `AGENTS.md`, `PLAN.md`, `SUIVI.md`, `TEMPLATE_RECU.md`) | `AGENTS.md` § 1 et § 7 : les fichiers contractuels appartiennent à l'architecte et ne sont modifiés qu'après validation humaine |
-| **Aucun verdict d'`AC` ni d'exigence modifié** ; `docs/SIGNOFF.md` § 7 **intact** | ce dossier est une **base de décision**, pas une décision |
+| **Aucun verdict d'`AC` ni d'exigence modifié** ; `docs/SIGNOFF.md` § 7 **intact** | ce dossier est une **base de décision** et un **constat de l'état livré**, pas une décision — la **passe finale `P10.5`** ne modifie **aucun** verdict |
 | **Aucun commit, aucun push** | protocole : réservés à l'architecte (`AGENTS.md` § 2 n° 7) |
 | **Aucune capture d'écran** | `L1` — aucun navigateur piloté dans le projet |
 | **Aucun amendement CDC appliqué par ce dossier** | le § 9 porte le **projet** d'amendement ; sa **rédaction** et son **application** relèvent de l'architecte (`V10` — ratifié et appliqué le **20/12/2026**, hors de ce dossier) |
@@ -949,7 +962,170 @@ quality:a11y — garde-fou d'accessibilité tactile
 
 ---
 
-*Fin du dossier — lot de mesure `p6-recette`, étape 1/5 de la phase 10.*
+---
+
+## 13. Passe finale — la spécification **telle qu'elle a été implémentée**
+
+> **Ce que ce § est.** La spécification du § 6 décrit ce qui **devait** être
+> fait. Ce § décrit ce qui **a été fait** — et il **signale tout écart**
+> entre les deux. La référence de mesure est l'**arbre livré** (`P10.4`),
+> relu le **20/12/2026**. Aucun de ces écarts n'est un **verdict** : ce sont
+> des **écarts de forme** ou de **périmètre**, consignés.
+
+### 13.1 Les 3 directions — arbitrage **tranché** et **exécuté**
+
+| | **A — Surfaces hiérarchisées** | **B — Identité clay 3D raffinée** | **C — Refonte radicale** |
+| :--- | :--- | :--- | :--- |
+| **Statut** | ✅ **retenue** — ratifiée le **20/12/2026**, **exécutée** (`P10.1` → `P10.4`) | ⛔ **écartée** (repli) | ⛔ **écartée** (déconseillée) |
+| **Fichiers touchés** | ~**140** annoncés → **mesuré** : **17** fichiers **nouveaux** et **120** fichiers **modifiés** sous `src/components/**` (**144** fichiers modifiés sous `src/**`) | — | — |
+| **Amendement CDC** | **`v2.32`** — **ratifié et appliqué** | aucun | aucun |
+| **Identité 3D** | **conservée** (`UI-01`, `UI-02`) | conservée | **contre-dite** |
+
+> **Pourquoi `A` et non `B`** : `B` ne traitait qu'environ **la moitié** des
+> occurrences et laissait en place **exactement** ce qui était reproché —
+> l'ombre double à liseré blanc et les rayons de **24 / 32 px**.
+> **Pourquoi `A` et non `C`** : `C` traitait le même volume de défauts pour
+> **~2×** le coût, avec un risque **élevé** sur les **193** fichiers de
+> preuve, les cibles tactiles et les mesures OLED. Le § 5.3 reste **la**
+> justification chiffrée ; le § 13.4 en donne le **résultat mesuré**.
+
+### 13.2 La spécification cible **telle qu'elle a été implémentée**
+
+| # | Objet | **Prévu** (§ 6) | **Livré** | Écart |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | **Plans de surfaces** | **6** rôles : `bg` · `surface-1` · `surface-2` · `surface-sunken` · `surface-raised` · `overlay`, avec les valeurs `#F5F7F9` · `#FFFFFF` · `#F0F1F5` · `#EAECF1` · `#FFFFFF` · voile **60 %** | **identique** — jetons `--surface-*` dans `src/app/globals.css`, utilitaires `surface-*` dans `tailwind.config.ts` | ✅ **Aucun** sur les **6** plans et leurs valeurs |
+| 1 bis | **Alias de rôle** | (non spécifié) | les alias sont **dupliqués**, **pas** chaînés par `var(--x)` | ⚠️ **Écart de forme, assumé et documenté** : le garde-fou analyse le bloc de thème comme du **texte** ; une valeur chaînée y serait réinterprétée. La duplication est **vérifiée** par `src/lib/__tests__/design-system-contrast.test.ts` |
+| 1 ter | **États de surface** | `hover` **+4 %** de luminance · `active` **−2 %** | `--surface-2-hover: 220 20% 97%` (**+2** points de clarté) · `--surface-2-active: 220 20% 93%` (**−2** points) | ⚠️ **Écart de formulation** : la livraison raisonne en **points de clarté HSL**, la spécification en **% de luminance**. Effet visuel **équivalent** ; aucun couple de contraste n'est impacté (**40/40** ≥ AA) |
+| 2 | **Bordures** | **3** rôles : `border-subtle` `#DCDFE4` · `border-default` `#7C8598` · `border-strong` `#586174` | **identique** — `--border-subtle` · `--border` · `--border-strong`, plus `--input` (alias de `--border-strong`) | ✅ **Aucun** sur les **3** rôles ; un **4ᵉ nom** (`--border-strong`) a été ajouté comme rôle explicite du « champ de saisie » |
+| 3 | **Élévation** | **3** niveaux, **sans liseré** : `elev-1` · `elev-2` · `elev-3`, valeurs exactes du § 6.3 | **identique** — les **3** valeurs sont **mot pour mot** celles du § 6.3 | ✅ **Aucun** sur les **3** niveaux |
+| 3 bis | **Élévation OLED** | « l'ombre est **réduite** à `0 0 0 .5` » | `elev-1: 0 1px 2px rgba(0,0,0,.45)` · `elev-2: 0 4px 12px rgba(0,0,0,.5)` · `elev-3: 0 24px 48px -12px rgba(0,0,0,.65)` | ⚠️ **Écart de valeur** : une **diffusion sombre** a été conservée au lieu d'une **dalle plate**. Le **liseré** et la **diffusion claire** restent **supprimés** — l'objectif (aucune ombre « clay » en OLED) est **atteint** |
+| 3 ter | **Noms `shadow-clay*`** | « les **6** ombres `shadow-clay*` sont **remplacées** » | les **6** noms **subsistent comme alias** (`shadow-clay` → `elev-1`, `shadow-clay-lg` → `elev-3`, les **4** autres → `elev-1`) | ⚠️ **Écart de forme** : le **mécanisme** est atteint (liseré **supprimé**), les **noms** restent pour les écrans non migrés. Les **5** occurrences résiduelles de `shadow-clay*` sont **hors périmètre refondu** (§ 13.4) |
+| 4 | **Échelle typographique** | **6** rôles, valeurs **30/36** · **20/28** · **16/24** · **15/22** · **13/18** · **12/16**, avec `tracking` | **identique** sur les **6** rôles et les **6** `tracking` | ✅ **Aucun** sur les **valeurs** |
+| 4 bis | **Forme des classes** | classes Tailwind **arbitraires** (`text-[30px] leading-9 tracking-[-0.02em] font-semibold`) | **classes de rôle** `type-display` · `type-title` · `type-heading` · `type-body` · `type-label` · `type-caption`, déclarées dans la **couche `components`** | ⚠️ **Écart de forme, volontaire et documenté dans le code** : `tailwind-merge` classifie un nom de taille **inconnu** (`display`, `title`) comme une **couleur** — l'utilitaire serait supprimé dès que l'appelant passe une classe de couleur. Les classes de rôle sont donc **plus sûres** que prévu |
+| 5 | **Rayons par rôle** | **5** : `r-control` **12** · `r-field` **10** · `r-card` **16** · `r-dialog` **20** · `r-pill` **9999** | **identique** — **204** occurrences des 5 utilitaires | ✅ **Aucun** sur les **5** rayons |
+| 5 bis | **Échelle historique** | (non spécifié) | `borderRadius` conserve `lg` · `md` · `sm` · `xl` · `2xl` · `3xl`, liés à `--radius: 1rem` | ⚠️ **Écart de forme, assumé** : c'est la raison pour laquelle **15** classes `rounded-2xl` / `rounded-3xl` subsistent **hors périmètre refondu** (§ 13.4) |
+| 6 | **États** | `hover` · `active` · `focus-visible` (anneau **2 px** + halo **4 px**, `outline-offset: 2 px`) · `disabled` | **identique** — `:focus-visible` global : `outline: 2px solid hsl(var(--ring))`, `outline-offset: 2px`, `box-shadow: 0 0 0 4px rgb(var(--ring) / 0.25)` | ✅ **Aucun** : anneau, halo et décalage sont **exactement** ceux du § 6.8 |
+| 7 | **Mouvement** | **3** durées (**120 / 180 / 240 ms**), **2** courbes (`--ease-out` · `--ease-in`), `prefers-reduced-motion` ⇒ durée nulle | **identique** — `--dur-fast` · `--dur-base` · `--dur-slow`, `--ease-out` · `--ease-in`, règle globale `transition-duration: 0.01ms` | ✅ **Aucun** |
+| 7 bis | **Framer Motion** (`V4`) | **à trancher** : aligner `Reveal` sur `--dur-slow` **ou** le retirer | **aligné** — `src/components/ui/reveal.tsx` : durée **240 ms**, courbe `--ease-out`, rendu **sans animation** sous `prefers-reduced-motion` | ✅ **Tranché par le livré** : option **(a)** de `V4`. `Reveal` est **conservé** (la recommandation `p6-recette` était **(b)**) |
+| 8 | **Densité** | `comfortable` **48 px** · `compact` **36 px** | **identique** — `--row-height: 3rem` / `2.25rem`, blocs `[data-density="comfortable"]` / `[data-density="compact"]` | ✅ **Aucun** |
+| 9 | **Couleurs de rôle** | `foreground` · `muted-foreground` · `secondary-foreground` · `primary` · `accent` · `destructive` · `ring` | **identiques** sur les **7** — y compris la **teinte destructrice inchangée** (`0 72% 45%`) et les **3** jetons de marque `UI-03` | ✅ **Aucun** |
+| 9 bis | **Teintes d'état** | `--destructive-hover` et `--destructive-subtle` seulement | **11** jetons ajoutés : `--primary-hover` · `--primary-active` · `--accent-hover` · `--accent-active` · `--destructive-hover` · `--destructive-active` · `--destructive-subtle` · `--success` · `--success-subtle` · `--warning` · `--warning-subtle` | ⚠️ **Ajout, non prévu** : nécessaire aux **états systématiques** du § 6.8. C'est la **re-tokenisation** du bandeau d'état du shift (`border-emerald-500/40` → `border-success/40`) qui a fait rougir la preuve `P32` — **adaptée à la forme**, jamais à son **fait métier** (`docs/RECETTE.md` § 4.12.2) |
+
+### 13.3 Les **5** patterns livrés — inventaire et emplacement
+
+| Pattern | **Spécifié** (§ 6.10) | **Livré** | Où | Verdict |
+| :--- | :--- | :--- | :--- | :---: |
+| **Tuile KPI** | chiffre clé + libellé + **sparkline** + delta ; `surface-1` + `border` + `elev-1`, **sans** icône 3D | **identique** — `KpiTile` (libellé `type-label`, valeur `type-title`, sparkline `role="img"` à libellé **réel**, précision `type-caption`), plus `pos-kpi-tile.tsx` et `inventory-kpi.tsx` | `src/components/analytics/pattern-kit.tsx` · `src/components/pos/pos-kpi-tile.tsx` · `src/components/inventory/inventory-kpi.tsx` — **12** fichiers consommateurs | ✅ |
+| **Squelette de chargement** | forme de la future donnée ; `surface-sunken` + `animate-pulse` borné, **arrêté** sous `prefers-reduced-motion` | **identique** — `Skeleton` (plan du creux) et `SkeletonRows` (lignes de tableau) | `src/components/ui/skeleton.tsx` · `src/components/analytics/pattern-kit.tsx` — **13** fichiers consommateurs | ✅ |
+| **État vide illustré** | visuel **WebP** (`UI-01`) + titre + action | **SVG inline** à dégradés, `aria-hidden="true"`, **5** variantes (`customers` · `search` · `debts` · `ledger` · `chart`), `useId` pour l'unicité des `id` SVG | `src/components/analytics/illustrated-empty-state.tsx` · `src/components/admin/illustrated-empty-state.tsx` · `src/components/inventory/inventory-empty-state.tsx` · `src/components/pos/pos-empty-state.tsx` — **21** fichiers consommateurs | ⚠️ **Écart de forme, justifié** : le CDC réserve le **WebP** aux **visuels 3D in-app** (`UI-01`) et la banque de visuels ne contient que **2** fichiers (`V13`). Le SVG lit les jetons `--brand-emerald` / `--brand-amber` : la palette de marque et le thème OLED sont respectés, et **aucun** fichier n'est chargé |
+| **Toast** | coin bas-droit, `role="status"`, auto-fermeture **4 s**, **animé** (`elev-3`) | **identique** — `TOAST_DURATION_MS = 4000`, `role="status"` + `aria-live="polite"`, `bg-surface-raised` + `shadow-elev-3`, provider **unique** monté par le shell | `src/components/ui/toast.tsx` · `src/components/pos/pos-toast.tsx` — **27** fichiers consommateurs | ✅ |
+| **En-tête de tableau collant** | `thead` `sticky top-0` + `surface-1` + `border` ; lisible au défilement | **identique**, dans une **zone de défilement bornée** (`max-h-[36rem] overflow-auto`) | **11** composants · **13** en-têtes : journal d'audit · journal d'audit des comptes · rapport d'anomalies · matrice des rôles · comptes · mouvements de stock · bons de commande · dépenses · remboursements · shifts · Rapport Z | ✅ |
+
+> **Le « panneau d'état vide »**, listé en 6ᵉ ligne du § 6.10, n'est **pas** un
+> pattern distinct : il est **couvert** par le pattern « état vide illustré »
+> (l'illustration **est** le panneau). Il n'y a donc **pas** de 6ᵉ pattern
+> livré — la liste du CDC `v2.32` en compte **5**, et **5** sont livrés.
+
+### 13.4 Le **delta réel**, mesuré
+
+> **La méthode.** `rg` sur `src/**` (mêmes marqueurs que le § 3 et le § 4),
+> appliqué à l'arbre **d'avant la phase 10** (référence `P9.8 bis`, commit
+> `4cbe457`) puis à l'arbre **livré**. Deux périmètres : le **périmètre
+> refondu** (`P10.1` → `P10.3`) et l'**ensemble de `src/**`**.
+
+| Marqueur | Périmètre refondu | `src/**` | Lecture |
+| :--- | ---: | ---: | :--- |
+| `rounded-2xl` + `rounded-3xl` (rayons **24 / 32 px**) | **156 → 1** | **171 → 16** | Le **1** du périmètre est une **mention dans un commentaire** (`src/app/admin/layout.tsx:32`). Les **15** autres sont dans `offline/**` (`p5-offline`), `(auth)/**`, `i18n/**` et la vitrine `/` (`p1-socle`) — **hors périmètre** |
+| `shadow-clay*` | **59 → 0** | **76 → 5** | **0** dans le périmètre refondu ; les **5** restantes sont hors périmètre (`p5-offline`, `p1-socle`) |
+| Classes de taille de police **brutes** | **675 → 8** | **727 → 62** | Les **8** du périmètre (dont **1** commentaire) sont **justifiées** : `text-base` sur les champs (contrainte iOS), `text-sm` sur la variante `sm` du bouton, `text-[10px]` sur le **reçu thermique** (format § 13.1 du CDC, hors périmètre) |
+| `text-sm` + `text-xs` (part « hors échelle ») | — | **631 → 45** (sur **863** usages typographiques) | **~87 % → 5,2 %** ; **0** occurrence **non justifiée** dans le périmètre refondu |
+| Rôles `type-*` | **0 → 801** | **0 → 801** | les **6** rôles sont désormais **la** façon d'écrire une taille |
+| Rayons **par rôle** (`rounded-control` … `rounded-pill`) | **0 → 204** | **0 → 204** | **5** rayons **par rôle** au lieu de **2** dominants |
+| Cibles tactiles | **284 → 281** relevées · **280 → 277** conformes | idem | écart **localisé** fichier par fichier (`docs/ACCESSIBILITE.md` § 2.1) ; **0** anomalie |
+| Couples de contraste mesurés | **22 → 36 → 40** | idem | **20** par thème (contre **11**, puis **18**) : les **11** paires historiques **inchangées** ; les **2** paires de la correction du **2026-12-21** (`destructive-text`/`destructive-subtle` · `border`/`surface-2`) **ajoutées** dans les **deux** thèmes |
+| `public/sw.js` | — | **43 004 → 43 219 o** | **78** entrées de précache (contre **75**), **0** HTML métier — **constaté**, comme prévu par `V12` |
+| Tests | — | **1 423 → 1 476** verts | **248** ignorés, **0** échec |
+| Campagne de preuve | — | **46 / 46** verte | `db:verify` **137/137** après **chacune** |
+
+#### 13.4.1 Les écarts **résiduels**, et leur cause
+
+| # | Écart | Cause | Nature | Qui peut agir |
+| :--- | :--- | :--- | :--- | :--- |
+| `R1` | **15** classes `rounded-2xl` / `rounded-3xl` et **5** `shadow-clay*` subsistent **hors périmètre refondu** | `offline/**` (dépôt `p5-offline`) et `(auth)/**` + `i18n/**` + vitrine `/` (dépôt `p1-socle`) : ces écrans n'étaient **pas** dans le périmètre de `P10.1` → `P10.3` | **périmètre**, non régression | `p5-offline` · `p1-socle` — une passe de mise en cohérence de ces écrans ferait passer le compteur global à **0** |
+| `R2` | **7** classes de taille de police brutes hors périmètre, dont **1** `text-[10px]` sur le **reçu thermique** | format § 13.1 (`TEMPLATE_RECU.md`, `FCT-407`) : le reçu est **hors périmètre UI** par construction | **justifié** | — |
+| `R3` | **3** occurrences de `text-base` / `text-sm` dans les primitives `ui/**` | `text-base` sur les champs de saisie : en dessous de **16 px**, iOS **zoome** la page à la prise de focus ; `text-sm` sur la variante `sm` du bouton | **justifié** | — |
+| `R4` | ~~Le couple `border` / `surface-2` en OLED vaut **2,82:1** (seuil **3:1**)~~ | jetons `--border` et plan 2 **inchangés** depuis `P5.3` : couple **jamais mesuré**, donc **hors** régression de la phase 10 | ✅ **CORRIGÉ le 2026-12-21** | **Architecte** — le jeton OLED `--border` passe de `240 5% 42%` à **`240 5% 48%`** ; le couple passe de **2,62:1** (valeur **re-mesurée** par le garde-fou) à **3,23:1** ≥ 3:1 (**Δ +0,61**) ; le garde-fou `quality:a11y` **mesure désormais** ce couple dans les **deux** thèmes (**20 / 20** paires, **40** mesures). La **pureté OLED** (`CTX-01`, `UI-09`) est préservée : **aucune** surface n'est touchée. `AN-P10.4-1` est **levé** — `docs/ACCESSIBILITE.md` § 8, `docs/RECETTE.md` § 4.14 |
+| `R5` | L'« état vide illustré » est un **SVG inline**, non un **WebP** | `UI-01` réserve le WebP aux visuels 3D in-app ; la banque de visuels ne compte que **2** fichiers (`V13`) | **justifié**, mais la réserve `V13` **reste ouverte** | **Architecte** — commande d'actifs ; sans elle, le pattern reste un aplat pour les cas non couverts |
+| `R6` | La **validation perceptive** n'est pas produite | aucun navigateur piloté dans le projet (`D17` de `P5.1`) | **réserve humaine**, non simulable | **Chef de projet** (revue) · **Recetteur** (relevé) — `docs/RECETTE.md` § 4.13.4 et § 6 |
+| `R7` | Les **16** occurrences restantes de `text-destructive` — le rôle `--destructive` employé comme **couleur de texte** — valent **≤ 4,15:1** sur les surfaces OLED : **sous le seuil 4,5:1** du texte. Valeur **pré-existante** (jeton OLED inchangé depuis `P5.3`) : la phase 10 ne l'a **pas** régressée, mais c'est la **première fois** que ces usages sont **mesurés**. | le rôle `--destructive` OLED (`0 72% 51%`) est le **fond solide** des boutons (texte blanc, **4,80:1**) — il n'est **pas** fait pour être un **texte** sur fond sombre | **consigné, non corrigé** — **décision attendue de l'architecte** | **Architecte** (arbitrage) · les agents des écrans concernés — le correctif minimal est l'**échange de classe** `text-destructive` → `text-destructive-text` (OLED : **6,76:1** sur le fond, **5,06:1** sur le plan 2). Détail : `docs/ACCESSIBILITE.md` § 8 (`AN-P10.6-2`), `docs/RECETTE.md` § 6 |
+
+> **Ce que cette passe finale ne fait pas.** Elle ne **corrige** rien : les
+> écarts `R1`, `R3`, `R5` sont **consignés**, `R4` a été **corrigé** par
+> l'architecte le **2026-12-21** (hors de ce dossier), `R7` est **consigné**
+> et **arbitrable** par l'architecte, et `R6` reste **entière**. Elle ne
+> modifie **aucun** verdict d'`AC` ni d'exigence, et le **bloc de signature
+> § 7** de `docs/SIGNOFF.md` reste **intact**.
+
+### 13.5 Les contrôles du jour — **2026-12-20**, passe `P10.5`
+
+| Commande | Résultat | Sortie |
+| :--- | :--- | :--- |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **476** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **153** liens vérifiés |
+| `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
+| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** fichiers de preuve cités, **193** présents, **0** introuvable |
+| `npm run quality:a11y` | ✅ | **0** anomalie — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **36** couples de contraste (**18** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px |
+| `npm test` | ✅ | **1 476** verts · **248** ignorés · **1 724** tests · **0** échec · **103** fichiers passés + **39** ignorés = **142** fichiers |
+| `npx tsc --noEmit` | ✅ | **0** erreur |
+| `npm run lint` | ✅ | **0** erreur, **0** avertissement |
+| `npm run db:verify` | ✅ | **137/137** |
+| `npm audit` | ✅ | **4** vulnérabilités (**1 critique**, **2 modérées**, **1 faible**) — **0** sur le paquet `next` |
+| `public/sw.js` | ✅ | **43 219 o** · **78** entrées de précache · **0** HTML métier |
+
+> **Le § 10** conserve le **relevé du 20/12/2026** de l'étape `P10.0` :
+> il est **daté** et n'est **pas** effacé. Les valeurs **du jour** sont
+> ci-dessus et, pour le **delta**, au § 13.4.
+
+### 13.6 La passe du **2026-12-21** — les **deux** paires de contraste **corrigées** et **mesurées**
+
+> **Ce que cette passe est.** L'architecte a **corrigé** — au lieu de les
+> consigner — les **deux** couples de contraste sous le seuil relevés en
+> phase 10. Le garde-fou `quality:a11y` a été **étendu** pour les
+> **mesurer**, les **26** fichiers échangés ont été **vérifiés**, et la
+> campagne a été **rejouée en entier**. **Aucun** verdict d'`AC` ni
+> d'exigence n'est modifié.
+
+| Couple | Avant | Après | Seuil | Δ | Qui |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `destructive-text` / `destructive-subtle` — OLED | **3,49:1** | **5,69:1** | 4,5 | **+2,20** | **architecte** — nouveau rôle `--destructive-text` (`0 72% 68%`) |
+| `destructive-text` / `destructive-subtle` — clair | **5,04:1** | **5,04:1** | 4,5 | **0,00** | idem (le thème clair était **déjà** conforme) |
+| `border` / `surface-2` — OLED | **2,62:1** | **3,23:1** | 3,0 | **+0,61** | **architecte** — jeton `--border` (`240 5% 42%` → **`240 5% 48%`**) |
+| `border` / `surface-2` — clair | **3,28:1** | **3,28:1** | 3,0 | **0,00** | idem (déjà conforme) |
+
+| Contrôle | Résultat | Sortie |
+| :--- | :--- | :--- |
+| `npm run quality:a11y` | ✅ | **0** anomalie — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **40** couples de contraste (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px |
+| `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
+| `npm test` | ✅ | **1 476** verts · **248** ignorés · **1 724** tests · **0** échec · **103** fichiers passés + **39** ignorés = **142** fichiers · **101,53 s** |
+| `npx tsc --noEmit` / `npm run lint` | ✅ | **0** erreur · **0** erreur, **0** avertissement |
+| `npm run db:verify` | ✅ | **137/137** — et après **chacune** des **46** itérations |
+| `npm run build` | ✅ | **exit 0** · `public/sw.js` **43 219 o** · **78** entrées de précache · **0** HTML métier |
+| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** fichiers de preuve cités, **193** présents, **0** introuvable |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **519** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **153** liens vérifiés |
+| Campagne | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **9 min 50 s** (06:53:58 → 07:03:48) |
+
+> **Ce que cette passe change dans le dossier.** `R4` est **corrigé** (§
+> 13.4.1) ; `R7` est **ajouté** — les **16** `text-destructive` restants,
+> **≤ 4,15:1** sur les surfaces OLED. Les **compteurs** de contraste
+> passent de **36** à **40** mesures (**20** par thème) ; les **seuils** sont
+> **inchangés** et les **18** paires précédentes sont **inchangées** : le
+> garde-fou est **étendu**, jamais **relâché**. La **validation perceptive**
+> (`R6`) reste **entière** et **non simulée**, et le **bloc de signature §
+> 7** de `docs/SIGNOFF.md` reste **intact**.
+
+---
+
+*Fin du dossier — lot de mesure `p6-recette`, étape 1/5 de la phase 10 ; passe finale `P10.5` au § 13.*
 *Aucun fichier de code n'a été modifié ; seul `docs/DESIGN_AUDIT.md` a été **créé** et les **compteurs** de `docs/QUALITE.md` et `docs/RECETTE.md` ont été **recalés**.*
 *Mise à jour du **20/12/2026** (passe documentaire `p6-recette` — *recalage des renvois de version du CDC*) : l'amendement `v2.32` a été **ratifié et appliqué** (§ 9) ; les renvois de version de `docs/**` et de `README.md` ont été **recalés** sur `v2.32` ; les **compteurs** de `docs/QUALITE.md` § 3.1 / § 7.1 et de `docs/RECETTE.md` § 5.0 ont été **re-mesurés**. **Aucun** verdict d'`AC` ni d'exigence n'est modifié, et le **bloc de signature § 7** de `docs/SIGNOFF.md` reste **intact**.*
 *Mise à jour du **20/12/2026** (sous-lot **`P10.4`** — *non-régression & accessibilité*) : les **risques** de ce dossier sont **tranchés** par la mesure. `A6` (**densité compacte**) : le garde-fou `quality:a11y` **contrôle désormais** la densité — **9** régions compactes relevées, **0** cible tactile servie par une ligne de **36 px** (dents `M-A11Y-7` et `M-A11Y-8`). `A7` (**classes arbitraires**) : la table des hauteurs de ligne résout désormais les **rôles `type-*`** et les **tailles arbitraires** (`text-[15px]`) — le champ de note de ligne est **mesuré** à **56 px**. `C3`/`C5` (**comptages**) : les **3** preuves rougees ont été **isolées** et **adaptées à la forme** (§ 4.12.2 de `docs/RECETTE.md`) — **aucune** n'affaiblit son fait métier. `D1`/`V2` (**mesures OLED**) : le garde-fou mesure désormais **18** paires OLED (au lieu de **11**) — **18/18** ≥ AA ; le couple `border / surface-2` en OLED (**2,82:1**) reste **hors garde-fou** et est **consigné** (`AN-P10.4-1`, `docs/ACCESSIBILITE.md` § 8). `F2` (**précache**) : le précache passe de **75** à **78** entrées, `public/sw.js` de **43 004** à **43 219 o**, **0** HTML métier — **constaté**, comme prévu par `V12`. La **campagne** est **46/46** verte (`db:verify` **137/137** après **chacune**, **7 min 07 s**). **Aucun** verdict d'`AC` ni d'exigence n'est modifié, et le **bloc de signature § 7** de `docs/SIGNOFF.md` reste **intact**.*
+*Mise à jour du **21/12/2026** (passe de recette `p6-recette` — *correction des **deux** paires de contraste*) : les **deux** couples sous le seuil relevés en phase 10 sont **corrigés** par l'architecte — le jeton OLED `--border` (`240 5% 42%` → **`240 5% 48%`**) et le **nouveau rôle** `--destructive-text` (+ utilitaire Tailwind `text-destructive-text` + échange de classe dans les **26** fichiers) ; le garde-fou `quality:a11y` **mesure désormais** ces **2** couples dans les **deux** thèmes — **40** couples (**20** par thème, contre **36**), **0** anomalie, **delta** (avant → après) **affiché** (`border`/`surface-2` OLED **2,62:1 → 3,23:1**, **Δ +0,61** ; `destructive-text`/`destructive-subtle` OLED **3,49:1 → 5,69:1**, **Δ +2,20**) — et **2** dents contrôlées (`M-A11Y-10`, `M-A11Y-11`) prouvent que les **2** couples sont **opposables** ; les **26** fichiers échangés sont **vérifiés** (**0** non-conforme : fond, bordure, `role="alert"`, `aria-live` **intacts**) ; la **campagne** est **46/46** verte (`db:verify` **137/137** après **chacune**, **9 min 50 s**). `R4` est **corrigé** (§ 13.4.1), `R7` est **ajouté** (§ 13.4.1). **Aucun** verdict d'`AC` ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, les **2** réserves de terrain (`AC-01`, `AC-13`) **restent entières**, la **validation perceptive** **reste entière** et **non simulée**, et le **bloc de signature § 7** de `docs/SIGNOFF.md` reste **intact**.*

@@ -71,6 +71,7 @@ const config: Config = {
           hover: "hsl(var(--destructive-hover))",
           active: "hsl(var(--destructive-active))",
           subtle: "hsl(var(--destructive-subtle))",
+          text: "hsl(var(--destructive-text))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",

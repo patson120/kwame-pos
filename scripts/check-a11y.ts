@@ -12,7 +12,7 @@
  * | :--- | :--- | :--- |
  * | 1 | **Primitives du design system** | une primitive interactive livrée ne garantit plus **48 px**, ou l'échelle typographique perd un rôle (`type-*`) |
  * | 2 | **Cibles tactiles livrées** | une cible interactive des écrans critiques ne garantit pas **48 px** en **hauteur comme en largeur**, ou une primitive voit sa garantie **réduite** par l'appelant |
- * | 3 | **Contrastes AA** | un couple texte/fond du design system descend sous **AA** (4,5:1) ou sous **3:1** (composants) — **18 paires par thème**, **36** mesures |
+ * | 3 | **Contrastes AA** | un couple texte/fond du design system descend sous **AA** (4,5:1) ou sous **3:1** (composants) — **20 paires par thème**, **40** mesures |
  * | 4 | **Structure « une main »** | la barre basse, le Bottom Sheet du panier, le clavier PIN ou la modale PIN Manager disparaissent |
  * | 5 | **Densité compacte** | une cible tactile est servie par une ligne de densité **compacte** (**36 px**), ou la densité confortable perd ses **48 px** |
  *
@@ -50,6 +50,35 @@
  * (l'interligne de `text-xl` est **corrigé** de **32 px** à **28 px**, la
  * valeur réelle de Tailwind — un **durcissement**, jamais un relâchement),
  * et le contrôle de densité **s'ajoute** aux contrôles existants.
+ *
+ * ## Extension du **2026-12-21** — la correction des deux paires de contraste
+ *
+ * L'architecte a corrigé **deux** couples précédemment sous le seuil :
+ *
+ * | Couple | Avant | Après | Seuil |
+ * | :--- | ---: | ---: | ---: |
+ * | `destructive-text` / `destructive-subtle` (thème clair) | **5,04:1** | **5,04:1** | 4,5 |
+ * | `destructive-text` / `destructive-subtle` (thème OLED) | **3,49:1** | **5,69:1** | 4,5 |
+ * | `border` / `surface-2` (thème clair) | **3,28:1** | **3,28:1** | 3,0 |
+ * | `border` / `surface-2` (thème OLED) | **2,62:1** | **3,23:1** | 3,0 |
+ *
+ * Le garde-fou **mesure** désormais ces couples — il ne les suppose pas
+ * conformes : chaque valeur affichée est **recalculée** à partir des jetons
+ * **réellement servis** par `src/app/globals.css`. Le **delta** (avant /
+ * après) est **rapporté** dans la sortie : la référence « avant » est
+ * **informatrice**, elle n'est **jamais** opposée — seul le ratio **mesuré**
+ * l'est.
+ *
+ * | Contrôle | Avant | Après |
+ * | :--- | :--- | :--- |
+ * | Contrastes mesurés | **18** paires × 2 thèmes = **36** | **20** paires × 2 thèmes = **40** |
+ * | Paires **ajoutées** | — | **2** par thème (`destructive-text`/`destructive-subtle` · `border`/`surface-2`) |
+ *
+ * Le couple `border` / `surface-2` en OLED était **volontairement absent**
+ * de la liste OLED : il était mesuré **2,62:1**, sous le seuil **3:1**, et
+ * l'ajouter rendait le garde-fou **rouge** sur un jeton **inchangé** du Mode
+ * ENEO. Le jeton `--border` OLED ayant été **corrigé** (`240 5% 42%` →
+ * `240 5% 48%`), le couple est désormais **mesuré** comme les autres.
  *
  * ## Ce que le script exige — la **largeur** est **bloquante**
  *
@@ -1158,6 +1187,15 @@ interface ContrastPair {
   readonly background: string;
   /** Ratio minimal exigé. */
   readonly minimum: number;
+  /**
+   * Ratio **de référence** constaté **avant** la correction du jeton.
+   *
+   * Cette valeur est **strictement informative** : elle est **affichée**
+   * (delta) mais **jamais opposée** — seul le ratio **mesuré** l'est. Elle
+   * documente ce que le garde-fou **voit** passer d'un état à l'autre, sans
+   * jamais pouvoir masquer une régression future.
+   */
+  readonly baseline?: number;
 }
 
 /**
@@ -1182,12 +1220,14 @@ const HISTORIC_CONTRAST_PAIRS: readonly ContrastPair[] = [
 ];
 
 /**
- * Les **7** paires ajoutées au **thème clair**.
+ * Les **9** paires ajoutées au **thème clair**.
  *
  * Elles couvrent les plans et les rôles que les 11 paires historiques ne
  * mesuraient pas : le **texte principal** sur les plans 2 et enfoncé, le
  * **texte atténué** sur les trois surfaces, la **bordure** et l'**anneau de
- * focus** sur la carte et le creux (`docs/DESIGN_AUDIT.md` § 6.5.3).
+ * focus** sur la carte et le creux (`docs/DESIGN_AUDIT.md` § 6.5.3), la
+ * **bordure** sur le plan 2 et le **texte destructif** sur le fond discret
+ * (`docs/ACCESSIBILITE.md` § 4).
  */
 const LIGHT_EXTRA_CONTRAST_PAIRS: readonly ContrastPair[] = [
   { label: "fg/surface-2", foreground: "foreground", background: "surface-2", minimum: AA_TEXT_RATIO },
@@ -1197,22 +1237,31 @@ const LIGHT_EXTRA_CONTRAST_PAIRS: readonly ContrastPair[] = [
   { label: "atténué/surface-2", foreground: "muted-foreground", background: "surface-2", minimum: AA_TEXT_RATIO },
   { label: "bordure/carte", foreground: "border", background: "surface-1", minimum: AA_COMPONENT_RATIO },
   { label: "focus/creux", foreground: "ring", background: "surface-sunken", minimum: AA_COMPONENT_RATIO },
+  /* Correction du 2026-12-21 — le couple mesuré, jamais supposé conforme. */
+  { label: "destructif/discret", foreground: "destructive-text", background: "destructive-subtle", minimum: AA_TEXT_RATIO, baseline: 5.04 },
+  { label: "bordure/surface-2", foreground: "border", background: "surface-2", minimum: AA_COMPONENT_RATIO, baseline: 3.28 },
 ];
 
 /**
- * Les **7** paires ajoutées au **thème OLED** (Mode ENEO).
+ * Les **9** paires ajoutées au **thème OLED** (Mode ENEO).
  *
  * Elles couvrent, dans le thème OLED, les plans et les rôles que les 11
  * paires historiques ne mesuraient pas : le **texte principal** sur les plans
  * 2 et enfoncé, le **texte atténué** sur les trois surfaces OLED, et l'**anneau
  * de focus** sur la carte et le plan 2 (`docs/DESIGN_AUDIT.md` § 6.5.4).
  *
- * > **Couverture — le couple `border / surface-2` est volontairement absent.**
- * > Mesuré, il vaut **2,82:1** en OLED (seuil composant : **3:1**) : l'ajouter
- * > comme contrôle rendrait le garde-fou rouge sur un jeton **inchangé** du
- * > Mode ENEO. Il est **consigné** au rapport de recette (`docs/RECETTE.md`)
- * > comme écart à valider par l'architecte ; il reste couvert par la preuve
- * > `src/lib/__tests__/design-system-contrast.test.ts` côté thème clair.
+ * > **Couverture — le couple `border / surface-2` est désormais mesuré.**
+ * > Il était **volontairement absent** : mesuré, il valait **2,62:1** en
+ * > OLED (seuil composant : **3:1**) et l'ajouter rendrait le garde-fou
+ * > **rouge** sur un jeton **inchangé** du Mode ENEO — le couple était
+ * > consigné comme écart (`AN-P10.4-1`). Le jeton `--border` OLED ayant été
+ * > **corrigé** (`240 5% 42%` → `240 5% 48%`), le couple est **désormais
+ * > mesuré** comme les autres : **3,23:1** ≥ 3:1. Le garde-fou **retrouve**
+ * > ainsi la symétrie entre les deux thèmes.
+ *
+ * En OLED, le plan 2 est l'alias de rôle `secondary` (les alias sont
+ * **dupliqués**, jamais chaînés — cf. `design-system-contrast.test.ts`) :
+ * c'est donc `secondary` qui est mesuré.
  */
 const DARK_EXTRA_CONTRAST_PAIRS: readonly ContrastPair[] = [
   { label: "fg/surface-2", foreground: "foreground", background: "secondary", minimum: AA_TEXT_RATIO },
@@ -1222,10 +1271,13 @@ const DARK_EXTRA_CONTRAST_PAIRS: readonly ContrastPair[] = [
   { label: "atténué/surface-2", foreground: "muted-foreground", background: "secondary", minimum: AA_TEXT_RATIO },
   { label: "focus/carte", foreground: "ring", background: "card", minimum: AA_COMPONENT_RATIO },
   { label: "focus/surface-2", foreground: "ring", background: "secondary", minimum: AA_COMPONENT_RATIO },
+  /* Correction du 2026-12-21 — le couple mesuré, jamais supposé conforme. */
+  { label: "destructif/discret", foreground: "destructive-text", background: "destructive-subtle", minimum: AA_TEXT_RATIO, baseline: 3.49 },
+  { label: "bordure/surface-2", foreground: "border", background: "secondary", minimum: AA_COMPONENT_RATIO, baseline: 2.62 },
 ];
 
 /**
- * Les **18** paires mesurées dans le **thème clair**.
+ * Les **20** paires mesurées dans le **thème clair**.
  */
 const LIGHT_CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...HISTORIC_CONTRAST_PAIRS,
@@ -1233,7 +1285,7 @@ const LIGHT_CONTRAST_PAIRS: readonly ContrastPair[] = [
 ];
 
 /**
- * Les **18** paires mesurées dans le **thème OLED**.
+ * Les **20** paires mesurées dans le **thème OLED**.
  */
 const DARK_CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...HISTORIC_CONTRAST_PAIRS,
@@ -1489,9 +1541,11 @@ function main(): void {
 
   let contrastChecked = 0;
   const contrastLines = new Map<string, string[]>();
+  const contrastCounts = new Map<string, number>();
 
   for (const [themeName, selector, pairs] of themes) {
     contrastLines.set(themeName, []);
+    contrastCounts.set(themeName, 0);
 
     const tokens = readThemeTokens(css, selector);
 
@@ -1513,9 +1567,23 @@ function main(): void {
       );
 
       contrastChecked += 1;
+      contrastCounts.set(themeName, (contrastCounts.get(themeName) ?? 0) + 1);
 
       const parts = contrastLines.get(themeName) ?? [];
-      parts.push(`${pair.label} ${ratio.toFixed(2)}`);
+
+      /*
+       * Le **delta** (avant / après correction du jeton) est **rapporté** :
+       * il documente ce que le garde-fou **voit** passer d'un état à l'autre.
+       * La référence « avant » est **informatrice** — seul le ratio
+       * **mesuré** est opposable (le seuil reste inchangé).
+       */
+      const difference = Number((ratio - (pair.baseline ?? 0)).toFixed(2));
+      const delta =
+        pair.baseline === undefined
+          ? ""
+          : ` (Δ ${difference > 0 ? "+" : difference < 0 ? "−" : ""}${Math.abs(difference).toFixed(2)} vs ${pair.baseline.toFixed(2)} avant correction)`;
+
+      parts.push(`${pair.label} ${ratio.toFixed(2)}${delta}`);
       contrastLines.set(themeName, parts);
 
       if (ratio < pair.minimum) {
@@ -1694,7 +1762,7 @@ function main(): void {
     `  Cibles conformes      : ${String(compliant)} · non-cibles / exemptées : ${String(exempt)} · réserves de largeur : 0 (largeur non garantie = anomalie bloquante)`,
   );
   console.log(
-    `  Contrastes mesurés    : ${String(contrastChecked)} couples (${String(themes.length)} thèmes × ${String(LIGHT_CONTRAST_PAIRS.length)} paires)`,
+    `  Contrastes mesurés    : ${String(contrastChecked)} couples (${themes.map(([themeName]) => `${themeName} ${String(contrastCounts.get(themeName) ?? 0)}`).join(" · ")})`,
   );
 
   for (const [themeName, parts] of contrastLines) {

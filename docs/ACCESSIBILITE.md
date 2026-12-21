@@ -8,7 +8,7 @@
 | **Date de recette** | 2026-11-27 |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:a11y` → `scripts/check-a11y.ts` |
-| **Mise à jour** | sous-lot **`P10.4`** — *non-régression & accessibilité de la phase 10 (design system « claymorphic modernisé »)*. Le garde-fou est **étendu** (jamais relâché) : **18** paires de contraste **par thème** (**36** mesures, contre **22**), **résolution de la hauteur de ligne** par les **rôles `type-*`** et les **tailles arbitraires** (`text-[15px]`), **contrôle de la densité compacte** (36 px, jamais sur une cible tactile) et **comptage de profondeur** des primitives (la garantie de 48 px n'est plus héritée par erreur). Compteurs **re-mesurés** : **281** cibles relevées · **277** conformes · **36/36** couples ≥ AA (§ 2, § 4, § 7, § 9). La mise à jour précédente (`P7.3`) avait rendu la **largeur** bloquante. |
+| **Mise à jour** | **2026-12-21 — passe de recette `p6-recette`** (*correction des deux paires de contraste* — garde-fou étendu, **40** couples) : les **deux** couples sous le seuil sont **corrigés** par l'architecte — le jeton OLED `--border` (`240 5% 42%` → **`240 5% 48%`**) et le **nouveau rôle** `--destructive-text` (texte rouge d'erreur **sur** le fond discret rouge) ; le garde-fou `npm run quality:a11y` **mesure désormais** ces **2** couples dans les **deux** thèmes — **20** paires par thème, **40** mesures (**0** anomalie) — et **rapporte le delta** (avant / après) ; l'écart **`AN-P10.4-1`** est **corrigé** (§ 8) ; le **sens de l'erreur** est **intact** dans les **26** fichiers échangés (fond, bordure, `role="alert"`, `aria-live` — vérifié). **Aucun** verdict de critère ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : sous-lot **`P10.5`** — *documentation & clôture de la phase 10* (passe documentaire, **2026-12-20**) : **compteurs re-mesurés** et **l'écart de compteur des cibles tactiles localisé fichier par fichier** (§ 2.1 — `284 → 281`, causes : sélecteur d'état de stock **4 → 3** pastilles · tri des dettes **5** options de `<Select>` → **5** pastilles · restructuration du carnet clients ; **garantie 48 px intacte, 0 anomalie**) ; **couche de garantie** du garde-fou décrite en § 7.3 (**36** paires de contraste · **6** rôles typographiques · densité compacte · héritage de garantie corrigé) ; **9** régions compactes (correction du **8** du § 2) ; § 5.1 recalé sur **281 / 277** et **36/36**. **Aucun** verdict de critère ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : sous-lot **`P10.4`** — *non-régression & accessibilité de la phase 10 (design system « claymorphic modernisé »)*. Le garde-fou est **étendu** (jamais relâché) : **18** paires de contraste **par thème** (**36** mesures, contre **22**), **résolution de la hauteur de ligne** par les **rôles `type-*`** et les **tailles arbitraires** (`text-[15px]`), **contrôle de la densité compacte** (36 px, jamais sur une cible tactile) et **comptage de profondeur** des primitives (la garantie de 48 px n'est plus héritée par erreur). Compteurs **re-mesurés** : **281** cibles relevées · **277** conformes · **36/36** couples ≥ AA (§ 2, § 4, § 7, § 9). La mise à jour précédente (`P7.3`) avait rendu la **largeur** bloquante. |
 
 ---
 
@@ -19,7 +19,7 @@
 | **Cibles tactiles** | extraction **statique** des éléments interactifs du JSX livré (balises HTML interactives + primitives du design system), puis **calcul** de la taille garantie à partir de l'**échelle Tailwind déclarée** (`touch` = 3rem = 48 px, `n` = n × 4 px, `[Nrem]` = N × 16 px, `[Npx]` = N px) — en **hauteur comme en largeur** | `src/components/**` |
 | **Primitives** | la garantie de 48 px est **contrôlée à la source** : `Button`, `Input`, `SelectTrigger`, `Dialog`, `PinPad` doivent porter leur classe tactile ; l'**héritage** de cette garantie est déterminé par un **comptage de profondeur** des balises (`P10.4`) : une balise **auto-fermante** (`<Button … />`) n'ouvre **pas** de primitive | `src/components/ui/**` |
 | **Largeur garantie** | une cible interactive doit **garantir** 48 px de largeur : par `min-w-…` ≥ 48 px, par `w-…` ≥ 48 px, par largeur fluide, ou par héritage d'une primitive. Une classe `min-w-0` / `min-w-px` **annule** la garantie : c'est une **anomalie**, pas une réserve | `src/components/**` |
-| **Contrastes** | formule **WCAG 2.1** (luminance relative) sur les jetons **réellement servis** par `src/app/globals.css`, dans les **deux** thèmes (clair et OLED) — **18 paires par thème** (`P10.4`) | `src/app/globals.css` |
+| **Contrastes** | formule **WCAG 2.1** (luminance relative) sur les jetons **réellement servis** par `src/app/globals.css`, dans les **deux** thèmes (clair et OLED) — **20 paires par thème** (`P10.4`, étendue le **2026-12-21**) | `src/app/globals.css` |
 | **Hauteur de ligne** | la hauteur d'un champ multi-lignes est **calculée** (`rows` × hauteur de ligne + padding) : la hauteur de ligne est résolue depuis l'**interligne explicite** (`leading-*`), la **taille arbitraire** (`text-[15px]`), l'**échelle Tailwind** (`text-xs` … `text-4xl`) ou le **rôle typographique** du design system (`type-body` → `--leading-body`), lus dans `src/app/globals.css` (`P10.4`) | `src/app/globals.css` |
 | **Densité** | la hauteur de ligne **compacte** (36 px) et la **confortable** (48 px) sont lues dans la feuille de style ; **aucune** cible tactile ne peut être servie par une ligne compacte (`P10.4`) | `src/app/globals.css` |
 | **Échelle tactile** | lue dans `tailwind.config.ts` (`spacing`, `minHeight`, `minWidth` → `touch`) : le garde-fou mesure l'échelle **livrée**, pas une valeur supposée | `tailwind.config.ts` |
@@ -40,9 +40,9 @@
 | Cibles **non-cibles / exemptées** (champ caché, classe dynamique, case à cocher dont la cible est le `<label>`) | **4** |
 | **Réserves de largeur** | **0** — une largeur non garantie est une **anomalie bloquante** (sortie **1**), pas une réserve |
 | **Cibles < 48 px** (hauteur ou largeur) | **0** |
-| Couples texte/fond mesurés | **36** (2 thèmes × **18** paires) |
+| Couples texte/fond mesurés | **40** (2 thèmes × **20** paires) |
 | Couples sous **AA** | **0** |
-| Régions de **densité compacte** contrôlées | **8** · **0** cible tactile servie par une ligne de 36 px |
+| Régions de **densité compacte** contrôlées | **9** · **0** cible tactile servie par une ligne de 36 px |
 | Rôles typographiques (`type-*`) vérifiés | **6 / 6** déclarés dans `src/app/globals.css` |
 | Cibles dont la hauteur de ligne est résolue | **13 / 281** |
 
@@ -50,10 +50,32 @@
 largeur —, aucun contraste sous AA, aucune cible tactile servie par la
 densité compacte).
 
+> **Compteurs re-mesurés le 2026-12-21** (passe de recette `p6-recette` —
+> *correction des deux paires de contraste*) : `npm run quality:a11y` mesure
+> **281** cibles relevées et **277** conformes (inchangé — la correction
+> porte sur des **jetons de couleur**, pas sur la géométrie des cibles), et
+> **40** couples de contraste (**20** par thème, contre **36**) — **0** sous
+> AA. Les **11** paires historiques restent **inchangées** (mêmes jetons,
+> mêmes seuils) ; les **2** paires ajoutées par thème sont **mesurées**,
+> jamais supposées conformes :
+>
+> | Couple ajouté | Thème clair | Thème OLED | Seuil | Δ OLED (avant → après) |
+> | :--- | ---: | ---: | ---: | ---: |
+> | `destructive-text` / `destructive-subtle` (texte) | **5,04:1** | **5,69:1** | 4,5 | **3,49 → 5,69** (**+2,20**) |
+> | `border` / `surface-2` (composant) | **3,28:1** | **3,23:1** | 3,0 | **2,62 → 3,23** (**+0,61**) |
+>
+> Le **delta** est **affiché par le garde-fou** lui-même : la référence
+> « avant » est **informatrice**, seul le ratio **mesuré** est opposable.
+> Le couple `border` / `surface-2` **n'était pas mesuré** en OLED (il était
+> **volontairement absent** de la liste OLED : il valait **2,62:1**, sous le
+> seuil, et l'ajouter rendait le garde-fou rouge sur un jeton inchangé) ;
+> le jeton `--border` OLED ayant été **corrigé**, il est **désormais
+> mesuré** — les deux thèmes sont **symétriques** (**20 / 20**).
+>
 > **Compteurs re-mesurés le 2026-12-20** (sous-lot **`P10.4`**, après la
 > refonte du design system — `CDC v2.32` § 4.3) : `npm run quality:a11y`
 > mesure **281** cibles relevées et **277** conformes, là où ce dossier
-> annonçait **284** / **280**. L'écart de **−3** cibles porte sur la
+> annonçait **284** / **280**. L'écart de **−3** porte sur la
 > **restructuration des écrans** (`P10.1` → `P10.3`) : le relevé est
 > **statique** et suit le JSX livré. Les **21** écrans du § 3 qui n'ont pas
 > bougé portent **exactement** le même nombre de cibles qu'au relevé du
@@ -67,6 +89,40 @@ densité compacte).
 > historiques sont **conservées à l'identique** (mêmes jetons, mêmes
 > seuils) : le garde-fou passe de **22** à **36** mesures, il ne **relâche**
 > rien.
+>
+> ### 2.1 L'écart de compteur des cibles tactiles — **284 → 281**, mesuré fichier par fichier
+>
+> L'écart de **−3** n'est **pas** une dérive : il est **localisé**, **nommé**
+> et **sans effet sur la garantie**. Il a été **re-mesuré** le **2026-12-20**
+> en appliquant le **garde-fou actuel** à l'arbre **d'avant la phase 10**
+> (référence : `P9.8 bis`, commit `4cbe457`), puis à l'arbre livré. Les deux
+> mesures ont été faites avec le **même** garde-fou : l'écart est donc
+> imputable au **code**, non à l'outillage.
+>
+> | Fichier | Avant | Après | Δ | Cause lisible |
+> | :--- | ---: | ---: | ---: | :--- |
+> | `src/components/inventory/product-filters.tsx` | **9** | **8** | **−1** | **Sélecteur d'état de stock** : la liste déroulante (`SelectTrigger` + `SelectItem` = **4** cibles) devient une **rangée de 3 pastilles** (`RG-003`) — **3** cibles. Le **gain** est sémantique : les trois états sont visibles d'un coup d'œil. |
+> | `src/components/customers/customer-debts-panel.tsx` | **4** | **3** | **−1** | **Tri des dettes** : les **5** options de la liste déroulante (`SelectTrigger` + `SelectItem` = **2** cibles statiques) deviennent **5 pastilles** (`Button ghost` 48 px, `aria-pressed`) — **1** cible statique. Le **gain** est sémantique : le tri actif est visible sans ouvrir un menu. |
+> | `src/components/customers/customer-history-view.tsx` | **5** | **1** | **−4** | Les **4** boutons de **pagination** (« Précédent » / « Suivant », pour les ventes **et** pour les dettes) **quittent** la vue : la pagination est **extraite** dans un composant dédié. |
+> | `src/components/customers/customer-history-pagination.tsx` | **0** | **2** | **+2** | Nouveau composant (extraction de `P10.3`) : la **pagination** de l'historique client — rendu **deux fois** (ventes et dettes), **2** cibles statiques. |
+> | `src/components/customers/customers-manager.tsx` | **7** | **8** | **+1** | Le carnet gagne une **action** : le bouton « Créer un compte » est **aussi** proposé par l'**état vide illustré** (pattern de la phase 10) — une cible tactile **supplémentaire**, pas une suppression. |
+> | **Total** | **284** | **281** | **−3** | **0** cible sous 48 px · **0** réserve de largeur · **0** anomalie. |
+>
+> **La garantie de 48 px est intacte.** Les **−3** portent sur la **forme**
+> du sélecteur (liste déroulante → pastilles), pas sur sa **taille** : chaque
+> pastille porte `min-h-touch` **et** `min-w-touch`, et chaque cible
+> conservée l'est aussi. Le garde-fou le **prouve** : **0** cible sous
+> **48 px** en hauteur comme en largeur, **0** réserve de largeur, **0**
+> anomalie.
+>
+> **Ce que l'écart n'est pas.** Il n'est **pas** une régression d'accessibilité
+> : les **23** écrans critiques du § 3 sont **tous** à **0** anomalie, et les
+> **21** écrans qui n'ont pas bougé portent **exactement** le même nombre de
+> cibles qu'au relevé du **30/11/2026**. Il n'est **pas** non plus imputable au
+> garde-fou : l'**ancien** et le **nouveau** garde-fou rendent **284 / 280**
+> sur le même arbre — la correction du **comptage de profondeur** de
+> l'héritage de garantie (`P10.4`, **690** faux positifs supprimés) a durci
+> le contrôle **sans** déplacer le compteur.
 >
 > Les relevés antérieurs (30/11/2026, `P6.4` et `P7.3`) sont **conservés**
 > ci-après : ils sont **datés** et ne sont pas effacés.
@@ -183,6 +239,8 @@ pour les composants graphiques (WCAG 1.4.11).
 | anneau de focus / surface enfoncée (composant) | **3,25** | — | 3,0 | ✅ |
 | anneau de focus / carte (composant) | — | **9,66** | 3,0 | ✅ |
 | anneau de focus / surface 2 (composant) | — | **7,76** | 3,0 | ✅ |
+| texte destructif / fond discret rouge | **5,04** | **5,69** | 4,5 | ✅ |
+| bordure / surface 2 (composant) | **3,28** | **3,23** | 3,0 | ✅ |
 
 **Aucun couple sous le seuil.** Le thème OLED (Mode ENEO, `UI-09`) est
 **contrôlé au même niveau** que le thème clair.
@@ -197,16 +255,30 @@ pour les composants graphiques (WCAG 1.4.11).
 > OLED) couvre les **24** couples distincts de la spécification ; le
 > garde-fou en couvre **23** à lui seul.
 >
-> **Un couple reste hors garde-fou : `border / surface-2` en OLED.** Mesuré,
-> il vaut **2,82:1** — sous le seuil **3:1** des composants. L'ajouter comme
-> contrôle rendrait le garde-fou rouge sur un jeton **inchangé** du Mode
-> ENEO : le couple est **consigné** au § 8 comme **point à valider** par
-> l'architecte (il reste couvert par la preuve côté thème clair :
-> **3,28:1**).
+> **Les 2 paires ajoutées par thème le 2026-12-21.** Le garde-fou passe de
+> **18** à **20** paires par thème (**40** mesures) : le **texte destructif**
+> sur le **fond discret rouge** et la **bordure** sur le **plan 2**. Ces
+> deux couples étaient **sous le seuil** et sont **désormais corrigés** par
+> l'architecte (§ 8) — le garde-fou les **mesure** désormais, il ne les
+> supposait pas conformes :
 >
-> Les valeurs de ce tableau sont celles **du jour** (`P10.4`) : les jetons
-> du thème clair ont été **re-tokenisés** par `P10.1` (neutres froids,
-> `220`), d'où l'écart avec le relevé du 30/11/2026.
+> | Couple | Thème clair | Thème OLED | Seuil | Avant (OLED) | Δ (OLED) |
+> | :--- | ---: | ---: | ---: | ---: | ---: |
+> | `destructive-text` / `destructive-subtle` | **5,04:1** | **5,69:1** | 4,5 | **3,49:1** | **+2,20** |
+> | `border` / `surface-2` | **3,28:1** | **3,23:1** | 3,0 | **2,62:1** | **+0,61** |
+>
+> **Le couple `border / surface-2` n'est plus hors garde-fou.** Il en était
+> **volontairement absent** de la liste OLED : mesuré, il valait **2,62:1**
+> (sous le seuil **3:1**), et l'ajouter rendait le garde-fou rouge sur un
+> jeton **inchangé** du Mode ENEO — il était **consigné** comme écart
+> `AN-P10.4-1` (§ 8). Le jeton `--border` OLED ayant été **corrigé**
+> (`240 5% 42%` → `240 5% 48%`), le couple est **désormais mesuré** dans
+> **les deux** thèmes : le garde-fou retrouve sa **symétrie** (**20 / 20**).
+>
+> Les valeurs de ce tableau sont celles **du jour** (`P10.4` + correction du
+> **2026-12-21**) : les jetons du thème clair ont été **re-tokenisés** par
+> `P10.1` (neutres froids, `220`), d'où l'écart avec le relevé du
+> 30/11/2026.
 
 ---
 
@@ -220,7 +292,7 @@ pour les composants graphiques (WCAG 1.4.11).
 
 | Garantie | Preuve |
 | :--- | :--- |
-| **Cibles ≥ 48 px en hauteur comme en largeur** sur toute cible interactive livrée | `npm run quality:a11y` → **284** cibles relevées, **280** conformes, **0** sous 48 px, **0** réserve de largeur ; garde-fou `scripts/check-a11y.ts` |
+| **Cibles ≥ 48 px en hauteur comme en largeur** sur toute cible interactive livrée | `npm run quality:a11y` → **281** cibles relevées, **277** conformes, **0** sous 48 px, **0** réserve de largeur ; garde-fou `scripts/check-a11y.ts` — l'écart de compteur **284 → 281** est **localisé** (§ 2.1) |
 | **Largeur ≥ 48 px garantie explicitement** sur les cibles du geste de caisse (pastilles de catégorie, coupures rapides) | `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) ; `min-w-touch` sur les **2** pastilles de catégorie, classe `min-w-0` **retirée** du bouton de coupure rapide (la primitive `Button` garde sa garantie) — sous-lot `P7.3` |
 | **Échelle tactile déclarée** à 3rem = 48 px (`spacing`, `minHeight`, `minWidth`) | `tailwind.config.ts` — contrôlé par le garde-fou |
 | **Navigation au bas** de l'écran (barre basse) sur mobile, cibles `min-h-touch` | `src/components/shell/bottom-nav.tsx` — contrôle structurel du garde-fou |
@@ -228,8 +300,8 @@ pour les composants graphiques (WCAG 1.4.11).
 | **Modale PIN Manager superposée** : le caissier **ne quitte jamais** l'écran de caisse (`SEC-02`) | `src/components/pos/pin-manager-dialog.tsx` — contrôle structurel du garde-fou |
 | **Clavier PIN à grandes touches** (80 px de hauteur) | `src/components/ui/pin-pad.tsx` (`min-h-20`) — contrôle structurel du garde-fou |
 | **Aucun geste obligatoire** : chaque geste a un **équivalent bouton** | swipe de ligne → bouton de suppression (`src/components/pos/cart-line-item.tsx`) et boutons de remise rapide 5 % / 10 % (`src/components/pos/cart-line-popover.tsx`) ; gestures de ticket → barre d'actions (`src/components/pos/ticket-actions-bar.tsx`) |
-| **Contrastes AA** dans les deux thèmes | § 4 — **22/22** couples conformes |
-| **Focus visible** au clavier (navigation au clavier) | `src/app/globals.css` — `:focus-visible` avec contour de 2 px |
+| **Contrastes AA** dans les deux thèmes | § 4 — **40/40** couples conformes (**20** par thème) |
+| **Focus visible** au clavier (navigation au clavier) | `src/app/globals.css` — `:focus-visible` avec contour de 2 px **et** halo de 4 px (règle globale unique) |
 
 ### 5.2 Ce qui relève de l'**ergonomie humaine** (réserve)
 
@@ -274,7 +346,7 @@ Le script `scripts/check-a11y.ts` échoue si l'accessibilité tactile
 | :--- | :--- | :--- |
 | 1 | **Échelle tactile et primitives** | l'échelle `touch` de `tailwind.config.ts` n'est plus à 3rem, ou une primitive du design system ne porte plus sa garantie, ou un **rôle typographique** (`type-*`) n'est plus déclaré dans la feuille de style |
 | 2 | **Cibles tactiles livrées** | une cible interactive ne garantit **pas** 48 px en **hauteur comme en largeur** : dimension **explicite** sous 48 px, hauteur d'un champ multi-lignes (`rows`) **non résolue** ou **sous 48 px**, largeur **non garantie** (absence de `min-w-…`/`w-…` ≥ 48 px sur une cible non-primitive) ou largeur **annulée** par l'appelant (`min-w-0`) ; ou une primitive voit sa garantie **réduite** par l'appelant |
-| 3 | **Contrastes AA** | un couple texte/fond descend sous 4,5:1 (texte) ou 3:1 (composant), dans l'un des deux thèmes — **18 paires par thème**, **36** mesures |
+| 3 | **Contrastes AA** | un couple texte/fond descend sous 4,5:1 (texte) ou 3:1 (composant), dans l'un des deux thèmes — **20 paires par thème**, **40** mesures |
 | 4 | **Structure « une main »** | la barre basse, le Bottom Sheet du panier, le clavier PIN ou la modale PIN Manager disparaissent |
 | 5 | **Densité compacte** (`P10.4`) | la densité **confortable** perd ses 48 px, la densité **compacte** cesse d'être distinguishable de la confortable, ou une **cible tactile** est servie par une ligne **compacte** (36 px) — soit en prenant sa hauteur dans la hauteur de ligne (`h-row` / `min-h-row`), soit sans garantie **propre** de 48 px |
 
@@ -301,8 +373,27 @@ densité) et un code de sortie **0** (conforme) ou **1** (anomalie).
 > garantie qu'il n'a pas ; sa hauteur est désormais **mesurée** —
 > **56 px** (2 lignes × 22 px + 12 px de padding), grâce à la résolution du
 > rôle `type-body` → `--leading-body`. Le relevé reste à **0 anomalie**.
-
-### 7.1 Les dents du garde-fou — mutations contrôlées
+>
+> ### 7.0 Le delta du **2026-12-21** — les deux paires corrigées, **mesurées**
+>
+> Le garde-fou est **étendu** une seconde fois, après la correction des
+> **deux** couples sous le seuil :
+>
+> | Contrôle | Avant | Après |
+> | :--- | :--- | :--- |
+> | Contrastes mesurés | **36** (18 × 2 thèmes) | **40** (20 × 2 thèmes) — les **18** paires précédentes sont **inchangées** (mêmes jetons, mêmes seuils) |
+> | Paires ajoutées | — | **2** par thème : `destructive-text` / `destructive-subtle` (texte) · `border` / `surface-2` (composant) |
+> | `border` / `surface-2` en OLED | **volontairement absent** (mesuré **2,62:1**, sous le seuil) | **mesuré** — **3,23:1** ≥ 3:1 (jeton `--border` OLED corrigé : `240 5% 42%` → `240 5% 48%`) |
+> | `destructive-text` / `destructive-subtle` en OLED | **jamais mesuré** (le texte d'erreur était porté par `--destructive` : **3,49:1**) | **mesuré** — **5,69:1** ≥ 4,5 (nouveau rôle `--destructive-text` : `0 72% 68%`) |
+> | Rapport du **delta** | — | la sortie affiche le **delta** (avant → après) de chaque paire corrigée ; la référence « avant » est **informatrice**, seul le ratio **mesuré** est **opposable** |
+>
+> **Le garde-fou n'a pas été relâché** : les seuils sont **inchangés**
+> (**4,5:1** pour le texte, **3:1** pour les composants), les **18** paires
+> précédentes sont **inchangées**, et les **2** nouvelles paires sont
+> **réellement mesurées** sur les jetons **servis** — une régression future
+> sur l'un de ces deux couples ferait **sortir le script en 1**.
+>
+> ### 7.1 Les dents du garde-fou — mutations contrôlées
 
 | Mutation | Régression introduite | Contrôle qui doit mordre | Exécution constatée |
 | :--- | :--- | :--- | :--- |
@@ -345,7 +436,53 @@ les **3** preuves adaptées) et `npm run quality:a11y` → **0 anomalie**.
 > étaient **impossibles** à voir (le garde-fou était **statique** et ne
 > calculait aucune densité).
 
+### 7.3 La **couche de garantie** du garde-fou — ce qui est désormais opposable
+
+> **Ce que cette couche est.** Le sous-lot `P10.4` n'a pas **relâché** le
+> garde-fou : il l'a **étendu** d'une **couche de garantie**, qui porte sur
+> **quatre** objets que le garde-fou **ne voyait** pas avant la refonte. Sans
+> elle, la refonte du design system aurait pu **dégrader** l'accessibilité
+> **sans que rien ne le voie**.
+
+| # | Objet de la garantie | Ce qui est désormais **opposable** | Contrôle | Dents |
+| :--- | :--- | :--- | :--- | :--- |
+| `G1` | **Couples de contraste** | **40** paires mesurées (**20** par thème) sur les jetons **réellement servis** — les **11** paires historiques sont **inchangées** (mêmes jetons, mêmes seuils) : le garde-fou **ne relâche rien**, il **ajoute** **29** mesures | Contrôle **3** | `M-A11Y-5` (anneau de focus clair : **2** anomalies, dont un couple **ajouté**) · `M-A11Y-6` (texte atténué OLED : **4** anomalies, dont **3** couples **ajoutés**) · `M-A11Y-10` et `M-A11Y-11` (les **2** couples corrigés le **2026-12-21**, § 7.4) |
+| `G2` | **Rôles typographiques** | Les **6** rôles `type-*` (`display` · `title` · `heading` · `body` · `label` · `caption`) doivent être **déclarés** dans `src/app/globals.css`, avec leurs jetons `--text-<rôle>` / `--leading-<rôle>` : un rôle **retiré** du design system fait **échouer** le garde-fou | Contrôle **1** | — (l'absence d'un rôle est un **échec** direct : les **6** anomalies « rôle typographique absent » sont levées en réintroduisant les **6** déclarations) |
+| `G3` | **Densité compacte** | La hauteur de ligne **compacte** (36 px) et la **confortable** (48 px) sont lues dans la feuille de style ; **9** régions compactes sont relevées et **aucune** cible tactile ne peut y être servie — ni en prenant sa hauteur dans la hauteur de ligne, ni sans garantie **propre** de 48 px | Contrôle **5** | `M-A11Y-7` (cible servie par la hauteur de ligne compacte) · `M-A11Y-8` (cible en région compacte sans garantie propre) |
+| `G4` | **Héritage de la garantie de primitive** | La garantie de 48 px n'est **plus héritée par erreur** : une balise **auto-fermante** (`<Button … />`) n'ouvre **pas** de primitive. Les **690** faux positifs du comptage hereditaire sont **supprimés** ; le champ de note de ligne (`src/components/pos/cart-line-popover.tsx:477`) est désormais **mesuré** — **56 px** | Contrôle **2** | `M-A11Y-9` (champ multi-lignes amputé d'une ligne : hauteur mesurée à **34 px**) |
+
+> **Ce que cette couche ne change pas.** Les **verdicts** restent les mêmes :
+> **0** cible sous 48 px en hauteur comme en largeur, **0** réserve de largeur,
+> **0** couple sous AA, **0** cible tactile en densité compacte, structure « une
+> main » préservée. La couche **ajoute** de la garantie ; elle ne **relâche**
+> rien. Et elle est **prouvée** : chacune de ses **4** branches a déjà fait
+> **échouer** le garde-fou sur une mutation contrôlée (§ 7.2).
+>
+> **Extension du 2026-12-21.** `G1` porte désormais **40** paires mesurées
+> (**20** par thème) : les **2** couples corrigés y sont **ajoutés** et
+> **opposables** (dents `M-A11Y-10` et `M-A11Y-11`, § 7.4). Le reste de la
+> couche est **inchangé**.
+
 ---
+
+### 7.4 Les dents du garde-fou étendu — mutations contrôlées (2026-12-21)
+
+| Mutation | Régression introduite | Contrôle qui doit mordre | Exécution constatée |
+| :--- | :--- | :--- | :--- |
+| `M-A11Y-10` | Le **texte destructif** du thème OLED retombe sur l'ancienne valeur (le rôle `--destructive-text` passe de `0 72% 68%` à `0 72% 51%` — `src/app/globals.css`) | Contrôle **3** — *contraste sous AA* (couple **ajouté**) | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[contraste sous AA] OLED — destructive-text / destructive-subtle = 3.49:1 (minimum 4.5:1)` — le couple mesuré **3,49:1** est **exactement** la valeur d'avant la correction : la mesure est **reproductible** |
+| `M-A11Y-11` | La **bordure** du thème OLED retombe sur l'ancienne valeur (`--border` passe de `240 5% 48%` à `240 5% 42%` — `src/app/globals.css`) | Contrôle **3** — *contraste sous AA* (couple **ajouté** — il était **volontairement absent** de la liste OLED) | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[contraste sous AA] OLED — border / secondary = 2.62:1 (minimum 3.0:1)` — la valeur d'avant la correction, **reproductible** |
+
+**Retour à l'état conforme** : les **2** mutations ont été **retirées**
+(`src/app/globals.css` vérifié **à l'octet près** — empreinte SHA-256
+`3bbed2d7…`, identique à l'état d'avant la première mutation) et
+`npm run quality:a11y` → **0 anomalie** (§ 9).
+
+> Ces **2** mutations **prouvent** que les **2** couples ajoutés sont
+> **opposables** : sans elles, une régression du jeton OLED `--border` ou du
+> rôle `--destructive-text` serait **invisible** (couple non mesuré) et le
+> garde-fou resterait **vert**. Les **seuils** n'ont pas été abaissés pour
+> les faire mordre : ce sont les **couples** qui ont été ajoutés.
+
 
 ## 8. Anomalies et points à valider
 
@@ -354,7 +491,9 @@ les **3** preuves adaptées) et `npm run quality:a11y` → **0 anomalie**.
 | `AN-P6.2-3` | La route **`/debts`** est déclarée dans la barre basse (`src/lib/shell/navigation.ts:171`) et dans la matrice de permissions (`src/server/auth/permissions.ts:103`), mais **aucune page** n'existe : `GET /debts` répond **404** (mesuré sur le serveur de production, session caissier authentifiée). L'entrée « Dettes » du geste de vente — une cible de **48 px**, conforme — **ne mène nulle part**. | **Moyenne** | `p1-socle` (navigation) / `p4-client` (page) | ✅ **Corrigée — sous-lot `P6.2 bis`** : `src/app/(admin)/debts/page.tsx` a été créée ; `GET /debts` répond **200** (mesuré par l'architecte sur le serveur de production, session `CASHIER`), l'écran rend la vue dettes (`FCT-703`) — liste triable 🟢🟡🔴, **jauge du plafond consommé**, relance WhatsApp, lien « Fiche client » ; **depuis `P7.2`**, l'**encaissement d'un remboursement** y est également proposé (bouton **≥ 48 px**, § 3) ; preuve `src/lib/__tests__/p62bis-http-proof.test.ts` (**6/6**, `P62BIS_HTTP_PROOF=1`). Les écrans `/debts` et `/customers` sont désormais **entièrement conformes** (§ 3). |
 | `AN-P6.2-8` | Les **3** cibles de la § 6 ont une hauteur garantie mais une **largeur** non prouvable statiquement. | **Faible** | `p3-caisse` (composants de caisse) | ✅ **Corrigée — sous-lot `P7.3`** : classe **`min-w-touch`** (3rem = 48 px) ajoutée aux **2** pastilles de catégorie (`src/components/pos/category-filter.tsx:78` et `:100`) et classe **`min-w-0` retirée** du bouton de coupure rapide (`src/components/pos/quick-denominations.tsx:63`), qui conserve ainsi la garantie `min-w-touch` de la primitive `Button`. Les **3** réserves de largeur sont **supprimées** (**0** réserve, **280** cibles conformes) ; la correction est **bornée à la largeur** (ni hauteur, ni design, ni libellé, ni mise en page). Preuve : `src/lib/__tests__/p73-tactile-width.test.ts` (**8/8**, `P73_HTTP_PROOF=1`). **Le garde-fou est durci** : une largeur non garantie est désormais une **anomalie** (sortie **1**) et non une réserve — dents prouvées en § 7.1 (`M-A11Y-3`, `M-A11Y-4`). |
 | `AN-P6.2-9` | Le **texte des liens en ligne** (par exemple « Retour » dans l'historique client) est **exempté** de la règle des 48 px : c'est l'exception « cible en ligne » de WCAG 2.5.8, mais elle **n'est pas** prouvée par le garde-fou (elle repose sur le style d=inline de l'élément). | **Faible** | `p4-client` / `p3-caisse` (composants concernés) | Si un lien en ligne devait devenir une action tactile, lui appliquer `min-h-touch min-w-touch`. **Aucune action requise** à ce stade : les liens en ligne sont des liens de navigation textuelle, pas des gestes de vente. |
-| `AN-P10.4-1` | Le couple **`border` / `surface-2`** (bordure par défaut sur le plan 2) vaut **3,28:1** en thème clair (✅ 1.4.11) mais **2,82:1** en thème OLED — **sous le seuil 3:1** des composants graphiques. Le jeton `--border` du Mode ENEO (`240 5% 42%`) et le plan 2 (`240 4% 16%`) sont **inchangés** depuis `P5.3` : ce n'est **pas** une régression de la phase 10, c'est un **couple jamais mesuré**. | **Faible** | `architecte` (arbitrage) / `p1-socle` (jetons, si un arbitrage est rendu) | **Consigné, non corrigé** : l'ajouter au garde-fou rendrait celui-ci **rouge** sur un jeton **inchangé** du Mode ENEO, dont la pureté OLED (`CTX-01`, `UI-09`) est une exigence. Le couple reste couvert par la preuve `design-system-contrast.test.ts` côté thème clair (**3,28:1**). **Décision attendue de l'architecte** : soit un assombrissement de `--border` en OLED (conséquence : le Mode ENEO s'assombrit encore), soit le maintien du statu quo avec la réserve tracée. **Aucune modification de jeton n'a été faite par ce lot.** |
+| `AN-P10.4-1` | Le couple **`border` / `surface-2`** (bordure par défaut sur le plan 2) vaut **3,28:1** en thème clair (✅ 1.4.11) mais **2,62:1** en thème OLED — **sous le seuil 3:1** des composants graphiques (le dossier annonçait **2,82:1** : la valeur **re-mesurée** par le garde-fou fait foi, l'écart de **0,20** portant sur la référence du dossier, pas sur le fond — dans les deux cas le couple était **sous le seuil**). Le jeton `--border` du Mode ENEO (`240 5% 42%`) et le plan 2 (`240 4% 16%`) étaient **inchangés** depuis `P5.3` : ce n'était **pas** une régression de la phase 10, c'était un **couple jamais mesuré**. | **Faible** | `architecte` (arbitrage) / `p1-socle` (jetons) | ✅ **Corrigée — le 2026-12-21, par l'architecte** : le jeton OLED `--border` passe de `240 5% 42%` à **`240 5% 48%`** (`src/app/globals.css`, bloc `.dark`) ; le couple passe de **2,62:1** à **3,23:1** ≥ 3:1 (**Δ +0,61**). Le garde-fou `npm run quality:a11y` **mesure désormais** le couple — il était **volontairement absent** de la liste OLED parce qu'il rendait le garde-fou rouge sur un jeton inchangé ; les **deux** thèmes sont **symétriques** (**20 / 20** paires). La correction porte sur **un seul jeton** : la **pureté OLED** (`CTX-01`, `UI-09`) est préservée (aucune surface n'est touchée). **Vérifié** : `npm run quality:a11y` → **0 anomalie**, **40/40** couples ≥ AA. |
+| `AN-P10.6-1` | Le **texte rouge d'erreur** posé sur le **fond discret rouge** (`text-destructive` sur `bg-destructive-subtle`) valait **5,04:1** en thème clair (✅ AA) mais **3,49:1** en thème OLED — **sous le seuil 4,5:1** du texte. Valeur **pré-existante** : la phase 10 ne l'a **pas** régressée (l'ancien `bg-destructive/10` mesurait le même **3,49:1**), mais la règle `CDC v2.32` (**AA**) s'applique. Le rôle `--destructive` (fond **solide** des boutons, texte blanc) reste **intact** : **4,80:1** en OLED. | **Moyenne** | `architecte` (jetons) / `p1-socle` (utilitaire Tailwind) / les agents des écrans concernés (échange de classe) | ✅ **Corrigée — le 2026-12-21, par l'architecte** : **nouveau rôle** `--destructive-text` (thème clair `0 72% 45%`, OLED `0 72% 68%`) + utilitaire Tailwind `text-destructive-text` (`tailwind.config.ts`), puis **échange de classe** dans les **26** fichiers où `text-destructive` coexistait avec `bg-destructive-subtle`. Le couple passe de **3,49:1** à **5,69:1** ≥ 4,5 (**Δ +2,20**) en OLED ; le thème clair reste à **5,04:1**. Le garde-fou **mesure désormais** ce couple dans les **deux** thèmes (il n'existait pas). **Vérifié** : le **sens de l'erreur** est **intact** dans les **26** fichiers (fond `bg-destructive-subtle`, bordure inchangée, `role="alert"` et `aria-live` inchangés — **0** non-conforme). |
+| `AN-P10.6-2` | Les **16** occurrences restantes de `text-destructive` — le rôle **`--destructive`** employé comme **couleur de texte** — valent **≤ 4,15:1** sur les surfaces OLED (**4,15:1** sur le fond, **3,87:1** sur la carte, **3,77:1** sur la fenêtre surgissante, **3,31:1** sur le creux, **3,10:1** sur le plan 2) : **sous le seuil 4,5:1** du texte en Mode ENEO. En thème clair, le même rôle est **conforme** (**4,93:1** à **5,83:1**). Valeur **pré-existante** — le rôle `--destructive` OLED (`0 72% 51%`) est **inchangé** depuis `P5.3` et la phase 10 ne l'a **pas** régressé ; c'est la **première fois** que ces usages sont **mesurés**. | **Moyenne** | `architecte` (arbitrage) / les agents des écrans concernés (échange de classe) | **Consigné, non corrigé** — le correctif **minimal** est l'**échange de classe** `text-destructive` → `text-destructive-text` dans ces **16** occurrences (le rôle `--destructive-text` OLED vaut **6,76:1** sur le fond, **6,30:1** sur la carte, **6,14:1** sur la fenêtre surgissante, **5,39:1** sur le creux, **5,06:1** sur le plan 2 — tous ≥ 4,5) : le rôle `--destructive` **reste** le fond **solide** des boutons. **Aucune modification n'a été faite par ce lot** : les **16** occurrences sont hors du dépôt de `p6-recette` (`src/app/**`, `src/components/**`), et le garde-fou ne peut pas les mesurer sans devenir **rouge** sur un jeton inchangé — **décision attendue de l'architecte**. |
 
 **Aucune anomalie `❌`** : aucune cible tactile sous 48 px — en hauteur comme
 en largeur —, aucun contraste sous AA, aucune cible tactile servie par la
@@ -373,12 +512,12 @@ densité compacte.
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:a11y` | **0 anomalie** — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **36/36** couples de contraste ≥ AA (**18** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles typographiques déclarés |
+| `npm run quality:a11y` | **0 anomalie** — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **40/40** couples de contraste ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles typographiques déclarés |
 | Relevé de l'écran `/debts` | **3** cibles — sélecteur de tri, bouton « Fiche client », bouton « Encaisser un remboursement » (`P7.2`) — **0** sous 48 px, **0** réserve de largeur |
 | Preuve `P7.3` | `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`, serveur de production) |
 | Preuve de contraste | `src/lib/__tests__/design-system-contrast.test.ts` — **36** paires recalculées (**19** clair + **17** OLED) + **12** alias de rôle vérifiés |
 | Contrôles structurels « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager + clavier PIN 80 px ✅ · modale d'encaissement superposée ✅ |
-| Mutations contrôlées | **9** introduites, **9** échecs constatés, **9** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4`) |
+| Mutations contrôlées | **11** introduites, **11** échecs constatés, **11** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4` + **2** extensions du **2026-12-21**) |
 | Campagne de preuve | **46/46** itérations vertes · `db:verify` **137/137** après **chacune** |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
 

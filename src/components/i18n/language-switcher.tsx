@@ -54,6 +54,15 @@ export interface LanguageSwitcherProps {
  *
  * Le composant est un composant **client** : il a besoin de `useLocale()`,
  * `useTranslations()` et de l'accès au routeur de l'App Router.
+ *
+ * ## Design system (`CDC v2.32` § 4.3)
+ *
+ * Le conteneur est un **groupe de contrôles** : il porte le rayon
+ * `rounded-control` (12 px), le plan `surface-1` et une bordure
+ * `border-subtle`. L'ombre « clay » (liseré interne) a disparu : l'élévation
+ * est portée par la bordure et le plan, jamais par une ombre interne. Le
+ * message d'erreur reste **annoncé** (`role="alert"`) et typographié en
+ * `type-caption`.
  */
 export function LanguageSwitcher({ className, compact = false }: LanguageSwitcherProps) {
   const t = useTranslations("languageSwitcher");
@@ -99,7 +108,7 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
       role="group"
       aria-label={t("label")}
       className={cn(
-        "inline-flex items-center gap-1 rounded-2xl border border-border bg-card p-1 shadow-clay-inset",
+        "inline-flex items-center gap-1 rounded-control border border-border-subtle bg-surface-1 p-1",
         className,
       )}
     >
@@ -130,7 +139,7 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
         );
       })}
       {failure ? (
-        <span role="alert" className="px-2 text-xs text-destructive">
+        <span role="alert" className="px-2 type-caption text-destructive">
           {tErrors("generic")}
         </span>
       ) : null}

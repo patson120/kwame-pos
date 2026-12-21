@@ -166,13 +166,13 @@ export default async function DesignSystemPage() {
               <Badge variant="accent" className="w-fit">
                 {t("badge")}
               </Badge>
-              <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h1 className="font-display type-display">
                 {t("title")}
               </h1>
             </div>
             <LanguageSwitcher />
           </div>
-          <p className="max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
+          <p className="max-w-2xl type-body text-muted-foreground">{t("intro")}</p>
         </header>
       </Reveal>
 
@@ -180,7 +180,7 @@ export default async function DesignSystemPage() {
         <section aria-labelledby="palette" className="flex flex-col gap-4">
           <h2
             id="palette"
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+            className="flex items-center gap-2 type-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Palette className="size-4" aria-hidden="true" />
             {t("sections.palette")}
@@ -190,16 +190,16 @@ export default async function DesignSystemPage() {
               <Card key={swatch.token} className="overflow-hidden">
                 <div className={swatch.className} aria-hidden="true" />
                 <CardContent className="flex flex-col gap-1 p-4">
-                  <span className="text-sm font-semibold">
+                  <span className="type-label font-semibold">
                     {t(`palette.${swatch.key}.label`)}
                   </span>
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="font-mono type-caption text-muted-foreground">
                     {swatch.hex}
                   </span>
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="font-mono type-caption text-muted-foreground">
                     {swatch.token}
                   </span>
-                  <span className="mt-1 text-xs text-muted-foreground">
+                  <span className="mt-1 type-caption text-muted-foreground">
                     {t(`palette.${swatch.key}.usage`)}
                   </span>
                 </CardContent>
@@ -213,20 +213,20 @@ export default async function DesignSystemPage() {
         <section aria-labelledby="typographie" className="flex flex-col gap-4">
           <h2
             id="typographie"
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+            className="flex items-center gap-2 type-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Type className="size-4" aria-hidden="true" />
             {t("sections.typography")}
           </h2>
           <Card>
             <CardContent className="flex flex-col gap-5 p-6">
-              <p className="font-display text-5xl font-semibold tracking-tight">
+              <p className="font-display type-display">
                 {t("typography.sample")}
               </p>
-              <p className="text-sm text-muted-foreground">{t("typography.font")}</p>
+              <p className="type-body text-muted-foreground">{t("typography.font")}</p>
               <Separator />
-              <Amount value={15000} className="text-3xl font-semibold" />
-              <p className="text-sm text-muted-foreground">
+              <Amount value={15000} size="title" className="font-semibold" />
+              <p className="type-body text-muted-foreground">
                 {t.rich("typography.sameWidth", {
                   first: () => (
                     <Amount
@@ -253,22 +253,26 @@ export default async function DesignSystemPage() {
         <section aria-labelledby="montants" className="flex flex-col gap-4">
           <h2
             id="montants"
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+            className="flex items-center gap-2 type-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Coins className="size-4" aria-hidden="true" />
             {t("sections.amounts")}
           </h2>
           <Card>
-            <CardContent className="flex flex-col divide-y divide-border">
+            <CardContent className="flex flex-col divide-y divide-border-subtle">
               {AMOUNT_EXAMPLES.map((example) => (
                 <div
                   key={example.key}
                   className="flex flex-wrap items-baseline justify-between gap-4 py-4"
                 >
-                  <span className="text-sm text-muted-foreground">
+                  <span className="type-body text-muted-foreground">
                     {t(`amounts.examples.${example.key}`)}
                   </span>
-                  <Amount value={example.value} className="text-xl font-semibold" />
+                  <Amount
+                    value={example.value}
+                    size="title"
+                    className="font-semibold"
+                  />
                 </div>
               ))}
             </CardContent>
@@ -280,7 +284,7 @@ export default async function DesignSystemPage() {
         <section aria-labelledby="composants" className="flex flex-col gap-4">
           <h2
             id="composants"
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+            className="flex items-center gap-2 type-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <Boxes className="size-4" aria-hidden="true" />
             {t("sections.components")}
@@ -386,7 +390,7 @@ export default async function DesignSystemPage() {
                 <Separator />
                 <div className="flex items-center gap-3">
                   <Fingerprint className="size-6 text-brand-emerald" aria-hidden="true" />
-                  <span className="text-sm text-muted-foreground">
+                  <span className="type-body text-muted-foreground">
                     {t("components.loading.pinPad")}
                   </span>
                 </div>
@@ -416,11 +420,11 @@ export default async function DesignSystemPage() {
                       {t("components.dialog.confirmPaymentDescription")}
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="flex items-baseline justify-between rounded-2xl bg-secondary px-4 py-3">
-                    <span className="text-sm text-muted-foreground">
+                  <div className="flex items-baseline justify-between rounded-field border border-border-subtle bg-surface-2 px-4 py-3">
+                    <span className="type-body text-muted-foreground">
                       {t("components.dialog.total")}
                     </span>
-                    <Amount value={15000} className="text-2xl font-semibold" />
+                    <Amount value={15000} size="title" className="font-semibold" />
                   </div>
                   <DialogFooter>
                     <Button variant="ghost">{t("components.dialog.cancel")}</Button>
@@ -437,7 +441,7 @@ export default async function DesignSystemPage() {
         <section aria-labelledby="visuels" className="flex flex-col gap-4">
           <h2
             id="visuels"
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground"
+            className="flex items-center gap-2 type-caption font-semibold uppercase tracking-[0.2em] text-muted-foreground"
           >
             <ImageIcon className="size-4" aria-hidden="true" />
             {t("sections.visuals")}
@@ -460,8 +464,8 @@ export default async function DesignSystemPage() {
                   className="size-28"
                 />
                 <div className="flex flex-col gap-1">
-                  <p className="text-sm font-semibold">{t("visuals.format")}</p>
-                  <p className="max-w-xs text-sm text-muted-foreground">
+                  <p className="type-label font-semibold">{t("visuals.format")}</p>
+                  <p className="max-w-xs type-body text-muted-foreground">
                     {t("visuals.description")}
                   </p>
                 </div>
@@ -469,7 +473,7 @@ export default async function DesignSystemPage() {
               <Separator />
               <div className="flex items-center gap-3">
                 <Ruler className="size-5 text-muted-foreground" aria-hidden="true" />
-                <p className="text-sm text-muted-foreground">
+                <p className="type-body text-muted-foreground">
                   {t("visuals.accessibility")}
                 </p>
               </div>

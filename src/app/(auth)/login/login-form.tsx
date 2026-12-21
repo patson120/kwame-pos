@@ -36,6 +36,16 @@ import { MIN_PASSWORD_LENGTH, PIN_MIN_LENGTH } from "@/server/auth/credentials";
  * littéral utilisateur n'est écrit en dur (`I18N-03`). Le traducteur est
  * pris **à la racine** des catalogues, afin que les messages d'erreur
  * puissent viser les namespaces `auth` et `errors` avec une seule clé.
+ *
+ * ## Design system (`CDC v2.32` § 4.3)
+ *
+ * - le sélecteur de mode est un **groupe de contrôles** : rayon
+ *   `rounded-control` (12 px), plan `surface-1`, bordure `border-subtle` ;
+ * - le message d'erreur est un **bloc de texte** : rayon `rounded-field`
+ *   (10 px), fond `destructive-subtle`, texte `destructive` — il reste
+ *   **annoncé** (`role="alert"`) et **typographié** en `type-body` ;
+ * - les indices de saisie portent les rôles `type-body` (indice PIN) et
+ *   `type-caption` (aides e-mail et mot de passe).
  */
 
 /** Propriétés du formulaire de connexion. */
@@ -124,7 +134,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
       <div
         role="group"
         aria-label={t("auth.chooseLanguage")}
-        className="grid grid-cols-2 gap-2 rounded-3xl border border-border bg-card p-1 shadow-clay-inset"
+        className="grid grid-cols-2 gap-2 rounded-control border border-border-subtle bg-surface-1 p-1"
       >
         <Button
           type="button"
@@ -163,7 +173,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
         {isPinMode ? (
           <>
             <input type="hidden" name="pin" value={pin} />
-            <p className="text-sm text-muted-foreground">
+            <p className="type-body text-muted-foreground">
               {t("auth.pinHintRange")}
             </p>
             <PinPad
@@ -188,7 +198,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
                 disabled={isSubmitting}
                 required
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("auth.emailHint")}
               </p>
             </div>
@@ -202,7 +212,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
                 disabled={isSubmitting}
                 required
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("auth.passwordHint", { count: MIN_PASSWORD_LENGTH })}
               </p>
             </div>
@@ -212,7 +222,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
         {errorMessage() !== null ? (
           <p
             role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
           >
             {errorMessage()}
           </p>

@@ -47,6 +47,16 @@ import { usePendingSalesCount } from "./use-pending-sales-count";
  *
  * L'icône (🌐 / ⚠️) **et** le libellé portent le sens de l'état : un caissier
  * daltonien, ou un écran en noir OLED, lit la même information (`D12`).
+ *
+ * ## Le design system — `CDC v2.32` § 4.3
+ *
+ * L'indicateur est un **indicateur** : son rayon est donc la **pastille**
+ * (`rounded-pill`), comme les badges et les pastilles d'état. Les couleurs
+ * portent les **jetons de rôle** du design system — `warning` pour l'état
+ * hors-ligne (`border-warning/60` · `bg-warning-subtle` · `text-warning`),
+ * `surface-1` et `muted-foreground` pour l'état nominal. Aucun aplat Tailwind
+ * brut n'est employé, et le thème OLED (`.dark`) s'applique donc **sans
+ * condition** : les jetons portent déjà leurs deux valeurs.
  */
 
 /**
@@ -93,10 +103,10 @@ export function NetworkIndicatorView({
       aria-live="polite"
       data-network-tone={model.tone}
       className={cn(
-        "inline-flex min-h-touch items-center gap-2 rounded-2xl border px-3 text-sm font-medium",
+        "inline-flex min-h-touch items-center gap-2 rounded-pill border px-3 type-body font-medium",
         isOffline
-          ? "border-accent/60 bg-accent/15 text-foreground"
-          : "border-border bg-card text-muted-foreground",
+          ? "border-warning/60 bg-warning-subtle text-warning"
+          : "border-border-subtle bg-surface-1 text-muted-foreground",
       )}
     >
       <span aria-hidden="true">{isOffline ? OFFLINE_ICON : ONLINE_ICON}</span>

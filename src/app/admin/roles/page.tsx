@@ -186,7 +186,7 @@ export default async function AdminRolesPage({
       {reportedError !== null ? (
         <p
           role="alert"
-          className="rounded-field border border-destructive/40 bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
+          className="rounded-field border border-destructive/40 bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
         >
           {t(ROLE_PERMISSION_ERROR_MESSAGE_KEYS[reportedError])}
         </p>

@@ -20,6 +20,12 @@ import { LoginForm } from "./login-form";
  *
  * Le rendu est **dynamique** : la page dépend du cookie de langue et des
  * paramètres de requête.
+ *
+ * ## Design system (`CDC v2.32` § 4.3)
+ *
+ * Le message d'erreur renvoyé par le middleware est un **bloc de texte** :
+ * rayon `rounded-field` (10 px), fond `destructive-subtle`, texte
+ * `destructive`, rôle `type-body`. Il reste **annoncé** (`role="alert"`).
  */
 export const dynamic = "force-dynamic";
 
@@ -77,7 +83,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {hasAuthError ? (
           <p
             role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
           >
             {tErrors("generic")}
           </p>

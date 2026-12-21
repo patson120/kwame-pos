@@ -24,6 +24,12 @@ import { PIN_MIN_LENGTH } from "@/server/auth/credentials";
  *
  * Le PIN saisi transite du pavé vers la Server Action ; il n'est jamais
  * journalisé, stocké ni renvoyé en réponse.
+ *
+ * ## Design system (`CDC v2.32` § 4.3)
+ *
+ * Le message d'erreur est un **bloc de texte** : rayon `rounded-field`
+ * (10 px), fond `destructive-subtle`, texte `destructive`, rôle `type-body`.
+ * Il reste **annoncé** (`role="alert"`).
  */
 
 /** Propriétés du formulaire de bascule. */
@@ -120,7 +126,7 @@ export function SwitchCashierForm({ callbackUrl }: SwitchCashierFormProps) {
       {errorMessage() !== null ? (
         <p
           role="alert"
-          className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+          className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
         >
           {errorMessage()}
         </p>

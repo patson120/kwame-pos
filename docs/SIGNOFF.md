@@ -13,7 +13,7 @@
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **Commits d'engagement** | `2bd3532` (ouverture de `P6.4`) · `62fa238` (`P6.3`) · `9f2656e` (`P6.2 bis`) · `f894b72` (`P6.2`) · `fe810f0` (`P6.1`) |
 | **Date d'établissement** | 2026-11-30 — **dernière mise à jour : 2026-12-20** (sous-lot `P9.8` — documentation, levée du risque résiduel `next@14.2.35` et reprise du dossier de sign-off avec les valeurs du jour ; puis sous-lot `P9.8 bis` — décision de la base de comparaison des **2** réserves de terrain, § 3.1.1) |
-| **Mise à jour** | **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P9.8 bis`** — *décision de la base de comparaison des 2 réserves de terrain* (**2026-12-2026**) : la **méthode** de relevé des **2** réserves `AC-01` et `AC-13` est arrêtée — **option A** (relevé sur la **pile livrée**, `next@16.4.6`), **option B** écartée — sur un fondement **chiffré** (**3** faits : `AC-13` **sans « avant »** depuis `P6.1` ; volet **machine** de `AC-01` **gelé et re-mesuré** — cycle serveur **132,3 → 247,8 ms** de médiane, recherche **52,0 → 81,7 ms**, marge `AC-01` **29 705,4 → 29 445,3 ms** ; volet **humain** **indépendant** de la version du framework) ; § 3.1 **complété** (§ 3.1.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières** et le **bloc de signature § 7** reste **intact**. Mise à jour antérieure : sous-lot **`P9.8`** — *documentation, levée du risque résiduel et re-sign-off* : la pile **livrée** est désormais **`next@16.4.6` + React 19.3.1** (migration **exécutée**, phase 9 : `P9.3` → `P9.8` ; build **webpack explicite**), et la pile **imposée** par le CDC depuis `v2.30` (§ 4) est **atteinte** ; le **risque résiduel `next@14.2.35` est LEVÉ** — les **2** vulnérabilités runtime sont **fermées**, et les **4** restantes sont **hors exposition runtime** (§ 6) ; § 3, § 5.1 et § 6 **re-mesurés** le **2026-12-20** (`npm run quality:docs` : **0** anomalie ; `npm run quality:all` : **exit 0** sur les **huit** garde-fous ; `npm test` : **1 423** verts / **0** échec ; `npm run db:verify` : **137/137** ; `npm run build` : **exit 0**, `public/sw.js` **43 004 o** ; `npm audit` : **4** vulnérabilités, **506** dépendances inspectées) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**, leur **relevé « avant » n'ayant jamais été produit** (§ 3.2). Le **bloc de signature § 7** reste **intact**. Mise à jour antérieure : sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* (livré par `p2-stock`), puis **passe de mise en cohérence documentaire** : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs — la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (`docs/DURCISSEMENT.md` § 7, `docs/RECETTE.md` § 4.9) ; § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-12** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une* trace par opération ; ligne d'historique du **12/12/2026**). Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* puis **passe de mise en cohérence documentaire** : la réserve **`AN-P8.3-1`** (manifeste d'actions partagé) est **clôturée** (issue **B**), et la clôture est **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, intégré à la chaîne unique `quality:all`, qui enchaîne désormais les **huit** garde-fous) ; § 4, § 5.1 et § 6 **re-mesurés** le **2026-12-11** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
+| **Mise à jour** | **2026-12-21 — passe de recette `p6-recette`** (*correction des **deux** paires de contraste*) : les **deux** couples sous le seuil relevés en phase 10 sont **corrigés** par l'architecte — le jeton OLED `--border` (`240 5% 42%` → **`240 5% 48%`**) et le **nouveau rôle** `--destructive-text` (+ utilitaire Tailwind `text-destructive-text`, échange de classe dans les **26** fichiers) ; le garde-fou `npm run quality:a11y` est **étendu** — **40** couples mesurés (**20** par thème, contre **36**), **0** anomalie, **delta** (avant → après) **affiché** : `border`/`surface-2` OLED **2,62:1 → 3,23:1** (**Δ +0,61**), `destructive-text`/`destructive-subtle` OLED **3,49:1 → 5,69:1** (**Δ +2,20**) ; **2** dents contrôlées (`M-A11Y-10`, `M-A11Y-11`) prouvent que les **2** couples sont **opposables** ; l'écart **`AN-P10.4-1`** est **CORRIGÉ** (§ 3.7) et le nouvel écart **`AN-P10.6-2`** — les **16** `text-destructive` restants, **≤ 4,15:1** sur les surfaces OLED — est **consigné** (§ 3.8) ; campagne **46/46** verte (**9 min 50 s**) · `db:verify` **137/137** · les **8** garde-fous à **0** · `public/sw.js` **43 219 o** (**78** entrées de précache) · **277** cibles tactiles conformes · **1 476** tests verts. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**, la **réserve de validation perceptive** **reste entière**, et le **bloc de signature § 7** reste **INTACT** (aucune case cochée, aucun nom, aucune date, aucune signature). Mise à jour antérieure : **2026-12-20 — sous-lot `P10.5`** (*documentation & clôture de la phase 10*) : les **§ 3**, **§ 5.1** et **§ 6** sont **re-mesurés** sur les valeurs du jour — pile `next@16.4.6` + React 19.3.1 · design system « claymorphic modernisé » (`CDC v2.32` § 4.3 : **6** plans de surfaces, **3** élévations, **6** rôles typographiques, **5** rayons, **3** durées, **2** densités, **5** patterns) · campagne **46/46** verte · `db:verify` **137/137** · les **8** garde-fous à **0** · `npm audit` : **4** vulnérabilités (**0** sur `next`) · `public/sw.js` **43 219 o** (**78** entrées de précache) · **277** cibles tactiles conformes · **36/36** paires de contraste ≥ AA ; **2** réserves sont **ajoutées** au § 3 — la **validation perceptive** (§ 3.6, **entière**, non simulée) et l'écart **`AN-P10.4-1`** (§ 3.7, **consigné, non corrigé**) ; les **compteurs de volume** des garde-fous sont **recalés** (`quality:code` **613 → 630**, `quality:deadcode` **570 → 587** modules, `quality:security` **411 → 427**, `quality:actions` **555 → 572** — l'écart porte sur les **17** fichiers **nouveaux** de la phase 10) et `quality:coverage` passe de **192** à **193** fichiers de preuve (la preuve `src/lib/__tests__/design-system-contrast.test.ts` est désormais **citée** dans la matrice). **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**, la **réserve de validation perceptive** **reste entière**, et le **bloc de signature § 7** reste **INTACT** (aucune case cochée, aucun nom, aucune date, aucune signature). Mise à jour antérieure : **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P9.8 bis`** — *décision de la base de comparaison des 2 réserves de terrain* (**2026-12-2026**) : la **méthode** de relevé des **2** réserves `AC-01` et `AC-13` est arrêtée — **option A** (relevé sur la **pile livrée**, `next@16.4.6`), **option B** écartée — sur un fondement **chiffré** (**3** faits : `AC-13` **sans « avant »** depuis `P6.1` ; volet **machine** de `AC-01` **gelé et re-mesuré** — cycle serveur **132,3 → 247,8 ms** de médiane, recherche **52,0 → 81,7 ms**, marge `AC-01` **29 705,4 → 29 445,3 ms** ; volet **humain** **indépendant** de la version du framework) ; § 3.1 **complété** (§ 3.1.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières** et le **bloc de signature § 7** reste **intact**. Mise à jour antérieure : sous-lot **`P9.8`** — *documentation, levée du risque résiduel et re-sign-off* : la pile **livrée** est désormais **`next@16.4.6` + React 19.3.1** (migration **exécutée**, phase 9 : `P9.3` → `P9.8` ; build **webpack explicite**), et la pile **imposée** par le CDC depuis `v2.30` (§ 4) est **atteinte** ; le **risque résiduel `next@14.2.35` est LEVÉ** — les **2** vulnérabilités runtime sont **fermées**, et les **4** restantes sont **hors exposition runtime** (§ 6) ; § 3, § 5.1 et § 6 **re-mesurés** le **2026-12-20** (`npm run quality:docs` : **0** anomalie ; `npm run quality:all` : **exit 0** sur les **huit** garde-fous ; `npm test` : **1 423** verts / **0** échec ; `npm run db:verify` : **137/137** ; `npm run build` : **exit 0**, `public/sw.js` **43 004 o** ; `npm audit` : **4** vulnérabilités, **506** dépendances inspectées) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**, leur **relevé « avant » n'ayant jamais été produit** (§ 3.2). Le **bloc de signature § 7** reste **intact**. Mise à jour antérieure : sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* (livré par `p2-stock`), puis **passe de mise en cohérence documentaire** : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs — la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (`docs/DURCISSEMENT.md` § 7, `docs/RECETTE.md` § 4.9) ; § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-12** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une* trace par opération ; ligne d'historique du **12/12/2026**). Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* puis **passe de mise en cohérence documentaire** : la réserve **`AN-P8.3-1`** (manifeste d'actions partagé) est **clôturée** (issue **B**), et la clôture est **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, intégré à la chaîne unique `quality:all`, qui enchaîne désormais les **huit** garde-fous) ; § 4, § 5.1 et § 6 **re-mesurés** le **2026-12-11** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves de terrain **restent entières**. Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) sont rendues **exécutables** par un tiers, sur un poste réel, grâce à **`docs/RECETTE_TERRAIN.md`** (préalables vérifiés, pas-à-pas chronométré `AC-01` avec sa **grille à 6 lignes**, pas-à-pas `AC-13` avec les **captures attendues**, **grille de saisie**, démarche de diagnostic et **limites honnêtes**) ; un **§ 3.5** renvoie à ce protocole et précise que les deux réserves **ne sont levées que par l'exécution et le renseignement** de celui-ci ; § 4, § 5.1, § 5.2, § 5.3 et § 6 **re-mesurés** le **2026-12-03** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les deux réserves **restent entières**. Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : le **risque résiduel** `next@14.2.35` (§ 6) n'est plus une **exposition ouverte** : il est **borné** par **deux** bornes complémentaires — **traitement** **256 Kio** et **réception** **1 Mio** — et par le **refus de méthode** (`405` JSON + en-tête `Allow`). Le **corps en transfert par morceaux** reste le **seul** vecteur non couvert, et la **migration** reste **planifiée après le sign-off** (§ 6.3). § 4, § 5.1 et § 5.2 **re-mesurés** le **2026-12-03**. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — la réserve des **60 FPS** (`NFR-01`, `CTX-08`) reste entière. Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** est **levée** (§ 3.4) et le garde-fou `npm run quality:a11y` est **durci** — une largeur non garantie est désormais une **anomalie bloquante** (sortie **1**), plus une simple réserve (§ 5.4) ; § 5.4 **re-mesuré** : **280** conformes, **0** réserve de largeur, **22** couples de contraste AA. **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) |
 | **État de la recette** | **16** critères : **14 ✅** · **2 ⚠️** · **0 ❌** |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128 ✅** · **5 ⚠️** · **0 ❌** |
 
@@ -33,6 +33,7 @@
 | **Nom** | KWAMÉ POS Super-App |
 | **Nature** | Application de caisse (POS) hors-ligne, bilingue FR/EN, pour commerce de quartier au Cameroun |
 | **Pile technique** | Next.js 16.4.6 (App Router) · React 19.3.1 · TypeScript strict · Prisma 5.22 · PostgreSQL 16 embarqué · Dexie 4 · Serwist 9 · next-intl 4 · next-auth 5 |
+| **Design system** | « claymorphic modernisé » (`CDC v2.32` § 4.3, ratifié et appliqué le **20/12/2026**) — **6** plans de surfaces · **3** élévations · **6** rôles typographiques · **5** rayons · **3** durées · **2** densités · **5** patterns ; dossier de référence : `docs/DESIGN_AUDIT.md` (passe finale : § 13) |
 | **Base de données** | PostgreSQL 16.16 embarqué (binaires `.pg/`, cluster `.pgdata/`) — aucun service externe, aucun droit `root` |
 | **Périmètre** | CDC **§3.1** — les **13** items *inclus* de la Version 1 ; **§3.2** — les **6** items *exclus* assumés |
 | **Écrans livrés** | **22** pages servies par `src/app/**/page.tsx`, plus `/api/auth/[...nextauth]`, `/manifest.webmanifest` et `/sw.js` |
@@ -304,6 +305,40 @@
 > points-là **n'ont jamais été constatés** : c'est précisément ce que la
 > campagne de terrain doit établir.
 
+### 3.6 La réserve de **validation perceptive** de la phase 10 — **entière**
+
+| Réserve | Ce qui reste à faire | Où | Avec quoi | Qui |
+| :--- | :--- | :--- | :--- | :--- |
+| **`UI-01` / `UI-07` / `CTX-08` (phase 10)** — **validation perceptive de la refonte** | Juger la direction *A* (« surfaces hiérarchisées ») — « plus moderne et attrayant » — **sur poste réel** : `/pos` et `/inventory`, **en plein soleil** et **en intérieur**. Le projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas simulable**. **Aucune** capture n'a pu être produite par l'outillage (`L1` de l'audit de design) | Poste de caisse réel | Avis motivé sur les **2** écrans et les **2** conditions d'éclairage, captures prises **sur le poste**, verdict « direction validée / à ajuster » | **Chef de projet** (revue perceptive) · **Recetteur** (relevé) |
+
+> **Ce que ce dossier ne fait pas.** Il **consigne** la réserve : il ne la
+> **lève** pas et ne la **simule** pas. La **levée** est une **décision
+> humaine**, prise sur le **relevé**. Détail : `docs/RECETTE.md` § 4.13.4
+> et § 6, `docs/ACCESSIBILITE.md` § 8, `docs/DESIGN_AUDIT.md` § 13.4.1
+> (`R6`).
+
+### 3.7 L'écart `AN-P10.4-1` — **CORRIGÉ** le 2026-12-21
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | Le couple **`border` / `surface-2`** en Mode ENEO valait **2,62:1** (valeur **re-mesurée** par le garde-fou ; les dossiers de la phase 10 annonçaient **2,82:1**) — sous le seuil **3:1** des composants graphiques (WCAG 1.4.11) |
+| **Jetons concernés** | `--border: 240 5% 42%` et le plan 2 `--surface-2: 240 4% 16%` — **inchangés** depuis `P5.3` |
+| **Qualification** | **Ce n'était pas une régression de la phase 10** : c'était un **couple jamais mesuré**, **volontairement exclu** du contrôle OLED pour ne pas rendre le garde-fou rouge sur un jeton **inchangé** |
+| **Traitement** | ✅ **CORRIGÉ le 2026-12-21 par l'architecte** : le jeton OLED `--border` passe de `240 5% 42%` à **`240 5% 48%`** ; le couple passe à **3,23:1** ≥ 3:1 (**Δ +0,61**). La **pureté OLED** (`CTX-01`, `UI-09`) est **préservée** : **aucune** surface n'est touchée. Le garde-fou `npm run quality:a11y` **mesure désormais** ce couple dans les **deux** thèmes — **20** paires par thème, **40** mesures, **0** anomalie — et **rapporte le delta** ; la dent `M-A11Y-11` prouve que le couple est **opposable** |
+| **Décision prise** | **Architecte** — le 2026-12-21 : **assombrissement** de `--border` en OLED (le Mode ENEO s'assombrit **un peu** : `42 % → 48 %` de clarté, aucune surface modifiée) |
+| **Source** | `docs/ACCESSIBILITE.md` § 8 · `docs/DESIGN_AUDIT.md` § 13.4.1 (`R4`) · `docs/RECETTE.md` § 4.14 |
+
+### 3.8 L'écart `AN-P10.6-2` — **consigné, non corrigé**
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | Les **16** occurrences restantes de `text-destructive` — le rôle **`--destructive`** employé comme **couleur de texte** — valent **≤ 4,15:1** sur les surfaces OLED : **4,15:1** sur le fond · **3,87:1** sur la carte · **3,77:1** sur la fenêtre surgissante · **3,31:1** sur le creux · **3,10:1** sur le plan 2 — **sous le seuil 4,5:1** du texte. En thème clair, le même rôle est **conforme** (**4,93:1** à **5,83:1**) |
+| **Jetons concernés** | `--destructive: 0 72% 51%` (OLED) — **inchangé** depuis `P5.3`. Le rôle **`--destructive-text`** (`0 72% 68%`, OLED) existe désormais : il mesure **6,76:1** sur le fond, **6,30:1** sur la carte, **6,14:1** sur la fenêtre surgissante, **5,39:1** sur le creux, **5,06:1** sur le plan 2 |
+| **Qualification** | **Ce n'est pas une régression de la phase 10** : c'est la **première fois** que ces usages sont **mesurés**. Le rôle `--destructive` est le **fond solide** des boutons (texte blanc, **4,80:1**) — il n'est **pas** fait pour être un **texte** sur fond sombre |
+| **Traitement** | **Consigné, non corrigé** — **aucune modification n'a été faite** : les **16** occurrences sont hors du dépôt de `p6-recette`, et le garde-fou ne peut pas les mesurer sans devenir **rouge** sur un jeton inchangé. Le correctif **minimal** est l'**échange de classe** `text-destructive` → `text-destructive-text` dans ces **16** occurrences |
+| **Décision attendue** | **Architecte** : autoriser l'échange de classe (les fichiers concernés relèvent de `p1-socle`, `p3-caisse`, `p4-client`) — ou **trancher** que le rôle `--destructive` reste le seul rouge de texte et **ajuster** le seuil |
+| **Source** | `docs/ACCESSIBILITE.md` § 8 · `docs/RECETTE.md` § 6 · `docs/DESIGN_AUDIT.md` § 13.4.1 (`R7`) |
+
 ---
 
 ## 4. Couverture des exigences
@@ -316,10 +351,20 @@
 | **Exigences couvertes** | **133 / 133** — **aucun angle mort** | `docs/COUVERTURE.md` § 4 |
 | **Répartition** | ✅ **128** · ⚠️ **5** · ❌ **0** | `docs/COUVERTURE.md` § 4 |
 | **Répartition par phase** | P1 **32** · P2 **19** · P3 **50** · P4 **22** · P5 **10** | `docs/COUVERTURE.md` § 4 |
-| **Preuves citées** | **192** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
+| **Preuves citées** | **193** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
 | **Anomalies de couverture** | **0** | `npm run quality:coverage` |
 
 Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
+>
+> **Re-mesure `P10.5` (2026-12-20)** — `npm run quality:coverage` : **133**
+> exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **193** fichiers de preuve cités
+> et présents, **0** introuvable, **0** anomalie. Le **+1** par rapport au
+> relevé du **2026-12-12** (**192**) est la preuve
+> `src/lib/__tests__/design-system-contrast.test.ts`, désormais **citée** dans
+> les colonnes « Preuve » des exigences `UI-01`, `NFR-07` et `UI-09`
+> (§ 17 de `docs/COUVERTURE.md`). **Aucun statut d'exigence n'est
+> modifié** : la répartition reste **128 ✅ / 5 ⚠️ / 0 ❌** ; les **2**
+> réserves de terrain (`AC-01`, `AC-13`) **restent entières**.
 
 > **Re-mesure `P8.4` (2026-12-12)** — `npm run quality:coverage` : **133**
 > exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **192** fichiers de preuve cités
@@ -349,6 +394,94 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 ### 5.1 Qualité — `docs/QUALITE.md`
 
+> **Re-mesure du 2026-12-21** — passe *correction des **deux** paires de
+> contraste* (`p6-recette`) : `npm run quality:docs` → **0** anomalie (**17**
+> documents analysés, **519** commandes, **153** liens) ; `npm run quality:all`
+> → **exit 0**, **0** anomalie sur les **huit** garde-fous ; `npm test` →
+> **1 476** verts / **248** ignorés / **1 724** tests / **0** échec ;
+> `npx tsc --noEmit` → **0** erreur ; `npm run lint` → **0** erreur /
+> **0** avertissement ; `npm run db:verify` → **137/137** ;
+> `npm run quality:a11y` → **0** anomalie (**281** cibles relevées,
+> **277** conformes, **4** exemptées, **0** réserve de largeur, **40/40**
+> couples ≥ AA — **20** par thème — **9** régions compactes, **0** cible
+> tactile en densité compacte) ; `npm run quality:coverage` → **133**
+> exigences (**128 ✅ / 5 ⚠️ / 0 ❌**), **193** fichiers de preuve cités,
+> **193** présents, **0** introuvable ; `npm run quality:deadcode` → **587**
+> modules, **1 971** exports, **code mort : 0** ; `npm run quality:code` →
+> **630** fichiers parcourus, **596** fichiers de code, **7** contrôles ;
+> `npm run quality:security` → **427** modules, **59** Server Actions,
+> **51** sites d'audit, **46** actions d'audit, inventaire **41** lignes ;
+> `npm run quality:actions` → **572** modules analysés, **55** actions
+> exposées, **0** sans re-vérification ; `npm run build` → **exit 0**
+> (**25** entrées de route, `public/sw.js` **43 219 o**, **78** entrées de
+> précache, **0** HTML métier) ; campagne de preuve → **46 / 46** verte
+> (**9 min 50 s**), `db:verify` **137/137** après **chacune**.
+>
+> **Ce qui a bougé, et pourquoi.** **Un seul** compteur : le nombre de
+> **couples de contraste mesurés** par `quality:a11y` passe de **36** à
+> **40** (**20** par thème, contre **18**) — les **2** couples corrigés le
+> **2026-12-21** (`destructive-text`/`destructive-subtle` ·
+> `border`/`surface-2`) y sont **ajoutés** dans les **deux** thèmes, et la
+> sortie **rapporte le delta** (avant → après) de chacun. Les **seuils**
+> sont **inchangés**, les **18** paires précédentes sont **inchangées** :
+> le garde-fou est **étendu**, jamais **relâché**. La **campagne de preuve**
+> est **rejouée en entier** : **46/46** verte, `db:verify` **137/137** après
+> **chacune**, en **9 min 50 s** (contre **7 min 07 s** au relevé `P10.4` —
+> l'écart porte sur l'**environnement**, pas sur le contenu des preuves :
+> les **46** itérations et leurs **296** tests sont **identiques**).
+>
+> **Aucun verdict** de critère ni d'exigence n'est modifié : les **16** `AC`
+> restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ /
+> 0 ❌** ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent
+> entières**, la **réserve de validation perceptive** de la phase 10 **reste
+> entière** (§ 3.6), l'écart `AN-P10.4-1` est **corrigé** (§ 3.7) et le
+> nouvel écart `AN-P10.6-2` est **consigné** (§ 3.8) ; le
+> **bloc de signature § 7** reste **intact**.
+>
+> **Re-mesure `P10.5` (2026-12-20)** — passe *documentation & clôture de la
+> phase 10* : `npm run quality:docs` → **0** anomalie (**17** documents
+> analysés, **476** commandes, **153** liens) ; `npm run quality:all` →
+> **exit 0**, **0** anomalie sur les **huit** garde-fous ; `npm test` →
+> **1 476** verts / **248** ignorés / **1 724** tests / **0** échec ;
+> `npx tsc --noEmit` → **0** erreur ; `npm run lint` → **0** erreur /
+> **0** avertissement ; `npm run db:verify` → **137/137** ;
+> `npm run quality:a11y` → **0** anomalie (**281** cibles relevées,
+> **277** conformes, **4** exemptées, **0** réserve de largeur, **36/36**
+> couples ≥ AA, **9** régions compactes, **0** cible tactile en densité
+> compacte) ; `npm run quality:coverage` → **133** exigences
+> (**128 ✅ / 5 ⚠️ / 0 ❌**), **193** fichiers de preuve cités, **193**
+> présents, **0** introuvable ; `npm run quality:deadcode` → **587** modules,
+> **1 971** exports, **code mort : 0** ; `npm run quality:code` → **630**
+> fichiers parcourus, **596** fichiers de code, **7** contrôles ;
+> `npm run quality:security` → **427** modules, **59** Server Actions,
+> **51** sites d'audit, **46** actions d'audit, inventaire **41** lignes ;
+> `npm run quality:actions` → **572** modules analysés, **55** actions
+> exposées, **0** sans re-vérification ; `npm run build` → **exit 0**
+> (**25** entrées de route, `public/sw.js` **43 219 o**, **78** entrées de
+> précache, **0** HTML métier) ; `npm audit` → **4** vulnérabilités
+> (**1 critique**, **2 modérées**, **1 faible**), **0** sur le paquet `next`,
+> **506** dépendances inspectées ; campagne de preuve → **46 / 46** verte,
+> `db:verify` **137/137** après **chacune**.
+>
+> **Ce qui a bougé, et pourquoi.** Trois **compteurs de volume** n'avaient pas
+> été re-mesurés depuis la refonte : ils portaient encore les valeurs
+> **d'avant** la phase 10. L'écart porte **entièrement** sur les **17**
+> fichiers **nouveux** livrés par la phase 10 (`quality:code` **613 → 630**,
+> `quality:deadcode` **570 → 587** modules, `quality:security` **411 → 427**,
+> `quality:actions` **555 → 572**). Un seul compteur n'est **pas** un volume :
+> `quality:coverage` passe de **192** à **193** fichiers de preuve — la preuve
+> `src/lib/__tests__/design-system-contrast.test.ts` est désormais **citée**
+> dans la matrice (`docs/COUVERTURE.md` § 17). *Une preuve qui existe doit
+> être citée : c'est la raison d'être du garde-fou.*
+>
+> **Aucun verdict** de critère ni d'exigence n'est modifié : les **16** `AC`
+> restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ /
+> 0 ❌** ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent
+> entières**, la **réserve de validation perceptive** de la phase 10 **reste
+> entière** (§ 3.6) et l'écart `AN-P10.4-1` **reste consigné** (§ 3.7 — *au
+> relevé de cette date ; il a été **corrigé** depuis, le **2026-12-21**, voir
+> § 3.7) ; le **bloc de signature § 7** reste **intact**.
+>
 > **Re-mesure `P9.8 bis` (2026-12-20)** — passe **documentaire** (décision de
 > la base de comparaison des **2** réserves de terrain, § 3.1.1) : `npm run
 > quality:docs` → **0** anomalie (**16** documents analysés, **426**
@@ -403,8 +536,8 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Type dynamique explicite en position de type | **0** |
 | Instructions de débogage hors zone d'exception | **0** |
 | Fichiers vides ou vides de code | **0** |
-| Code mort | **0** — **570** modules, **1 927** exports, **484** exports sans consommateur |
-| Manifeste d'actions partagé (`quality:actions`) | **0** action exposée sans re-vérification — **34** composants clients · **22** modules `"use server"` · **55** actions exposées (cf. `docs/MANIFESTE_ACTIONS.md`) |
+| Code mort | **0** — **587** modules, **1 971** exports, **508** exports sans consommateur |
+| Manifeste d'actions partagé (`quality:actions`) | **0** action exposée sans re-vérification — **572** modules analysés · **34** composants clients · **22** modules `"use server"` · **55** actions exposées (cf. `docs/MANIFESTE_ACTIONS.md`) |
 | Vulnérabilités (`npm audit`) | **4** — **1 critique**, **2 modérées**, **1 faible** — **0** sur le paquet `next` (cf. § 6) |
 | Preuves de qualité (`npm run test:quality`) | **25** tests verts |
 
@@ -556,14 +689,28 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 | Mesure | Valeur |
 | :--- | :---: |
-| Cibles interactives relevées | **284** — **280** conformes, **4** exemptées, **0** réserve de largeur |
+| Cibles interactives relevées | **281** — **277** conformes, **4** exemptées, **0** réserve de largeur — l'écart de compteur **284 → 281** est **localisé fichier par fichier** dans `docs/ACCESSIBILITE.md` § 2.1 (sélecteur d'état de stock **4 → 3** pastilles · tri des dettes **5** options de `<Select>` → **5** pastilles · restructuration du carnet clients) ; **garantie 48 px intacte, 0 anomalie** |
 | **Cibles < 48 px** | **0** — en hauteur comme en largeur |
-| Couples texte/fond mesurés (2 thèmes) | **22** — **0** sous AA |
+| Couples texte/fond mesurés (2 thèmes) | **40** (**20** par thème) — **0** sous AA ; les **11** paires historiques sont **inchangées** ; les **2** couples corrigés le **2026-12-21** (`destructive-text`/`destructive-subtle` · `border`/`surface-2`) y sont **mesurés** |
 | Structure « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager superposée ✅ · clavier PIN 80 px ✅ |
 | Réserves de largeur | **0** — les **3** réserves de l'ancienne `AN-P6.2-8` sont **levées** par le sous-lot `P7.3` |
 | **Règle applicable** | La **largeur** d'une cible tactile est garantie **au même titre** que sa **hauteur** (≥ 48 px) : une largeur non garantie est une **anomalie bloquante** du garde-fou (`npm run quality:a11y`, sortie **1**) — et non plus une simple **réserve** |
 | **Origine de la règle** | Sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* — qui **lève** la réserve `AN-P6.2-8` ; **preuve** : `src/lib/__tests__/p73-tactile-width.test.ts` (**8/8**, `P73_HTTP_PROOF=1`) |
 
+> **Re-mesuré le 2026-12-20 (sous-lot `P10.4`, puis `P10.5`)** — le
+> garde-fou `npm run quality:a11y` a été **étendu**, jamais relâché : **36**
+> couples de contraste (**18** par thème, contre **22** au total), résolution
+> de la hauteur de ligne par les **rôles `type-*`** et les **tailles
+> arbitraires**, **contrôle de la densité compacte** (**9** régions compactes,
+> **0** cible tactile servie par une ligne de 36 px) et **comptage de
+> profondeur** des primitives (la garantie de 48 px n'est plus héritée par
+> erreur : **690** faux positifs supprimés). Le relevé donne **281** cibles
+> relevées, **277** conformes, **4** exemptées, **0** réserve de largeur,
+> **36/36** couples ≥ AA. **Aucun verdict n'est modifié** : **0** cible sous
+> 48 px en hauteur comme en largeur, **0** contraste sous AA, structure « une
+> main » préservée. Le détail de l'**écart de compteur** et de la **couche
+> de garantie** est dans `docs/ACCESSIBILITE.md` § 2.1 et § 7.3.
+>
 > **Compteurs re-mesurés le 2026-11-30 (sous-lot `P7.3`) et corrigés.**
 > `npm run quality:a11y` mesure **284** cibles relevées, **280** conformes,
 > **4** exemptées et **0** réserve de largeur ; **22** couples de contraste
@@ -618,6 +765,12 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 > dossier* : l'état **courant** est celui du présent § 6.
 
 ### 6.1 Le constat — `npm audit` du 2026-12-20
+
+> **Re-mesuré le 2026-12-20 (sous-lot `P10.5`)**, sur l'arbre livré :
+> `npm audit` → **4 vulnérabilités** (**1 critique**, **2 modérées**,
+> **1 faible**), **506** dépendances inspectées — **0** sur le paquet
+> `next`. Les **4** avis et leur analyse d'exposition sont **inchangés**
+> par la phase 10 : la pile livrée est **inchangée**.
 
 **4 vulnérabilités** : **1 critique** · **2 modérées** · **1 faible**.
 **Aucune ne porte sur le paquet `next`** : les **2** vulnérabilités runtime de

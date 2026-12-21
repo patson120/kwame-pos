@@ -7,6 +7,7 @@
 | **Langues** | Français (le poste de caisse et l'interface sont bilingues FR/EN — voir le [guide du caissier](GUIDE_CAISSIER_FR.md)) |
 | **Écrans couverts** | les **22** pages servies par `src/app/**/page.tsx` ; ce guide en documente les **16** écrans d'administration et de gestion |
 | **Source des libellés** | `locales/fr.json` (interface française) |
+| **Mise à jour** | sous-lot **`P10.5`** — *documentation & clôture de la phase 10* (**2026-12-20**) : les **§ 1.5** (structure livrée des écrans : en-têtes collants, grappes, tuiles KPI, tables à en-tête collant, densité, pastilles de tri), **§ 1.6** (hiérarchie des actions : primaire / secondaire / tertiaire) et **§ 1.7** (réserves propres à l'écran d'administration : navigation hétérogène **pré-existante**, validation perceptive) sont **ajoutés**. **Aucun** verdict de critère ni d'exigence n'est modifié ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières** |
 
 > **Ce guide décrit l'application telle qu'elle est livrée.** Les points
 > signalés « **réserve** » sont des limites **nommées et assumées** : ils sont
@@ -74,6 +75,59 @@ La matrice **rôle × permissions** est pilotée par dix permissions nommées
 `/unauthorized` affiche « Accès refusé » (`auth.unauthorizedTitle`) et « Votre
 rôle ({role}) ne permet pas d'accéder à cette page. »
 (`auth.unauthorizedHint`).
+
+### 1.5 La structure des écrans d'administration
+
+> **Ce que cette sous-section décrit.** La **charpente visuelle** livrée par la
+> phase 10 (« claymorphic modernisé », `CDC v2.32` § 4.3). Elle est **la même**
+> sur tous les écrans : les **grappes**, les **tuiles KPI**, les **en-têtes
+> collants**, les **tables à en-tête collant** et la **densité** sont des
+> **patterns** du design system, pas des habits d'écran.
+
+| Élément | Ce que c'est | Ce que le gérant y voit |
+| :--- | :--- | :--- |
+| **En-tête collant** | La barre supérieure du shell (`src/components/shell/app-shell.tsx`) est `sticky top-0`, sur fond `surface-1` translucide | Le nom de l'application, l'**indicateur réseau permanent**, le bouton **Mode ENEO**, le sélecteur de langue et « Changer de caissier » restent **visibles** pendant le défilement |
+| **Grappes** (`cluster`) | Un écran est une suite de **cartes** (plan 1, bordure 1 px, `elev-1`) : une carte par **sujet** (comptes, catalogue, dettes, dépenses, journal) | Les blocs sont **séparés par un plan**, plus par une ombre « clay » : la lecture est plus nette |
+| **Tuiles KPI** | Une rangée de **tuiles** en tête d'écran : chiffre clé, libellé, **sparkline** et précision. La couleur **redouble** l'information, elle ne la porte jamais seule | Ex. le nombre de **comptes actifs** sur `/admin/users`, les **indicateurs** du tableau de bord `/analytics` |
+| **Tables à en-tête collant** | Dans une zone de défilement **bornée** (`max-h-[36rem] overflow-auto`), le `<thead>` est `sticky top-0` sur fond `surface-1` | Les **colonnes** restent lisibles en bas de tableau : journal d'audit, journal d'audit des comptes, rapport d'anomalies, matrice des rôles, comptes, mouvements de stock, bons de commande, dépenses, remboursements, shifts, Rapport Z — **11** tables |
+| **Densité** | Deux densités : `comfortable` (**48 px**) par défaut, `compact` (**36 px**) pour les **lignes de consultation** (journal d'audit, mouvements, shifts, dettes) | Les tableaux de consultation sont **denses**, mais **aucune** cible tactile n'y est servie : les **48 px** sont garantis par le garde-fou |
+| **Pastilles de tri** | Les listes triables ne passent **plus** par une liste déroulante mais par des **pastilles** (`aria-pressed`) | Le tri actif est **visible** sans ouvrir un menu — c'est le tri des dettes (`/debts`, `/customers`) et le filtre d'état du stock (`/inventory`) |
+
+### 1.6 La hiérarchie des actions
+
+Les actions d'un écran d'administration sont classées en **trois** niveaux.
+Un même écran ne présente **jamais** plus d'**une** action primaire.
+
+| Niveau | Rôle | Aspect | Exemples |
+| :--- | :--- | :--- | :--- |
+| **Primaire** | L'action **que le gérant vient faire** sur cet écran | bouton **plein**, couleur de marque (`primary`), un seul par écran | « Créer un compte » (`/admin/users`) · « Encaisser un remboursement » (dette non soldée, `/debts`) · « Contre-passer » (dépense, `/admin/expenses`) |
+| **Secondaire** | Les actions **de la même nature** que la primaire, mais **équivalentes** | contour (`outline`), fond `surface-1`, bordure 1 px | « Fiche client » · « Relancer sur WhatsApp » · « Modifier » · « Réinitialiser le PIN » |
+| **Tertiaire** | Les actions **accessoires**, qui ne changent pas l'état du dossier | discret (`ghost`), pas d'aplat | « Réinitialiser les filtres » · fermer un dialogue · exporter |
+
+> **Règle de lecture.** Une action **tertiaire** n'est jamais celle qu'on
+> ouvre l'écran pour faire. Si vous hésitez entre deux niveaux, ce n'est pas
+> la primaire : c'est qu'il y en a **deux**.
+>
+> **Le fil rouge de la phase 10.** L'identité « clay » du projet est
+> **conservée** — visuels 3D **WebP**, palette de marque, Mode ENEO OLED.
+> Ce qui a changé, c'est le **mécanisme** : la profondeur est portée par le
+> **plan** de surface et la **bordure**, plus par l'ombre double à liseré
+> blanc interne. C'est ce qui rend l'écran lisible **en plein soleil**. La
+> **validation perceptive** de ce rendu reste une **réserve humaine** : voir
+> `docs/RECETTE.md` § 4.13.
+
+### 1.7 Les réserves propres à l'écran d'administration
+
+| Réserve | Ce qui reste | Où | Qui |
+| :--- | :--- | :--- | :--- |
+| **Navigation d'administration hétérogène** — **pré-existante** | La navigation de l'application (barre basse sur mobile, barre latérale sur bureau) porte déjà les **5** entrées d'administration (`/admin/users`, `/admin/roles`, `/admin/expenses`, `/admin/audit`, `/admin/settings`), et la charpente `/admin/**` (`src/app/admin/layout.tsx`) y ajoute **sa propre** barre de **2** entrées (`/admin/users`, `/admin/roles`). Un gérant qui arrive par la barre latérale et un qui arrive par la charpente `/admin/**` ne voient donc **pas** la même liste d'écrans. **La phase 10 n'a rien créé ni supprimé** : cette double navigation existait **déjà** avant la refonte (elle est présente dans l'arbre de référence `P9.8 bis`) | `src/app/admin/layout.tsx` · `src/lib/shell/navigation.ts` | **Architecte** (arbitrage : fusionner les deux navigations, ou expliciter que la charpente `/admin/**` est un **raccourci** et non un menu) |
+| **Validation perceptive** de la refonte | Juger le rendu **sur poste réel** (`/pos` et `/inventory`, **en plein soleil** et **en intérieur**) | `docs/RECETTE.md` § 4.13 et § 6 | **Chef de projet** (revue) · **Recetteur** (relevé) |
+
+> **Ces réserves sont des points à valider, pas des défauts bloquants.** La
+> première est **pré-existante** à la phase 10 et **n'est pas** une
+> régression : elle est **consignée** pour arbitrage. La seconde est
+> **structurellement** non simulable (aucun navigateur piloté dans le
+> projet). **Aucune** des deux n'est levée par ce guide.
 
 ---
 
@@ -730,6 +784,13 @@ npm run start
 
 Le détail chiffré de chaque réserve, et le **risque résiduel accepté**, sont
 dans le [dossier de sign-off](SIGNOFF.md).
+
+> **Deux réserves s'ajoutent à celles du tableau ci-dessus** — elles sont
+> propres à la phase 10 et détaillées au **§ 1.7** : la **navigation
+> d'administration hétérogène** (**pré-existante**, à arbitrer) et la
+> **validation perceptive** de la refonte (**humaine**, non simulable). La
+> seconde est reprise dans
+> [le journal de recette](RECETTE.md) § 4.13 et § 6.
 
 ---
 

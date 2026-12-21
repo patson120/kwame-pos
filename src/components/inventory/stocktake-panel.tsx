@@ -232,7 +232,7 @@ export function StocktakePanel({ products }: StocktakePanelProps) {
         {errorCode === null ? null : (
           <p
             role="alert"
-            className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
+            className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
           >
             {t(STOCKTAKE_ERROR_MESSAGE_KEYS[errorCode])}
           </p>

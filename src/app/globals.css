@@ -92,6 +92,9 @@
     --destructive-hover: 0 72% 49%;
     --destructive-active: 0 72% 41%;
     --destructive-subtle: 0 59% 95%; /* #FAEBEB — fond du badge discret */
+    /* Texte destructif **sur** le fond discret — rôle distinct de `--destructive`
+       (qui reste le fond **solide** des boutons, dont le texte est blanc). */
+    --destructive-text: 0 72% 45%; /* #C52020 — ≥ AA sur `--destructive-subtle` */
 
     /* Teintes d'état — fond **solide** + texte **sombre** (≥ AA garanti) */
     --success: 162 88% 22%; /* #07694C */
@@ -211,13 +214,17 @@
     --destructive-hover: 0 72% 57%;
     --destructive-active: 0 72% 47%;
     --destructive-subtle: 0 40% 14%;
+    /* En OLED, le rouge du texte destructif est **clair** : `--destructive` (51 %)
+       est réservé au fond **solide** (texte blanc, 4,80:1) ; ici le texte doit
+       rester lisible **sur** le fond discret sombre (≥ AA). */
+    --destructive-text: 0 72% 68%;
 
     --success: 158 64% 52%;
     --success-subtle: 158 40% 16%;
     --warning: 245 158 11;
     --warning-subtle: 40 40% 16%;
 
-    --border: 240 5% 42%;
+    --border: 240 5% 48%; /* 48 % : `border`/`surface-2` ≥ 3:1 (composant) */
     --border-subtle: 240 4% 22%;
     --border-strong: 240 5% 44%;
     --input: 240 5% 44%;

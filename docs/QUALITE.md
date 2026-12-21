@@ -5,6 +5,27 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 12** — établie le **2026-12-20** par la passe **documentation &
+> clôture de la phase 10** (sous-lot **`P10.5`**, agent `p6-recette`) : les
+> **compteurs de volume** des garde-fous — qui n'avaient **pas** été
+> re-mesurés depuis la refonte — sont **recalés** sur le relevé du jour
+> (§ 7.1) : `quality:code` **613 → 630** fichiers parcourus et **579 → 596**
+> fichiers de code, `quality:deadcode` **570 → 587** modules, **1 927 → 1 971**
+> exports, **484 → 508** sans consommateur, **124 → 123** superflus,
+> **360 → 385** types par convention, `quality:security` **411 → 427**
+> modules, `quality:actions` **555 → 572** modules ; l'écart porte
+> **entièrement** sur les **17** fichiers **nouveaux** livrés par la phase 10.
+> `quality:coverage` passe de **192** à **193** fichiers de preuve cités : la
+> preuve `src/lib/__tests__/design-system-contrast.test.ts` est désormais
+> **citée** dans la matrice (`docs/COUVERTURE.md` § 17). La **couche de
+> garantie** du garde-fou `quality:a11y` est décrite en § 7.1.1 (et en
+> détail dans `docs/ACCESSIBILITE.md` § 7.3) : **40** paires de contraste,
+> **6** rôles typographiques, densité compacte, héritage de garantie corrigé.
+> **Aucun** verdict n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ;
+> **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) : les **2** réserves de
+> terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** de la
+> phase 10 **restent entières**.
+>
 > **Révision 11** — établie le **2026-12-20** par la **passe documentaire**
 > (*recalage des renvois de version du CDC*, sous-lot `p6-recette`) : le CDC
 > est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 —
@@ -434,13 +455,13 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **192** preuves vérifiées | **0** |
-| Sécurité | `quality:security` | **411** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes | **0** |
-| Accessibilité | `quality:a11y` | **281** cibles interactives relevées · **277** conformes · **36/36** couples de couleur ≥ AA (**18** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px | **0** |
-| Qualité élargie | `quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | **0** |
-| Code mort | `quality:deadcode` | **570** modules · **1 927** exports · **484** exports sans consommateur · **124** exports superflus · **360** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **17** documents analysés · **26** routes servies · **24** routes citées · **453** commandes vérifiées · **678** clés i18n · **57** titres par guide · **147** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-20** (passe *phase 10 — `P10.4`*) : les **commandes** passent de **435** à **453** (**+18**, le relevé `P10.4`), **aucun** autre compteur ne bouge | **0** |
-| Manifeste d'actions partagé | `quality:actions` | **555** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
+| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **193** preuves vérifiées | **0** |
+| Sécurité | `quality:security` | **427** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes | **0** |
+| Accessibilité | `quality:a11y` | **281** cibles interactives relevées · **277** conformes · **40/40** couples de couleur ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px | **0** |
+| Qualité élargie | `quality:code` | **630** fichiers parcourus · **596** fichiers de code · **7** contrôles | **0** |
+| Code mort | `quality:deadcode` | **587** modules · **1 971** exports · **508** exports sans consommateur · **123** exports superflus · **385** types par convention | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **17** documents analysés · **26** routes servies · **24** routes citées · **519** commandes vérifiées · **678** clés i18n · **57** titres par guide · **153** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, relevé du **2026-12-21**) ; les **liens** passent de **147** à **153** (**+6**) ; les **documents analysés** (**17**), les **routes** (**24** citées · **26** documentées), les **clés i18n** (**678**) et les **titres** (**57**) sont **inchangés** | **0** |
+| Manifeste d'actions partagé | `quality:actions` | **572** modules analysés · **24** modules `"use server"` · **122** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
 
@@ -1421,18 +1442,18 @@ une **décision humaine**.
 | Tests | `npm test` | **1 476** tests verts (**103** fichiers passés, **39** ignorés — **142** fichiers), **248** ignorés, **0** échec | 0 |
 | Preuves de qualité | `npm run test:quality` | **25** tests verts (**9** ignorés — **34** tests) | 0 |
 | Marqueurs de chantier | `npm run quality:todos` | **0** occurrence | 0 |
-| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **192** preuves | 0 |
-| Sécurité | `npm run quality:security` | **411** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes (**41 ✅ · 0 ⚠️ · 0 ❌**) | 0 |
-| Accessibilité | `npm run quality:a11y` | **281** cibles interactives · **277** conformes · **36/36** couples de couleur ≥ AA (**18** par thème) · **9** régions compactes | 0 |
-| Qualité élargie | `npm run quality:code` | **613** fichiers parcourus · **579** fichiers de code · **7** contrôles | 0 |
+| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** preuves | 0 |
+| Sécurité | `npm run quality:security` | **427** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes (**41 ✅ · 0 ⚠️ · 0 ❌**) | 0 |
+| Accessibilité | `npm run quality:a11y` | **281** cibles interactives · **277** conformes · **40/40** couples de couleur ≥ AA (**20** par thème) · **9** régions compactes | 0 |
+| Qualité élargie | `npm run quality:code` | **630** fichiers parcourus · **596** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
-| Code mort | `npm run quality:deadcode` | **570** modules · **1 927** exports · **484** sans consommateur · **124** superflus · **360** types par convention · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **17** documents analysés · 26 routes servies · 24 routes citées · **453** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **147** liens vérifiés — **re-mesuré le 2026-12-20** (passe *phase 10 — `P10.4`*) : les **commandes** passent de **435** à **453** (**+18**), **aucun** autre compteur ne bouge | 0 |
-| Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **555** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
+| Code mort | `npm run quality:deadcode` | **587** modules · **1 971** exports · **508** sans consommateur · **123** superflus · **385** types par convention · **code mort : 0** | **0** |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **17** documents analysés · 26 routes servies · 24 routes citées · **519** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **153** liens vérifiés — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**), puis **476** (**+41**), puis **519** (**+43**) ; les **liens** de **147** à **153** (**+6**) ; **aucun** autre compteur ne bouge | 0 |
+| Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **572** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **898** lignes d'arbre (**2** entrées `extraneous` — binaires de plateforme de `sharp`, hors exposition) | **0** |
 | Vulnérabilités | `npm audit` | **4** (**1** critique `cross-spawn` — développement, Windows · **2** modérées `semver` + `@serwist/next` — build · **1** faible `minimatch` — build/développement) — **0** sur `next` — **506** dépendances inspectées (218 prod · 225 dev · 118 optionnelles · 1 pair) | **0** runtime (§6.2) |
-| Campagne de preuve | `scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **7 min 07 s** (relevé du **2026-12-20**, phase 10 — `P10.4`) | 0 |
+| Campagne de preuve | `scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **9 min 50 s** (relevé du **2026-12-21**, passe *correction des **deux** paires de contraste* — contre **7 min 07 s** au relevé du **2026-12-20**, phase 10 — `P10.4`) | 0 |
 
 > Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
 > (**435** et **147**) est celui du **relevé du 2026-12-20**, après l'ajout de
@@ -1489,6 +1510,76 @@ une **décision humaine**.
 > `P10.4`) ; les **liens** (**147**), les **clés i18n** (**678**), les
 > **routes** (**24** citées · **26** documentées) et les **titres** (**57**)
 > sont **inchangés**.
+>
+> **Re-mesure du 2026-12-20 — passe *documentation & clôture* (`P10.5`)** : les
+> compteurs de **code livré** ont été **re-mesurés** une seconde fois, sur
+> l'arbre livré. Ils **concordent** avec le relevé `P10.4` pour tout ce qui
+> est un **verdict** (**281** / **277** cibles, **36/36** paires, **1 476**
+> tests, **0** code mort, **137/137**). Trois **compteurs de volume**,
+> eux, n'avaient **jamais** été re-mesurés après la phase 10 — ils portaient
+> encore les valeurs **d'avant** la refonte :
+>
+> | Compteur de volume | Avant la phase 10 (valeur périmée) | Relevé du jour | Écart | Cause |
+> | :--- | ---: | ---: | ---: | :--- |
+> | `quality:code` — fichiers parcourus | **613** | **630** | **+17** | les **17** fichiers **nouveaux** livrés par la phase 10 : **16** composants (patterns, primitives et écrans restructurés) et la **preuve de contraste** (`src/lib/__tests__/design-system-contrast.test.ts`) |
+> | `quality:code` — fichiers de code | **579** | **596** | **+17** | idem |
+> | `quality:deadcode` — modules analysés | **570** | **587** | **+17** | idem |
+> | `quality:deadcode` — exports examinés | **1 927** | **1 971** | **+44** | les **17** nouveaux modules exportent **44** symboles de plus |
+> | `quality:deadcode` — exports sans consommateur | **484** | **508** | **+24** | idem |
+> | `quality:deadcode` — exports superflus | **124** | **123** | **−1** | un `export` superflu supprimé |
+> | `quality:deadcode` — types exportés par convention | **360** | **385** | **+25** | idem |
+> | `quality:security` — modules analysés | **411** | **427** | **+16** | les **17** nouveaux fichiers, **hors** la preuve de contraste (exclue du « code applicatif ») |
+> | `quality:actions` — modules analysés | **555** | **572** | **+17** | idem |
+> | `quality:coverage` — fichiers de preuve cités | **192** | **193** | **+1** | la preuve `src/lib/__tests__/design-system-contrast.test.ts` est désormais **citée** dans la matrice (`docs/COUVERTURE.md` § 17) |
+>
+> **Le seul écart qui n'est pas un volume** est celui de
+> `quality:coverage` : il ne s'agit pas d'une **production** de code, mais
+> d'une **citation** de plus — une preuve qui **existe** et qui n'était pas
+> **citée** est un **angle mort documentaire**, pas un défaut de code. Aucun
+> **verdict** n'est modifié : les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**,
+> les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, les **2** réserves de terrain
+> (`AC-01`, `AC-13`) **restent entières**, et la **réserve de validation
+> perceptive** de la phase 10 **reste entière**.
+>
+> **Re-mesure du 2026-12-21 — passe *correction des deux paires de contraste*
+> (`p6-recette`)** : les **deux** couples de contraste sous le seuil relevés en
+> phase 10 ont été **corrigés** par l'architecte (jeton OLED `--border`
+> `240 5% 42%` → **`240 5% 48%`** ; nouveau rôle `--destructive-text` +
+> utilitaire Tailwind `text-destructive-text` + échange de classe dans les
+> **26** fichiers concernés). Le garde-fou `quality:a11y` a été **étendu** :
+> il **mesure désormais** ces **2** couples dans les **deux** thèmes — le
+> compteur passe de **36** à **40** mesures (**20** par thème), **0**
+> anomalie. La sortie **rapporte le delta** (avant → après) de chaque paire
+> corrigée : `border`/`surface-2` OLED **2,62:1 → 3,23:1** (**Δ +0,61**) ;
+> `destructive-text`/`destructive-subtle` OLED **3,49:1 → 5,69:1**
+> (**Δ +2,20**). La **campagne de preuve** a été **rejouée en entier** :
+> **46** itérations, **46** vertes, `db:verify` **137/137** après **chacune**,
+> en **9 min 50 s**. Les **verdicts** sont **inchangés** : **281** / **277**
+> cibles (**0** sous 48 px, **0** réserve de largeur), **0** contraste sous
+> AA, **0** code mort, **133** exigences (**128 ✅ / 5 ⚠️ / 0 ❌**), **16**
+> `AC` (**14 ✅ / 2 ⚠️ / 0 ❌**) ; les **2** réserves de terrain (`AC-01`,
+> `AC-13`) et la **réserve de validation perceptive** **restent entières**.
+> L'écart **`AN-P10.4-1`** est **levé** ; un nouvel écart **`AN-P10.6-2`**
+> (les **16** `text-destructive` restants, **≤ 4,15:1** sur les surfaces OLED)
+> est **consigné** — `docs/ACCESSIBILITE.md` § 8, `docs/RECETTE.md` § 4.14.
+>
+> ### 7.1.1 La **couche de garantie** du garde-fou `quality:a11y`
+>
+> Le sous-lot `P10.4` a ajouté au garde-fou d'accessibilité une **couche de
+> garantie** — **quatre** objets qui n'étaient **pas** opposables avant la
+> refonte du design system. Elle est décrite en détail dans
+> `docs/ACCESSIBILITE.md` § 7.3 ; le résumé :
+>
+> | # | Objet | Ce qui est désormais **opposable** | Dents |
+> | :--- | :--- | :--- | :--- |
+> | `G1` | **Couples de contraste** | **40** paires mesurées (**20** par thème) — les **11** paires historiques **inchangées**, **29** mesures **ajoutées** (dont les **2** couples corrigés le **2026-12-21**) | `M-A11Y-5` · `M-A11Y-6` · `M-A11Y-10` · `M-A11Y-11` |
+> | `G2` | **Rôles typographiques** | les **6** rôles `type-*` doivent être **déclarés** dans `src/app/globals.css`, jetons `--text-<rôle>` / `--leading-<rôle>` compris | absence d'un rôle ⇒ **échec** direct |
+> | `G3` | **Densité compacte** | **9** régions compactes relevées ; **aucune** cible tactile ne peut y être servie | `M-A11Y-7` · `M-A11Y-8` |
+> | `G4` | **Héritage de la garantie de primitive** | la garantie de 48 px n'est **plus héritée par erreur** (**690** faux positifs supprimés) ; la hauteur d'un champ multi-lignes est **mesurée** (**56 px**) | `M-A11Y-9` |
+>
+> **Verdict inchangé** : **0** anomalie. La couche **ajoute** de la garantie,
+> elle ne **relâche** rien — et chacune de ses **4** branches a déjà fait
+> **échouer** le garde-fou sur une mutation contrôlée.
 
 ### 7.2 Rejeu des **42** fichiers de preuve opt-in
 

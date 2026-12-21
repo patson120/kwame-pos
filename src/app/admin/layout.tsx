@@ -29,7 +29,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
  *   minimale de l'écran ;
  * - la navigation utilise les **rayons par rôle** (`r-control`), les **plans
  *   de surfaces** (`surface-1` → `surface-2` au survol) et les **rôles
- *   typographiques** (`type-label`) : plus de `rounded-2xl` ni d'ombre
+ *   typographiques** (`type-label`) : plus de rayon 24 px ni d'ombre
  *   « clay » (`CDC v2.32` § 4.3).
  */
 export default async function AdminLayout({

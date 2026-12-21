@@ -34,6 +34,17 @@ import type { ReceiptLabels } from "@/lib/pos-receipt";
  * La vente est validée **depuis** la modale : la confirmation est donc
  * superposée à celle-ci, pour que le caissier la voie sans avoir à refermer
  * la modale d'abord.
+ *
+ * ## Le design system — `CDC v2.32` § 4.3
+ *
+ * L'écran est un **dialogue** : rayon `rounded-dialog` (20 px), plan
+ * `surface-raised`, bordure `border-border-subtle`, élévation `shadow-elev-3`
+ * — les mêmes valeurs que la primitive `Dialog`. Le voile porte le jeton
+ * `overlay` (et non un `black/60` figé), les titres portent le rôle
+ * `type-title`, les messages le rôle `type-body`, les mentions le rôle
+ * `type-caption`. Les **montants** ne sont pas affichés ici : seul le reçu
+ * thermique les porte (format `§ 13.1` du CDC, `text-[10px]` **hors
+ * échelle** — voir `docs/DESIGN_AUDIT.md` § 13.4.1, `R2`).
  */
 
 /**
@@ -248,14 +259,14 @@ export function OfflineSaleOverlay() {
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-overlay backdrop-blur-sm"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={t("sale.title")}
-        className="relative z-10 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg flex-col gap-3 overflow-y-auto rounded-3xl border border-border bg-card p-5 shadow-clay"
+        className="relative z-10 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg flex-col gap-3 overflow-y-auto rounded-dialog border border-border-subtle bg-surface-raised p-5 shadow-elev-3"
       >
         <Button
           variant="ghost"
@@ -273,7 +284,7 @@ export function OfflineSaleOverlay() {
         {refusal === null ? null : (
           <p
             role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            className="rounded-control bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
           >
             {t(REFUSAL_KEYS[refusal])}
           </p>
@@ -282,22 +293,22 @@ export function OfflineSaleOverlay() {
         {sale === null ? null : (
           <>
             <header className="flex flex-col gap-1 pr-10">
-              <h3 className="font-display text-lg font-semibold tracking-tight">
+              <h3 className="type-title break-words text-foreground">
                 {t("sale.title")}
               </h3>
 
-              <p className="text-sm text-muted-foreground">
+              <p className="type-body text-muted-foreground">
                 {t("sale.message")}
               </p>
 
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("sale.invoiceNo", { invoiceNo: sale.invoiceNo })}
               </p>
             </header>
 
             <pre
               aria-label={t("receipt.title")}
-              className="kwame-receipt-print overflow-x-auto rounded-2xl bg-card p-3 font-mono text-[10px] leading-tight shadow-clay-inset"
+              className="kwame-receipt-print overflow-x-auto rounded-control border border-border-subtle bg-surface-1 p-3 font-mono text-[10px] leading-tight shadow-elev-1"
             >
               {receipt === null ? "" : receipt.text}
             </pre>
@@ -316,7 +327,10 @@ export function OfflineSaleOverlay() {
               </Button>
             </div>
 
-            <p aria-live="polite" className="min-h-5 text-xs text-muted-foreground">
+            <p
+              aria-live="polite"
+              className="min-h-5 type-caption text-muted-foreground"
+            >
               {status === null ? t("sale.hint") : status}
             </p>
           </>

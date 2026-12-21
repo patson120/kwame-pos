@@ -14,6 +14,7 @@
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
 | **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128** ✅ · **5** ⚠️ · **0** ❌ |
 | **Pile** | Next.js 16.4.6 (App Router) · React 19.3.1 · TypeScript strict · Prisma 5 · PostgreSQL 16 embarqué · Dexie · Serwist · next-intl |
+| **Design system** | « claymorphic modernisé » (`CDC v2.32` § 4.3) — **6** plans de surfaces · **3** élévations · **6** rôles typographiques · **5** rayons · **3** durées · **2** densités · **5** patterns — voir [§ 7](#7-le-design-system--claymorphic-modernisé) |
 
 ---
 
@@ -219,7 +220,7 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
-| `npm run quality:deadcode` | Audit du code mort : **570** modules, **1 927** exports, **484** sans consommateur, **0** code mort |
+| `npm run quality:deadcode` | Audit du code mort : **587** modules, **1 971** exports, **508** sans consommateur, **0** code mort |
 | `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
 | `npm run quality:actions` | **Manifeste d'actions partagé** : tout composant client exposant un module `"use server"` est audité, et toute action exposée qui n'écrit pas sans relire session et permission **côté serveur** est signalée (`SEC-01`, `SEC-04`) |
 
@@ -321,9 +322,84 @@ Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
 
 ---
 
-## 7. La documentation
+## 7. Le design system « claymorphic modernisé »
 
-### 7.1 Guides d'usage
+> **Ce qu'est cette section.** Le design system livré est celui de l'amendement
+> CDC **`v2.32`** (« design system — claymorphic modernisé », § 4.3),
+> **ratifié et appliqué le 20/12/2026**. Il **conserve l'identité** du projet —
+> « Claymorphism 3D », visuels **WebP** pré-rendus, palette de marque
+> `#059669` / `#F59E0B` / `#09090B` — et en **change le mécanisme** : la
+> profondeur passe du **plan** et de la **bordure**, plus de l'ombre double à
+> liseré blanc interne. Le dossier de référence est
+> [`docs/DESIGN_AUDIT.md`](docs/DESIGN_AUDIT.md) ; la passe finale (spécification
+> **telle qu'elle a été implémentée**) y est au § 13.
+
+### 7.1 Les huit mécanismes
+
+| # | Mécanisme | Ce qui est livré | Où |
+| :--- | :--- | :--- | :--- |
+| 1 | **Plans de surfaces** | **6** rôles nommés : `bg` · `surface-1` · `surface-2` · `surface-sunken` · `surface-raised` · `overlay` | `src/app/globals.css` (jetons `--surface-*`) · `tailwind.config.ts` (utilitaires `surface-*`) |
+| 2 | **Bordures** | **3** rôles : `border-subtle` · `border-default` · `border-strong`, teinte froide `220`, **1 px** partout | `src/app/globals.css` (jetons `--border-*`) |
+| 3 | **Élévation** | **3** niveaux : `elev-1` · `elev-2` · `elev-3` — **aucun** liseré blanc interne | `src/app/globals.css` (jetons `--elev-*`) · `tailwind.config.ts` (`shadow-elev-*`) |
+| 4 | **Typographie** | **6** rôles : `display` 30/36 · `title` 20/28 · `heading` 16/24 · `body` 15/22 · `label` 13/18 · `caption` 12/16, avec `tracking` | `src/app/globals.css` (classes `type-*` de la couche `components`) |
+| 5 | **Rayons** | **5** valeurs **par rôle** : `r-control` 12 px · `r-field` 10 px · `r-card` 16 px · `r-dialog` 20 px · `r-pill` 9999 px | `src/app/globals.css` (jetons `--r-*`) · `tailwind.config.ts` (`rounded-control` … `rounded-pill`) |
+| 6 | **États** | `hover` · `active` · `focus-visible` · `disabled` systématiques ; focus = **anneau 2 px** + **halo 4 px**, en **règle globale unique** | `src/app/globals.css` (`:focus-visible`) |
+| 7 | **Mouvement** | **3** durées : `fast` 120 ms · `base` 180 ms · `slow` 240 ms, **une seule** courbe d'entrée ; `prefers-reduced-motion` ⇒ durée nulle | `src/app/globals.css` (jetons `--dur-*`, `--ease-*`) |
+| 8 | **Densité** | **2** modes : `comfortable` **48 px** (défaut) · `compact` **36 px** — le mode compact **n'est jamais** appliqué à une cible tactile | `src/app/globals.css` (`[data-density]`) |
+
+### 7.2 Les cinq patterns livrés
+
+| Pattern | Ce que c'est | Où c'est implémenté |
+| :--- | :--- | :--- |
+| **Tuile KPI** | chiffre clé + libellé + sparkline + précision | `src/components/analytics/pattern-kit.tsx` (`KpiTile`, `Sparkline`) · `src/components/pos/pos-kpi-tile.tsx` · `src/components/inventory/inventory-kpi.tsx` |
+| **Squelette de chargement** | forme de la future donnée | `src/components/ui/skeleton.tsx` (`Skeleton`) · `src/components/analytics/pattern-kit.tsx` (`SkeletonRows`) |
+| **État vide illustré** | visuel + titre + action | `src/components/analytics/illustrated-empty-state.tsx` · `src/components/admin/illustrated-empty-state.tsx` · `src/components/inventory/inventory-empty-state.tsx` · `src/components/pos/pos-empty-state.tsx` |
+| **Toast** | confirmation non bloquante, coin bas-droit, `role="status"`, auto-fermeture | `src/components/ui/toast.tsx` (provider **unique**, monté par le shell) · `src/components/pos/pos-toast.tsx` |
+| **En-tête de tableau collant** | `thead` `sticky` dans une zone de défilement bornée | **11** composants : journal d'audit, journal d'audit des comptes, rapport d'anomalies, matrice des rôles, comptes, mouvements de stock, bons de commande, dépenses, remboursements, shifts, Rapport Z |
+
+### 7.3 Les primitives
+
+**12** primitives dans `src/components/ui/**` — `button` · `card` · `input` ·
+`select` · `dialog` · `badge` · `separator` · `label` · `skeleton` ·
+`pin-pad` · `amount` · `reveal` — auxquelles la phase 10 a ajouté la
+**13ᵉ** primitive, `toast` (`src/components/ui/toast.tsx`), en `P10.3`.
+
+> **Les `12` primitives de `P10.1` et la `13ᵉ` de `P10.3` portent toutes les
+> mêmes garanties** : `min-h-touch` **et** `min-w-touch` (48 px), états
+> systématiques, rayons et plans **par rôle**, chiffres **tabulaires** pour
+> les montants (`UI-04`).
+
+### 7.4 Ce qui reste à valider — deux points, non simulés
+
+| Point | Nature | Ce qui est fait | Qui |
+| :--- | :--- | :--- | :--- |
+| **Validation perceptive** | La refonte se juge « plus moderne et attrayant » **sur poste réel** : `/pos` et `/inventory`, **en plein soleil** et **en intérieur**. Le projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas simulable** | **Consignée comme réserve entière** — `docs/RECETTE.md` § 4.13 et § 6 · `docs/ACCESSIBILITE.md` § 8 · `docs/SIGNOFF.md` § 3.6 | **Chef de projet** (revue perceptive) · **Recetteur** (relevé) |
+| **`AN-P10.6-2`** — les **16** `text-destructive` restants (rouge d'erreur **en texte** sur les surfaces OLED) | **≤ 4,15:1**, sous le seuil **4,5:1** du texte en Mode ENEO (**4,15:1** sur le fond · **3,87:1** sur la carte · **3,10:1** sur le plan 2). En thème clair, le même rôle est **conforme**. Valeur **pré-existante** : le jeton `--destructive` OLED est **inchangé** depuis `P5.3` | **Consigné, non corrigé** : le correctif minimal est l'**échange de classe** `text-destructive` → `text-destructive-text` (le rôle existe depuis le **2026-12-21** : **6,76:1** sur le fond OLED). Hors du périmètre de cette passe — `docs/SIGNOFF.md` § 3.8 | **Architecte** (arbitrage) |
+
+### 7.5 La dette React 19 — supportée, traitée hors fenêtre de migration
+
+Deux constructions de React 18 sont **dépréciées** en React 19 — sans être
+**supprimées**, et **sans aucun changement de comportement** ni de résultat de
+test. Elles sont **consignées**, pas corrigées : le CDC `v2.30` § 4.2 (règle 3)
+les classe en **dette** à traiter hors fenêtre de migration.
+
+| Construction dépréciée | Portée **mesurée** | Où | État |
+| :--- | :--- | :--- | :--- |
+| `forwardRef` | **9** fichiers | `src/components/ui/**` (`amount`, `badge`, `button`, `card`, `dialog`, `input`, `label`, `select`, `separator`) | **supportée** en React 19 — `ref` y est une prop ordinaire ; le passage à la forme moderne est une **correction facultative**, hors périmètre livré |
+| `<Context.Provider>` | **7** éléments distincts | **5** dans `src/components/pos/**` (`pin-manager`, `pos-selection`, `pos-payment`, `pos-cart`, `pos-tickets`) · **2** dans `src/components/offline/**` (`offline-sync`, `offline-catalog`) | **supportée** en React 19 — la forme `<Context value={…}>` est possible ; le passage à la forme moderne est une **correction facultative**, hors périmètre livré |
+
+> **Ce que la migration React 19 a réellement changé** : la **sémantique** de
+> `startTransition(async …)` — en React 19, la transition **reste en attente**
+> jusqu'à la résolution de la promesse, l'indicateur « en cours » reste donc
+> affiché un peu plus longtemps. C'est un **changement d'affichage** mesuré et
+> consigné par le sous-lot `P9.5`, pas une régression. Aucun de ces fichiers
+> n'a été modifié par la phase 10.
+
+---
+
+## 8. La documentation
+
+### 8.1 Guides d'usage
 
 | Document | Contenu |
 | :--- | :--- |
@@ -331,7 +407,7 @@ Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
 | [Guide du caissier (EN)](docs/GUIDE_CAISSIER_EN.md) | Le **même guide en anglais**, structurellement identique — c'est la traduction de la version française, pas un second document |
 | [Guide de l'administrateur](docs/GUIDE_ADMIN.md) | Comptes et permissions, stock et lots, fournisseurs, clients et dettes, dépenses, tableau de bord, Rapport Z, journal d'audit, paramètres, exploitation et sauvegardes |
 
-### 7.2 Dossiers de recette
+### 8.2 Dossiers de recette
 
 | Document | Contenu |
 | :--- | :--- |
@@ -341,8 +417,9 @@ Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
 | [Durcissement](docs/DURCISSEMENT.md) | L'inventaire des **actions sensibles** et de leurs traces d'audit, et le garde-fou `quality:security` |
 | [Manifeste d'actions](docs/MANIFESTE_ACTIONS.md) | L'audit du **manifeste d'actions partagé** : les **34** composants clients qui exposent un module `"use server"`, les **55** actions concernées, et la preuve que chacune relit session et permission côté serveur |
 | [Performance](docs/PERFORMANCE.md) | Les **mesures** de performance : ajout au panier, recherche sur 1 000 produits, cycle serveur d'une vente — et ce qui n'est pas mesurable ici |
-| [Accessibilité](docs/ACCESSIBILITE.md) | Les **284** cibles tactiles relevées, les **22** couples de contraste mesurés, et ce qui relève de l'ergonomie humaine |
+| [Accessibilité](docs/ACCESSIBILITE.md) | Les **281** cibles tactiles relevées (**277** conformes), les **40** couples de contraste mesurés (**20** par thème), et ce qui relève de l'ergonomie humaine |
 | [Qualité](docs/QUALITE.md) | Les sept contrôles du garde-fou `quality:code`, l'audit du code mort, l'hygiène des dépendances et l'analyse du risque résiduel |
+| [Dossier de design](docs/DESIGN_AUDIT.md) | L'**audit de design** de la phase 10 : les **3** directions arbitrées, la spécification cible, et — au § 13 — la **passe finale** : la spécification **telle qu'elle a été implémentée**, l'inventaire des **5** patterns livrés et le **delta réel** |
 | [Dossier de sign-off](docs/SIGNOFF.md) | L'état des **16** critères, les **2** réserves et les **5** réserves terrain, le risque résiduel accepté et le **bloc de signature vide** |
 | [Revalidation de la pile livrée](docs/REVALIDATION_P9_7.md) | Le relevé du **20/12/2026** sur la pile `next@16.4.6` : les invariants re-mesurés un par un, la campagne de preuve, et l'état des **2** réserves de terrain |
 | [Cadrage de la migration `next` 16.x](docs/MIGRATION_CADRAGE.md) | Le relevé **daté du 12/12/2026** : les deux arbitrages (`webpack` / `middleware`) et les invariants gelés qui ont servi de base de comparaison |
@@ -350,9 +427,9 @@ Adresses techniques servies : `/api/auth/[...nextauth]` (Auth.js),
 
 ---
 
-## 8. Limites connues
+## 9. Limites connues
 
-### 8.1 Les cinq réserves de recette terrain
+### 9.1 Les cinq réserves de recette terrain
 
 Ces points **ne sont pas mesurables par une requête HTTP** : l'outillage du
 projet ne comporte aucun navigateur piloté. Ils doivent être confirmés **sur
@@ -389,7 +466,7 @@ un poste réel**.
 > [le dossier de sign-off](docs/SIGNOFF.md) § 3.1 et § 3.1.1, et
 > [le journal de recette](docs/RECETTE.md) § 4.11.1.
 
-### 8.2 La réserve d'ergonomie `AN-P6.2BIS-1` — **levée**
+### 9.2 La réserve d'ergonomie `AN-P6.2BIS-1` — **levée**
 
 L'écran `/debts` **n'est plus** un écran de lecture : l'encaissement d'un
 remboursement de dette s'y fait **sans quitter l'écran**, par la **même** action
@@ -402,7 +479,7 @@ Réserve **levée** par le sous-lot `P7.2` (preuve `P72` **6/6**). Détail dans
 [le guide de l'administrateur](docs/GUIDE_ADMIN.md) et dans
 [le journal de recette](docs/RECETTE.md).
 
-### 8.3 Le risque résiduel `next@14.2.35` — **levé** par la migration `next@16.4.6`
+### 9.3 Le risque résiduel `next@14.2.35` — **levé** par la migration `next@16.4.6`
 
 > **Ce que ce paragraphe décrit.** Il décrivait, jusqu'au **20/12/2026**, un
 > risque **assumé**. La migration de pile décidée par le chef de projet a été
@@ -427,7 +504,7 @@ Réserve **levée** par le sous-lot `P7.2` (preuve `P72` **6/6**). Détail dans
   **deux** bornes du § 8.3.1 et par le **refus de méthode** — le risque est
   **réduit**, non **supprimé**.
 
-#### 8.3.1 La surface d'attaque locale est **bornée** (sous-lot `P7.5`, re-mesurée sous `next@16.4.6`)
+#### 9.3.1 La surface d'attaque locale est **bornée** (sous-lot `P7.5`, re-mesurée sous `next@16.4.6`)
 
 Le POS tourne sur le **réseau local** de la boutique : un appareil de ce réseau
 peut interroger le serveur **directement**, sans navigateur et sans session.
@@ -482,28 +559,27 @@ L'analyse complète, avec les chiffres et les identifiants d'avis, est dans
 [le dossier de qualité](docs/QUALITE.md) et reprise dans
 [le dossier de sign-off](docs/SIGNOFF.md).
 
-### 8.4 La dette React 19 — **supportée**, traitée hors fenêtre de migration
+### 9.4 Les réserves propres à la phase 10
 
-Deux constructions de React 18 sont **dépréciées** en React 19 — sans être
-**supprimées**, et **sans aucun changement de comportement** ni de résultat de
-test. Elles sont **consignées**, pas corrigées : le CDC `v2.30` § 4.2 (règle 3)
-les classe en **dette** à traiter hors fenêtre de migration.
-
-| Construction dépréciée | Portée **mesurée** | Où | État |
+| Réserve | Ce qui reste | Où | Qui |
 | :--- | :--- | :--- | :--- |
-| `forwardRef` | **9** fichiers | `src/components/ui/**` (`amount`, `badge`, `button`, `card`, `dialog`, `input`, `label`, `select`, `separator`) | **supportée** en React 19 — `ref` y est une prop ordinaire ; le passage à la forme moderne est une **correction facultative**, hors périmètre livré |
-| `<Context.Provider>` | **7** éléments distincts | **5** dans `src/components/pos/**` (`pin-manager`, `pos-selection`, `pos-payment`, `pos-cart`, `pos-tickets`) · **2** dans `src/components/offline/**` (`offline-sync`, `offline-catalog`) | **supportée** en React 19 — la forme `<Context value={…}>` est possible ; le passage à la forme moderne est une **correction facultative**, hors périmètre livré |
+| **Validation perceptive** de la refonte du design system | Juger « plus moderne et attrayant » **sur poste réel** : `/pos` et `/inventory`, **en plein soleil** et **en intérieur**. **Non simulable** — le projet ne comporte aucun navigateur piloté (`D17` de `P5.1`) | `docs/RECETTE.md` § 4.13 et § 6 · `docs/ACCESSIBILITE.md` § 8 | **Chef de projet** (revue) · **Recetteur** (relevé) |
+| **`AN-P10.6-2`** — les **16** `text-destructive` restants (**≤ 4,15:1** sur les surfaces OLED, sous le seuil **4,5:1** du texte) | Un **arbitrage** : autoriser l'**échange de classe** `text-destructive` → `text-destructive-text` dans ces **16** occurrences (le rôle `--destructive-text` OLED vaut **6,76:1** sur le fond, **5,06:1** sur le plan 2) **ou** ajuster le seuil. Valeur **pré-existante** : le jeton `--destructive` OLED est **inchangé** depuis `P5.3` — **ce n'est pas une régression** | `docs/ACCESSIBILITE.md` § 8 · `docs/SIGNOFF.md` § 3.8 | **Architecte** |
 
-> **Ce que la migration React 19 a réellement changé** : la **sémantique** de
-> `startTransition(async …)` — en React 19, la transition **reste en attente**
-> jusqu'à la résolution de la promesse, l'indicateur « en cours » reste donc
-> affiché un peu plus longtemps. C'est un **changement d'affichage** mesuré et
-> consigné par le sous-lot `P9.5`, pas une régression. Aucun de ces fichiers
-> n'a été modifié par le présent lot documentaire.
+> **Aucune** de ces réserves n'est levée, et **aucune** n'est simulée :
+> ce sont des **décisions humaines**. Les **deux** réserves de terrain
+> (`AC-01`, `AC-13`) restent **entières** au même titre.
+>
+> **L'écart `AN-P10.4-1` n'est plus une réserve** : le couple `border` /
+> `surface-2` en OLED a été **corrigé** le **2026-12-21** (jeton `--border`
+> OLED `240 5% 42%` → `240 5% 48%` ; le couple passe de **2,62:1** à
+> **3,23:1** ≥ 3:1) et le garde-fou `npm run quality:a11y` le **mesure
+> désormais** — **40** couples, **20** par thème, **0** anomalie. Il **sort
+> donc des limites connues** de ce README (`docs/SIGNOFF.md` § 3.7).
 
 ---
 
-## 9. Licence et mentions
+## 10. Licence et mentions
 
 > **Licence non tranchée à ce jour — à définir par le maître d'ouvrage.**
 

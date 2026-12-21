@@ -28,6 +28,16 @@ import { formatFCFA } from "@/lib/format";
  *
  * Une vente refusée par le serveur n'est **plus rejouée** (`D6`) : le
  * caissier doit donc savoir **pourquoi**, et la raison est affichée.
+ *
+ * ## Le design system — `CDC v2.32` § 4.3
+ *
+ * L'écran est un **dialogue** : rayon `rounded-dialog` (20 px), plan
+ * `surface-raised`, bordure `border-border-subtle`, élévation `shadow-elev-3`
+ * — les mêmes valeurs que la primitive `Dialog`. Le voile porte le jeton
+ * `overlay` (et non un `black/60` figé). Les **états** portent les jetons
+ * de rôle `warning` (rejouables) et `destructive` (refusés) ; les **écarts**
+ * sont rendus dans des blocs de rayon `rounded-card`, et les **montants**
+ * portent la classe `text-amount` (chiffres tabulaires, `UI-04`).
  */
 
 /**
@@ -100,14 +110,14 @@ export function OfflineSyncOverlay() {
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-overlay backdrop-blur-sm"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label={t("sync.title")}
-        className="relative z-10 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg flex-col gap-3 overflow-y-auto rounded-3xl border border-border bg-card p-5 shadow-clay"
+        className="relative z-10 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg flex-col gap-3 overflow-y-auto rounded-dialog border border-border-subtle bg-surface-raised p-5 shadow-elev-3"
       >
         <Button
           variant="ghost"
@@ -120,11 +130,11 @@ export function OfflineSyncOverlay() {
         </Button>
 
         <header className="flex flex-col gap-1 pr-10">
-          <h3 className="font-display text-lg font-semibold tracking-tight">
+          <h3 className="type-title break-words text-foreground">
             {t("sync.title")}
           </h3>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="type-body text-muted-foreground">
             {t("sync.summary", {
               synced: report.synced,
               partial: report.partial,
@@ -136,7 +146,7 @@ export function OfflineSyncOverlay() {
         {report.retryable > 0 ? (
           <p
             role="status"
-            className="rounded-2xl bg-amber-500/10 px-4 py-3 text-sm font-medium"
+            className="rounded-control bg-warning-subtle px-4 py-3 type-body font-medium text-warning"
           >
             {t("sync.retryable", { count: report.retryable })}
           </p>
@@ -145,9 +155,9 @@ export function OfflineSyncOverlay() {
         {report.differences.map((difference) => (
           <section
             key={difference.localId}
-            className="flex flex-col gap-2 rounded-2xl border border-border px-4 py-3"
+            className="flex flex-col gap-2 rounded-card border border-border-subtle px-4 py-3"
           >
-            <p className="flex items-center gap-2 text-sm font-semibold">
+            <p className="flex items-center gap-2 type-heading text-foreground">
               {difference.refusedLines.length > 0 ? (
                 <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
               ) : (
@@ -161,19 +171,19 @@ export function OfflineSyncOverlay() {
                 : t("sync.priceTitle")}
             </p>
 
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-amount text-muted-foreground">
               {t("sync.offlineAmount", {
                 amount: formatFCFA(difference.offlineAmount),
               })}
             </p>
 
-            <p className="text-xs text-muted-foreground">
+            <p className="type-caption text-amount text-muted-foreground">
               {t("sync.recordedAmount", {
                 amount: formatFCFA(difference.recordedAmount),
               })}
             </p>
 
-            <p className="text-sm font-semibold">
+            <p className="type-body text-amount font-semibold">
               {difference.differenceAmount.startsWith("-")
                 ? t("sync.collectDue", {
                     amount: formatFCFA(
@@ -185,7 +195,7 @@ export function OfflineSyncOverlay() {
                   })}
             </p>
 
-            <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <ul className="flex flex-col gap-1 type-caption text-amount text-muted-foreground">
               {difference.refusedLines.map((line) => (
                 <li key={`${difference.localId}-${line.productId}`}>
                   {t("sync.refusedLine", {
@@ -197,7 +207,7 @@ export function OfflineSyncOverlay() {
             </ul>
 
             {difference.invoiceNo === null ? null : (
-              <p className="text-xs text-muted-foreground">
+              <p className="type-caption text-muted-foreground">
                 {t("sync.invoiceNo", { invoiceNo: difference.invoiceNo })}
               </p>
             )}
@@ -208,7 +218,7 @@ export function OfflineSyncOverlay() {
           <p
             key={conflict.localId}
             role="alert"
-            className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium"
+            className="rounded-control bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
           >
             {t("sync.conflict", {
               reason: t(reasonMessageKey(conflict.reason)),

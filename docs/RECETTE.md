@@ -9,7 +9,7 @@
 | **Recetteur** | Agent `p6-recette` |
 | **Matrice de couverture** | `docs/COUVERTURE.md` — **133 exigences** |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
-| **Mise à jour** | **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P9.8 bis`** (*décision de la base de comparaison des 2 réserves de terrain*, **2026-12-2026**) : la **méthode** de relevé de `AC-01` et `AC-13` est arrêtée — **option A** (relevé sur la **pile livrée** `next@16.4.6`), **option B** écartée — sur un fondement **chiffré** (**3** faits : `AC-13` **sans « avant »** depuis `P6.1` ; volet **machine** de `AC-01` **gelé et re-mesuré** — cycle serveur **132,3 → 247,8 ms** de médiane, recherche **52,0 → 81,7 ms**, marge `AC-01` **29 705,4 → 29 445,3 ms** ; volet **humain** **indépendant** de la version du framework) ; le **§ 4.11.1** est **créé**, le **§ 6** est **aligné** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P9.8`** (*documentation, levée du risque résiduel et re-sign-off*, **2026-12-20**) : la pile **livrée** est désormais **`next@16.4.6` + React 19.3.1** (migration **exécutée**, phase 9 : `P9.3` → `P9.8`) ; le **§ 4.11** consigne la **revalidation de la pile livrée** (sous-lots `P9.7` et `P9.7 bis`) — campagne **46/46 verte**, `db:verify` **137/137** après **chacune**, **11 min 17 s** ; les **3** sondes de preuve alignées (**P51** (c), **P52** (a), **P72** (a)) avec leur **cause mesurée** ; les **écarts de durée** consignés et classés ; le **risque runtime `next@14.2.35`** **levé** (les **2** vulnérabilités runtime **fermées**, les **4** restantes **hors exposition runtime**) ; le **§ 5.0** porte le **relevé des commandes du jour** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**, leur **relevé « avant » n'ayant jamais été produit** et la **décision A/B** appartenant au **chef de projet**. Mise à jour antérieure : sous-lot **`P8.4`** (*traçabilité de la décomposition de carton*, livré par `p2-stock`) : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs ; la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (§ 4.9) ; l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** ; le § 5 est **re-mesuré** le **2026-12-12** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **192** fichiers de preuve ; `npm run quality:security` : **51** sites d'audit · **46** actions · **41** lignes). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.3`** (2ᵉ passe — **mise en cohérence documentaire**) : l'architecte a **câblé** le garde-fou de l'audit du manifeste d'actions (`quality:actions`) et l'a **ajouté à la chaîne unique** `quality:all`, qui enchaîne désormais les **huit** garde-fous ; le § 4.8 renvoie au garde-fou désormais **câblé** ; le § 5 est **re-mesuré** le **2026-12-11** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **190** fichiers de preuve). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) ne sont pas des **exigences de code** — ce sont des **décisions humaines** : le sous-lot produit le **protocole** (`docs/RECETTE_TERRAIN.md`) qui permet à un tiers de **produire la preuve** sur un poste réel (grille de chronométrage à 6 lignes, grille de saisie, captures attendues, diagnostic). Les **2** réserves sont **rendues exécutables**, **pas levées** : `AC-01` et `AC-13` **restent en réserve** jusqu'à l'**exécution et le renseignement** du protocole, et la décision de levée est **humaine** (§ 4.7). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌) ; § 5 **re-mesuré** le **2026-12-03** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137**). Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : la réserve **`AN-P6.2`** (surface d'attaque locale — un appareil **malveillant** du **réseau local** pouvait interroger le serveur sans session et charger un corps **volumineux** en mémoire) passe de « **ouverte** » à « **bornée — risque résiduel réduit, non supprimé** » (§ 4.6) : **deux bornes complémentaires** — traitement **256 Kio**, réception **1 Mio** — et un **refus de méthode** (`405` JSON + en-tête `Allow`) **avant** l'application ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌), la réserve des **60 FPS** (`NFR-01`, `CTX-08`) restant **entière**. Mise à jour antérieure : sous-lot **`P7.4`** — *propreté de l'inventaire anti-fraude* : la réserve **`AN-P6.2-2`** (le téléchargement du catalogue hors-ligne était classé « **en écriture** » à cause d'un `upsert` **technique** de la ligne de paramètres) est **levée** (§ 4.2 et § 4.5) — l'`upsert` **technique** a été **supprimé de la lecture** (`getShopSettings()` est **purement lecteur**) et la **création** de la ligne revient au **chemin qui écrit**, déjà sensible et déjà tracé ; l'inventaire anti-fraude passe de **39 ✅ / 2 ⚠️** à **40 ✅ / 1 ⚠️** (`docs/DURCISSEMENT.md` § 2 et § 3) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** (3 largeurs non garanties) est **levée** (§ 4.2 et § 4.4) ; le garde-fou `npm run quality:a11y` est **durci** (une largeur non garantie est désormais une **anomalie**, sortie **1** — `docs/ACCESSIBILITE.md` § 7.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). |
+| **Mise à jour** | **2026-12-21 — passe de recette `p6-recette`** (*correction des **deux** paires de contraste*) : le **§ 4.14** est **créé** — les **deux** couples sous le seuil sont **corrigés** par l'architecte (jeton OLED `--border` `240 5% 42%` → **`240 5% 48%`** ; nouveau rôle `--destructive-text` + utilitaire `text-destructive-text` + échange de classe dans les **26** fichiers) ; le garde-fou `quality:a11y` est **étendu** — **20** paires par thème (**40** mesures, contre **36**), **0** anomalie, **delta** (avant → après) **affiché** pour les **2** paires corrigées (`border`/`surface-2` OLED : **2,62:1 → 3,23:1**, **Δ +0,61** ; `destructive-text`/`destructive-subtle` OLED : **3,49:1 → 5,69:1**, **Δ +2,20**) ; les **26** fichiers échangés sont **vérifiés** — **0** non-conforme (fond, bordure, `role="alert"`, `aria-live` **intacts**) ; la campagne est **rejouée en entier** (**46/46**, `db:verify` **137/137** après **chacune**, **9 min 50 s**) ; l'écart **`AN-P10.4-1`** est **levé** (§ 6) et le nouvel écart **`AN-P10.6-2`** (les **16** `text-destructive` restants, **≤ 4,15:1** en OLED) est **consigné**. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** restent **entières**. Mise à jour antérieure : **2026-12-20 — sous-lot `P10.5`** (*documentation & clôture de la phase 10*) : le **§ 4.13** est **créé** — entrée datée du **20/12/2026** pour la phase 10 : les **5** sous-lots, le **delta mesuré** (rayons **171 → 16** et ombres `shadow-clay*` **76 → 5** sur l'ensemble de `src/**`, **156 → 1** et **59 → 0** dans le périmètre refondu ; typographie hors échelle **~87 % → 5,2 %** ; cibles tactiles **280 → 277** conformes avec **0** anomalie et l'écart **localisé** ; **36** paires de contraste ; campagne **46/46** ; **1 476** tests), l'inventaire des **5** patterns livrés et leur emplacement, et la **réserve de validation perceptive — entière, non simulée** ; le **§ 6** est **complété** (réserve de validation perceptive + `AN-P10.4-1`) ; les **compteurs** de `quality:coverage` (**192 → 193**) et de `quality:deadcode` sont **recalés**. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** restent **entières**. Mise à jour antérieure : **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P9.8 bis`** (*décision de la base de comparaison des 2 réserves de terrain*, **2026-12-2026**) : la **méthode** de relevé de `AC-01` et `AC-13` est arrêtée — **option A** (relevé sur la **pile livrée** `next@16.4.6`), **option B** écartée — sur un fondement **chiffré** (**3** faits : `AC-13` **sans « avant »** depuis `P6.1` ; volet **machine** de `AC-01` **gelé et re-mesuré** — cycle serveur **132,3 → 247,8 ms** de médiane, recherche **52,0 → 81,7 ms**, marge `AC-01` **29 705,4 → 29 445,3 ms** ; volet **humain** **indépendant** de la version du framework) ; le **§ 4.11.1** est **créé**, le **§ 6** est **aligné** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P9.8`** (*documentation, levée du risque résiduel et re-sign-off*, **2026-12-20**) : la pile **livrée** est désormais **`next@16.4.6` + React 19.3.1** (migration **exécutée**, phase 9 : `P9.3` → `P9.8`) ; le **§ 4.11** consigne la **revalidation de la pile livrée** (sous-lots `P9.7` et `P9.7 bis`) — campagne **46/46 verte**, `db:verify` **137/137** après **chacune**, **11 min 17 s** ; les **3** sondes de preuve alignées (**P51** (c), **P52** (a), **P72** (a)) avec leur **cause mesurée** ; les **écarts de durée** consignés et classés ; le **risque runtime `next@14.2.35`** **levé** (les **2** vulnérabilités runtime **fermées**, les **4** restantes **hors exposition runtime**) ; le **§ 5.0** porte le **relevé des commandes du jour** ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**, leur **relevé « avant » n'ayant jamais été produit** et la **décision A/B** appartenant au **chef de projet**. Mise à jour antérieure : sous-lot **`P8.4`** (*traçabilité de la décomposition de carton*, livré par `p2-stock`) : la décomposition de carton écrit désormais **une** entrée `AuditLog` **`STOCK_PACK_BREAKDOWN`** par **opération**, dans la **même transaction** que les mouvements `PACK_BREAKDOWN`, détail en **liste blanche** de **16** champs ; la réserve **`AN-P6.2-1b`** est **clôturée** et **`AN-P6.2-4`** l'est **pour la décomposition** (§ 4.9) ; l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** ; le § 5 est **re-mesuré** le **2026-12-12** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **192** fichiers de preuve ; `npm run quality:security` : **51** sites d'audit · **46** actions · **41** lignes). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.3`** (2ᵉ passe — **mise en cohérence documentaire**) : l'architecte a **câblé** le garde-fou de l'audit du manifeste d'actions (`quality:actions`) et l'a **ajouté à la chaîne unique** `quality:all`, qui enchaîne désormais les **huit** garde-fous ; le § 4.8 renvoie au garde-fou désormais **câblé** ; le § 5 est **re-mesuré** le **2026-12-11** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137** ; `npm run quality:coverage` : **190** fichiers de preuve). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P8.1`** — *protocole de recette terrain* : les **2** réserves `AC` (`AC-01`, `AC-13`) ne sont pas des **exigences de code** — ce sont des **décisions humaines** : le sous-lot produit le **protocole** (`docs/RECETTE_TERRAIN.md`) qui permet à un tiers de **produire la preuve** sur un poste réel (grille de chronométrage à 6 lignes, grille de saisie, captures attendues, diagnostic). Les **2** réserves sont **rendues exécutables**, **pas levées** : `AC-01` et `AC-13` **restent en réserve** jusqu'à l'**exécution et le renseignement** du protocole, et la décision de levée est **humaine** (§ 4.7). **Aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌) ; § 5 **re-mesuré** le **2026-12-03** (`npm run quality:docs` : **0** anomalie ; `npm run db:verify` : **137/137**). Mise à jour antérieure : sous-lot **`P7.5`** — *durcissement de la surface d'attaque locale* : la réserve **`AN-P6.2`** (surface d'attaque locale — un appareil **malveillant** du **réseau local** pouvait interroger le serveur sans session et charger un corps **volumineux** en mémoire) passe de « **ouverte** » à « **bornée — risque résiduel réduit, non supprimé** » (§ 4.6) : **deux bornes complémentaires** — traitement **256 Kio**, réception **1 Mio** — et un **refus de méthode** (`405` JSON + en-tête `Allow`) **avant** l'application ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌), la réserve des **60 FPS** (`NFR-01`, `CTX-08`) restant **entière**. Mise à jour antérieure : sous-lot **`P7.4`** — *propreté de l'inventaire anti-fraude* : la réserve **`AN-P6.2-2`** (le téléchargement du catalogue hors-ligne était classé « **en écriture** » à cause d'un `upsert` **technique** de la ligne de paramètres) est **levée** (§ 4.2 et § 4.5) — l'`upsert` **technique** a été **supprimé de la lecture** (`getShopSettings()` est **purement lecteur**) et la **création** de la ligne revient au **chemin qui écrit**, déjà sensible et déjà tracé ; l'inventaire anti-fraude passe de **39 ✅ / 2 ⚠️** à **40 ✅ / 1 ⚠️** (`docs/DURCISSEMENT.md` § 2 et § 3) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). Mise à jour antérieure : sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* : la réserve **`AN-P6.2-8`** (3 largeurs non garanties) est **levée** (§ 4.2 et § 4.4) ; le garde-fou `npm run quality:a11y` est **durci** (une largeur non garantie est désormais une **anomalie**, sortie **1** — `docs/ACCESSIBILITE.md` § 7.1) ; **aucun verdict** de critère ni d'exigence n'est modifié (**16** `AC` : 14 ✅ / 2 ⚠️ / 0 ❌ ; **133** exigences : 128 ✅ / 5 ⚠️ / 0 ❌). |
 
 > **Statut binaire** (`CRITERES_ACCEPTATION.md` §1) : chaque critère est
 > **conforme** ou **non conforme**. Aucun « conforme à 80 % ». Les **seuils
@@ -737,6 +737,180 @@ valider** (§ 6) et s'exécute par le protocole `docs/RECETTE_TERRAIN.md`.
 > restent **entières**. Ce lot **n'ajoute aucune fonctionnalité** : il
 > **prouve** la non-régression et **durcit** l'outillage.
 
+### 4.13 Phase 10 — **documentation & clôture** (sous-lot `P10.5`)
+
+> **Ce que ce § consigne.** L'entrée **datée du 20/12/2026** qui clôt la
+> phase 10 : les **5** sous-lots, le **delta mesuré** de la refonte, et ce qui
+> reste **humain**. Le § 4.12 (sous-lot `P10.4`) a prouvé la **non-régression** ;
+> ce § 4.13 **consigne** ce qui a été livré et **recalage** les compteurs.
+> **Aucun** verdict d'`AC` ni d'exigence n'est modifié.
+
+#### 4.13.1 Les **6** étapes de la phase 10 — l'audit (`P10.0`) et les **5** sous-lots
+
+| Sous-lot | Livrable | Agent | Statut |
+| :--- | :--- | :--- | :---: |
+| `P10.0` | **Audit de design et direction** : inventaire des **22** écrans et des **124** composants, défauts **comptés** par famille, **3** directions arbitrées, spécification cible en valeurs réelles, amendement CDC **`v2.32`** **ratifié et appliqué** le **20/12/2026** | `p6-recette` (audit) + **architecte** (décision) | ✅ |
+| `P10.1` | **Fondations** : jetons de design (`globals.css` + `tailwind.config.ts`), **12** primitives `ui/**`, shell (barre basse, en-tête), focus global, densité | `p1-socle` | ✅ |
+| `P10.2` | **Écrans caisse & stock** : `/pos` · `/pos/shift` · `/pos/refunds` · `/inventory` · `/inventory/movements` · `/suppliers` | `p3-caisse` · `p2-stock` | ✅ |
+| `P10.3` | **Écrans clients & admin** : `/customers` · `/customers/[id]` · `/debts` · `/admin/users` · `/admin/roles` · `/admin/settings` · `/admin/expenses` · `/analytics` · `/admin/audit` — graphiques Recharts thémés, **toast** (13ᵉ primitive), **+7** clés i18n | `p4-client` · `p1-socle` | ✅ |
+| `P10.4` | **Non-régression & accessibilité** : les **8** garde-fous · campagne **46/46** · **193** fichiers de preuve cités · **36** paires de contraste · **9** régions compactes | `p6-recette` | ✅ |
+| `P10.5` | **Documentation & clôture** : `README.md` · `docs/GUIDE_ADMIN.md` · passe finale de `docs/DESIGN_AUDIT.md` · reprise de `docs/SIGNOFF.md` · recalage de `docs/QUALITE.md`, `docs/ACCESSIBILITE.md`, `docs/COUVERTURE.md` | **architecte** + `p6-recette` | ✅ |
+
+#### 4.13.2 Le **delta mesuré** de la refonte
+
+> **La méthode.** La mesure est **statique** et **reproductible** : `rg` sur
+> `src/**` pour les classes, appliqué à l'arbre **d'avant la phase 10**
+> (référence `P9.8 bis`, commit `4cbe457`) puis à l'arbre **livré**. Deux
+> périmètres sont donnés : le **périmètre refondu** (`P10.1` → `P10.3` :
+> primitives, shell, caisse, stock, clients, dettes, admin, analytics, audit,
+> dépenses) et l'**ensemble du dépôt** `src/**`.
+
+| Marqueur | Périmètre refondu | Ensemble `src/**` | Ce que le delta dit |
+| :--- | :--- | :--- | :--- |
+| **Rayons 24 / 32 px** (`rounded-2xl` + `rounded-3xl`) | **156 → 1** | **171 → 16** | Le **1** résiduel est une **mention dans un commentaire** (`src/app/admin/layout.tsx:32`), pas une classe. Hors périmètre refondu, les **15** classes restantes appartiennent à `offline/**` (`p5-offline`), `(auth)/**`, `i18n/**` et à la vitrine `/` (`p1-socle`) — **aucune** n'est dans le périmètre de la phase 10 |
+| **Ombres `shadow-clay*`** | **59 → 0** | **76 → 5** | **0** dans le périmètre refondu. Les **5** restantes sont dans `offline/**` (`p5-offline`) et `(auth)/**` + `i18n/**` (`p1-socle`) |
+| **Typographie hors échelle** (classes de taille Tailwind brutes : `text-xs`…`text-4xl`, `text-[Npx]`) | **675 → 8** | **727 → 62** | Les **8** restantes du périmètre (dont **1** mention de commentaire) sont **justifiées** : `text-base` sur les champs de saisie (contrainte iOS : le zoom iOS se déclenche sous 16 px), `text-sm` sur la variante `sm` du bouton, `text-[10px]` sur le **reçu thermique** (format § 13.1, hors périmètre). Le **part « hors échelle »** — `text-sm` + `text-xs` sur l'ensemble des usages typographiques — passe de **~87 %** (631 sur 727) à **5,2 %** (45 sur 863) : **0** occurrence **non justifiée** dans le périmètre refondu |
+| **Rôles typographiques `type-*`** | **0 → 801** | **0 → 801** | Les **6** rôles (`display` · `title` · `heading` · `body` · `label` · `caption`) sont désormais **la** façon d'écrire une taille : le code applicatif ne connaît plus les valeurs |
+| **Rayons par rôle** (`rounded-control` · `rounded-field` · `rounded-card` · `rounded-dialog` · `rounded-pill`) | **0 → 204** | **0 → 204** | **5** rayons **par rôle** au lieu de **2** rayons dominants |
+| **Cibles tactiles conformes** | **284 → 281** relevées, **280 → 277** conformes | idem | L'écart de **−3** est **localisé fichier par fichier** dans `docs/ACCESSIBILITE.md` § 2.1 : sélecteur d'état de stock **4 → 3** pastilles · tri des dettes **5** options de `<Select>` → **5** pastilles · restructuration du carnet clients. **Garantie 48 px intacte, 0 anomalie** |
+| **Couples de contraste mesurés** | **22 → 36** | idem | **18** par thème (contre **11**) : les **11** paires historiques sont **inchangées** (mêmes jetons, mêmes seuils) |
+| **Campagne de preuve** | **46 / 46** verte | idem | `db:verify` **137/137** après **chacune**, **7 min 07 s** |
+| **Tests** | **1 423 → 1 476** verts | idem | **248** ignorés, **1 724** tests, **0** échec |
+
+> **Le delta, en une phrase.** Dans le périmètre refondu, la « clay » datée
+> disparaît : les **156** rayons sur 24/32 px et les **59** ombres à liseré
+> blanc deviennent **0** (hors **1** mention de commentaire et les
+> **justifications** listées ci-dessus), et le texte cesse d'être un
+> **~87 % de `sm`/`xs`** — il est **5,2 %**, dont **0** occurrence non
+> justifiée. Sur l'**ensemble** de `src/**`, le compte passe de **171 → 16**
+> rayons et de **76 → 5** ombres : les **15** classes de rayon et les **5**
+> ombres qui subsistent sont **hors périmètre refondu**, dans les dépôts
+> `p5-offline` et `p1-socle` — c'est un **périmètre**, pas une régression.
+
+#### 4.13.3 Les **5** patterns livrés
+
+| Pattern | Où | Combien |
+| :--- | :--- | :--- |
+| **Tuile KPI** | `src/components/analytics/pattern-kit.tsx` · `src/components/pos/pos-kpi-tile.tsx` · `src/components/inventory/inventory-kpi.tsx` | **12** fichiers consommateurs |
+| **Squelette de chargement** | `src/components/ui/skeleton.tsx` · `src/components/analytics/pattern-kit.tsx` (`SkeletonRows`) | **13** fichiers consommateurs |
+| **État vide illustré** | `src/components/analytics/illustrated-empty-state.tsx` · `src/components/admin/illustrated-empty-state.tsx` · `src/components/inventory/inventory-empty-state.tsx` · `src/components/pos/pos-empty-state.tsx` | **21** fichiers consommateurs |
+| **Toast** | `src/components/ui/toast.tsx` (provider **unique**, monté par le shell) · `src/components/pos/pos-toast.tsx` | **27** fichiers consommateurs |
+| **En-tête de tableau collant** | `<thead sticky>` dans une zone de défilement bornée | **11** composants · **13** en-têtes |
+
+> **Le point à valider.** L'« état vide illustré » est livré en **SVG
+> inline** à dégradés, **pas** en visuel **WebP** : le CDC réserve le WebP
+> aux **visuels 3D in-app** (`UI-01`) et la banque de visuels livrée ne
+> contient que **2** fichiers (`public/visuals/`), alors que `UI-01` en
+> énumère **davantage**. L'illustration lue les jetons `--brand-emerald` et
+> `--brand-amber` : la palette de marque et le thème OLED sont respectés, et
+> **aucun** fichier n'est chargé. La réserve `V13` de `docs/DESIGN_AUDIT.md`
+> § 11 reste **inchangée** : une **commande d'actifs** à l'architecte est
+> encore nécessaire pour couvrir les cas non illustrés. Écart de forme
+> détaillé dans `docs/DESIGN_AUDIT.md` § 13.3.
+
+#### 4.13.4 Ce qui reste — la **réserve de validation perceptive**, entière
+
+La validation perceptive de la direction *A* (« plus moderne et attrayant »)
+se fait **sur poste réel** : `/pos` et `/inventory`, **en plein soleil** et
+**en intérieur**. Le projet ne comporte **aucun navigateur piloté** (`D17` de
+`P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas
+simulée** et **n'est pas simulable**. Elle est **consignée comme point à
+valider** (§ 6) et s'exécute par le protocole `docs/RECETTE_TERRAIN.md`.
+
+> **Une seconde réserve, propre à la phase 10 — `AN-P10.4-1` : LEVÉE le
+> 2026-12-21.** Le couple `border` / `surface-2` en OLED valait **2,62:1**
+> (valeur **re-mesurée** par le garde-fou ; le dossier annonçait **2,82:1**),
+> sous le seuil **3:1**. Le jeton `--border` du Mode ENEO passe de
+> `240 5% 42%` à **`240 5% 48%`** : le couple passe à **3,23:1** ≥ 3:1
+> (**Δ +0,61**), et le garde-fou **mesure désormais** ce couple dans les
+> **deux** thèmes. Voir § 4.14 et `docs/ACCESSIBILITE.md` § 8.
+
+> **Ce que la phase 10 ne change pas.** Les **133** exigences et les **16**
+> `AC` sont **inchangés** ; les **2** réserves de terrain (`AC-01`, `AC-13`)
+> restent **entières**. La phase 10 **n'ajoute aucune fonctionnalité** : elle
+> **refonde** l'apparence, **prouve** la non-régression et **durcit**
+> l'outillage.
+
+### 4.14 Passe de recette du **2026-12-21** — les **deux** paires de contraste **corrigées** et **mesurées**
+
+> **Ce que ce § consigne.** L'architecte a **corrigé** — au lieu de les
+> consigner — les **deux** couples de contraste sous le seuil relevés en
+> phase 10. Cette passe **étend** le garde-fou `quality:a11y` pour que ces
+> deux couples soient **réellement mesurés**, **vérifie** que l'échange de
+> classe n'a rien fait perdre, et **rejoue** la campagne complète.
+> **Aucun** verdict d'`AC` ni d'exigence n'est modifié.
+
+#### 4.14.1 Les **deux** corrections — ce qui a changé, et le **delta** mesuré
+
+| Couple | Thème | Avant | Après | Seuil | Δ | Correctif porté par l'architecte |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| `destructive-text` / `destructive-subtle` | clair | **5,04:1** | **5,04:1** | 4,5 | **0,00** | nouveau rôle `--destructive-text` (clair `0 72% 45%`) — le thème clair était **déjà** conforme |
+| `destructive-text` / `destructive-subtle` | OLED | **3,49:1** | **5,69:1** | 4,5 | **+2,20** | nouveau rôle `--destructive-text` (OLED `0 72% 68%`) + utilitaire Tailwind `text-destructive-text` |
+| `border` / `surface-2` | clair | **3,28:1** | **3,28:1** | 3,0 | **0,00** | le thème clair était **déjà** conforme (mesuré par la preuve `design-system-contrast.test.ts`) |
+| `border` / `surface-2` | OLED | **2,62:1** | **3,23:1** | 3,0 | **+0,61** | jeton OLED `--border` : `240 5% 42%` → **`240 5% 48%`** |
+
+> **La valeur « avant » OLED de `border` / `surface-2` est re-mesurée à
+> 2,62:1**, et non **2,82:1** comme l'annonçaient les dossiers de la phase 10 :
+> le garde-fou **recalcule** le ratio sur les jetons **servis**, et c'est ce
+> calcul — **le même** que celui du garde-fou — qui fait foi. L'écart de
+> **0,20** porte sur la **référence** du dossier, **pas** sur le fond : dans
+> les deux cas le couple était **sous le seuil 3:1**, et la correction
+> livrée le porte à **3,23:1**.
+
+#### 4.14.2 Le garde-fou — **étendu**, jamais relâché
+
+| Contrôle | Avant | Après | Delta de strictesse |
+| :--- | :--- | :--- | :--- |
+| Contrastes mesurés | **36** (18 × 2 thèmes) | **40** (20 × 2 thèmes) | **+4** mesures ; les **18** paires précédentes sont **conservées à l'identique** (mêmes jetons, mêmes seuils) |
+| Paires ajoutées | — | **2** par thème : `destructive-text` / `destructive-subtle` · `border` / `surface-2` | les **2** sont **mesurées**, jamais supposées conformes |
+| `border` / `surface-2` en OLED | **volontairement absent** (il valait **2,62:1**, sous le seuil — l'ajouter rendait le garde-fou rouge sur un jeton inchangé) | **mesuré** — **3,23:1** ≥ 3:1 | le garde-fou retrouve la **symétrie** (**20 / 20**) |
+| Rapport du **delta** | — | la sortie affiche le **delta** (avant → après) de chaque paire corrigée | la référence « avant » est **informatrice** ; seul le ratio **mesuré** est **opposable** |
+
+Les **seuils** sont **inchangés** (**4,5:1** pour le texte, **3:1** pour les
+composants) : le garde-fou n'a **rien relâché**, il a **mesuré** deux
+couples de plus.
+
+#### 4.14.3 Les **26** fichiers échangés — **aucune information perdue**
+
+> **Ce qui a été vérifié**, fichier par fichier (comparaison avec l'arbre de
+> référence `HEAD` : classes, `role="alert"`, `aria-live`) : **0**
+> non-conforme sur **26**.
+
+| Ce qui est vérifié | Résultat |
+| :--- | :--- |
+| Le **fond** discret rouge (`bg-destructive-subtle`) est **conservé** | **26 / 26** |
+| Le **texte** d'erreur est porté par le **nouveau** rôle (`text-destructive-text`) | **26 / 26** |
+| Aucune classe `text-destructive` **résiduelle** sur un fond discret | **26 / 26** |
+| La **bordure** est **inchangée** (`border-destructive/40` sur `/admin/roles`, `border-border-subtle` sur les **10** panneaux d'inventaire, aucune sur les **15** autres) — aucune **nouvelle** classe de bordure n'apparaît | **26 / 26** |
+| Le `role="alert"` est **intact** | **26 / 26** (inchangé : `1` par fichier, hors les **3** fichiers d'authentification qui en portent `2` — l'un **réel**, l'autre dans un **commentaire** de documentation) |
+| Les `aria-live` sont **intacts** (`shop-settings-form` · `expense-form` · `debt-refund-dialog` · `offline-sale-overlay`) | **4 / 4** (nombre inchangé) |
+
+> **Le sens de l'erreur reste porté par la bordure ET par le fond.** Là où
+> une bordure destructive existait (`src/app/admin/roles/page.tsx:189` —
+> `border-destructive/40`), elle est **inchangée** ; là où la bordure est
+> neutre (`border-border-subtle`), c'est le **fond** discret rouge qui porte
+> le sens — **comme avant** l'échange. **Aucune** information n'a été
+> retirée : le seul changement est la **couleur du texte**, qui passe du rôle
+> « fond **solide** » au rôle « texte **sur** fond discret ».
+
+> **Un point relevé au passage — hors périmètre.** La **27ᵉ** occurrence de
+> `bg-destructive-subtle` (`src/components/inventory/expiry-alert-panel.tsx:93`)
+> ne porte **pas** de texte : ses enfants sont en `text-foreground`,
+> `text-muted-foreground` et en `Badge` (`bg-destructive` **solide**, texte
+> blanc, **4,80:1**) — le couple `destructive-text` / `destructive-subtle` n'y
+> est **pas** posé. Elle est **conforme**, et **inchangée**.
+
+#### 4.14.4 La campagne — **46/46** verte
+
+Voir § 5.2 (relevé du **2026-12-21**) : **46** itérations · **46** vertes ·
+**0** rouge · `db:verify` **137/137** après **chacune**.
+
+> **Ce que cette passe ne change pas.** Les **133** exigences (**128 ✅** /
+> **5 ⚠️** / **0 ❌**) et les **16** `AC` (**14 ✅** / **2 ⚠️** / **0 ❌**) sont
+> **inchangés** ; les **2** réserves de terrain (`AC-01`, `AC-13`) et la
+> **réserve de validation perceptive** restent **entières**.
+
+
 ---
 
 ## 5. Commandes exécutées et résultats
@@ -980,9 +1154,9 @@ variables explicites conservées : **0**).
 | `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
 | `npx tsc --noEmit` / `npm run lint` | ✅ | **0** erreur · **0** erreur, **0** avertissement |
 | `npm run quality:todos` | ✅ | **0** occurrence (code livré propre) |
-| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **192** fichiers de preuve cités, **192** présents, **0** introuvable |
-| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **453** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **147** liens vérifiés — **re-mesuré** le 2026-12-20 |
-| `npm run quality:deadcode` | ✅ | **0** anomalie — **570** modules · **1 927** exports · code mort : **0** |
+| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** fichiers de preuve cités, **193** présents, **0** introuvable — *recalé le 2026-12-20 (passe `P10.5`) : la preuve `src/lib/__tests__/design-system-contrast.test.ts` est désormais **citée** dans la matrice (`docs/COUVERTURE.md` § 17)* |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **476** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **153** liens vérifiés — **re-mesuré** le 2026-12-20 (passe `P10.5`) |
+| `npm run quality:deadcode` | ✅ | **0** anomalie — **587** modules · **1 971** exports · code mort : **0** — *recalé le 2026-12-20 (passe `P10.5`) : l'écart porte sur les **17** fichiers nouveaux de la phase 10* |
 | `npm run quality:actions` | ✅ | **0** action à durcir — **55** actions exposées, re-vérification session + permission **0** manquante |
 | `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **7 min 07 s** (22:12:47 → 22:19:54) · base **restaurée** en fin de campagne |
 
@@ -1049,6 +1223,96 @@ variables explicites conservées : **0**).
 > § 4.12.2 ; les **43** autres itérations étaient déjà vertes, et le
 > `db:verify` est resté à **137/137** après **chacune**.
 
+### 5.2 Relevé du **2026-12-21** — correction des **deux** paires de contraste (passe de recette `p6-recette`)
+
+> **Ce que ce relevé est.** Le passage du **2026-12-21**, **après** la
+> correction des **deux** couples de contraste sous le seuil (jeton OLED
+> `--border` et nouveau rôle `--destructive-text`) : le garde-fou
+> `quality:a11y` est **étendu** (**40** couples, **20** par thème), les
+> **26** fichiers échangés sont **vérifiés**, et la campagne est **rejouée**
+> en entier. Les relevés du § 5.0 (phase 9) et du § 5.1 (phase 10) sont
+> **conservés** : rien n'est effacé.
+>
+> **Commande de la campagne** :
+> `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh`
+> (le runner propage `BASE_URL` vers les **36** variables d'URL des preuves ;
+> variables explicites conservées : **0**).
+
+| Commande | Résultat | Sortie |
+| :--- | :--- | :--- |
+| `npm run quality:a11y` | ✅ | **0** anomalie — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **40** couples de contraste (**20** par thème, dont **20** OLED) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles `type-*` · **13/281** hauteurs de ligne résolues — **delta** (avant → après) affiché pour les **2** paires corrigées |
+| `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
+| `npm test` | ✅ | **1 476** verts · **248** ignorés · **1 724** tests · **0** échec · **103** fichiers passés + **39** ignorés = **142** fichiers · **101,53 s** |
+| `npm run db:verify` | ✅ | **137/137** — et **137/137** après **chacune** des **46** itérations de la campagne |
+| `npm run build` | ✅ | **exit 0** · **59,18 s** · **25** entrées de route · `public/sw.js` produit (**43 219 o**, **78** entrées de précache, **0** HTML métier) |
+| `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
+| `npx tsc --noEmit` / `npm run lint` | ✅ | **0** erreur · **0** erreur, **0** avertissement |
+| `npm run quality:todos` | ✅ | **0** occurrence (code livré propre) |
+| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** fichiers de preuve cités, **193** présents, **0** introuvable |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **519** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **153** liens vérifiés |
+| `npm run quality:deadcode` | ✅ | **0** anomalie — **587** modules · code mort : **0** |
+| `npm run quality:actions` | ✅ | **0** action à durcir — **55** actions exposées, re-vérification session + permission **0** manquante |
+| `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **9 min 50 s** (06:53:58 → 07:03:48, reconstruction incluse) · base **restaurée** en fin de campagne |
+
+#### 5.2.1 Le tableau des **46** itérations
+
+| # | Preuve | Tests verts | Tests rouges | `db:verify` |
+| ---: | :--- | ---: | ---: | ---: |
+| 1 | `P21_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 2 | `P22_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 3 | `P22_SCENARIO_PROOF` | **1** | 0 | 137/137 |
+| 4 | `P23_HTTP_PROOF` | **4** | 0 | 137/137 |
+| 5 | `P23_SCENARIO_PROOF` | **10** | 0 | 137/137 |
+| 6 | `P24_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 7 | `P24_SCENARIO_PROOF` | **5** | 0 | 137/137 |
+| 8 | `P25_SUPPLIER_DEBT_PROOF` | **3** | 0 | 137/137 |
+| 9 | `P31_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 10 | `P31_PERF_PROOF` | **5** | 0 | 137/137 |
+| 11 | `P32_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 12 | `P33_HTTP_PROOF` | **14** | 0 | 137/137 |
+| 13 | `P34_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 14 | `P34B_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 15 | `P35_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 16 | `P35_SCENARIO_PROOF` | **7** | 0 | 137/137 |
+| 17 | `P36_HTTP_PROOF` | **12** | 0 | 137/137 |
+| 18 | `P37_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 19 | `P38A_HTTP_PROOF` | **9** | 0 | 137/137 |
+| 20 | `P38B_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 21 | `P38C_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 22 | `P38C_PACK_SALE_PROOF` | **3** | 0 | 137/137 |
+| 23 | `P38C_TIMING_PROOF` | **1** | 0 | 137/137 |
+| 24 | `P41_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 25 | `P41BIS_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 26 | `P42A_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 27 | `P42B_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 28 | `P42C_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 29 | `P43_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 30 | `P43BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 31 | `P44_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 32 | `P51_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 33 | `P52_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 34 | `P53_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 35 | `P62BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 36 | `P71_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 37 | `P72_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 38 | `P73_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 39 | `P75_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 40 | `P83_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 41 | `P84_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 42 | `P61_RECETTE_HTTP` | **3** | 0 | 137/137 |
+| 43 | **HORLOGE +0J** | **8** | 0 | 137/137 |
+| 44 | **HORLOGE +1J** | **8** | 0 | 137/137 |
+| 45 | **HORLOGE +45J** | **8** | 0 | 137/137 |
+| 46 | **HORLOGE +400J** | **8** | 0 | 137/137 |
+
+> **Bilan : 46 itérations — 46 vertes — 0 rouge — `db:verify` non conforme : 0.**
+> **296** tests verts au total, **0** test rouge. Durée **9 min 50 s**
+> (06:53:58 → 07:03:48, reconstruction incluse), contre **7 min 07 s** pour la
+> campagne de la phase 10 et **11 min 17 s** pour la campagne de référence
+> `P9.7` : l'écart porte sur l'**environnement** (machine, cache de build),
+> pas sur le contenu des preuves — les **46** itérations et leurs **296**
+> tests sont **identiques** au relevé du § 5.1.1.
+
 ---
 
 ## 6. Réserves — actions à lever (décision `D9`)
@@ -1064,7 +1328,9 @@ variables explicites conservées : **0**).
 | `FCT-902` / `NFR-02` | Confirmer le fonctionnement hors-ligne et la **coupure brutale** sur poste réel | Poste Android réel | Recette terrain — [protocole de recette terrain](RECETTE_TERRAIN.md) (sous-lot **`P8.1`**, § 4.7) | 5 ventes hors-ligne + arrêt du poste, puis synchronisation sans perte constatée |
 | ~~`FCT-501`~~ | ~~Durcir l'assertion textuelle du cas (c) de la preuve `P2.1`~~ | `src/lib/__tests__/product-http-proof.test.ts` | Sous-lot **P6.3** — **LEVÉE** | ✅ **Résolue** : cas (c) durci (liste filtrée isolée + identité par code-barres), mutation **prouvée** (1 cas en échec), preuve **6/6** — § 4.1 |
 | `AN-P6.2` | **Surface d'attaque locale — bornée, et risque runtime du paquet `next` levé.** Le risque résiduel « **déni de service non authentifié** » était **borné** depuis le sous-lot `P7.5` (deux bornes + refus de méthode) ; il ne l'est **pas supprimé** : sur un **route handler**, le **corps en transfert par morceaux** reste le **seul** vecteur non couvert (sur une Server Action, le framework le borne désormais **pendant** la lecture). **Suite `P8.5` puis phase 9** : la **décision de pile** a été prise par le **chef de projet** (cible `16.4.6`) et la migration **exécutée** (`P9.3` → `P9.8`) ; les **2** vulnérabilités runtime de `next@14.2.35` sont **fermées** et les **4** restantes sont **hors exposition runtime** (§ 4.11) | `package.json` · `src/middleware.ts` · `next.config.mjs` | **Chef de projet** (arbitrage de pile — **fait**) · **Receveur** (relevé de terrain, pour la levée complète) | La **migration** est **faite** ; il reste à **documenter** l'exposition résiduelle du framework (fait : `docs/QUALITE.md` § 6.2.1) et à **relever** le vecteur `chunked` sur un **route handler** — ce qui suppose un **relevé de terrain** ou une **preuve HTTP** dédiée (décision du receveur). La **levée complète** de la réserve dépend du relevé de terrain des deux réserves `AC` : voir `docs/QUALITE.md` § 6.2.1 · `docs/RECETTE.md` § 4.6, § 4.10 et § 4.11 · `docs/MIGRATION_CADRAGE.md` § 9 |
-| **`UI-01` / `UI-07` / `CTX-08` (phase 10)** | **Validation perceptive de la refonte** : la direction *A* (« surfaces hiérarchisées ») est jugée « plus moderne et attrayant » **sur poste réel** — `/pos` et `/inventory`, **en plein soleil** et **en intérieur**. L'outillage du projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas simulable**. | Poste de caisse réel | **Chef de projet** (revue perceptive) · **Recetteur** (relevé) | Relevé **consigné** au journal de recette : avis motivé sur les **2** écrans et les **2** conditions d'éclairage, captures d'écran prises **sur le poste**, et verdict « direction validée / à ajuster ». **Aucune capture n'a pu être produite par l'outillage** (`L1` de l'audit de design) : cette réserve est **humaine**, et **reste entière** — § 4.12.4 |
+| **`UI-01` / `UI-07` / `CTX-08` (phase 10)** | **Validation perceptive de la refonte** : la direction *A* (« surfaces hiérarchisées ») est jugée « plus moderne et attrayant » **sur poste réel** — `/pos` et `/inventory`, **en plein soleil** et **en intérieur**. L'outillage du projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas simulable**. | Poste de caisse réel | **Chef de projet** (revue perceptive) · **Recetteur** (relevé) | Relevé **consigné** au journal de recette : avis motivé sur les **2** écrans et les **2** conditions d'éclairage, captures d'écran prises **sur le poste**, et verdict « direction validée / à ajuster ». **Aucune capture n'a pu être produite par l'outillage** (`L1` de l'audit de design) : cette réserve est **humaine**, et **reste entière** — § 4.12.4 et **§ 4.13.4**. La passe **`P10.5`** ne fait que la **consigner** : elle **ne la lève pas** et **ne la simule pas**. |
+| ~~`AN-P10.4-1`~~ (phase 10) | ~~Le couple **`border` / `surface-2`** en Mode ENEO vaut **2,82:1** — sous le seuil **3:1** des composants graphiques. Les jetons `--border` (`240 5% 42%`) et le plan 2 (`240 4% 16%`) sont **inchangés** depuis `P5.3` : ce n'est **pas** une régression de la phase 10, c'est un **couple jamais mesuré**.~~ | `src/app/globals.css` — bloc `.dark` | **Architecte** (arbitrage) — **LEVÉE** | ✅ **Résolue le 2026-12-21** : le jeton OLED `--border` passe de `240 5% 42%` à **`240 5% 48%`** ; le couple passe de **2,62:1** (valeur **re-mesurée** par le garde-fou — le dossier annonçait 2,82:1) à **3,23:1** ≥ 3:1 (**Δ +0,61**) ; le garde-fou `npm run quality:a11y` **mesure désormais** le couple dans les **deux** thèmes (**20 / 20** paires, **40** mesures) — § 4.14, `docs/ACCESSIBILITE.md` § 8 |
+| **`AN-P10.6-2` (phase 10)** | Les **16** occurrences restantes de `text-destructive` — le rôle **`--destructive`** employé comme **couleur de texte** — valent **≤ 4,15:1** sur les surfaces OLED (**4,15:1** sur le fond · **3,87:1** sur la carte · **3,77:1** sur la fenêtre surgissante · **3,31:1** sur le creux · **3,10:1** sur le plan 2) : **sous le seuil 4,5:1** du texte en Mode ENEO. En thème clair, le même rôle est **conforme** (**4,93:1** à **5,83:1**). Valeur **pré-existante** : le rôle `--destructive` OLED (`0 72% 51%`) est **inchangé** depuis `P5.3` et la phase 10 ne l'a **pas** régressé — c'est la **première fois** que ces usages sont **mesurés**. | `src/app/**` · `src/components/**` (16 occurrences) | **Architecte** (arbitrage) · les agents des écrans concernés (échange de classe) | **Consigné, non corrigé** : le correctif **minimal** est l'**échange de classe** `text-destructive` → `text-destructive-text` dans ces **16** occurrences (le rôle `--destructive-text` OLED vaut **6,76:1** sur le fond, **6,30:1** sur la carte, **6,14:1** sur la fenêtre surgissante, **5,39:1** sur le creux, **5,06:1** sur le plan 2 — tous ≥ 4,5) ; le rôle `--destructive` **reste** le fond **solide** des boutons (texte blanc, **4,80:1**). **Aucune modification n'a été faite** : les **16** occurrences sont hors du dépôt de `p6-recette`, et le garde-fou ne peut pas les mesurer sans devenir **rouge** sur un jeton inchangé — **décision attendue de l'architecte**. Détail : `docs/ACCESSIBILITE.md` § 8 |
 
 > **Les 2 réserves de terrain après la migration — état, pas verdict.** Le
 > **relevé de terrain** sur l'ancienne pile (`next@14.2.35`) **n'a jamais été
@@ -1098,6 +1364,6 @@ variables explicites conservées : **0**).
 - [x] Recherche automatisée : **0** occurrence de marqueur de chantier (`npm run quality:todos`).
 - [x] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi.
 - [x] Performances **mesurées** (`NFR-01`) : recherche **70,2 ms** de médiane sur 1 000 produits (< 200 ms), ajout au panier < 100 ms, cycle serveur complet **188,7 ms** de médiane.
-- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **280** cibles conformes sur **284** relevées, **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1).
+- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **277** cibles conformes sur **281** relevées, **40/40** couples de contraste ≥ AA (**20** par thème), **9** régions compactes et **0** cible tactile en densité compacte ; l'écart de compteur **284 → 281** est **localisé** (`docs/ACCESSIBILITE.md` § 2.1), **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1).
 - [ ] **Protocole de recette terrain exécuté et renseigné** (`AC-01`, `AC-13`) — [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) — **point de validation humaine** : tant que la grille n'est pas remplie et le relevé joint, les **2** réserves **restent en réserve** et les **2** `⚠️` du § 1 **ne bougent pas**.
 - [ ] **Sign-off signé** (Développeur / Recetteur / Administrateur) — `CRITERES_ACCEPTATION.md` §5 — **point de validation humaine**, hors périmètre de l'agent recette.

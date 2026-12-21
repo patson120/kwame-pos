@@ -268,7 +268,7 @@ export function CustomerFormDialog({
           {errorCode === null ? null : (
             <p
               role="alert"
-              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive"
+              className="rounded-field bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
             >
               {t(CUSTOMER_ERROR_MESSAGE_KEYS[errorCode])}
             </p>

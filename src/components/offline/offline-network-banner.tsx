@@ -29,6 +29,16 @@ import { usePosCatalog } from "./offline-catalog-provider";
  * ⚠️ « Hors-ligne — N ventes en attente ») est le livrable `P5.3` : le
  * bandeau ci-dessous annonce le **mode** et le **nombre de ventes en
  * attente**, sans empiéter sur cet indicateur.
+ *
+ * ## Le design system — `CDC v2.32` § 4.3
+ *
+ * Le bandeau est un **bloc** : son rayon est donc la **carte**
+ * (`rounded-card`), comme le bandeau d'état du shift. L'état hors-ligne
+ * porte les **jetons de rôle** `warning` (`border-warning/40` ·
+ * `bg-warning-subtle` · `text-warning`) : les aplats Tailwind bruts
+ * (`amber-500/…`, `amber-900`) sont supprimés, et le thème OLED (`.dark`)
+ * s'applique donc **sans condition** — les jetons portent leurs deux
+ * valeurs.
  */
 
 /**
@@ -48,7 +58,7 @@ export function OfflineNetworkBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col gap-1 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-900 dark:text-amber-100"
+      className="flex flex-col gap-1 rounded-card border border-warning/40 bg-warning-subtle px-4 py-3 type-body font-medium text-warning"
     >
       <p className="flex flex-wrap items-center gap-2">
         <CloudOff aria-hidden="true" className="size-4 shrink-0" />
@@ -65,7 +75,7 @@ export function OfflineNetworkBanner() {
         explicitement (`D12`) : le caissier ne doit pas découvrir la
         limitation en compositionnant son plan de paiement.
       */}
-      <p className="text-xs font-normal">{t("banner.paymentModes")}</p>
+      <p className="type-caption font-normal">{t("banner.paymentModes")}</p>
     </div>
   );
 }
