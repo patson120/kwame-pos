@@ -295,25 +295,85 @@ function withoutIntlCatalog(flight: string): {
 }
 
 /**
+ * Extrait l'élément HTML qui porte l'ancre donnée.
+ *
+ * L'ancre est une **classe de la racine** de l'élément : l'extraction remonte
+ * à la balise ouvrante et descend jusqu'à la balise fermante correspondante
+ * (comptage d'imbrication). La région obtenue est donc **exactement**
+ * l'élément — et non « l'élément plus tout ce qui suit » : une assertion
+ * portée sur elle ne peut pas être satisfaite par du texte étranger.
+ *
+ * @param html Page HTML.
+ * @param anchor Classe d'ancrage, portée par la racine de l'élément.
+ * @param label Nom de l'élément (message d'erreur).
+ * @returns Le HTML de l'élément.
+ */
+function elementFromAnchor(html: string, anchor: string, label: string): string {
+  const index = html.indexOf(anchor);
+
+  if (index < 0) {
+    throw new Error(`${label} introuvable sur /pos`);
+  }
+
+  const start = html.lastIndexOf("<div", index);
+
+  if (start < 0) {
+    throw new Error(`${label} introuvable sur /pos`);
+  }
+
+  const pattern = /<\/?div\b/g;
+  pattern.lastIndex = start;
+
+  let depth = 0;
+  let match = pattern.exec(html);
+
+  while (match !== null) {
+    if (match[0].startsWith("</")) {
+      depth -= 1;
+
+      if (depth === 0) {
+        return html.slice(start, match.index + match[0].length);
+      }
+    } else {
+      depth += 1;
+    }
+
+    match = pattern.exec(html);
+  }
+
+  throw new Error(`${label} introuvable sur /pos`);
+}
+
+/**
  * Extrait le **bandeau d'état du shift** rendu sur `/pos` (`AD-16`).
  *
  * Le bandeau est identifié par la classe de sa racine — un changement de
  * style le signale **explicitement** (la preuve échoue) au lieu de laisser
  * passer une assertion creuse.
  *
+ * ## La classe d'ancrage est un **jeton** du design system (`CDC v2.32` § 4.3)
+ *
+ * Le bandeau porte aujourd'hui l'état par les **jetons** de rôle
+ * (`border-success/40` pour une caisse ouverte, `border-warning/40` pour une
+ * caisse fermée) et non plus par une couleur Tailwind brute
+ * (`border-emerald-500/40`) : c'est la **forme** qui a changé, pas le fait
+ * vérifié (« le bandeau n'affiche **aucun** montant », `AD-01`, `AD-16`,
+ * `RG-021`). Les deux variantes sont le **même** composant ; la preuve les
+ * accepte l'une ou l'autre, et en extrait **exactement** l'élément.
+ *
  * @param html Page HTML.
  * @returns Le HTML du bandeau.
  */
 function shiftBanner(html: string): string {
-  const start = html.indexOf("border-emerald-500/40");
+  const anchors = ["border-success/40", "border-warning/40"];
 
-  if (start < 0) {
-    throw new Error("bandeau d'état du shift introuvable sur /pos");
+  for (const anchor of anchors) {
+    if (html.includes(anchor)) {
+      return elementFromAnchor(html, anchor, "bandeau d'état du shift");
+    }
   }
 
-  const end = html.indexOf("<header", start);
-
-  return html.slice(start, end < 0 ? html.length : end);
+  throw new Error("bandeau d'état du shift introuvable sur /pos");
 }
 
 describe.skipIf(!enabled)("panier du terminal — preuve HTTP (P3.2)", () => {
@@ -480,6 +540,14 @@ describe.skipIf(!enabled)("panier du terminal — preuve HTTP (P3.2)", () => {
 
       // Le bandeau rendu n'affiche **aucun montant**.
       const banner = shiftBanner(html);
+
+      /*
+       * La région extraite est **bien** le bandeau : elle n'est ni vide ni un
+       * fragment étranger. Sans cette garde, une extraction creuse
+       * satisferait les deux assertions suivantes **sans rien prouver**.
+       */
+      expect(banner).toContain("Caisse ouverte");
+      expect(banner).toContain(PROOF_REGISTER_NAME);
 
       expect(banner).not.toContain("FCFA");
       expect(banner).not.toMatch(/\d\u00A0\d{3}/);

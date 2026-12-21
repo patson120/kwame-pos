@@ -199,6 +199,112 @@ function visibleText(html: string): string {
 }
 
 /**
+ * Balises HTML **vides** — elles n'ont pas de balise fermante.
+ */
+const VOID_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+/**
+ * Élément HTML relevé dans une page.
+ */
+interface HtmlElement {
+  /** Nom de la balise. */
+  readonly name: string;
+  /** Position de la balise ouvrante. */
+  readonly start: number;
+  /** Position du début du contenu. */
+  readonly contentStart: number;
+  /** Position de la balise fermante. */
+  readonly contentEnd: number;
+  /** Profondeur d'imbrication (0 pour l'élément racine). */
+  readonly depth: number;
+}
+
+/**
+ * Relève les éléments d'une page HTML, avec leurs plages.
+ *
+ * L'analyse est **structurelle** : elle ne dépend d'aucune classe Tailwind,
+ * donc une refonte visuelle ne peut pas la rendre fausse. Elle sert à
+ * délimiter une **région** d'écran (le catalogue) plutôt qu'à la confondre
+ * avec le reste de la page.
+ *
+ * @param html Page HTML.
+ * @returns Éléments relevés, du plus ancien au plus récent.
+ */
+function parseElements(html: string): HtmlElement[] {
+  const elements: HtmlElement[] = [];
+  const stack: {
+    readonly name: string;
+    readonly start: number;
+    readonly contentStart: number;
+    readonly depth: number;
+  }[] = [];
+  const pattern = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+
+  let match = pattern.exec(html);
+
+  while (match !== null) {
+    const full = match[0];
+    const closing = match[1] ?? "";
+    const name = match[2] ?? "";
+    const attributes = match[3] ?? "";
+    const tag = name.toLowerCase();
+
+    /*
+     * Le contenu d'un `<script>` ou d'un `<style>` peut contenir des `<` :
+     * il est sauté d'un bloc, sans être analysé.
+     */
+    if (closing === "" && (tag === "script" || tag === "style")) {
+      const closingTag = `</${tag}>`;
+      const end = html.indexOf(closingTag, match.index);
+
+      pattern.lastIndex = end < 0 ? html.length : end + closingTag.length;
+      match = pattern.exec(html);
+      continue;
+    }
+
+    if (closing === "/") {
+      const open = stack.pop();
+
+      if (open !== undefined) {
+        elements.push({
+          name: open.name,
+          start: open.start,
+          contentStart: open.contentStart,
+          contentEnd: match.index,
+          depth: open.depth,
+        });
+      }
+    } else if (!VOID_TAGS.has(tag) && !attributes.trimEnd().endsWith("/")) {
+      stack.push({
+        name: tag,
+        start: match.index,
+        contentStart: match.index + full.length,
+        depth: stack.length,
+      });
+    }
+
+    match = pattern.exec(html);
+  }
+
+  return elements;
+}
+
+/**
  * Extrait la **région du catalogue** d'une page `/inventory`.
  *
  * ## Pourquoi une région
@@ -215,22 +321,56 @@ function visibleText(html: string): string {
  * confondrait la citation légitime d'un panneau avec une faulty de
  * filtrage.
  *
- * La région commence au champ de recherche du catalogue (`id="product-search"`,
- * identifiant DOM stable) : tout ce qui suit est la barre de filtres, la
- * liste et la pagination. Si le marqueur disparaît, la preuve **échoue**
- * (elle ne doit jamais passer sur une région vide).
+ * ## Comment la région est délimitée
+ *
+ * La région est **la section du catalogue** — l'élément de premier niveau de
+ * l'écran qui porte le champ de recherche (`id="product-search"`,
+ * identifiant DOM stable). La délimitation est **structurelle** (comptage
+ * d'imbrication des balises) : elle ne dépend d'aucune classe CSS, donc une
+ * refonte visuelle — comme le regroupement des panneaux métier **sous** le
+ * catalogue, opéré en `P10.2` — ne peut pas élargir la région par accident.
+ *
+ * Si le marqueur disparaît, la preuve **échoue** (elle ne doit jamais passer
+ * sur une région vide).
  *
  * @param html Page HTML.
  * @returns Le HTML de la région du catalogue.
  */
 function catalogRegion(html: string): string {
-  const start = html.indexOf('id="product-search"');
+  const marker = html.indexOf('id="product-search"');
 
-  if (start < 0) {
+  if (marker < 0) {
     throw new Error("barre de filtres du catalogue introuvable sur /inventory");
   }
 
-  return html.slice(start);
+  const elements = parseElements(html);
+  const containing = elements
+    .filter((element) => element.start <= marker && marker < element.contentEnd)
+    .sort((left, right) => left.depth - right.depth);
+
+  /*
+   * L'écran `/inventory` est rendu dans une `<section>` : c'est elle qui
+   * juxtapose le catalogue et les panneaux métier. Le catalogue est
+   * l'**enfant direct** de cette section — les panneaux sont ses frères,
+   * jamais ses enfants.
+   */
+  const pageSection = containing.filter(
+    (element) => element.name === "section",
+  ).pop();
+
+  if (pageSection === undefined) {
+    throw new Error("section du catalogue introuvable sur /inventory");
+  }
+
+  const section = containing.find(
+    (element) => element.depth === pageSection.depth + 1,
+  );
+
+  if (section === undefined) {
+    throw new Error("section du catalogue introuvable sur /inventory");
+  }
+
+  return html.slice(section.contentStart, section.contentEnd);
 }
 
 /** Appelle une Server Action par le protocole HTTP de Next.js. */

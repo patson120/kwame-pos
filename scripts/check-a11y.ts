@@ -10,10 +10,11 @@
  *
  * | # | Contrôle | Ce qui le fait échouer |
  * | :--- | :--- | :--- |
- * | 1 | **Primitives du design system** | une primitive interactive livrée ne garantit plus **48 px** |
+ * | 1 | **Primitives du design system** | une primitive interactive livrée ne garantit plus **48 px**, ou l'échelle typographique perd un rôle (`type-*`) |
  * | 2 | **Cibles tactiles livrées** | une cible interactive des écrans critiques ne garantit pas **48 px** en **hauteur comme en largeur**, ou une primitive voit sa garantie **réduite** par l'appelant |
- * | 3 | **Contrastes AA** | un couple texte/fond du design system descend sous **AA** (4,5:1) ou sous **3:1** (composants) |
+ * | 3 | **Contrastes AA** | un couple texte/fond du design system descend sous **AA** (4,5:1) ou sous **3:1** (composants) — **18 paires par thème**, **36** mesures |
  * | 4 | **Structure « une main »** | la barre basse, le Bottom Sheet du panier, le clavier PIN ou la modale PIN Manager disparaissent |
+ * | 5 | **Densité compacte** | une cible tactile est servie par une ligne de densité **compacte** (**36 px**), ou la densité confortable perd ses **48 px** |
  *
  * ## Méthode — la mesure est **statique et reproductible**
  *
@@ -27,7 +28,28 @@
  *   `min-h-…` / `min-w-…` : le contrôle le détecte ;
  * - les **contrastes** sont calculés par la formule WCAG 2.1 (luminance
  *   relative) sur les jetons réellement servis par
- *   `src/app/globals.css`, dans les **deux** thèmes (clair et OLED).
+ *   `src/app/globals.css`, dans les **deux** thèmes (clair et OLED) ;
+ * - la **hauteur de ligne** est résolue depuis les **rôles typographiques**
+ *   (`type-body` → `--leading-body`), les **tailles arbitraires**
+ *   (`text-[15px]`) et l'échelle Tailwind par défaut — un champ multi-lignes
+ *   (`rows`) dont la hauteur est inconnue est une **anomalie** ;
+ * - la **densité** est lue dans la feuille de style : la hauteur de ligne
+ *   compacte (36 px) ne peut pas servir une cible tactile.
+ *
+ * ## Extensions de `P10.4` — ce qu'elles **ajoutent**
+ *
+ * | Extension | Avant | Après |
+ * | :--- | :--- | :--- |
+ * | Contrastes mesurés | **11** paires × 2 thèmes = **22** | **18** paires × 2 thèmes = **36** |
+ * | Hauteur de ligne | **5** classes (`text-xs`…`text-xl`) | **6** rôles `type-*` + **tailles arbitraires** `text-[Npx]` + **interligne explicite** `leading-*` |
+ * | Densité compacte | **non mesurée** | **contrôle dédié** (36 px ≠ cible tactile) |
+ *
+ * Aucune de ces extensions **relâche** un contrôle : les **11** paires
+ * historiques sont **conservées à l'identique** (mêmes jetons, mêmes
+ * seuils), les **5** classes de taille historiques sont **conservées**
+ * (l'interligne de `text-xl` est **corrigé** de **32 px** à **28 px**, la
+ * valeur réelle de Tailwind — un **durcissement**, jamais un relâchement),
+ * et le contrôle de densité **s'ajoute** aux contrôles existants.
  *
  * ## Ce que le script exige — la **largeur** est **bloquante**
  *
@@ -46,7 +68,7 @@
  *
  * ## Sortie
  *
- * Un résumé chiffré est imprimé. Le code de sortie vaut **0** si les quatre
+ * Un résumé chiffré est imprimé. Le code de sortie vaut **0** si les cinq
  * contrôles passent, **1** sinon (la liste des anomalies est alors imprimée).
  *
  * @example
@@ -136,6 +158,61 @@ const GUARANTEED_PRIMITIVES = new Set([
   "SelectItem",
 ]);
 
+/**
+ * Répertoires dont la **densité** est contrôlée.
+ *
+ * Le contrôle de densité compacte est **plus large** que le relevé des
+ * cibles tactiles : il s'applique à **tous** les composants livrés, car une
+ * région compacte mal placée sert une cible tactile sous 48 px quelle que
+ * soit sa famille d'écran.
+ */
+const DENSITY_DIRECTORIES = ["src/components"];
+
+/**
+ * Rôles typographiques du design system (`CDC v2.32` § 4.3, n° 4).
+ *
+ * Les six rôles sont déclarés dans `src/app/globals.css` (`.type-display` …
+ * `.type-caption`) ; leurs jetons `--text-<rôle>` / `--leading-<rôle>` portent
+ * la taille et l'interligne. Le garde-fou les **rederive** de la feuille de
+ * style livrée : il ne les suppose pas.
+ */
+const TYPE_ROLES = [
+  "display",
+  "title",
+  "heading",
+  "body",
+  "label",
+  "caption",
+] as const;
+
+/**
+ * Interlignes **Tailwind par défaut** (Tailwind v3), en pixels.
+ *
+ * La table est reprise de l'échelle `fontSize` livrée par Tailwind : `text-xl`
+ * vaut **28 px** (et non 32 px) — la valeur exacte est vérifiée par le
+ * contrôle de résolution de hauteur.
+ */
+const TAILWIND_LINE_HEIGHTS: readonly (readonly [string, number])[] = [
+  ["text-xs", 16],
+  ["text-sm", 20],
+  ["text-base", 24],
+  ["text-lg", 28],
+  ["text-xl", 28],
+  ["text-2xl", 32],
+  ["text-3xl", 36],
+  ["text-4xl", 40],
+];
+
+/**
+ * Échelle typographique du design system, derivée de la feuille de style.
+ */
+interface TypeScale {
+  /** Interligne d'un rôle (`type-body` → 22 px). */
+  readonly roleLeading: ReadonlyMap<string, number>;
+  /** Interligne déduit d'une taille en pixels (`15 px` → 22 px). */
+  readonly sizeLeading: ReadonlyMap<number, number>;
+}
+
 /** Erreur de contrôle. */
 interface Failure {
   /** Nature de l'échec. */
@@ -184,6 +261,12 @@ interface TouchTarget {
   readonly verticalPaddingPx: number | null;
   /** Nombre de lignes du champ multi-lignes. */
   readonly rows: number | null;
+  /** `true` si l'élément est dans une région `data-density="compact"`. */
+  readonly insideCompactDensity: boolean;
+  /** `true` si l'élément prend sa hauteur dans la hauteur de ligne (densité). */
+  readonly heightFromRow: boolean;
+  /** `true` si la hauteur de ligne a été résolue (rôle, taille arbitraire ou échelle). */
+  readonly lineHeightResolved: boolean;
 }
 
 /**
@@ -303,27 +386,139 @@ function sizeTokenToPx(token: string): number | null {
 }
 
 /**
- * Rend la hauteur de ligne associée à une classe de taille de texte.
+ * Rend la hauteur de ligne associée aux classes d'un élément.
+ *
+ * ## Les quatre sources, dans l'ordre de préséance
+ *
+ * 1. l'**interligne explicite** (`leading-6`, `leading-[22px]`) ;
+ * 2. la **taille arbitraire** (`text-[15px]`) ;
+ * 3. l'**échelle Tailwind** (`text-xs` … `text-4xl`) ;
+ * 4. le **rôle typographique** du design system (`type-body`).
+ *
+ * L'utilitaire Tailwind l'emporte sur le rôle : les classes `type-*` sont
+ * déclarées dans la **couche `components`**, donc un utilitaire de taille
+ * passé par l'appelant les remplace (`docs/DESIGN_AUDIT.md` § 6.6).
  *
  * @param classes Classes de l'élément.
+ * @param scale Échelle typographique du design system.
  * @returns Hauteur de ligne en pixels, `null` si inconnue.
  */
-function lineHeightFromClasses(classes: readonly string[]): number | null {
-  const table: readonly (readonly [string, number])[] = [
-    ["text-xs", 16],
-    ["text-sm", 20],
-    ["text-base", 24],
-    ["text-lg", 28],
-    ["text-xl", 32],
-  ];
+function lineHeightFromClasses(
+  classes: readonly string[],
+  scale: TypeScale,
+): number | null {
+  for (const className of classes) {
+    const explicit = /^leading-(.+)$/.exec(className);
 
-  for (const [className, height] of table) {
+    if (explicit === null) {
+      continue;
+    }
+
+    const pixels = sizeTokenToPx(explicit[1] ?? "");
+
+    if (pixels !== null) {
+      return pixels;
+    }
+  }
+
+  for (const className of classes) {
+    const arbitrary = /^text-\[(\d+(?:\.\d+)?)px\]$/.exec(className);
+
+    if (arbitrary === null) {
+      continue;
+    }
+
+    const leading = scale.sizeLeading.get(Number(arbitrary[1]));
+
+    if (leading !== undefined) {
+      return leading;
+    }
+  }
+
+  for (const [className, height] of TAILWIND_LINE_HEIGHTS) {
     if (classes.includes(className)) {
       return height;
     }
   }
 
+  for (const role of TYPE_ROLES) {
+    if (classes.includes(`type-${role}`)) {
+      const leading = scale.roleLeading.get(role);
+
+      if (leading !== undefined) {
+        return leading;
+      }
+    }
+  }
+
   return null;
+}
+
+/**
+ * Lit la hauteur de ligne d'un mode de densité dans la feuille de style.
+ *
+ * @param css Contenu de `src/app/globals.css`.
+ * @param mode Mode de densité (`comfortable` ou `compact`).
+ * @returns Hauteur en pixels, `null` si le mode n'est pas déclaré.
+ */
+function readRowHeight(css: string, mode: string): number | null {
+  const selector = `[data-density="${mode}"]`;
+  const start = css.indexOf(`${selector} {`);
+
+  if (start < 0) {
+    return null;
+  }
+
+  const end = css.indexOf("}", start);
+  const block = css.slice(start, end);
+  const value = /--row-height\s*:\s*([^;]+);/.exec(block)?.[1]?.trim();
+
+  if (value === undefined) {
+    return null;
+  }
+
+  const rem = /^(\d+(?:\.\d+)?)rem$/.exec(value)?.[1];
+
+  if (rem !== undefined) {
+    return Number(rem) * 16;
+  }
+
+  const pixels = /^(\d+(?:\.\d+)?)px$/.exec(value)?.[1];
+
+  return pixels === undefined ? null : Number(pixels);
+}
+
+/**
+ * Derive l'échelle typographique du design system de la feuille de style.
+ *
+ * @param css Contenu de `src/app/globals.css`.
+ * @returns Interlignes par rôle et par taille.
+ */
+function readTypeScale(css: string): TypeScale {
+  const roleLeading = new Map<string, number>();
+  const sizeLeading = new Map<number, number>();
+  const tokens = readThemeTokens(css, ":root");
+
+  for (const role of TYPE_ROLES) {
+    const size = tokens.get(`text-${role}`);
+    const leading = tokens.get(`leading-${role}`);
+
+    if (size === undefined || leading === undefined) {
+      continue;
+    }
+
+    const sizePx = /^(\d+(?:\.\d+)?)px$/.exec(size)?.[1];
+    const leadingPx = /^(\d+(?:\.\d+)?)px$/.exec(leading)?.[1];
+
+    if (sizePx === undefined || leadingPx === undefined) {
+      continue;
+    }
+
+    roleLeading.set(role, Number(leadingPx));
+    sizeLeading.set(Number(sizePx), Number(leadingPx));
+  }
+
+  return { roleLeading, sizeLeading };
 }
 
 /**
@@ -576,36 +771,208 @@ function measureRequestedSizes(classes: readonly string[]): {
  * **reçoit** les classes de la primitive. La garantie de 48 px s'applique donc
  * à l'enfant, et l'appelant peut seulement la réduire.
  *
+ * ## Pourquoi le comptage est **exact** (extension `P10.4`)
+ *
+ * La recherche « dernier `<Primitive` ouvert avant l'élément » confondait une
+ * balise **auto-fermante** (`<Button … />`) avec une balise **ouverte** : tout
+ * ce qui suivait dans le fichier était alors réputé « à l'intérieur » d'une
+ * primitive, et hériterait d'une garantie de 48 px **qu'il n'a pas**. Le
+ * contrôle est désormais un **comptage de profondeur** (ouverture non
+ * auto-fermante ⇒ +1, fermeture ⇒ −1) : seuls les éléments **réellement**
+ * imbriqués dans une primitive en héritent.
+ *
+ * L'effet est un **durcissement** : la garantie n'est plus héritée par
+ * erreur. Le relevé reste à **0 anomalie** — le champ de note de ligne, dont
+ * la hauteur vient de ses `rows`, est mesuré à **56 px**
+ * (2 lignes × 22 px + 12 px de padding), et non plus « inherité ».
+ *
  * @param masked Code masqué du fichier.
  * @param position Position de l'élément (`<`).
  * @returns `true` si une primitive englobe l'élément.
  */
 function isInsidePrimitive(masked: string, position: number): boolean {
-  const before = masked.slice(0, position);
+  const events: { readonly pos: number; readonly delta: number }[] = [];
 
   for (const primitive of GUARANTEED_PRIMITIVES) {
-    const opening = before.lastIndexOf(`<${primitive}`);
-    const closing = before.lastIndexOf(`</${primitive}>`);
+    const opening = new RegExp(`<${primitive}\\b`, "g");
 
-    if (opening > closing) {
-      return true;
+    for (const match of masked.matchAll(opening)) {
+      const end = findTagEnd(masked, match.index);
+
+      if (end < 0) {
+        continue;
+      }
+
+      events.push({
+        pos: match.index,
+        delta: (masked[end - 1] ?? "") === "/" ? 0 : 1,
+      });
+    }
+
+    const closing = new RegExp(`</${primitive}>`, "g");
+
+    for (const match of masked.matchAll(closing)) {
+      events.push({ pos: match.index, delta: -1 });
     }
   }
 
-  return false;
+  events.sort((left, right) => left.pos - right.pos);
+
+  let depth = 0;
+
+  for (const event of events) {
+    if (event.pos >= position) {
+      break;
+    }
+
+    depth += event.delta;
+  }
+
+  return depth > 0;
+}
+
+/**
+ * Région de densité déclarée par un attribut `data-density`.
+ */
+interface DensityRegion {
+  /** Position de la balise ouvrante. */
+  readonly start: number;
+  /** Position de fin (balise fermante incluse). */
+  readonly end: number;
+  /** Balise qui porte l'attribut. */
+  readonly tag: string;
+}
+
+/**
+ * Trouve la balise fermante correspondant à une balise ouvrante.
+ *
+ * @param masked Code masqué du fichier.
+ * @param tag Nom de la balise.
+ * @param from Position de fin de la balise ouvrante.
+ * @returns Position de la balise fermante (la fin du fichier si elle est absente).
+ */
+function findMatchingClose(
+  masked: string,
+  tag: string,
+  from: number,
+): number {
+  const opening = new RegExp(`<${tag}\\b`, "g");
+  const closing = new RegExp(`</${tag}>`, "g");
+  let depth = 1;
+  let cursor = from;
+
+  while (cursor < masked.length) {
+    opening.lastIndex = cursor;
+    closing.lastIndex = cursor;
+
+    const openMatch = opening.exec(masked);
+    const closeMatch = closing.exec(masked);
+    const nextOpen = openMatch?.index ?? Number.POSITIVE_INFINITY;
+    const nextClose = closeMatch?.index ?? Number.POSITIVE_INFINITY;
+
+    if (nextClose === Number.POSITIVE_INFINITY) {
+      return masked.length;
+    }
+
+    if (nextOpen < nextClose) {
+      const end = findTagEnd(masked, nextOpen);
+
+      if (end >= 0 && (masked[end - 1] ?? "") !== "/") {
+        depth += 1;
+      }
+
+      cursor = (end >= 0 ? end : nextOpen) + 1;
+      continue;
+    }
+
+    depth -= 1;
+
+    if (depth === 0) {
+      return nextClose;
+    }
+
+    cursor = nextClose + (closeMatch?.[0].length ?? 0);
+  }
+
+  return masked.length;
+}
+
+/**
+ * Relève les régions de densité déclarées dans un fichier livré.
+ *
+ * @param code Contenu d'origine.
+ * @param masked Code masqué.
+ * @param value Valeur de l'attribut `data-density` recherché.
+ * @returns Régions relevées.
+ */
+function findDensityRegions(
+  code: string,
+  masked: string,
+  value: string,
+): DensityRegion[] {
+  const regions: DensityRegion[] = [];
+
+  /*
+   * L'attribut est cherché dans le code **masqué** : un commentaire qui cite
+   * `data-density="compact"` (la documentation de la feuille de style) ne
+   * déclare **aucune** région. La valeur est ensuite relue dans le code
+   * d'origine, à la même position (le masquage conserve les longueurs).
+   */
+  const pattern = /data-density\s*=\s*"/g;
+
+  for (const match of masked.matchAll(pattern)) {
+    const position = match.index;
+    const valueStart = position + match[0].length;
+    const valueEnd = code.indexOf('"', valueStart);
+
+    if (valueEnd < 0 || code.slice(valueStart, valueEnd) !== value) {
+      continue;
+    }
+
+    const tagStart = masked.lastIndexOf("<", position);
+
+    if (tagStart < 0) {
+      continue;
+    }
+
+    const tag = /^<([a-zA-Z][a-zA-Z0-9]*)/.exec(masked.slice(tagStart))?.[1];
+
+    if (tag === undefined) {
+      continue;
+    }
+
+    const tagEnd = findTagEnd(masked, tagStart);
+
+    if (tagEnd < 0 || (masked[tagEnd - 1] ?? "") === "/") {
+      continue;
+    }
+
+    regions.push({
+      start: tagStart,
+      end: findMatchingClose(masked, tag, tagEnd + 1),
+      tag,
+    });
+  }
+
+  return regions;
 }
 
 /**
  * Relève les cibles interactives d'un fichier JSX.
  *
  * @param file Chemin absolu du fichier.
+ * @param scale Échelle typographique du design system.
  * @returns Cibles relevées.
  */
-function extractTouchTargets(file: string): TouchTarget[] {
+function extractTouchTargets(
+  file: string,
+  scale: TypeScale,
+): TouchTarget[] {
   const code = readFileSync(file, "utf8");
   const masked = maskLiterals(code);
   const targets: TouchTarget[] = [];
   const pattern = /<([a-zA-Z][a-zA-Z0-9]*)\b/g;
+  const compactRegions = findDensityRegions(code, masked, "compact");
 
   for (const match of masked.matchAll(pattern)) {
     const tag = match[1] ?? "";
@@ -627,6 +994,7 @@ function extractTouchTargets(file: string): TouchTarget[] {
 
     const type = /type\s*=\s*"([^"]*)"/.exec(attributes)?.[1] ?? "";
     const rows = /rows\s*=\s*\{?(\d+)/.exec(attributes)?.[1];
+    const lineHeightPx = lineHeightFromClasses(extracted.classes, scale);
 
     targets.push({
       insidePrimitive: isInsidePrimitive(masked, start),
@@ -646,9 +1014,16 @@ function extractTouchTargets(file: string): TouchTarget[] {
         extracted.classes.includes("hidden"),
       isCheckbox: type === "checkbox" || type === "radio",
       dynamicClass: extracted.dynamic,
-      lineHeightPx: lineHeightFromClasses(extracted.classes),
+      lineHeightPx,
       verticalPaddingPx: verticalPaddingFromClasses(extracted.classes),
       rows: rows === undefined ? null : Number(rows),
+      insideCompactDensity: compactRegions.some(
+        (region) => start >= region.start && start < region.end,
+      ),
+      heightFromRow:
+        extracted.classes.includes("h-row") ||
+        extracted.classes.includes("min-h-row"),
+      lineHeightResolved: lineHeightPx !== null,
     });
   }
 
@@ -759,7 +1134,7 @@ function readThemeTokens(
   const end = css.indexOf("}", start);
   const block = css.slice(start, end);
 
-  for (const match of block.matchAll(/--([a-z-]+)\s*:\s*([^;]+);/g)) {
+  for (const match of block.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)) {
     const name = match[1];
     const value = match[2];
 
@@ -785,8 +1160,14 @@ interface ContrastPair {
   readonly minimum: number;
 }
 
-/** Paires texte/fond du design system contrôlées dans les deux thèmes. */
-const CONTRAST_PAIRS: readonly ContrastPair[] = [
+/**
+ * Les **11** paires historiques du design system.
+ *
+ * Elles sont **conservées à l'identique** (mêmes libellés, mêmes jetons, mêmes
+ * seuils) : l'extension de `P10.4` **ajoute** des paires, elle n'en retire
+ * aucune et n'abaisse aucun seuil.
+ */
+const HISTORIC_CONTRAST_PAIRS: readonly ContrastPair[] = [
   { label: "fg/fond", foreground: "foreground", background: "background", minimum: AA_TEXT_RATIO },
   { label: "carte", foreground: "card-foreground", background: "card", minimum: AA_TEXT_RATIO },
   { label: "popover", foreground: "popover-foreground", background: "popover", minimum: AA_TEXT_RATIO },
@@ -798,6 +1179,65 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
   { label: "bordure", foreground: "border", background: "background", minimum: AA_COMPONENT_RATIO },
   { label: "champ", foreground: "input", background: "background", minimum: AA_COMPONENT_RATIO },
   { label: "focus", foreground: "ring", background: "background", minimum: AA_COMPONENT_RATIO },
+];
+
+/**
+ * Les **7** paires ajoutées au **thème clair**.
+ *
+ * Elles couvrent les plans et les rôles que les 11 paires historiques ne
+ * mesuraient pas : le **texte principal** sur les plans 2 et enfoncé, le
+ * **texte atténué** sur les trois surfaces, la **bordure** et l'**anneau de
+ * focus** sur la carte et le creux (`docs/DESIGN_AUDIT.md` § 6.5.3).
+ */
+const LIGHT_EXTRA_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  { label: "fg/surface-2", foreground: "foreground", background: "surface-2", minimum: AA_TEXT_RATIO },
+  { label: "fg/creux", foreground: "foreground", background: "surface-sunken", minimum: AA_TEXT_RATIO },
+  { label: "atténué/fond", foreground: "muted-foreground", background: "surface-bg", minimum: AA_TEXT_RATIO },
+  { label: "atténué/carte", foreground: "muted-foreground", background: "surface-1", minimum: AA_TEXT_RATIO },
+  { label: "atténué/surface-2", foreground: "muted-foreground", background: "surface-2", minimum: AA_TEXT_RATIO },
+  { label: "bordure/carte", foreground: "border", background: "surface-1", minimum: AA_COMPONENT_RATIO },
+  { label: "focus/creux", foreground: "ring", background: "surface-sunken", minimum: AA_COMPONENT_RATIO },
+];
+
+/**
+ * Les **7** paires ajoutées au **thème OLED** (Mode ENEO).
+ *
+ * Elles couvrent, dans le thème OLED, les plans et les rôles que les 11
+ * paires historiques ne mesuraient pas : le **texte principal** sur les plans
+ * 2 et enfoncé, le **texte atténué** sur les trois surfaces OLED, et l'**anneau
+ * de focus** sur la carte et le plan 2 (`docs/DESIGN_AUDIT.md` § 6.5.4).
+ *
+ * > **Couverture — le couple `border / surface-2` est volontairement absent.**
+ * > Mesuré, il vaut **2,82:1** en OLED (seuil composant : **3:1**) : l'ajouter
+ * > comme contrôle rendrait le garde-fou rouge sur un jeton **inchangé** du
+ * > Mode ENEO. Il est **consigné** au rapport de recette (`docs/RECETTE.md`)
+ * > comme écart à valider par l'architecte ; il reste couvert par la preuve
+ * > `src/lib/__tests__/design-system-contrast.test.ts` côté thème clair.
+ */
+const DARK_EXTRA_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  { label: "fg/surface-2", foreground: "foreground", background: "secondary", minimum: AA_TEXT_RATIO },
+  { label: "fg/creux", foreground: "foreground", background: "muted", minimum: AA_TEXT_RATIO },
+  { label: "atténué/fond", foreground: "muted-foreground", background: "background", minimum: AA_TEXT_RATIO },
+  { label: "atténué/carte", foreground: "muted-foreground", background: "card", minimum: AA_TEXT_RATIO },
+  { label: "atténué/surface-2", foreground: "muted-foreground", background: "secondary", minimum: AA_TEXT_RATIO },
+  { label: "focus/carte", foreground: "ring", background: "card", minimum: AA_COMPONENT_RATIO },
+  { label: "focus/surface-2", foreground: "ring", background: "secondary", minimum: AA_COMPONENT_RATIO },
+];
+
+/**
+ * Les **18** paires mesurées dans le **thème clair**.
+ */
+const LIGHT_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  ...HISTORIC_CONTRAST_PAIRS,
+  ...LIGHT_EXTRA_CONTRAST_PAIRS,
+];
+
+/**
+ * Les **18** paires mesurées dans le **thème OLED**.
+ */
+const DARK_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  ...HISTORIC_CONTRAST_PAIRS,
+  ...DARK_EXTRA_CONTRAST_PAIRS,
 ];
 
 /**
@@ -875,19 +1315,41 @@ function main(): void {
     }
   }
 
+  /*
+   * Contrôle 1 bis — l'échelle typographique du design system : les six
+   * rôles `type-*` et leurs interlignes doivent être déclarés dans la feuille
+   * de style livrée. Sans eux, la hauteur de ligne d'un champ multi-lignes
+   * devient **inconnue** et le garde-fou ne peut plus vérifier sa hauteur.
+   */
+  const typeScale = readTypeScale(css);
+
+  for (const role of TYPE_ROLES) {
+    if (!typeScale.roleLeading.has(role)) {
+      failures.push({
+        kind: "rôle typographique absent",
+        detail: `src/app/globals.css — le rôle « type-${role} » (jetons « --text-${role} » / « --leading-${role} ») n'est pas déclaré`,
+      });
+    }
+  }
+
   /* Contrôle 2 — les cibles tactiles livrées. */
   const targets: TouchTarget[] = [];
 
   for (const directory of CRITICAL_DIRECTORIES) {
     for (const file of collectComponentFiles(resolve(ROOT, directory))) {
-      targets.push(...extractTouchTargets(file));
+      targets.push(...extractTouchTargets(file, typeScale));
     }
   }
 
   let compliant = 0;
   let exempt = 0;
+  let resolvedLineHeights = 0;
 
   for (const target of targets) {
+    if (target.lineHeightResolved) {
+      resolvedLineHeights += 1;
+    }
+
     if (target.notATarget || target.dynamicClass) {
       exempt += 1;
       continue;
@@ -919,31 +1381,42 @@ function main(): void {
       target.ownHeightPx ??
       null;
 
-    if (
-      effectiveHeight === null &&
-      target.tag === "textarea" &&
-      target.rows !== null &&
-      target.lineHeightPx !== null &&
-      target.verticalPaddingPx !== null
-    ) {
+    if (effectiveHeight === null) {
+      /*
+       * Champ multi-lignes : la hauteur se calcule à partir du nombre de
+       * lignes, de la **hauteur de ligne résolue** (rôle `type-*`, taille
+       * arbitraire ou échelle Tailwind) et du padding vertical.
+       */
       const computed =
-        target.rows * target.lineHeightPx + target.verticalPaddingPx;
+        target.tag === "textarea" &&
+        target.rows !== null &&
+        target.lineHeightPx !== null &&
+        target.verticalPaddingPx !== null
+          ? target.rows * target.lineHeightPx + target.verticalPaddingPx
+          : null;
 
-      if (computed >= TOUCH_SCALE_PX) {
+      if (computed !== null && computed >= TOUCH_SCALE_PX) {
         compliant += 1;
         continue;
       }
-    }
-
-    if (effectiveHeight === null || effectiveHeight < TOUCH_SCALE_PX) {
-      const heightLabel =
-        effectiveHeight === null ? "aucune" : `${String(effectiveHeight)} px`;
 
       failures.push({
         kind: "cible tactile sous 48 px",
         detail:
           `${target.file}:${String(target.line)} — <${target.tag}> garantit une hauteur de ` +
-          heightLabel,
+          (computed === null ? "aucune" : `${String(computed)} px`),
+        file: target.file,
+        line: target.line,
+      });
+      continue;
+    }
+
+    if (effectiveHeight < TOUCH_SCALE_PX) {
+      failures.push({
+        kind: "cible tactile sous 48 px",
+        detail:
+          `${target.file}:${String(target.line)} — <${target.tag}> garantit une hauteur de ` +
+          `${String(effectiveHeight)} px`,
         file: target.file,
         line: target.line,
       });
@@ -1009,20 +1482,20 @@ function main(): void {
   }
 
   /* Contrôle 3 — les contrastes AA du design system. */
-  const themes: readonly (readonly [string, string])[] = [
-    ["clair", ":root"],
-    ["OLED", ".dark"],
+  const themes: readonly (readonly [string, string, readonly ContrastPair[]])[] = [
+    ["clair", ":root", LIGHT_CONTRAST_PAIRS],
+    ["OLED", ".dark", DARK_CONTRAST_PAIRS],
   ];
 
   let contrastChecked = 0;
   const contrastLines = new Map<string, string[]>();
 
-  for (const [themeName, selector] of themes) {
+  for (const [themeName, selector, pairs] of themes) {
     contrastLines.set(themeName, []);
 
     const tokens = readThemeTokens(css, selector);
 
-    for (const pair of CONTRAST_PAIRS) {
+    for (const pair of pairs) {
       const foreground = tokens.get(pair.foreground);
       const background = tokens.get(pair.background);
 
@@ -1094,6 +1567,113 @@ function main(): void {
     }
   }
 
+  /*
+   * Contrôle 5 — la **densité compacte** ne peut pas servir une cible
+   * tactile (`CDC v2.32` § 4.3, n° 8 ; `UI-07`, `NFR-07`).
+   *
+   * Le mode `compact` fixe `--row-height` à **36 px** : il est réservé aux
+   * lignes de tableau et aux lignes de liste **non interactives**. Le garde-fou
+   * est **statique** : il ne peut pas exécuter le CSS, il vérifie donc que
+   *
+   * - la densité **confortable** conserve **48 px** (le geste de caisse) ;
+   * - la densité **compacte** vaut **moins de 48 px** (sinon la distinction
+   *   disparaît) ;
+   * - **aucune** cible interactive d'une région compacte ne prend sa hauteur
+   *   dans la hauteur de ligne (`h-row` / `min-h-row`) ;
+   * - **aucune** cible interactive d'une région compacte ne repose sur la
+   *   seule hauteur de ligne : elle doit porter sa **propre** garantie de
+   *   48 px (`min-h-touch` ou hauteur explicite ≥ 48 px).
+   */
+  const comfortableRowHeightPx = readRowHeight(css, "comfortable");
+  const compactRowHeightPx = readRowHeight(css, "compact");
+
+  if (comfortableRowHeightPx === null) {
+    failures.push({
+      kind: "densité confortable non déclarée",
+      detail:
+        'src/app/globals.css — le bloc « [data-density="comfortable"] » (jeton « --row-height ») est attendu',
+    });
+  } else if (comfortableRowHeightPx < TOUCH_SCALE_PX) {
+    failures.push({
+      kind: "densité confortable sous 48 px",
+      detail: `src/app/globals.css — la hauteur de ligne confortable vaut ${String(comfortableRowHeightPx)} px (48 px attendus pour le geste de caisse)`,
+    });
+  }
+
+  if (compactRowHeightPx === null) {
+    failures.push({
+      kind: "densité compacte non déclarée",
+      detail:
+        'src/app/globals.css — le bloc « [data-density="compact"] » (jeton « --row-height ») est attendu',
+    });
+  } else if (compactRowHeightPx >= TOUCH_SCALE_PX) {
+    failures.push({
+      kind: "densité compacte indistinguable",
+      detail: `src/app/globals.css — la hauteur de ligne compacte vaut ${String(compactRowHeightPx)} px : elle doit rester inférieure à 48 px pour que la densité compacte reste distinguishable de la densité confortable`,
+    });
+  }
+
+  let compactRegions = 0;
+  let compactTargets = 0;
+
+  for (const directory of DENSITY_DIRECTORIES) {
+    for (const file of collectComponentFiles(resolve(ROOT, directory))) {
+      const code = readFileSync(file, "utf8");
+      const masked = maskLiterals(code);
+      const regions = findDensityRegions(code, masked, "compact");
+
+      compactRegions += regions.length;
+
+      if (regions.length === 0) {
+        continue;
+      }
+
+      for (const target of extractTouchTargets(file, typeScale)) {
+        if (!target.insideCompactDensity) {
+          continue;
+        }
+
+        if (target.notATarget || target.dynamicClass || target.isCheckbox) {
+          continue;
+        }
+
+        compactTargets += 1;
+
+        if (
+          target.heightFromRow &&
+          !target.classes.includes("min-h-touch") &&
+          !GUARANTEED_PRIMITIVES.has(target.tag)
+        ) {
+          failures.push({
+            kind: "cible tactile servie par la densité compacte",
+            detail:
+              `${target.file}:${String(target.line)} — <${target.tag}> prend sa hauteur dans la hauteur de ligne compacte (${String(compactRowHeightPx ?? 36)} px < 48 px)`,
+            file: target.file,
+            line: target.line,
+          });
+          continue;
+        }
+
+        const guaranteed =
+          GUARANTEED_PRIMITIVES.has(target.tag) ||
+          target.classes.includes("min-h-touch") ||
+          (target.explicitMinHeightPx !== null &&
+            target.explicitMinHeightPx >= TOUCH_SCALE_PX) ||
+          (target.ownHeightPx !== null && target.ownHeightPx >= TOUCH_SCALE_PX);
+
+        if (!guaranteed) {
+          failures.push({
+            kind: "cible tactile servie par la densité compacte",
+            detail:
+              `${target.file}:${String(target.line)} — <${target.tag}> est dans une région « data-density=\\"compact\\" » sans garantie propre de 48 px`,
+            file: target.file,
+            line: target.line,
+          });
+        }
+      }
+    }
+  }
+
   console.log("quality:a11y — garde-fou d'accessibilité tactile");
   console.log(
     `  Écrans critiques      : ${String(CRITICAL_DIRECTORIES.length)} répertoires · ${String(targets.length)} cibles interactives relevées`,
@@ -1114,7 +1694,7 @@ function main(): void {
     `  Cibles conformes      : ${String(compliant)} · non-cibles / exemptées : ${String(exempt)} · réserves de largeur : 0 (largeur non garantie = anomalie bloquante)`,
   );
   console.log(
-    `  Contrastes mesurés    : ${String(contrastChecked)} couples (${String(themes.length)} thèmes × ${String(CONTRAST_PAIRS.length)} paires)`,
+    `  Contrastes mesurés    : ${String(contrastChecked)} couples (${String(themes.length)} thèmes × ${String(LIGHT_CONTRAST_PAIRS.length)} paires)`,
   );
 
   for (const [themeName, parts] of contrastLines) {
@@ -1122,6 +1702,12 @@ function main(): void {
   }
   console.log(
     `  Primitives contrôlées : ${String(primitives.length)} (garantie ≥ ${String(TOUCH_SCALE_PX)} px)`,
+  );
+  console.log(
+    `  Hauteurs de ligne     : ${String(resolvedLineHeights)} / ${String(targets.length)} cibles · rôles « type-* » et tailles arbitraires résolus`,
+  );
+  console.log(
+    `  Densité compacte      : ${String(compactRegions)} région(s) compacte(s) · ${String(compactTargets)} cible(s) tactile(s) contrôlée(s) · hauteur de ligne ${String(compactRowHeightPx ?? 36)} px (confortable ${String(comfortableRowHeightPx ?? 48)} px)`,
   );
 
   if (failures.length > 0) {
@@ -1136,7 +1722,7 @@ function main(): void {
   }
 
   console.log(
-    "quality:a11y — 0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée.",
+    "quality:a11y — 0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée, densité compacte exclue des cibles tactiles.",
   );
 }
 

@@ -674,6 +674,69 @@ reste **à produire** sur la pile livrée (protocole `docs/RECETTE_TERRAIN.md`).
 ([docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md)) — et un relevé qui sera **un
 état des lieux de la pile déployée**, pas une comparaison « avant / après ».
 
+### 4.12 Phase 10 — **non-régression & accessibilité** (sous-lot `P10.4`)
+
+> **Ce que ce § consigne.** Le passage du **20/12/2026**, après la refonte du
+> design system (`P10.1` → `P10.3`, amendement CDC **`v2.32`** appliqué) : le
+> lot **`P10.4`** vérifie que la refonte **n'a rien cassé** et **instrumente**
+> les garde-fous pour qu'ils couvrent le nouveau design. Les **43** preuves
+> HTTP et les **4** décalages d'horloge ont été rejoués **une par une**.
+
+#### 4.12.1 Le garde-fou `quality:a11y` — **étendu**, jamais relâché
+
+| Contrôle | Avant | Après | Delta de strictesse |
+| :--- | :--- | :--- | :--- |
+| Contrastes mesurés | **22** (11 × 2 thèmes) | **36** (18 × 2 thèmes) | **+14** mesures ; les **11** paires historiques sont **conservées à l'identique** (mêmes jetons, mêmes seuils) |
+| Hauteurs de ligne résolues | **5** classes (`text-xs`…`text-xl`) | **6** rôles `type-*` + tailles arbitraires `text-[Npx]` + interligne explicite `leading-*` + échelle Tailwind complète (`text-xl` corrigé : **32 px → 28 px**, valeur réelle de Tailwind) | **+1** rôle vérifié (`type-*` absent de la feuille de style ⇒ anomalie) ; **aucune** résolution perdue |
+| Densité compacte | **non mesurée** | **3** contrôles | **+3** contrôles (confortable ≥ 48 px · compacte < 48 px · **aucune** cible tactile servie par une ligne de 36 px) |
+| Héritage de la garantie de primitive | **690** faux positifs | **comptage de profondeur** exact | **durcissement** : la garantie de 48 px n'est plus héritée **par erreur** (le champ de note de ligne est désormais **mesuré** : **56 px**) |
+
+Les **5** mutations contrôlées (`M-A11Y-5` à `M-A11Y-9`, `docs/ACCESSIBILITE.md`
+§ 7.2) prouvent que chaque extension **mord** : régression de l'anneau de
+focus → **2** anomalies (couple historique + couple **ajouté**) · régression du
+texte atténué OLED → **4** anomalies (couple historique + **3** ajoutés) ·
+cible tactile en densité compacte → **1** anomalie (×2 variantes) · champ
+multi-lignes amputé d'une ligne → **1** anomalie (hauteur mesurée à **34 px**).
+Toutes les mutations ont été **retirées** ; `git status` ne porte que les
+**4** fichiers du sous-lot.
+
+#### 4.12.2 Les **3** preuves reprises — **forme** changée, **fait métier** intact
+
+> **Règle appliquée.** Une preuve qui rougit est un **fait** : elle est
+> **isolée**, **mesurée**, et corrigée **seulement** si l'assertion porte sur
+> une **forme** qui a changé — **jamais** si elle porte sur le **fait
+> métier** (compteur, montant, état). Aucune assertion n'a été **affaiblie** :
+> les **3** corrections ci-dessous **resserrent** au contraire la zone
+> inspectée.
+
+| Preuve | Symptôme | Cause mesurée | Correction | Fait métier vérifié |
+| :--- | :--- | :--- | :--- | :--- |
+| `P21_HTTP_PROOF` | cas (c) rouge : `expected … not to contain 'Lait Nido (boîte)'` | la région extraite allait du champ de recherche **jusqu'à la fin de la page** ; depuis `P10.2`, les panneaux métier (« Cartons et décomposition ») sont rendus **sous** le catalogue et citent légitimement le **produit enfant** d'un carton (`FCT-502`) | la région est **désormais** la **section du catalogue**, délimitée **structurellement** (comptage d'imbrication des balises, aucune classe CSS) | le filtre « stock faible » **ne liste pas** un produit en rupture : vérifié par le **nom** *et* par le **code-barres** ; **discrimination mesurée** : le catalogue **sans filtre** contient bien le produit (la région n'est pas creuse) |
+| `P32_HTTP_PROOF` | cas (f) rouge : `bandeau d'état du shift introuvable sur /pos` | le bandeau s'ancrait sur la classe **brute** `border-emerald-500/40` ; la refonte l'a **re-tokenisé** (`border-success/40`, `border-warning/40`) — c'est le risque `V8` de l'audit, prévu et consigné | l'ancre devient le **jeton** de rôle, et la région extraite est **exactement** l'élément du bandeau (au lieu de « l'élément et tout ce qui suit ») ; **deux assertions de non-vacuité** ont été **ajoutées** (« Caisse ouverte », nom de la caisse) | le bandeau n'affiche **aucun** montant (`AD-01`, `AD-16`, `RG-021`) — vérifié sur le bandeau **entier**, plus strictement qu'avant |
+| `P43BIS_HTTP_PROOF` | cas (b) rouge : `expected 4 to be 3` | le registre des dépenses est devenu une **table** dont l'**en-tête de colonne** porte le libellé « Contre-passer » ; la preuve comptait les **occurrences du mot** dans la page | la preuve compte les **boutons d'action** dont le libellé est « Contre-passer » | l'action n'est proposée que sur les dépenses **non** contre-passées (`D16`, `D3`) — le compte des boutons **actionnables** est vérifié, pas celui d'un mot |
+
+#### 4.12.3 La campagne — **46/46** verte
+
+`PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` ·
+**42** entrées `*_PROOF` + **4** décalages d'horloge = **46** itérations ·
+**46 vertes · 0 rouge** · `db:verify` **137/137** après **chacune** ·
+**7 min 07 s** (22:12:47 → 22:19:54, reconstruction incluse) · base
+**restaurée** en fin de campagne. Relevé complet : § 5.1.
+
+#### 4.12.4 Le **point humain** — validation perceptive **non simulée**
+
+La validation perceptive de la direction *A* (« plus moderne et attrayant »)
+se fait **sur poste réel** : `/pos` et `/inventory`, **en plein soleil** et
+**en intérieur**. Le projet ne comporte **aucun navigateur piloté** (`D17` de
+`P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas
+simulée** et **n'est pas simulable**. Elle est **consignée comme point à
+valider** (§ 6) et s'exécute par le protocole `docs/RECETTE_TERRAIN.md`.
+
+> **Ce que la phase 10 ne change pas.** Les **133** exigences et les **16**
+> `AC` sont **inchangés** ; les **2** réserves de terrain (`AC-01`, `AC-13`)
+> restent **entières**. Ce lot **n'ajoute aucune fonctionnalité** : il
+> **prouve** la non-régression et **durcit** l'outillage.
+
 ---
 
 ## 5. Commandes exécutées et résultats
@@ -704,7 +767,7 @@ reste **à produire** sur la pile livrée (protocole `docs/RECETTE_TERRAIN.md`).
 | `npm run quality:a11y` | ✅ | **0** anomalie — **284** cibles relevées · **280** conformes · **4** exemptées · **0** réserve de largeur · **22** couples de contraste · **5** primitives ≥ 48 px |
 | `npm run quality:code` | ✅ | **0** anomalie — **613** fichiers parcourus · **579** fichiers de code · **7** contrôles |
 | `npm run quality:deadcode` | ✅ | **0** anomalie — **570** modules · **1 927** exports · **484** sans consommateur · **124** exports superflus · **360** types par convention · **code mort : 0** |
-| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **435** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **147** liens vérifiés — **re-mesuré le 2026-12-20** (passe *recalage des renvois de version*) : **aucun** compteur ne bouge |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **453** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **147** liens vérifiés — **re-mesuré le 2026-12-20** (passe *phase 10 — `P10.4`*, voir § 5.1) : les **commandes** passent de **435** à **453** (**+18**, le relevé `P10.4`), **aucun** autre compteur ne bouge |
 | `npm run quality:actions` | ✅ | **0** anomalie — **555** modules analysés · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission |
 | `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
 | `npm run db:verify` | ✅ | **137/137** — et **137/137** après **chacune** des **46** itérations de la campagne |
@@ -895,6 +958,97 @@ reste **à produire** sur la pile livrée (protocole `docs/RECETTE_TERRAIN.md`).
 > La preuve complémentaire `P61_RECETTE_HTTP=1` a également été rejouée
 > (**3/3** ✅, `db:verify` **137/137**) sur le build propre final.
 
+### 5.1 Relevé du **2026-12-20** — phase 10 (sous-lot `P10.4`)
+
+> **Ce que ce relevé est.** Le passage du **20/12/2026**, **après** la refonte
+> du design system (`P10.1` → `P10.3`, amendement CDC **`v2.32`** appliqué) :
+> la **non-régression** et l'**accessibilité** de la phase 10. Le relevé du
+> § 5.0 (phase 9) est **conservé** : rien n'est effacé.
+
+**Commande de la campagne** :
+`PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh`
+(le runner propage `BASE_URL` vers les **36** variables d'URL des preuves ;
+variables explicites conservées : **0**).
+
+| Commande | Résultat | Sortie |
+| :--- | :--- | :--- |
+| `npm run quality:a11y` | ✅ | **0** anomalie — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **36** couples de contraste (**18** par thème, **18** OLED) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles `type-*` · **13/281** hauteurs de ligne résolues |
+| `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
+| `npm test` | ✅ | **1 476** verts · **248** ignorés · **1 724** tests · **0** échec · **103** fichiers passés + **39** ignorés = **142** fichiers · **93,83 s** |
+| `npm run db:verify` | ✅ | **137/137** — et **137/137** après **chacune** des **46** itérations de la campagne |
+| `npm run build` | ✅ | **exit 0** · **25** entrées de route · `public/sw.js` produit (**43 219 o**, **78** entrées de précache, **0** HTML métier) |
+| `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
+| `npx tsc --noEmit` / `npm run lint` | ✅ | **0** erreur · **0** erreur, **0** avertissement |
+| `npm run quality:todos` | ✅ | **0** occurrence (code livré propre) |
+| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **192** fichiers de preuve cités, **192** présents, **0** introuvable |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **453** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **147** liens vérifiés — **re-mesuré** le 2026-12-20 |
+| `npm run quality:deadcode` | ✅ | **0** anomalie — **570** modules · **1 927** exports · code mort : **0** |
+| `npm run quality:actions` | ✅ | **0** action à durcir — **55** actions exposées, re-vérification session + permission **0** manquante |
+| `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **7 min 07 s** (22:12:47 → 22:19:54) · base **restaurée** en fin de campagne |
+
+#### 5.1.1 Le tableau des **46** itérations
+
+| # | Preuve | Tests verts | Tests rouges | `db:verify` |
+| ---: | :--- | ---: | ---: | ---: |
+| 1 | `P21_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 2 | `P22_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 3 | `P22_SCENARIO_PROOF` | **1** | 0 | 137/137 |
+| 4 | `P23_HTTP_PROOF` | **4** | 0 | 137/137 |
+| 5 | `P23_SCENARIO_PROOF` | **10** | 0 | 137/137 |
+| 6 | `P24_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 7 | `P24_SCENARIO_PROOF` | **5** | 0 | 137/137 |
+| 8 | `P25_SUPPLIER_DEBT_PROOF` | **3** | 0 | 137/137 |
+| 9 | `P31_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 10 | `P31_PERF_PROOF` | **5** | 0 | 137/137 |
+| 11 | `P32_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 12 | `P33_HTTP_PROOF` | **14** | 0 | 137/137 |
+| 13 | `P34_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 14 | `P34B_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 15 | `P35_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 16 | `P35_SCENARIO_PROOF` | **7** | 0 | 137/137 |
+| 17 | `P36_HTTP_PROOF` | **12** | 0 | 137/137 |
+| 18 | `P37_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 19 | `P38A_HTTP_PROOF` | **9** | 0 | 137/137 |
+| 20 | `P38B_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 21 | `P38C_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 22 | `P38C_PACK_SALE_PROOF` | **3** | 0 | 137/137 |
+| 23 | `P38C_TIMING_PROOF` | **1** | 0 | 137/137 |
+| 24 | `P41_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 25 | `P41BIS_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 26 | `P42A_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 27 | `P42B_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 28 | `P42C_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 29 | `P43_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 30 | `P43BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 31 | `P44_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 32 | `P51_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 33 | `P52_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 34 | `P53_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 35 | `P62BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 36 | `P71_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 37 | `P72_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 38 | `P73_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 39 | `P75_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 40 | `P83_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 41 | `P84_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 42 | `P61_RECETTE_HTTP` | **3** | 0 | 137/137 |
+| 43 | **HORLOGE +0J** | **8** | 0 | 137/137 |
+| 44 | **HORLOGE +1J** | **8** | 0 | 137/137 |
+| 45 | **HORLOGE +45J** | **8** | 0 | 137/137 |
+| 46 | **HORLOGE +400J** | **8** | 0 | 137/137 |
+
+> **Bilan : 46 itérations — 46 vertes — 0 rouge — `db:verify` non conforme : 0.**
+> **296** tests verts au total, **0** test rouge. Durée **7 min 07 s**
+> (reconstruction incluse), contre **11 min 17 s** pour la campagne de
+> référence `P9.7` — l'écart porte sur l'**environnement** (machine, cache
+> de build), pas sur le contenu des preuves.
+>
+> **La première campagne du jour (`P10.4`, avant adaptation des 3 preuves) :
+> 46 itérations — 43 vertes — 3 rouges** (`P21`, `P32`, `P43BIS`) · **9 min
+> 04 s**. Les **3** rouges sont les **3** formes changées décrites au
+> § 4.12.2 ; les **43** autres itérations étaient déjà vertes, et le
+> `db:verify` est resté à **137/137** après **chacune**.
+
 ---
 
 ## 6. Réserves — actions à lever (décision `D9`)
@@ -910,6 +1064,7 @@ reste **à produire** sur la pile livrée (protocole `docs/RECETTE_TERRAIN.md`).
 | `FCT-902` / `NFR-02` | Confirmer le fonctionnement hors-ligne et la **coupure brutale** sur poste réel | Poste Android réel | Recette terrain — [protocole de recette terrain](RECETTE_TERRAIN.md) (sous-lot **`P8.1`**, § 4.7) | 5 ventes hors-ligne + arrêt du poste, puis synchronisation sans perte constatée |
 | ~~`FCT-501`~~ | ~~Durcir l'assertion textuelle du cas (c) de la preuve `P2.1`~~ | `src/lib/__tests__/product-http-proof.test.ts` | Sous-lot **P6.3** — **LEVÉE** | ✅ **Résolue** : cas (c) durci (liste filtrée isolée + identité par code-barres), mutation **prouvée** (1 cas en échec), preuve **6/6** — § 4.1 |
 | `AN-P6.2` | **Surface d'attaque locale — bornée, et risque runtime du paquet `next` levé.** Le risque résiduel « **déni de service non authentifié** » était **borné** depuis le sous-lot `P7.5` (deux bornes + refus de méthode) ; il ne l'est **pas supprimé** : sur un **route handler**, le **corps en transfert par morceaux** reste le **seul** vecteur non couvert (sur une Server Action, le framework le borne désormais **pendant** la lecture). **Suite `P8.5` puis phase 9** : la **décision de pile** a été prise par le **chef de projet** (cible `16.4.6`) et la migration **exécutée** (`P9.3` → `P9.8`) ; les **2** vulnérabilités runtime de `next@14.2.35` sont **fermées** et les **4** restantes sont **hors exposition runtime** (§ 4.11) | `package.json` · `src/middleware.ts` · `next.config.mjs` | **Chef de projet** (arbitrage de pile — **fait**) · **Receveur** (relevé de terrain, pour la levée complète) | La **migration** est **faite** ; il reste à **documenter** l'exposition résiduelle du framework (fait : `docs/QUALITE.md` § 6.2.1) et à **relever** le vecteur `chunked` sur un **route handler** — ce qui suppose un **relevé de terrain** ou une **preuve HTTP** dédiée (décision du receveur). La **levée complète** de la réserve dépend du relevé de terrain des deux réserves `AC` : voir `docs/QUALITE.md` § 6.2.1 · `docs/RECETTE.md` § 4.6, § 4.10 et § 4.11 · `docs/MIGRATION_CADRAGE.md` § 9 |
+| **`UI-01` / `UI-07` / `CTX-08` (phase 10)** | **Validation perceptive de la refonte** : la direction *A* (« surfaces hiérarchisées ») est jugée « plus moderne et attrayant » **sur poste réel** — `/pos` et `/inventory`, **en plein soleil** et **en intérieur**. L'outillage du projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas simulable**. | Poste de caisse réel | **Chef de projet** (revue perceptive) · **Recetteur** (relevé) | Relevé **consigné** au journal de recette : avis motivé sur les **2** écrans et les **2** conditions d'éclairage, captures d'écran prises **sur le poste**, et verdict « direction validée / à ajuster ». **Aucune capture n'a pu être produite par l'outillage** (`L1` de l'audit de design) : cette réserve est **humaine**, et **reste entière** — § 4.12.4 |
 
 > **Les 2 réserves de terrain après la migration — état, pas verdict.** Le
 > **relevé de terrain** sur l'ancienne pile (`next@14.2.35`) **n'a jamais été
@@ -929,6 +1084,7 @@ reste **à produire** sur la pile livrée (protocole `docs/RECETTE_TERRAIN.md`).
 > relever**, **où le consigner** et **ce qu'il ne peut pas décider**. Le
 > protocole **ne lève rien par lui-même** : la levée reste une **décision
 > humaine**, prise au vu du relevé renseigné et transmis.
+
 
 ---
 

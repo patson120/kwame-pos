@@ -650,7 +650,8 @@ describe.skipIf(!enabled)(
 
       expect(ledger.status).toBe(200);
 
-      const text = decodeEntities(visibleText(await ledger.text()));
+      const html = await ledger.text();
+      const text = decodeEntities(visibleText(html));
 
       // La dépense **reste visible** : rien n'est masqué, rien n'est supprimé.
       expect(text).toContain(EXPENSE_TITLE);
@@ -672,6 +673,12 @@ describe.skipIf(!enabled)(
        * L'action « Contre-passer » n'est proposée que sur les dépenses
        * **non** contre-passées (`D16`) : une dépense déjà contre-passée ne
        * porte plus de bouton — la contre-passation est **unique** (`D3`).
+       *
+       * La preuve compte les **boutons d'action** — et non les occurrences
+       * du mot dans la page : le registre est désormais une **table**, dont
+       * l'**en-tête de colonne** porte le même libellé (« Contre-passer »).
+       * Compter les boutons vérifie ce qui est réellement **actionnable** ;
+       * compter le mot dans la page confondait l'en-tête avec une action.
        */
       const displayed = await prisma.expense.findMany({
         orderBy: [{ date: "desc" }, { id: "desc" }],
@@ -684,7 +691,17 @@ describe.skipIf(!enabled)(
       ).length;
 
       expect(expectedActions).toBeGreaterThan(0);
-      expect(text.split("Contre-passer").length - 1).toBe(expectedActions);
+
+      const actionButtons = [
+        ...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g),
+      ].filter((match) =>
+        decodeEntities(match[1] ?? "")
+          .replace(/<[^>]+>/g, " ")
+          .trim()
+          .includes("Contre-passer"),
+      );
+
+      expect(actionButtons).toHaveLength(expectedActions);
     });
 
     it("(c) refuse une seconde contre-passation de la même dépense (D3)", async () => {

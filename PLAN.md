@@ -410,7 +410,7 @@ régression de fonctionnalité (les **133** exigences et les **16** `AC` **incha
 | `P10.1` | **Fondations** : jetons de design (`globals.css` + `tailwind.config.ts`) · **12 primitives** `ui/**` (button, card, input, select, dialog, badge, separator, label, skeleton, pin-pad, amount, reveal) · **shell** (barre basse, en-tête) · **focus global** · **densité** | `p1-socle` | `P9.8` ✅ | ✅ |
 | `P10.2` | **Écrans caisse & stock** : `/pos` · `/pos/shift` · `/pos/refunds` · `/inventory` · `/inventory/movements` · `/suppliers` — tuiles KPI, squelettes, états vides, en-têtes collants | `p3-caisse` · `p2-stock` | `P10.1` | ✅ |
 | `P10.3` | **Écrans clients & admin** : `/customers` · `/customers/[id]` · `/debts` · `/admin/users` · `/admin/roles` · `/admin/settings` · `/admin/expenses` · `/analytics` · `/admin/audit` — graphiques Recharts thémés, toasts | `p4-client` · `p1-socle` | `P10.2` | ✅ |
-| `P10.4` | **Non-régression & accessibilité** : les **8** garde-fous · **campagne 46/46** · **192** preuves · contrôles a11y **étendus** (densité compacte, `text-[15px]`) · **18** mesures OLED | `p6-recette` | `P10.3` | ☐ |
+| `P10.4` | **Non-régression & accessibilité** : les **8** garde-fous · **campagne 46/46** · **192** preuves · contrôles a11y **étendus** (densité compacte, `text-[15px]`) · **18** mesures OLED | `p6-recette` | `P10.3` | ✅ |
 | `P10.5` | **Documentation & CDC** : CDC **`v2.32`** appliqué · `docs/DESIGN_AUDIT.md` versé · `README.md` · `docs/GUIDE_ADMIN.md` | **architecte** + `p6-recette` | `P10.4` | ☐ |
 
 **Gate P10** — ▶ — [ ] `tsc` **0** · `lint` **0** · build **OK** · [ ] `quality:a11y` **0**
