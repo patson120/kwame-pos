@@ -1,9 +1,9 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **58 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **65 sous-lots** répartis
 > sur 9 phases, chacun validé explicitement avant de passer au suivant.
 > **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
-> projet : **8** sous-lots supplémentaires, **10** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ · `P9.7 bis` ✅ · `P9.8` ✅ le 20/12/2026 — **phase 9 clôturée**.
+> projet : **8** sous-lots supplémentaires, **17** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ · `P9.7 bis` ✅ · `P9.8` ✅ le 20/12/2026 · **phase 10 clôturée** : `P10.0`…`P10.6` ✅ les 21/12/2026 — **phase 9 clôturée**.
 > La **phase 8** (« Fiabilisation & closure ») a été ouverte le **03/12/2026** sur mandat du
 > chef de projet, après la **clôture de la gate P7** : le plan d'exécution produit étant
 > **entièrement livré (43/43)**, elle traite ce qui reste **hors périmètre d'un sous-lot
@@ -38,7 +38,7 @@
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
-| **Total** | — | **58** (48 + 10 en phase 9) | **10** | **133** |
+| **Total** | — | **65** (48 + 10 en phase 9 + 7 en phase 10) | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -434,6 +434,7 @@ régression de fonctionnalité (les **133** exigences et les **16** `AC` **incha
 | P7 | réception tracée · remboursement depuis `/debts` · largeur tactile garantie · inventaire anti-fraude propre · surface d'attaque bornée | `P7.5` | ✅ — **5/5** (`P7.1` : réception de stock tracée `STOCK_IN` — **amendement CDC v2.28** ratifié · `P7.2` : remboursement de dette encaissable **depuis `/debts`** — cause racine du chunk d'actions commun **supprimée** · `P7.3` : largeur tactile **garantie** comme la hauteur — garde-fou **durci** · `P7.4` : inventaire anti-fraude **propre** — la lecture des paramètres n'écrit plus · `P7.5` : surface d'attaque locale **bornée** — **2** bornes complémentaires (**256 Kio** traitement / **1 Mio** réception) + refus de méthode `405` ; risque **réduit, non supprimé** — migration `next` **planifiée après le sign-off**) |
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **5/5** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain · `P6.2` ✅ : **3** garde-fous automatisés, **1** défaut produit détecté et routé · `P6.2 bis` ✅ : route `/debts` **servie** (`AN-P6.2-3` close) · `P6.3` ✅ : `quality:code` **7 contrôles / 0 anomalie** · `quality:deadcode` **code mort : 0** · **1 593/1 593** tests (36 fichiers de preuve rejoués) · `P6.4` ✅ : documentation de livraison + **dossier de sign-off** `docs/SIGNOFF.md` · **7ᵉ garde-fou** `quality:docs` · **sign-off en attente de signature humaine**) |
 | P8 | réserves terrain **exécutables** · sign-off **prêt à signer** · suite **fraîche** · risque transverse **tranché** · inventaire **0 ⚠️** · dossier `next` **remis** | `P8.5` | ✅ — **5/5** (`P8.1` ✅ : protocole de recette terrain · `P8.2` ✅ : suite ancrée sur les données (4/4 dents vertes) · `P8.3` ✅ : risque du manifeste d'actions partagé mesuré et **clôturé** (garde-fou câblé) · `P8.4` ✅ : décomposition de carton tracée — inventaire **41 ✅ · 0 ⚠️ · 0 ❌** (CDC v2.29 ratifié) · `P8.5` ✅ : dossier de décision `next` 16.x — **décision du chef de projet : migration planifiée, cible `16.4.6`**) — **gate P8 clôturée le 12/12/2026** |
+| P10 | design **« claymorphic modernisé »** · **6** plans de surfaces · **3** élévations sans liseré · **6** rôles typographiques · **5** rayons par rôle · **états** systématiques + focus global · **3** durées · **2** densités · **5** patterns (tuile KPI, squelette, état vide illustré, toast, en-tête collant) · **22** écrans restructurés · **40** couples de contraste mesurés | `P10.6` | ✅ — **7/7 lots** (`P10.0` audit + direction `A` + **CDC `v2.32`** · `P10.1` fondations · `P10.2` caisse + stock · `P10.3` clients + admin + analytics + primitive toast · `P10.4` garde-fou **durci** + **campagne 46/46** · `P10.5` documentation · `P10.6` reliquat + **2 paires de contraste corrigées**) · [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** (**277** conformes, **40** paires ≥ AA, **0** cible tactile en compact) · [x] **8** garde-fous à **0** · [x] `npm test` **1 476 / 0 échec** · [x] campagne **46/46** verte · [x] **0** régression (**133** exigences, **16** `AC` inchangés) · [x] CDC **`v2.32`** ratifié et appliqué · [ ] **revue perceptive humaine** sur poste réel · [ ] **sign-off** — **humains** |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)
 
