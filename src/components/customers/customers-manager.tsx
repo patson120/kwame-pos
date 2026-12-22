@@ -413,7 +413,7 @@ export function CustomersManager({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="text-destructive enabled:hover:text-destructive"
+                            className="text-destructive-text enabled:hover:text-destructive-text"
                             onClick={() => {
                               setToDelete(customer);
                             }}

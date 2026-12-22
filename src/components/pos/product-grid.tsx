@@ -1,11 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PosProductTile } from "@/lib/pos-types";
 
-import { PosEmptyState } from "./pos-empty-state";
+import { PosEmptyState, type PosEmptyStateVariant } from "./pos-empty-state";
 import { ProductTile } from "./product-tile";
 
 /**
@@ -33,10 +34,34 @@ import { ProductTile } from "./product-tile";
  *   de la requête ;
  * - **état vide illustré** : une recherche sans résultat n'est pas une phrase
  *   grise, c'est une illustration et un message.
+ *
+ * ## L'état vide est **explicite** (`E6`)
+ *
+ * Hors ligne, une grille vide ne signifie **pas** « aucun produit ne
+ * correspond » : le catalogue local peut être **vide** (jamais téléchargé).
+ * L'appelant fournit donc l'état vide à afficher — le message reste
+ * **juste**, et l'action proposée est **utile**.
  */
 
 /** Nombre de tuiles de squelette rendues pendant le chargement. */
 const SKELETON_TILES = 8;
+
+/**
+ * État vide affiché quand la grille ne rend **aucun** produit.
+ *
+ * L'appelant le décrit : la grille ne décide **ni** du message, **ni** de
+ * l'action.
+ */
+export interface ProductGridEmptyState {
+  /** Silhouette illustrée. */
+  readonly variant: PosEmptyStateVariant;
+  /** Titre — **déjà traduit** par l'appelant. */
+  readonly title: string;
+  /** Description — **déjà traduite** par l'appelant. */
+  readonly description?: string;
+  /** Action **facultative** proposée au caissier. */
+  readonly action?: ReactNode;
+}
 
 /** Propriétés de {@link ProductGrid}. */
 export interface ProductGridProps {
@@ -46,6 +71,13 @@ export interface ProductGridProps {
   readonly highlighted: PosProductTile | null;
   /** `true` pendant la navigation : la grille affiche un squelette. */
   readonly loading?: boolean;
+  /**
+   * État vide affiché quand la grille est vide (`E6`).
+   *
+   * Absent, la grille affiche l'état vide **générique** (« aucun produit ne
+   * correspond à cette recherche »).
+   */
+  readonly emptyState?: ProductGridEmptyState;
   /** Demande la sélection d'un produit. */
   readonly onSelect: (product: PosProductTile) => void;
 }
@@ -60,6 +92,7 @@ export function ProductGrid({
   items,
   highlighted,
   loading = false,
+  emptyState,
   onSelect,
 }: ProductGridProps) {
   const t = useTranslations("pos");
@@ -112,7 +145,16 @@ export function ProductGrid({
       </ul>
 
       {items.length === 0 && highlighted === null ? (
-        <PosEmptyState variant="products" title={t("grid.empty")} />
+        emptyState === undefined ? (
+          <PosEmptyState variant="products" title={t("grid.empty")} />
+        ) : (
+          <PosEmptyState
+            variant={emptyState.variant}
+            title={emptyState.title}
+            description={emptyState.description}
+            action={emptyState.action}
+          />
+        )
       ) : null}
     </div>
   );

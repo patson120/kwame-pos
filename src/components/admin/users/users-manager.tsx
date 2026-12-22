@@ -430,7 +430,7 @@ export function UsersManager({
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="text-destructive"
+                                className="text-destructive-text"
                                 onClick={() => { setDeactivateTarget(user); }}
                               >
                                 <UserX aria-hidden="true" />

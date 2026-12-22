@@ -6,6 +6,11 @@ import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useOptionalOfflineSync } from "@/components/offline/offline-sync-provider";
+import {
+  OfflineSyncHistory,
+  useOfflineSyncHistory,
+} from "@/components/offline/offline-sync-history";
+import { resolveOfflineSyncReasonKey } from "@/components/offline/offline-sync-reasons";
 import { formatFCFA } from "@/lib/format";
 
 /**
@@ -18,6 +23,13 @@ import { formatFCFA } from "@/lib/format";
  * stock a été modifié pendant la coupure — laisse le caissier avec de
  * l'argent encaissé pour un article qui n'a pas été vendu. L'écart est donc
  * **chiffré** et **affiché** : il n'est jamais absorbé en silence.
+ *
+ * ## Les refus **anciens** sont eux aussi rapportés (`FCT-903`)
+ *
+ * L'écran ne portait que le **dernier** rapport : un refus de la veille était
+ * invisible dans le poste. L'**historique local** des refus s'y ajoute donc,
+ * et les refus **non acquittés** rouvrent l'écran : une anomalie ne
+ * disparaît jamais en silence.
  *
  * ## L'information ne dépend **pas** de la couleur (`NFR-07`)
  *
@@ -41,48 +53,6 @@ import { formatFCFA } from "@/lib/format";
  */
 
 /**
- * Clés de traduction des motifs de refus — `FCT-903`, `D15`.
- *
- * Un motif **inconnu** est traduit par le motif générique : l'information
- * reste donc **lisible** par le caissier, et n'est jamais un code brut.
- */
-const REASON_KEYS = {
-  "shift-outside-window": "sync.reasons.shift-outside-window",
-  "stock-conflict": "sync.reasons.stock-conflict",
-  "credit-not-allowed-offline": "sync.reasons.credit-not-allowed-offline",
-  "payment-not-allowed-offline": "sync.reasons.payment-not-allowed-offline",
-  "invalid-local-id": "sync.reasons.invalid-local-id",
-  "invalid-sold-at": "sync.reasons.invalid-sold-at",
-  "server-refused": "sync.reasons.server-refused",
-  "network-error": "sync.reasons.network-error",
-  "sale-conflict": "sync.reasons.sale-conflict",
-  "shift-closed": "sync.reasons.shift-closed",
-  unknown: "sync.reasons.unknown",
-} as const;
-
-/**
- * Clé de traduction d'un motif de refus — `FCT-903`, `D15`.
- */
-type ReasonMessageKey = (typeof REASON_KEYS)[keyof typeof REASON_KEYS];
-
-/**
- * Résout la clé de traduction d'un motif de refus — `FCT-903`, `D15`.
- *
- * Un motif **inconnu** est traduit par le motif générique : le caissier ne
- * lit donc jamais un code brut.
- *
- * @param reason Motif du refus.
- * @returns La clé de traduction.
- */
-function reasonMessageKey(reason: string): ReasonMessageKey {
-  const known = (REASON_KEYS as Readonly<Record<string, ReasonMessageKey>>)[
-    reason
-  ];
-
-  return known ?? REASON_KEYS.unknown;
-}
-
-/**
  * Écran de synchronisation — `FCT-903`, `D5`.
  *
  * @returns L'écran, ou `null` s'il n'y a rien à rapporter.
@@ -102,9 +72,39 @@ export function OfflineSyncOverlay() {
     [report],
   );
 
-  if (sync === null || report === null || !hasSomethingToSay) {
+  /*
+   * L'**historique local** des refus (`FCT-903`) : il est relu à chaque
+   * rapport nouveau, car un refus vient d'y être inscrit. La clé de relecture
+   * est **déduite du rapport** : elle change donc à chaque poussée qui a
+   * produit un résultat.
+   */
+  const reportKey =
+    report === null
+      ? "none"
+      : [
+          report.pushed,
+          report.synced,
+          report.partial,
+          report.conflicts,
+          report.retryable,
+        ].join("-");
+
+  const history = useOfflineSyncHistory(reportKey);
+
+  const hasUnreadHistory = history.unacknowledgedCount > 0;
+
+  if (sync === null || (!hasSomethingToSay && !hasUnreadHistory)) {
     return null;
   }
+
+  /**
+   * Referme l'écran et **acquitte** l'historique — `FCT-903`.
+   */
+  const close = (): void => {
+    sync.dismiss();
+
+    void history.acknowledge();
+  };
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
@@ -124,7 +124,7 @@ export function OfflineSyncOverlay() {
           size="icon"
           className="absolute right-3 top-3"
           aria-label={t("sync.close")}
-          onClick={sync.dismiss}
+          onClick={close}
         >
           <X aria-hidden="true" />
         </Button>
@@ -134,16 +134,18 @@ export function OfflineSyncOverlay() {
             {t("sync.title")}
           </h3>
 
-          <p className="type-body text-muted-foreground">
-            {t("sync.summary", {
-              synced: report.synced,
-              partial: report.partial,
-              conflicts: report.conflicts,
-            })}
-          </p>
+          {report === null ? null : (
+            <p className="type-body text-muted-foreground">
+              {t("sync.summary", {
+                synced: report.synced,
+                partial: report.partial,
+                conflicts: report.conflicts,
+              })}
+            </p>
+          )}
         </header>
 
-        {report.retryable > 0 ? (
+        {report !== null && report.retryable > 0 ? (
           <p
             role="status"
             className="rounded-control bg-warning-subtle px-4 py-3 type-body font-medium text-warning"
@@ -152,84 +154,95 @@ export function OfflineSyncOverlay() {
           </p>
         ) : null}
 
-        {report.differences.map((difference) => (
-          <section
-            key={difference.localId}
-            className="flex flex-col gap-2 rounded-card border border-border-subtle px-4 py-3"
-          >
-            <p className="flex items-center gap-2 type-heading text-foreground">
-              {difference.refusedLines.length > 0 ? (
-                <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
-              ) : (
-                <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
-              )}
+        {report === null
+          ? null
+          : report.differences.map((difference) => (
+              <section
+                key={difference.localId}
+                className="flex flex-col gap-2 rounded-card border border-border-subtle px-4 py-3"
+              >
+                <p className="flex items-center gap-2 type-heading text-foreground">
+                  {difference.refusedLines.length > 0 ? (
+                    <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
+                  ) : (
+                    <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+                  )}
 
-              {difference.refusedLines.length > 0
-                ? t("sync.refusedTitle", {
-                    count: difference.refusedLines.length,
-                  })
-                : t("sync.priceTitle")}
-            </p>
+                  {difference.refusedLines.length > 0
+                    ? t("sync.refusedTitle", {
+                        count: difference.refusedLines.length,
+                      })
+                    : t("sync.priceTitle")}
+                </p>
 
-            <p className="type-caption text-amount text-muted-foreground">
-              {t("sync.offlineAmount", {
-                amount: formatFCFA(difference.offlineAmount),
-              })}
-            </p>
-
-            <p className="type-caption text-amount text-muted-foreground">
-              {t("sync.recordedAmount", {
-                amount: formatFCFA(difference.recordedAmount),
-              })}
-            </p>
-
-            <p className="type-body text-amount font-semibold">
-              {difference.differenceAmount.startsWith("-")
-                ? t("sync.collectDue", {
-                    amount: formatFCFA(
-                      difference.differenceAmount.replace("-", ""),
-                    ),
-                  })
-                : t("sync.refundDue", {
-                    amount: formatFCFA(difference.differenceAmount),
+                <p className="type-caption text-amount text-muted-foreground">
+                  {t("sync.offlineAmount", {
+                    amount: formatFCFA(difference.offlineAmount),
                   })}
-            </p>
+                </p>
 
-            <ul className="flex flex-col gap-1 type-caption text-amount text-muted-foreground">
-              {difference.refusedLines.map((line) => (
-                <li key={`${difference.localId}-${line.productId}`}>
-                  {t("sync.refusedLine", {
-                    name: line.productName,
-                    amount: formatFCFA(line.totalAmount),
+                <p className="type-caption text-amount text-muted-foreground">
+                  {t("sync.recordedAmount", {
+                    amount: formatFCFA(difference.recordedAmount),
                   })}
-                </li>
-              ))}
-            </ul>
+                </p>
 
-            {difference.invoiceNo === null ? null : (
-              <p className="type-caption text-muted-foreground">
-                {t("sync.invoiceNo", { invoiceNo: difference.invoiceNo })}
+                <p className="type-body text-amount font-semibold">
+                  {difference.differenceAmount.startsWith("-")
+                    ? t("sync.collectDue", {
+                        amount: formatFCFA(
+                          difference.differenceAmount.replace("-", ""),
+                        ),
+                      })
+                    : t("sync.refundDue", {
+                        amount: formatFCFA(difference.differenceAmount),
+                      })}
+                </p>
+
+                <ul className="flex flex-col gap-1 type-caption text-amount text-muted-foreground">
+                  {difference.refusedLines.map((line) => (
+                    <li key={`${difference.localId}-${line.productId}`}>
+                      {t("sync.refusedLine", {
+                        name: line.productName,
+                        amount: formatFCFA(line.totalAmount),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+
+                {difference.invoiceNo === null ? null : (
+                  <p className="type-caption text-muted-foreground">
+                    {t("sync.invoiceNo", { invoiceNo: difference.invoiceNo })}
+                  </p>
+                )}
+              </section>
+            ))}
+
+        {report === null
+          ? null
+          : report.conflictDetails.map((conflict) => (
+              <p
+                key={conflict.localId}
+                role="alert"
+                className="rounded-control bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
+              >
+                {t("sync.conflict", {
+                  reason: t(resolveOfflineSyncReasonKey(conflict.reason)),
+                })}
               </p>
-            )}
-          </section>
-        ))}
+            ))}
 
-        {report.conflictDetails.map((conflict) => (
-          <p
-            key={conflict.localId}
-            role="alert"
-            className="rounded-control bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
-          >
-            {t("sync.conflict", {
-              reason: t(reasonMessageKey(conflict.reason)),
-            })}
-          </p>
-        ))}
+        {/*
+          L'**historique local** des refus (`FCT-903`) : les refus déjà
+          signalés restent visibles, et les refus non acquittés rouvrent
+          l'écran — une anomalie ne disparaît jamais en silence.
+        */}
+        <OfflineSyncHistory entries={history.entries} />
 
         <Button
           variant="accent"
           className="w-full"
-          onClick={sync.dismiss}
+          onClick={close}
         >
           {t("sync.closeAction")}
         </Button>

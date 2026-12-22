@@ -3,10 +3,11 @@
  *
  * ## L'indicateur est un **état**, pas une action
  *
- * Il rend l'état du poste : le réseau (`navigator.onLine`) et le nombre
- * **exact** de ventes locales en attente de synchronisation. Le bouton du
- * Mode ENEO Outage est, lui, une **action** : les deux éléments sont donc
- * distincts (`D10`).
+ * Il rend l'état du poste : le **réseau** (`navigator.onLine`), la
+ * **joignabilité du serveur** (sonde de `src/lib/offline/server-reachability.ts`)
+ * et le nombre **exact** de ventes locales en attente de synchronisation. Le
+ * bouton du Mode ENEO Outage est, lui, une **action** : les deux éléments
+ * sont donc distincts (`D10`).
  *
  * ## Le nombre est **exact**, jamais approximatif
  *
@@ -14,22 +15,31 @@
  * il n'est jamais estimé, jamais arrondi, et il n'est **jamais affiché** tant
  * qu'il n'a pas été lu. Un compteur inconnu est rendu comme tel — un « 0 »
  * affiché avant la lecture serait un **mensonge** (`D2`, `D3`).
+ *
+ * ## Le nombre est affiché **même en ligne**
+ *
+ * Une file non vide **après** une reconnexion est un fait : le poste sait
+ * qu'il a des ventes à pousser, et l'indicateur le dit. Masquer le compteur
+ * sous « En ligne » laisserait croire que la file est vide — c'est-à-dire
+ * que les ventes sont perdues (`FCT-904`, `D2`).
  */
 
 /**
  * Ton de l'indicateur — `D2`.
  *
- * - `online` : le poste est en ligne ;
- * - `offline` : le poste est hors ligne.
+ * - `online` : le réseau est présent **et** le serveur répond ;
+ * - `offline` : le **réseau** est coupé (`navigator.onLine` est `false`) ;
+ * - `unreachable` : le réseau est présent, mais le **serveur ne répond pas**.
  */
-export type NetworkIndicatorTone = "online" | "offline";
+export type NetworkIndicatorTone = "online" | "offline" | "unreachable";
 
 /**
  * Entrées de calcul de l'indicateur — `D2`.
  */
 export interface NetworkIndicatorInput {
   /**
-   * `true` si le poste est **en ligne** (`navigator.onLine`).
+   * `true` si l'interface réseau du poste est **présente**
+   * (`navigator.onLine`).
    */
   readonly isOnline: boolean;
   /**
@@ -40,6 +50,13 @@ export interface NetworkIndicatorInput {
    * affiché.
    */
   readonly pendingCount: number | null;
+  /**
+   * `false` si le serveur a été constaté **injoignable**.
+   *
+   * La valeur par défaut est `true` : en l'absence de constatation, le
+   * poste n'affirme pas une panne qu'il n'a pas mesurée (`D2`).
+   */
+  readonly isServerReachable?: boolean;
 }
 
 /**
@@ -58,6 +75,10 @@ export interface NetworkIndicatorModel {
    * Le nombre n'est annoncé que s'il est **connu** : l'indicateur ne peut
    * donc jamais afficher « 0 » avant la lecture de la base locale, ni
    * « undefined » (`D2`).
+   *
+   * En ligne, le nombre n'est annoncé que s'il est **non nul** : l'état
+   * nominal reste discret (« En ligne »), mais une file non vide est
+   * toujours visible (`FCT-904`).
    */
   readonly showsPendingCount: boolean;
 }
@@ -67,25 +88,25 @@ export interface NetworkIndicatorModel {
  *
  * ## La règle
  *
- * | Réseau | Ventes en attente | Indicateur |
- * | :--- | :--- | :--- |
- * | en ligne | quelconque | 🌐 « En ligne » (discret, **sans** nombre) |
- * | hors ligne | `N > 0` **connu** | ⚠️ « Hors-ligne — N ventes en attente » |
- * | hors ligne | `0` **connu** | ⚠️ « Hors-ligne — aucune vente en attente » |
- * | hors ligne | **inconnu** | ⚠️ « Hors-ligne — comptage en cours » |
+ * | Réseau | Serveur | Ventes en attente | Indicateur |
+ * | :--- | :--- | :--- | :--- |
+ * | présent | joignable | `0` **connu** | 🌐 « En ligne » (discret, **sans** nombre) |
+ * | présent | joignable | `N > 0` **connu** | 🌐 « En ligne — N ventes en attente de synchronisation » |
+ * | présent | joignable | **inconnu** | 🌐 « En ligne » (discret, **sans** nombre) |
+ * | coupé | — | quelconque | ⚠️ « Hors-ligne — … » |
+ * | présent | **injoignable** | `N > 0` **connu** | 📡 « Serveur injoignable — N ventes en attente de synchronisation » |
+ * | présent | **injoignable** | **inconnu** | 📡 « Serveur injoignable — comptage en cours » |
  *
- * ## Pourquoi le nombre n'est annoncé que hors ligne
+ * ## Pourquoi le nombre apparaît **aussi** en ligne
  *
- * Le nombre de ventes en attente n'a de sens que lorsque le poste **n'a pas
- * pu** les pousser : en ligne, la file est vidée en quelques secondes et le
- * rapport de synchronisation (`P5.2`) porte déjà le décompte. L'indicateur
- * permanent ne porte donc que l'**état du réseau** et, hors ligne, le nombre
- * **exact** de ventes à resynchroniser (`D2`).
+ * Le nombre de ventes en attente n'est pas seulement un indicateur de
+ * coupure : c'est un **fait** du poste. Juste après une reconnexion, la
+ * file peut contenir des ventes qui n'ont pas encore été poussées — les
+ * masquer sous « En ligne » ferait croire que ces ventes sont perdues. Le
+ * nombre est donc annoncé dès qu'il est **connu et non nul**, quel que soit
+ * l'état du réseau (`FCT-904`).
  *
- * L'état nominal ne porte **jamais** de nombre : l'indicateur affiche « En
- * ligne », jamais « En ligne — 0 ventes en attente » (`D2`).
- *
- * @param input État du réseau et compteur lu.
+ * @param input État du réseau, joignabilité du serveur et compteur lu.
  * @returns Le modèle rendu par l'indicateur.
  */
 export function resolveNetworkIndicator(
@@ -102,11 +123,25 @@ export function resolveNetworkIndicator(
       ? 0
       : input.pendingCount;
 
-  const tone: NetworkIndicatorTone = input.isOnline ? "online" : "offline";
+  const isServerReachable = input.isServerReachable ?? true;
+
+  const tone: NetworkIndicatorTone = !input.isOnline
+    ? "offline"
+    : isServerReachable
+      ? "online"
+      : "unreachable";
+
+  /*
+   * Le nombre n'est annoncé que s'il est **connu** — et, en ligne, que s'il
+   * est **non nul** : l'état nominal reste discret, une file non vide ne
+   * l'est jamais (`FCT-904`).
+   */
+  const showsPendingCount =
+    pendingCount !== null && (tone !== "online" || pendingCount > 0);
 
   return {
     tone,
     pendingCount,
-    showsPendingCount: tone === "offline" && pendingCount !== null,
+    showsPendingCount,
   };
 }

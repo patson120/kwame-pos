@@ -1120,6 +1120,15 @@
       "unknown": "The operation failed. Please try again."
     }
   },
+  "inventory": {
+    "offline": {
+      "title": "You are offline",
+      "description": "This management screen needs the network to display server data. The till keeps working: sales are still recorded on this device and will be synced when the connection is back.",
+      "errorTitle": "Something went wrong",
+      "errorDescription": "This screen could not be displayed. Please try again: if the problem persists, go to the till, which is still available.",
+      "goToPos": "Go to the till"
+    }
+  },
   "suppliers": {
     "title": "Suppliers and purchases",
     "subtitle": "Suppliers, purchase orders, stock receipt and supplier debts.",
@@ -1562,7 +1571,10 @@
     "grid": {
       "label": "Product grid",
       "empty": "No product matches this search.",
-      "count": "{count, plural, =0 {No product} one {# product} other {# products}}"
+      "count": "{count, plural, =0 {No product} one {# product} other {# products}}",
+      "offlineEmpty": "Local catalogue unavailable",
+      "offlineEmptyHint": "The local catalogue has not been downloaded on this terminal, or the local database is unreachable. Restore the network connection: the catalogue will be downloaded automatically.",
+      "retryCatalog": "Retry loading the catalogue"
     },
     "matchModes": {
       "all": "Whole catalogue",
@@ -1769,7 +1781,10 @@
         "momo": "MTN MoMo",
         "orange": "Orange Money",
         "credit": "Credit",
-        "split": "Split payment"
+        "split": "Split payment",
+        "offlineHint": "Offline: payment is cash only. MTN MoMo and Orange Money are network terminals, and credit requires the credit limit check (server).",
+        "offlineUnavailable": "This payment mode is not available offline: the network is down. Choose cash payment.",
+        "offlinePlanUnsupported": "The plan contains a payment that is not available offline: this sale cannot be recorded while the network is down."
       },
       "cash": {
         "amount": "Cash received",
@@ -1812,6 +1827,8 @@
       "validate": {
         "button": "Check the payment plan",
         "hint": "The server recomputes the ticket total and checks that the payment is complete.",
+        "offlineHint": "Checking the plan is a server read: it requires the network. The sale can still be recorded offline, in cash.",
+        "unreachable": "The plan check could not go through: the server could not be reached. Try again.",
         "pending": "Checking…",
         "success": "Payment plan checked: {change} of change to give, for a total of {total}."
       },
@@ -1987,6 +2004,8 @@
       "cancel": "Cancel",
       "invalid": "Validation refused: check the PIN code and the reason.",
       "rateLimited": "Too many attempts: wait one minute before trying again.",
+      "offline": "Manager validation is impossible offline: the network is down. The discount stays limited to 10% while the network is unavailable.",
+      "unreachable": "The server could not be reached: the manager validation did not go through. Try again.",
       "scope": {
         "discount": {
           "title": "Manager validation",
@@ -2475,6 +2494,13 @@
         "cashDifference": "{cashier} — {date} — expected {expected}; counted {actual}"
       }
     },
+    "offline": {
+      "title": "You are offline",
+      "description": "The dashboard needs the network to compute the revenue, the margins and the debts of the terminal. Restore the terminal's connection, then try again. The checkout keeps working offline.",
+      "errorTitle": "Something went wrong",
+      "errorDescription": "The dashboard could not be displayed. Try again: if the problem persists, go to the checkout, which stays available.",
+      "goToPos": "Go to the checkout"
+    },
     "offlineAnomalies": "{count, plural, =0 {No offline synchronisation anomaly} one {# offline synchronisation anomaly: a sale difference was found} other {# offline synchronisation anomalies: sale differences were found}}"
   },
   "audit": {
@@ -2565,7 +2591,10 @@
       "online": "Online",
       "offline": "Offline — {count, plural, =0 {no sale waiting for synchronization} one {# sale waiting for synchronization} other {# sales waiting for synchronization}}",
       "offlineUnknown": "Offline — counting the sales waiting for synchronization",
-      "offlineUnavailable": "Offline — number of sales waiting for synchronization unavailable"
+      "offlineUnavailable": "Offline — number of sales waiting for synchronization unavailable",
+      "onlinePending": "Online — {count, plural, =0 {no sale waiting for synchronization} one {# sale waiting for synchronization} other {# sales waiting for synchronization}}",
+      "unreachable": "Server unreachable — {count, plural, =0 {no sale waiting for synchronization} one {# sale waiting for synchronization} other {# sales waiting for synchronization}}",
+      "unreachableUnknown": "Server unreachable — counting the sales waiting for synchronization"
     },
     "eneo": {
       "label": "ENEO Outage mode",
@@ -2630,7 +2659,38 @@
         "sale-conflict": "concurrency conflict: the sale will be replayed",
         "shift-closed": "the register was closed: the sale stays pending",
         "unknown": "unknown reason"
+      },
+      "toast": {
+        "synced": "{count, plural, =0 {No sale synchronized} one {# sale synchronized} other {# sales synchronized}}.",
+        "partial": "{count, plural, =0 {No sale partially recorded} one {# sale partially recorded — the difference is detailed in the report} other {# sales partially recorded — the difference is detailed in the report}}.",
+        "conflicts": "{count, plural, =0 {No sale refused by the server} one {# sale refused by the server — the reason is detailed in the report} other {# sales refused by the server — the reason is detailed in the report}}.",
+        "retryable": "{count, plural, =0 {No sale to replay} one {# sale could not be pushed — it will be replayed} other {# sales could not be pushed — they will be replayed}}."
+      },
+      "history": {
+        "title": "Local history of refusals",
+        "partial": "Sale partially recorded — reason: {reason}.",
+        "conflict": "Sale refused by the server — reason: {reason}.",
+        "more": "{count, plural, one {# older refusal is not displayed} other {# older refusals are not displayed}}."
       }
+    }
+  },
+  "management": {
+    "offline": {
+      "networkTitle": "Network unavailable",
+      "networkDescription": "This management screen needs the network to display its data. Restore the terminal's connection, then try again. The checkout keeps working offline.",
+      "errorTitle": "Something went wrong",
+      "errorDescription": "This management screen could not be displayed. The problem may be temporary: try again. The checkout is still available.",
+      "retry": "Try again",
+      "goToPos": "Go to the checkout"
+    }
+  },
+  "admin": {
+    "offline": {
+      "title": "You are offline",
+      "description": "The user and role management needs the network to display its data. Restore the terminal's connection, then try again. The checkout keeps working offline.",
+      "errorTitle": "Something went wrong",
+      "errorDescription": "This administration screen could not be displayed. Try again: if the problem persists, go to the checkout, which stays available.",
+      "goToPos": "Go to the checkout"
     }
   }
 }

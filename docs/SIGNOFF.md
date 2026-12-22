@@ -339,6 +339,34 @@
 | **Décision attendue** | **Architecte** : autoriser l'échange de classe (les fichiers concernés relèvent de `p1-socle`, `p3-caisse`, `p4-client`) — ou **trancher** que le rôle `--destructive` reste le seul rouge de texte et **ajuster** le seuil |
 | **Source** | `docs/ACCESSIBILITE.md` § 8 · `docs/RECETTE.md` § 6 · `docs/DESIGN_AUDIT.md` § 13.4.1 (`R7`) |
 
+### 3.9 Le risque résiduel d'idempotence de la vente en ligne — **consigné** (phase 11)
+
+> **Ce que cette sous-section consigne.** Un **risque résiduel** identifié par
+> l'audit de parité hors-ligne / en ligne
+> ([`docs/PARITE_HORS_LIGNE.md`](PARITE_HORS_LIGNE.md) § 0.4) et **signalé** par
+> le correctif lui-même (`src/components/pos/pos-payment-provider.tsx:1300-1312`).
+> Il ne **modifie aucun verdict** : les **16** `AC` restent **14 ✅ / 2 ⚠️ /
+> 0 ❌**, les **133** exigences restent **128 ✅ / 5 ⚠️ / 0 ❌**, et le **bloc
+> de signature § 7** reste **intact**.
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | Une coupure réseau **pendant** l'appel serveur d'un encaissement ne dit pas si la vente a **atteint** le serveur. Avant la phase 11, la vente était **perdue** (ni serveur, ni file locale) et le caissier la **refaisait** — donc **deux** ventes possibles. Le **repli** livré (`pos-payment-provider.tsx:1355-1377`) bascule sur l'**écriture locale** : **une** seule vente est écrite, et l'écart éventuel est **rapporté** au caissier par le rapport de synchronisation |
+| **Ce qui reste ouvert** | Le serveur ne porte **aucune** clé d'idempotence sur une vente **en ligne**. `Sale.offlineLocalId` est la clé de la **synchronisation** : le porter sur une vente en ligne bascule le serveur en mode hors-ligne (espèces seules, horodatage du fait) — le corriger à l'aveugle **casserait** le chemin en ligne. La fenêtre « le serveur a **peut-être** écrit » reste donc **ouverte** |
+| **Solution recommandée** | Une **clé d'idempotence distincte** sur l'action de vente en ligne : un **UUID** émis par le poste, **unique par tentative d'encaissement**, transmis à l'action serveur, qui **rejette** une répétition au lieu d'écrire un doublon. C'est un **changement de schéma** (`prisma/**`, CDC § 12) |
+| **Traitement** | **Consigné, non levé** : l'agent recette ne modifie **ni** `prisma/**` **ni** les fichiers contractuels. La décision revient à l'**architecte** (amendement du CDC § 12, puis migration) |
+| **Preuve** | `src/lib/__tests__/p11-parity-guard.test.ts` — le repli est vérifié **dans le code livré** ; le risque, lui, est **par nature** non vérifiable par un test local : il suppose une coupure réseau **au milieu** d'un appel serveur |
+| **Source** | `docs/PARITE_HORS_LIGNE.md` § 0.2, § 0.4 · `docs/RECETTE.md` § 4.15.4, § 6 (`AN-P11.1`) |
+
+### 3.10 L'écart `AN-P11.2` — `/analytics` sans frontière d'erreur — **LEVÉ** (phase 11)
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | Au moment du relevé de l'audit (21/12/2026, 22:30), les **3** frontières d'erreur livrées (`src/app/(admin)/error.tsx` · `src/app/admin/error.tsx` · `src/app/(inventory)/error.tsx`) couvraient **10** des **11** écrans de gestion : le segment `analytics` est un segment **racine** (`src/app/analytics/`) et n'avait alors reçu **aucune** borne |
+| **Traitement** | ✅ **LEVÉ** : la **quatrième** borne a été livrée dans la soirée (`src/app/analytics/error.tsx`) — la dégradation explicite porte désormais sur les **11 / 11** écrans de gestion, par la brique commune `OfflineScreenState` |
+| **Preuve** | `src/lib/__tests__/p11-parity-guard.test.ts` — les **quatre** bornes sont vérifiées (brique commune, « réessayer », « aller à la caisse », distinction « réseau coupé » / « autre erreur ») ; le cas « les onze écrans de gestion portent une frontière d'erreur » **échoue** si une borne disparaît : la couverture **ne peut pas** se dégrader en silence |
+| **Source** | `docs/PARITE_HORS_LIGNE.md` § 0.3 · `docs/RECETTE.md` § 4.15.3, § 6 |
+
 ---
 
 ## 4. Couverture des exigences
@@ -351,10 +379,21 @@
 | **Exigences couvertes** | **133 / 133** — **aucun angle mort** | `docs/COUVERTURE.md` § 4 |
 | **Répartition** | ✅ **128** · ⚠️ **5** · ❌ **0** | `docs/COUVERTURE.md` § 4 |
 | **Répartition par phase** | P1 **32** · P2 **19** · P3 **50** · P4 **22** · P5 **10** | `docs/COUVERTURE.md` § 4 |
-| **Preuves citées** | **193** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
+| **Preuves citées** | **195** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
 | **Anomalies de couverture** | **0** | `npm run quality:coverage` |
 
 Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
+>
+> **Re-mesure phase 11 (2026-12-21)** — `npm run quality:coverage` : **133**
+> exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **195** fichiers de preuve cités
+> et présents, **0** introuvable, **0** anomalie. Le **+2** par rapport au
+> relevé du **2026-12-20** (**193**) est le fait que les **2** preuves de la
+> phase 11 (`src/lib/__tests__/p11-parity-domain.test.ts` ·
+> `src/lib/__tests__/p11-parity-guard.test.ts`) sont désormais **citées** dans
+> les colonnes « Preuve » des exigences `FCT-302`, `FCT-902`, `FCT-903`,
+> `FCT-904` et `NFR-07` (§ 17 de `docs/COUVERTURE.md`). **Aucun statut
+> d'exigence n'est modifié** : la répartition reste **128 ✅ / 5 ⚠️ / 0 ❌** ;
+> les **2** réserves de terrain (`AC-01`, `AC-13`) **restent entières**.
 >
 > **Re-mesure `P10.5` (2026-12-20)** — `npm run quality:coverage` : **133**
 > exigences, **128 ✅** · **5 ⚠️** · **0 ❌**, **193** fichiers de preuve cités
@@ -394,6 +433,53 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 ### 5.1 Qualité — `docs/QUALITE.md`
 
+> **Re-mesure du 2026-12-21** — passe *parité hors-ligne / en ligne*
+> (`P11.4`, agent `p6-recette`) : `npm run quality:docs` → **0** anomalie
+> (**18** documents analysés, **591** commandes, **165** liens) ;
+> `npm run quality:all` → **exit 0**, **0** anomalie sur les **huit**
+> garde-fous ; `npm test` → **1 535** verts / **248** ignorés / **1 783**
+> tests / **0** échec / **105** fichiers passés + **39** ignorés ;
+> `npx tsc --noEmit` → **0** erreur ; `npm run lint` → **0** erreur /
+> **0** avertissement ; `npm run db:verify` → **137/137** ;
+> `npm run quality:a11y` → **0** anomalie (**292** cibles relevées,
+> **288** conformes, **4** exemptées, **0** réserve de largeur, **40/40**
+> couples ≥ AA — **20** par thème — **9** régions compactes, **0** cible
+> tactile en densité compacte) ; `npm run quality:coverage` → **133**
+> exigences (**128 ✅ / 5 ⚠️ / 0 ❌**), **195** fichiers de preuve cités,
+> **195** présents, **0** introuvable ; `npm run quality:deadcode` → **600**
+> modules, **2 011** exports, **code mort : 0** ; `npm run quality:code` →
+> **643** fichiers parcourus, **609** fichiers de code, **7** contrôles ;
+> `npm run quality:security` → **438** modules, **59** Server Actions,
+> **51** sites d'audit, **46** actions d'audit, inventaire **41** lignes ;
+> `npm run quality:actions` → **585** modules analysés, **55** actions
+> exposées, **0** sans re-vérification ; `npm run build` → **exit 0**
+> (**25** entrées de route, `public/sw.js` **43 780 o**) ; campagne de preuve
+> → **46 / 46** verte (**14 min 15 s**, **296** tests), `db:verify` **137/137**
+> après **chacune**.
+>
+> **Ce qui a bougé, et pourquoi.** **Quatre** compteurs, tous **expliqués** :
+>
+> | Compteur | Avant | Après | Δ | Cause |
+> |:---|---:|---:|:---:|:---|
+> | Cibles d'accessibilité relevées | **282** | **292** | **+10** | la couche hors-ligne (`src/components/offline/**`) entre dans le périmètre de `quality:a11y` — les **10** cibles sont **conformes** |
+> | Tests verts | **1 476** | **1 535** | **+59** | les **59** cas de la passe finale (`p11-parity-domain.test.ts` · `p11-parity-guard.test.ts`) |
+> | Fichiers de preuve cités | **193** | **195** | **+2** | les **2** nouveaux fichiers de preuve sont **cités** dans la matrice (`docs/COUVERTURE.md`) |
+> | Modules audités (sécurité · code mort · actions) | **427** · **587** · **572** | **438** · **600** · **585** | **+11** · **+13** · **+13** | les **nouveaux** fichiers livrés par `p5-offline` et `p3-caisse` (couche hors-ligne, écrans de gestion, chemin de vente) |
+>
+> **Les seuils n'ont pas bougé** : le garde-fou d'accessibilité est **étendu**,
+> jamais relâché — **2** contrôles **s'ajoutent** (couverture par dépôt ·
+> focus visible global), **0** anomalie, et les **3** mutations de la passe
+> ont produit **3** échecs (dents prouvées).
+>
+> **Aucun verdict** de critère ni d'exigence n'est modifié : les **16** `AC`
+> restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ /
+> 0 ❌** ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent
+> entières**, la **réserve de validation perceptive** de la phase 10 **reste
+> entière** (§ 3.6), l'écart `AN-P10.4-1` est **corrigé** (§ 3.7), l'écart
+> `AN-P10.6-2` est **consigné** (§ 3.8), le **risque résiduel d'idempotence**
+> de la phase 11 est **consigné** (§ 3.9) et l'écart `AN-P11.2` est **levé**
+> (§ 3.10) ; le **bloc de signature § 7** reste **intact**.
+>
 > **Re-mesure du 2026-12-21** — passe *correction des **deux** paires de
 > contraste* (`p6-recette`) : `npm run quality:docs` → **0** anomalie (**17**
 > documents analysés, **519** commandes, **153** liens) ; `npm run quality:all`

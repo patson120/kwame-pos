@@ -78,7 +78,7 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
 
         {expired.length === 0 ? null : (
           <section className="flex flex-col gap-2">
-            <h3 className="type-heading text-destructive">
+            <h3 className="type-heading text-destructive-text">
               {t("alerts.expiredTitle")}
             </h3>
             {/*
@@ -172,7 +172,7 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
                       })}
                     </span>
                   ) : (
-                    <span className="type-body font-medium text-destructive">
+                    <span className="type-body font-medium text-destructive-text">
                       {t("alerts.notProfitable")}
                     </span>
                   )}

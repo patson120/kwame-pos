@@ -576,12 +576,26 @@ un thème OLED noir, très lisible et économe.
 
 ### 14.1 L'indicateur de réseau
 
-L'indicateur est permanent, en haut de l'interface :
+L'indicateur est permanent, en haut de l'interface. Il distingue **trois**
+états : le réseau du poste, la **réponse du serveur**, et le nombre exact de
+ventes qui attendent d'être synchronisées.
 
 | État | Libellé affiché | Clé i18n |
 | :--- | :--- | :--- |
-| En ligne | « En ligne » | `offline.indicator.online` |
-| Hors-ligne | « Hors-ligne — {count} ventes en attente » | `offline.indicator.offline` |
+| Réseau présent, serveur qui répond | « En ligne » | `offline.indicator.online` |
+| Réseau présent, **serveur qui ne répond pas** | « Serveur injoignable — {count} ventes en attente de synchronisation » | `offline.indicator.unreachable` |
+| Réseau coupé | « Hors-ligne — {count} ventes en attente » | `offline.indicator.offline` |
+
+> **À quoi sert l'état « Serveur injoignable » ?** Le branchement du poste ne
+> dit pas que l'application répond : un serveur arrêté, un tunnel coupé ou un
+> DNS mort laissent le réseau « présent ». L'indicateur sonde donc le serveur
+> et **annonce la panne** au lieu de laisser croire que tout va bien. Les
+> ventes en attente restent **visibles** : elles ne sont **jamais** perdues.
+
+Le nombre de ventes en attente est affiché **dès qu'il est connu et non nul**,
+y compris **en ligne** : juste après une reconnexion, la file peut contenir
+des ventes qui n'ont pas encore été poussées, et les masquer ferait croire
+qu'elles sont perdues (`offline.indicator.onlinePending`).
 
 Le bandeau d'information précise : « Hors-ligne — le catalogue local est
 utilisé et les ventes sont enregistrées sur ce poste. »
@@ -593,6 +607,27 @@ utilisé et les ventes sont enregistrées sur ce poste. »
   et Orange Money sont des terminaux réseau, et le crédit exige le contrôle du
   plafond de crédit (serveur) : ces modes sont refusés tant que le réseau est
   coupé. » (`offline.banner.paymentModes`).
+- **L'onglet est désactivé avant la saisie.** Hors-ligne, les onglets « MTN
+  MoMo », « Orange Money » et « Crédit » sont **grisés** : le caissier le voit
+  **avant** de saisir le montant, et non au moment de valider. Le panneau
+  affiche alors « Hors-ligne : le paiement se fait en espèces uniquement. »
+  (`pos.payment.modes.offlineHint`) et « Ce mode de paiement n'est pas
+  disponible hors-ligne : le réseau est coupé. Choisissez le paiement en
+  espèces. » (`pos.payment.modes.offlineUnavailable`). Si un plan contient
+  déjà un paiement non pris en charge, le panneau le dit aussi
+  (`pos.payment.modes.offlinePlanUnsupported`).
+- **La vérification du plan est désactivée** : c'est une lecture serveur.
+  Le bouton « Vérifier le plan de paiement » est grisé hors-ligne
+  (`pos.payment.validate.offlineHint`), et un échec technique est annoncé
+  comme tel — « La vérification du plan n'a pas pu aboutir : le serveur n'a
+  pas pu être joint. Réessayez. » (`pos.payment.validate.unreachable`).
+- **La remise de plus de 10 % ne peut pas être validée** : la validation du
+  responsable est un acte serveur. Le message n'est pas « PIN invalide » mais
+  « Validation du responsable impossible hors ligne : le réseau est coupé. La
+  remise reste limitée à 10 % tant que le réseau est indisponible. »
+  (`pos.pinManager.offline`). En ligne, un échec technique est nommé
+  « Le serveur n'a pas pu être joint : la validation du responsable n'a pas
+  abouti. Réessayez. » (`pos.pinManager.unreachable`).
 - Le refus est explicite : « Vente refusée hors-ligne : seuls les paiements en
   espèces sont disponibles… » (`offline.errors.paymentNotAllowedOffline`) et
   « Vente refusée hors-ligne : le crédit exige le contrôle du plafond de
@@ -621,6 +656,37 @@ le serveur après la synchronisation. », `offline.sale.hint`).
 En cas de refus, la cause est nommée : la caisse a été clôturée avant la
 vente, le stock a été modifié pendant la coupure, le réseau a été coupé, le
 serveur a refusé la vente (`offline.sync.reasons.*`).
+
+**Chaque synchronisation est annoncée.** Une bannière brève apparaît et
+disparaît seule : « 3 ventes synchronisées. »
+(`offline.sync.toast.synced`), « 1 vente refusée par le serveur — le motif est
+détaillé dans le rapport. »
+(`offline.sync.toast.conflicts`), « 1 vente enregistrée partiellement —
+l'écart est détaillé dans le rapport. » (`offline.sync.toast.partial`), « 2
+ventes n'ont pas pu être poussées — elles seront rejouées. »
+(`offline.sync.toast.retryable`). La vente n'est **jamais** perdue en silence :
+un refus **ancien** reste visible dans « Historique local des refus »
+(`offline.sync.history.title`), et il **rouvre** l'écran de synchronisation
+tant qu'il n'a pas été acquitté.
+
+### 14.4 La coupure **pendant** l'encaissement
+
+> Si le réseau coupe **au moment** de valider, la vente **n'est pas perdue** :
+> elle est enregistrée **sur le poste**, comme une vente hors-ligne, et sera
+> poussée au retour du réseau.
+
+C'est le comportement livré en phase 11 : avant, la vente disparaissait et le
+caissier devait la **refaire**. Le ticket **n'est vidé** que si l'écriture
+locale a **réussi** ; si elle est refusée (mode de paiement non disponible,
+stock local insuffisant), le ticket **reste intact** et la vente est **à
+refaire**.
+
+> **Ce que le caissier doit savoir.** Une coupure réseau ne dit pas si la
+> vente a **atteint** le serveur : dans ce cas très rare, le serveur a pu
+> enregistrer la vente **et** le poste l'a enregistrée en local. L'écart est
+> **rapporté** par le rapport de synchronisation — il n'est jamais absorbé en
+> silence. C'est un **risque résiduel connu** du produit, en attente d'une
+> clé d'idempotence côté serveur (`docs/PARITE_HORS_LIGNE.md` § 0.4).
 
 ---
 

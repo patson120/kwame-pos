@@ -5,6 +5,30 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 13** — établie le **2026-12-21** par la passe **parité
+> hors-ligne / en ligne** (sous-lot **`P11.4`**, agent `p6-recette`) : les
+> **compteurs de volume** des garde-fous sont **recalés** sur le relevé du jour
+> (§ 7.1) : `quality:code` **630 → 643** fichiers parcourus et **596 → 609**
+> fichiers de code, `quality:deadcode` **587 → 600** modules et **1 971 → 2 011**
+> exports, `quality:security` **427 → 438** modules, `quality:actions`
+> **572 → 585** modules ; l'écart porte **entièrement** sur les fichiers
+> **nouveaux** livrés par la phase 11 (`p5-offline`, `p3-caisse`).
+> `quality:a11y` passe de **281** à **292** cibles relevées (**277 → 288**
+> conformes) : la **couche hors-ligne** (`src/components/offline/**`) entre
+> dans le périmètre du garde-fou — les **10** cibles qu'elle porte sont
+> **conformes**, et **2** contrôles **s'ajoutent** (couverture par dépôt ·
+> focus visible global), **0** anomalie. `quality:coverage` passe de **193** à
+> **195** fichiers de preuve cités : les **2** preuves de la phase 11
+> (`p11-parity-domain.test.ts` · `p11-parity-guard.test.ts`) sont désormais
+> **citées** dans la matrice (`docs/COUVERTURE.md`). `npm test` passe de
+> **1 476** à **1 535** tests verts (**59** cas ajoutés). La **couche de
+> garantie** du garde-fou `quality:a11y` est décrite en § 7.1.2 (et en
+> détail dans `docs/ACCESSIBILITE.md` § 7.4). **Aucun** verdict n'est modifié
+> (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences :
+> **128 ✅** / **5 ⚠️** / **0 ❌**) : les **2** réserves de terrain
+> (`AC-01`, `AC-13`) et la **réserve de validation perceptive** de la phase 10
+> **restent entières**.
+>
 > **Révision 12** — établie le **2026-12-20** par la passe **documentation &
 > clôture de la phase 10** (sous-lot **`P10.5`**, agent `p6-recette`) : les
 > **compteurs de volume** des garde-fous — qui n'avaient **pas** été
@@ -455,13 +479,13 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **193** preuves vérifiées | **0** |
-| Sécurité | `quality:security` | **427** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes | **0** |
-| Accessibilité | `quality:a11y` | **281** cibles interactives relevées · **277** conformes · **40/40** couples de couleur ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px | **0** |
-| Qualité élargie | `quality:code` | **630** fichiers parcourus · **596** fichiers de code · **7** contrôles | **0** |
-| Code mort | `quality:deadcode` | **587** modules · **1 971** exports · **508** exports sans consommateur · **123** exports superflus · **385** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **17** documents analysés · **26** routes servies · **24** routes citées · **519** commandes vérifiées · **678** clés i18n · **57** titres par guide · **153** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, relevé du **2026-12-21**) ; les **liens** passent de **147** à **153** (**+6**) ; les **documents analysés** (**17**), les **routes** (**24** citées · **26** documentées), les **clés i18n** (**678**) et les **titres** (**57**) sont **inchangés** | **0** |
-| Manifeste d'actions partagé | `quality:actions` | **572** modules analysés · **24** modules `"use server"` · **122** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
+| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **195** preuves vérifiées | **0** |
+| Sécurité | `quality:security` | **438** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes | **0** |
+| Accessibilité | `quality:a11y` | **292** cibles interactives relevées · **288** conformes · **40/40** couples de couleur ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px | **0** |
+| Qualité élargie | `quality:code` | **643** fichiers parcourus · **609** fichiers de code · **7** contrôles | **0** |
+| Code mort | `quality:deadcode` | **600** modules · **2 011** exports · **518** exports sans consommateur · **126** exports superflus · **392** types par convention | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **18** documents analysés · **26** routes servies · **24** routes citées · **591** commandes vérifiées · **678** clés i18n · **58** titres par guide · **165** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** (**18**), les **routes** (**24** citées · **26** documentées) et les **clés i18n** (**678**) sont **inchangés** ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) | **0** |
+| Manifeste d'actions partagé | `quality:actions` | **585** modules analysés · **24** modules `"use server"` · **129** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
 
@@ -1439,21 +1463,21 @@ une **décision humaine**.
 | Lint | `npm run lint` | **0** erreur, **0** avertissement | 0 |
 | Build | `npm run build` | **succès**, **25** entrées de route, `public/sw.js` **43 219 o** (**78** entrées de précache, **0** HTML métier) | 0 |
 | Schéma | `npx prisma validate` | **valide** | 0 |
-| Tests | `npm test` | **1 476** tests verts (**103** fichiers passés, **39** ignorés — **142** fichiers), **248** ignorés, **0** échec | 0 |
+| Tests | `npm test` | **1 535** tests verts (**105** fichiers passés, **39** ignorés — **144** fichiers), **248** ignorés, **0** échec | 0 |
 | Preuves de qualité | `npm run test:quality` | **25** tests verts (**9** ignorés — **34** tests) | 0 |
 | Marqueurs de chantier | `npm run quality:todos` | **0** occurrence | 0 |
-| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** preuves | 0 |
-| Sécurité | `npm run quality:security` | **427** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes (**41 ✅ · 0 ⚠️ · 0 ❌**) | 0 |
-| Accessibilité | `npm run quality:a11y` | **281** cibles interactives · **277** conformes · **40/40** couples de couleur ≥ AA (**20** par thème) · **9** régions compactes | 0 |
-| Qualité élargie | `npm run quality:code` | **630** fichiers parcourus · **596** fichiers de code · **7** contrôles | 0 |
+| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **195** preuves | 0 |
+| Sécurité | `npm run quality:security` | **438** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes (**41 ✅ · 0 ⚠️ · 0 ❌**) | 0 |
+| Accessibilité | `npm run quality:a11y` | **292** cibles interactives · **288** conformes · **40/40** couples de couleur ≥ AA (**20** par thème) · **9** régions compactes · **+10** cibles de la couche hors-ligne désormais mesurées | 0 |
+| Qualité élargie | `npm run quality:code` | **643** fichiers parcourus · **609** fichiers de code · **7** contrôles | 0 |
 | Chaîne complète | `npm run quality:all` | **0** — les **huit** garde-fous enchaînés | 0 |
-| Code mort | `npm run quality:deadcode` | **587** modules · **1 971** exports · **508** sans consommateur · **123** superflus · **385** types par convention · **code mort : 0** | **0** |
-| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **17** documents analysés · 26 routes servies · 24 routes citées · **519** commandes vérifiées · 678 clés i18n vérifiées · 57 titres par guide · **153** liens vérifiés — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**), puis **476** (**+41**), puis **519** (**+43**) ; les **liens** de **147** à **153** (**+6**) ; **aucun** autre compteur ne bouge | 0 |
-| Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **572** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
+| Code mort | `npm run quality:deadcode` | **600** modules · **2 011** exports · **518** sans consommateur · **126** superflus · **392** types par convention · **code mort : 0** | **0** |
+| Documentation | `npm run quality:docs` | **0 anomalie** — 5 documents de livraison · **18** documents analysés · 26 routes servies · 24 routes citées · **591** commandes vérifiées · 678 clés i18n vérifiées · 58 titres par guide · **165** liens vérifiés — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**), puis **476** (**+41**), puis **519** (**+43**), puis **591** (**+72**, phase 11) ; les **liens** de **147** à **153** (**+6**), puis **165** (**+12**) ; **aucun** autre compteur ne bouge | 0 |
+| Manifeste d'actions | `npm run quality:actions` | **0** action à durcir — **585** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées | 0 |
 | Base | `npm run db:verify` | **137** contrôles réussis (avant **et** après `npm test`, et après **chacune** des preuves HTTP rejouées) | 0 |
 | Arbre de dépendances | `npm ls` / `npm ls --all` | sortie **0** · **0** `invalid` · **0** `missing` · **898** lignes d'arbre (**2** entrées `extraneous` — binaires de plateforme de `sharp`, hors exposition) | **0** |
 | Vulnérabilités | `npm audit` | **4** (**1** critique `cross-spawn` — développement, Windows · **2** modérées `semver` + `@serwist/next` — build · **1** faible `minimatch` — build/développement) — **0** sur `next` — **506** dépendances inspectées (218 prod · 225 dev · 118 optionnelles · 1 pair) | **0** runtime (§6.2) |
-| Campagne de preuve | `scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **9 min 50 s** (relevé du **2026-12-21**, passe *correction des **deux** paires de contraste* — contre **7 min 07 s** au relevé du **2026-12-20**, phase 10 — `P10.4`) | 0 |
+| Campagne de preuve | `scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · **296** tests joués · `db:verify` **137/137** après **chacune** · **14 min 15 s** (relevé du **2026-12-21**, passe *parité hors-ligne / en ligne*, `P11.4` — contre **8 min 33 s** au premier relevé de la même passe et **9 min 50 s** au relevé du même jour, passe *correction des **deux** paires de contraste* : l'écart porte sur l'**environnement** — la reconstruction du build est incluse — pas sur le contenu des preuves : les **46** itérations et leurs **296** tests sont **identiques**) | 0 |
 
 > Le compteur des **commandes** et des **liens** vérifiés par `quality:docs`
 > (**435** et **147**) est celui du **relevé du 2026-12-20**, après l'ajout de

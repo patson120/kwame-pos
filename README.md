@@ -577,6 +577,33 @@ L'analyse complète, avec les chiffres et les identifiants d'avis, est dans
 > désormais** — **40** couples, **20** par thème, **0** anomalie. Il **sort
 > donc des limites connues** de ce README (`docs/SIGNOFF.md` § 3.7).
 
+### 9.5 Les limites propres à la **parité hors-ligne / en ligne** (phase 11)
+
+> **Ce que cette section est.** L'audit de parité hors-ligne / en ligne
+> ([`docs/PARITE_HORS_LIGNE.md`](docs/PARITE_HORS_LIGNE.md)) a **corrigé** les
+> **11** écarts qui **faisaient perdre une vente** ou **trompaient le
+> caissier** ; la passe finale (`P11.4`) les a **prouvés** (**59** cas de
+> preuve ajoutés, campagne **46/46** verte). Les **limites** qui restent sont
+> **consignées** ici — elles ne sont **ni levées** **ni simulées**.
+
+| Limite | Ce qui reste | Pourquoi | Qui |
+| :--- | :--- | :--- | :--- |
+| **Le hors-ligne est limité au POS** | les **écrans de gestion** (`/customers`, `/debts`, `/inventory`, `/suppliers`, `/admin/*`, `/analytics`) **ne fonctionnent pas** hors-ligne : ils lisent la base au rendu | c'est le **cadre contractuel** : le CDC borne le précache au **shell + `/pos`** (§ 4.1 n° 1) et `FCT-902` ne porte que sur le **POS**. Le hors-ligne est un objectif **du POS**, pas de l'application | **Chef de projet** (si le périmètre change) |
+| **La dégradation des écrans de gestion est explicite** | les **11 / 11** écrans de gestion ont une frontière d'erreur explicite (message « réseau indisponible » · **réessayer** · **aller à la caisse**) | le segment `analytics` est un segment **racine** : sa borne a été livrée dans la soirée du **21/12/2026** (`src/app/analytics/error.tsx`) et la preuve **échoue** si une borne disparaît — **écart `AN-P11.2` levé** | — |
+| **Le risque résiduel d'idempotence** | une coupure réseau **pendant** l'appel serveur d'un encaissement ne dit pas si la vente a **atteint** le serveur. Le repli livré supprime la vente **perdue** (le caissier ne refait plus la vente), mais le serveur ne porte **aucune** clé d'idempotence sur une vente **en ligne** | `Sale.offlineLocalId` est la clé de la **synchronisation** : la porter sur une vente en ligne casserait le chemin en ligne. **Solution recommandée** : une **clé d'idempotence distincte** sur l'action de vente en ligne (UUID par tentative), qui **rejette** une répétition — c'est un **changement de schéma** (`prisma/**`, CDC § 12) — **écart `AN-P11.1`** | **Architecte** |
+| **Le ticket suspendu reste impossible hors-ligne** | la suspension d'un ticket **écrit** en base n'est pas disponible hors-ligne | le CDC (§ 16.7 n° 5.6) énumère le périmètre hors-ligne du POS — « scan, panier, paiement, reçu, impression » — et le ticket suspendu **n'y est pas**. Le **brouillon** tient le ticket en cours et **survit** à la coupure : c'est un **écart assumé**, pas un défaut | **Architecte** (arbitrage produit) |
+| **Le rendu et les durées hors-ligne ne sont pas mesurés** | le rendu du squelette, de l'état vide, du toast et des onglets désactivés ; le délai de rendu du catalogue local, de la 1ʳᵉ vente et du retour réseau | le projet ne comporte **aucun** navigateur piloté (`vitest.config.ts` : `environment: "node"`) : ces mesures exigent un **poste réel**. La **méthode de relevé** est écrite | **Recetteur** (relevé terrain) |
+
+> **Ce qui est établi, et qui ne l'est pas.** **Établi** : la mécanique
+> hors-ligne (`P51` **10** cas · `P52` **6** · `P53` **5**, rejoués dans la
+> campagne **46/46**, `db:verify` **137/137** après **chacune**), le repli de
+> l'encaissement, les trois états de l'indicateur, l'annonce de fin de
+> synchronisation, l'historique local des refus, la dégradation explicite des
+> écrans de gestion, et l'accessibilité tactile de la couche hors-ligne
+> (**10** cibles mesurées, **0** anomalie). **Non établi** : le **rendu** et
+> les **durées** sur poste réel, le **geste humain** de la vente (`AC-01`) et
+> l'**installation PWA** (`AC-13`) — les **deux** restent **entières**.
+
 ---
 
 ## 10. Licence et mentions

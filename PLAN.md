@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **65 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **69 sous-lots** répartis
 > sur 9 phases, chacun validé explicitement avant de passer au suivant.
 > **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
 > projet : **8** sous-lots supplémentaires, **17** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ · `P9.7 bis` ✅ · `P9.8` ✅ le 20/12/2026 · **phase 10 clôturée** : `P10.0`…`P10.6` ✅ les 21/12/2026 — **phase 9 clôturée**.
@@ -38,7 +38,7 @@
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
-| **Total** | — | **65** (48 + 10 en phase 9 + 7 en phase 10) | **10** | **133** |
+| **Total** | — | **69** (48 + 10 en phase 9 + 7 en phase 10 + 4 en phase 11) | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -419,6 +419,41 @@ régression de fonctionnalité (les **133** exigences et les **16** `AC` **incha
 [ ] `npm test` **1 423 / 0 échec** · [ ] campagne **46/46** verte · [ ] **0** régression sur les
 **133** exigences et les **16** `AC` · [ ] **revue perceptive humaine** sur poste réel
 (`/pos` + `/inventory`, plein soleil **et** intérieur) · [ ] CDC **`v2.32`** ratifié et appliqué
+
+---
+
+### Phase 11 — Parité hors-ligne / en ligne · ouverte le 21/12/2026
+
+> **Ouverte le 21/12/2026** sur demande du chef de projet : « *le mode offline doit fonctionner
+> aussi bien que le mode online* ». Le **cadre contractuel** est **établi** et ne se négocie pas :
+> le **POS** doit vendre **hors-ligne** (`FCT-902` `NFR-02`, `FCT-903`, `FCT-904`/`FCT-905`,
+> garde-fou § 4.1 n° 1 : précache **borné** au shell + `/pos`) ; les **écrans de gestion** sont
+> hors-ligne **par construction** — ils doivent toutefois **se dégrader proprement** (un message
+> clair, pas une erreur brute).
+>
+> **Fait de départ, mesuré par l'architecte** : la couche hors-ligne n'est consommée que par le
+> **POS** · le bandeau réseau n'est monté que sur `/pos` · **aucun** `error.tsx` /
+> `global-error.tsx` / `loading.tsx` dans `src/app/**` ⇒ réseau coupé sur un écran de gestion =
+> **erreur brute** · seul `pos-payment-provider` consomme `useNetworkStatus()` pour piloter un
+> comportement · les preuves `P51` (**10** cas) · `P52` (**6**) · `P53` (**5**) sont vertes mais
+> portent sur la **mécanique**, pas sur l'**expérience** — et la refonte du design system
+> (`P10.x`) vient de toucher `src/components/offline/**`.
+>
+> **Objectif** : la parité **mesurée** du POS hors-ligne, la **dégradation explicite** des écrans
+> de gestion, et le **retour visible** de la synchronisation.
+
+| ID | Intitulé | Agent | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- |
+| `P11.1` | **Audit de parité** : matrice action par action (POS en ligne vs hors-ligne, **20** actes) · expérience hors-ligne après la refonte (les **5** patterns sur le chemin hors-ligne) · **dégradation** des **11** écrans de gestion · **retour** de la synchronisation (file, anomalies, badge) · performance hors-ligne → `docs/PARITE_HORS_LIGNE.md` + **plan de comblement chiffré** | `p5-offline` (audit) | `P10.6` ✅ | ✅ |
+| `P11.2` | **Combler les écarts du POS hors-ligne** : les patterns manquants sur le chemin hors-ligne (catalogue Dexie, file de sync, brouillon) et les comportements à parité partielle — **priorité : ce qui fait perdre une vente ou trompe l'utilisateur** | `p5-offline` · `p3-caisse` | `P11.1` | ✅ |
+| `P11.3` | **Dégradation explicite** des écrans de gestion hors-ligne : message clair + action vers le POS + conservation de l'état, sur les **11** écrans (`error.tsx` de route ou composant d'état hors-ligne) | selon les dépôts | `P11.1` | ✅ |
+| `P11.4` | **Preuves & documentation** : étendre les preuves `P51`/`P52`/`P53` aux cas révélés par l'audit + **garde-fou de parité** (aucun écart en ligne/hors-ligne non couvert) · campagne **46/46** · guide caissier « que faire hors-ligne » | `p6-recette` · `p5-offline` | `P11.2` `P11.3` | ✅ |
+
+**Gate P11** — ✅ **4/4 lots livrés et validés** — [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** anomalie (**292** cibles, **288** conformes, **40** paires ≥ AA, **10** cibles hors-ligne désormais mesurées) · [x] les **8** garde-fous à **0** · [x] `npm test` **1 535** verts / **0** échec · [x] campagne **46/46** verte · [x] **0** régression sur les **133** exigences et les **16** `AC` (14 ✅ / 2 ⚠️) · [x] **matrice de parité** complète : **16** parités · **2** parités partielles · **2** absentes (**assumées**, documentées) · [x] **dégradation explicite** sur les **11** écrans de gestion · [ ] **rendu et durées hors-ligne** relevés sur poste réel — **humain** (aucun navigateur piloté) · [ ] `AC-01` / `AC-13` — **humain**
+[ ] `npm test` **1 476+** verts / **0** échec · [ ] campagne **46/46** verte · [ ] **0** régression
+sur les **133** exigences et les **16** `AC` · [ ] **matrice de parité** complète, **aucun** écart
+« parité partielle » ou « absent » non traité ou consigné · [ ] **dégradation** explicite sur les
+**11** écrans de gestion · [ ] revue perceptive **hors-ligne** (poste réel, réseau coupé) — **humain**
 
 ---
 

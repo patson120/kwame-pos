@@ -524,7 +524,7 @@ export async function CustomerHistoryView({
                           })}
                         </p>
                         {debt.daysLate > 0 ? (
-                          <p className="type-caption text-destructive">
+                          <p className="type-caption text-destructive-text">
                             {t("history.debts.daysLate", {
                               count: debt.daysLate,
                             })}

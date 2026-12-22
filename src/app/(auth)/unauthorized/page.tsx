@@ -43,7 +43,7 @@ export default async function UnauthorizedPage() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <ShieldAlert aria-hidden="true" className="size-5 text-destructive" />
+          <ShieldAlert aria-hidden="true" className="size-5 text-destructive-text" />
           {t("auth.unauthorizedTitle")}
         </CardTitle>
         <CardDescription>{tErrors("forbidden")}</CardDescription>

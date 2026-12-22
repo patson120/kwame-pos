@@ -91,6 +91,15 @@ export const OFFLINE_META_CATALOG_TOTAL = "catalog.total";
 export const OFFLINE_META_INVOICE_SEQUENCE = "offline.invoiceSequence";
 
 /**
+ * Clé d'état « acquittement de l'**historique local** des refus » — `FCT-903`.
+ *
+ * L'instant d'acquittement est conservé en base locale : au redémarrage du
+ * poste, les refus **déjà vus** ne sont pas resservis, et ceux qui n'ont pas
+ * été vus le **sont** — un refus ne disparaît jamais en silence.
+ */
+export const OFFLINE_META_SYNC_HISTORY_ACK = "sync.history.acknowledgedAt";
+
+/**
  * Spécification d'une table de la base locale — `D3`.
  */
 export interface OfflineTableSpec {

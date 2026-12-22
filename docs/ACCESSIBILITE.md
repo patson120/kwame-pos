@@ -8,7 +8,7 @@
 | **Date de recette** | 2026-11-27 |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:a11y` → `scripts/check-a11y.ts` |
-| **Mise à jour** | **2026-12-21 — passe de recette `p6-recette`** (*correction des deux paires de contraste* — garde-fou étendu, **40** couples) : les **deux** couples sous le seuil sont **corrigés** par l'architecte — le jeton OLED `--border` (`240 5% 42%` → **`240 5% 48%`**) et le **nouveau rôle** `--destructive-text` (texte rouge d'erreur **sur** le fond discret rouge) ; le garde-fou `npm run quality:a11y` **mesure désormais** ces **2** couples dans les **deux** thèmes — **20** paires par thème, **40** mesures (**0** anomalie) — et **rapporte le delta** (avant / après) ; l'écart **`AN-P10.4-1`** est **corrigé** (§ 8) ; le **sens de l'erreur** est **intact** dans les **26** fichiers échangés (fond, bordure, `role="alert"`, `aria-live` — vérifié). **Aucun** verdict de critère ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : sous-lot **`P10.5`** — *documentation & clôture de la phase 10* (passe documentaire, **2026-12-20**) : **compteurs re-mesurés** et **l'écart de compteur des cibles tactiles localisé fichier par fichier** (§ 2.1 — `284 → 281`, causes : sélecteur d'état de stock **4 → 3** pastilles · tri des dettes **5** options de `<Select>` → **5** pastilles · restructuration du carnet clients ; **garantie 48 px intacte, 0 anomalie**) ; **couche de garantie** du garde-fou décrite en § 7.3 (**36** paires de contraste · **6** rôles typographiques · densité compacte · héritage de garantie corrigé) ; **9** régions compactes (correction du **8** du § 2) ; § 5.1 recalé sur **281 / 277** et **36/36**. **Aucun** verdict de critère ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : sous-lot **`P10.4`** — *non-régression & accessibilité de la phase 10 (design system « claymorphic modernisé »)*. Le garde-fou est **étendu** (jamais relâché) : **18** paires de contraste **par thème** (**36** mesures, contre **22**), **résolution de la hauteur de ligne** par les **rôles `type-*`** et les **tailles arbitraires** (`text-[15px]`), **contrôle de la densité compacte** (36 px, jamais sur une cible tactile) et **comptage de profondeur** des primitives (la garantie de 48 px n'est plus héritée par erreur). Compteurs **re-mesurés** : **281** cibles relevées · **277** conformes · **36/36** couples ≥ AA (§ 2, § 4, § 7, § 9). La mise à jour précédente (`P7.3`) avait rendu la **largeur** bloquante. |
+| **Mise à jour** | **2026-12-21 — passe de recette `p6-recette`** (*parité hors-ligne / en ligne*, sous-lot **`P11.4`**) : le garde-fou `npm run quality:a11y` est **étendu** à la **couche hors-ligne** (`src/components/offline/**`) — les **10** cibles de cette couche sont désormais **mesurées** et **conformes** ; le compteur passe de **281** à **292** cibles relevées (**277 → 288** conformes), **0** anomalie ; **2** contrôles **s'ajoutent** (couverture par dépôt · focus visible global), **aucun** seuil n'est relâché, et **3** mutations contrôlées (`M-A11Y-12` · `M-A11Y-13` · `M-A11Y-14`) prouvent la **strictesse** de l'extension (§ 7.5). **Aucun** verdict de critère ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : **2026-12-21 — passe de recette `p6-recette`** (*correction des deux paires de contraste* — garde-fou étendu, **40** couples) : les **deux** couples sous le seuil sont **corrigés** par l'architecte — le jeton OLED `--border` (`240 5% 42%` → **`240 5% 48%`**) et le **nouveau rôle** `--destructive-text` (texte rouge d'erreur **sur** le fond discret rouge) ; le garde-fou `npm run quality:a11y` **mesure désormais** ces **2** couples dans les **deux** thèmes — **20** paires par thème, **40** mesures (**0** anomalie) — et **rapporte le delta** (avant / après) ; l'écart **`AN-P10.4-1`** est **corrigé** (§ 8) ; le **sens de l'erreur** est **intact** dans les **26** fichiers échangés (fond, bordure, `role="alert"`, `aria-live` — vérifié). **Aucun** verdict de critère ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : sous-lot **`P10.5`** — *documentation & clôture de la phase 10* (passe documentaire, **2026-12-20**) : **compteurs re-mesurés** et **l'écart de compteur des cibles tactiles localisé fichier par fichier** (§ 2.1 — `284 → 281`, causes : sélecteur d'état de stock **4 → 3** pastilles · tri des dettes **5** options de `<Select>` → **5** pastilles · restructuration du carnet clients ; **garantie 48 px intacte, 0 anomalie**) ; **couche de garantie** du garde-fou décrite en § 7.3 (**36** paires de contraste · **6** rôles typographiques · densité compacte · héritage de garantie corrigé) ; **9** régions compactes (correction du **8** du § 2) ; § 5.1 recalé sur **281 / 277** et **36/36**. **Aucun** verdict de critère ni d'exigence n'est modifié — les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌**, les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**, et les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : sous-lot **`P10.4`** — *non-régression & accessibilité de la phase 10 (design system « claymorphic modernisé »)*. Le garde-fou est **étendu** (jamais relâché) : **18** paires de contraste **par thème** (**36** mesures, contre **22**), **résolution de la hauteur de ligne** par les **rôles `type-*`** et les **tailles arbitraires** (`text-[15px]`), **contrôle de la densité compacte** (36 px, jamais sur une cible tactile) et **comptage de profondeur** des primitives (la garantie de 48 px n'est plus héritée par erreur). Compteurs **re-mesurés** : **281** cibles relevées · **277** conformes · **36/36** couples ≥ AA (§ 2, § 4, § 7, § 9). La mise à jour précédente (`P7.3`) avait rendu la **largeur** bloquante. |
 
 ---
 
@@ -33,10 +33,10 @@
 
 | Mesure | Valeur |
 | :--- | ---: |
-| Répertoires d'écrans critiques contrôlés | **5** |
-| Écrans critiques du geste de vente couverts | **23** |
-| Cibles interactives relevées | **281** |
-| Cibles **conformes** (≥ 48 px garantis, en hauteur comme en largeur) | **277** |
+| Répertoires d'écrans critiques contrôlés | **6** (`src/components/offline` est entré dans le périmètre le **2026-12-21**) |
+| Écrans critiques du geste de vente couverts | **23** (+ **7** écrans hors-ligne relevés par écran) |
+| Cibles interactives relevées | **292** |
+| Cibles **conformes** (≥ 48 px garantis, en hauteur comme en largeur) | **288** |
 | Cibles **non-cibles / exemptées** (champ caché, classe dynamique, case à cocher dont la cible est le `<label>`) | **4** |
 | **Réserves de largeur** | **0** — une largeur non garantie est une **anomalie bloquante** (sortie **1**), pas une réserve |
 | **Cibles < 48 px** (hauteur ou largeur) | **0** |
@@ -44,7 +44,7 @@
 | Couples sous **AA** | **0** |
 | Régions de **densité compacte** contrôlées | **9** · **0** cible tactile servie par une ligne de 36 px |
 | Rôles typographiques (`type-*`) vérifiés | **6 / 6** déclarés dans `src/app/globals.css` |
-| Cibles dont la hauteur de ligne est résolue | **13 / 281** |
+| Cibles dont la hauteur de ligne est résolue | **13 / 292** |
 
 **Répartition exacte : 0 ❌** (aucune cible sous 48 px — en hauteur comme en
 largeur —, aucun contraste sous AA, aucune cible tactile servie par la
@@ -184,6 +184,20 @@ densité compacte).
 | `/debts` — dettes clients · `src/components/customers/customer-debts-panel.tsx` | **liste vide** (**3** cibles — relevé `P10.4`) | idem | tri de la liste, bouton « Fiche client », **bouton « Encaisser un remboursement »** (par dette non soldée) ; jauge du plafond consommé, relance WhatsApp | ✅ |
 | barre basse (tous écrans) · `src/components/shell/bottom-nav.tsx` | **liste vide** (1 cible) | idem | navigation **au bas** de l'écran, `min-h-touch` | ✅ |
 | barre latérale (bureau) · `src/components/shell/sidebar-nav.tsx` | **liste vide** (1 cible) | idem | navigation latérale, `min-h-touch` | ✅ |
+| `/pos` — overlay de vente hors-ligne · `src/components/offline/offline-sale-overlay.tsx` | **liste vide** (4 cibles) | idem | modale **superposée** (fermeture, impression, téléchargement, action de clôture) | ✅ |
+| `/pos` — overlay de synchronisation · `src/components/offline/offline-sync-overlay.tsx` | **liste vide** (2 cibles) | idem | modale **superposée** (fermeture, acquittement) | ✅ |
+| `/pos` — historique local des refus · `src/components/offline/offline-sync-history.tsx` | **liste vide** (0 cible) | idem | liste **non interactive** — les refus sont **lus**, pas actionnés | ✅ |
+| écrans de gestion — état hors-ligne · `src/components/offline/offline-screen-state.tsx` | **liste vide** (3 cibles) | idem | **réessayer** + **aller à la caisse** — les **deux** sorties sont des primitives `Button` | ✅ |
+| en-tête — bascule ENEO Outage · `src/components/offline/eneo-mode-toggle.tsx` | **liste vide** (1 cible) | idem | action unique dans l'en-tête | ✅ |
+| en-tête — indicateur réseau · `src/components/offline/network-indicator.tsx` | **liste vide** (0 cible) | idem | **état** (pas une action) — `role="status"`, `aria-live="polite"` | ✅ |
+| `/pos` — bandeau réseau · `src/components/offline/offline-network-banner.tsx` | **liste vide** (0 cible) | idem | **état** — aucun geste tactile | ✅ |
+
+> **Les écrans hors-ligne sont entrés dans le périmètre le 2026-12-21**
+> (sous-lot `P11.4`) : la couche hors-ligne est le **chemin de vente
+> hors-ligne** (`FCT-902`), elle ne pouvait pas rester hors du garde-fou. Les
+> **10** cibles qu'elle porte sont **conformes** (≥ **48 px** en hauteur
+> **comme** en largeur, contrastes **AA**, focus visible global) — détail des
+> **3** mutations de l'extension : § 7.5.
 
 > Les écrans `/debts` et `/customers` sont **entièrement conformes** : cibles
 > tactiles **≥ 48 px** et contrastes **AA**. La réserve `AN-P6.2-3` (route
@@ -292,7 +306,7 @@ pour les composants graphiques (WCAG 1.4.11).
 
 | Garantie | Preuve |
 | :--- | :--- |
-| **Cibles ≥ 48 px en hauteur comme en largeur** sur toute cible interactive livrée | `npm run quality:a11y` → **281** cibles relevées, **277** conformes, **0** sous 48 px, **0** réserve de largeur ; garde-fou `scripts/check-a11y.ts` — l'écart de compteur **284 → 281** est **localisé** (§ 2.1) |
+| **Cibles ≥ 48 px en hauteur comme en largeur** sur toute cible interactive livrée | `npm run quality:a11y` → **292** cibles relevées, **288** conformes, **0** sous 48 px, **0**.reserve de largeur ; garde-fou `scripts/check-a11y.ts` — l'écart de compteur **284 → 281** est **localisé** (§ 2.1), et la **couche hors-ligne** est désormais **mesurée** (**+10** cibles, § 7.5) |
 | **Largeur ≥ 48 px garantie explicitement** sur les cibles du geste de caisse (pastilles de catégorie, coupures rapides) | `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) ; `min-w-touch` sur les **2** pastilles de catégorie, classe `min-w-0` **retirée** du bouton de coupure rapide (la primitive `Button` garde sa garantie) — sous-lot `P7.3` |
 | **Échelle tactile déclarée** à 3rem = 48 px (`spacing`, `minHeight`, `minWidth`) | `tailwind.config.ts` — contrôlé par le garde-fou |
 | **Navigation au bas** de l'écran (barre basse) sur mobile, cibles `min-h-touch` | `src/components/shell/bottom-nav.tsx` — contrôle structurel du garde-fou |
@@ -484,6 +498,31 @@ les **3** preuves adaptées) et `npm run quality:a11y` → **0 anomalie**.
 > les faire mordre : ce sont les **couples** qui ont été ajoutés.
 
 
+### 7.5 Les dents de l'**extension hors-ligne** — mutations contrôlées (2026-12-21, phase 11)
+
+> **Ce que cette extension est.** La couche hors-ligne
+> (`src/components/offline/**`) est entrée dans le périmètre du garde-fou le
+> **2026-12-21** (sous-lot `P11.4`) : les **10** cibles qu'elle porte sont
+> désormais **mesurées**, et **2** contrôles **s'ajoutent** — sans qu'aucun
+> seuil ne soit **relâché**.
+
+| Mutation | Régression introduite | Contrôle qui doit mordre | Exécution constatée |
+| :--- | :--- | :--- | :--- |
+| `M-A11Y-12` | Un bouton de la couche hors-ligne perd sa garantie de hauteur (`min-h-8` posé sur le bouton de fermeture de l'overlay de synchronisation) | Contrôle **2** — *cible tactile sous 48 px* | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[cible tactile sous 48 px] src/components/offline/offline-sync-overlay.tsx:122 — <Button> garantit une hauteur de 32 px` |
+| `M-A11Y-13` | Un **nouveau** fichier interactif de la couche hors-ligne n'est **pas** relevé par écran (sa mesure serait invisible dans la sortie) | Contrôle **6** — *couverture par dépôt* | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[cible tactile non relevée par écran] src/components/offline/offline-new-widget.tsx — 1 cible(s) interactive(s) mesurée(s) mais absente(s) du relevé par écran (CRITICAL_SCREENS)` |
+| `M-A11Y-14` | La règle `:focus-visible` globale est **mise en couche** (`@layer utilities`) : un utilitaire `outline-none` d'appelant pourrait alors l'annuler | Contrôle **7** — *focus visible neutralisable* | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[focus visible neutralisable] src/app/globals.css — la règle « :focus-visible » est déclarée dans une couche : un utilitaire « outline-none » d'appelant pourrait alors l'annuler` |
+
+**Retour à l'état conforme** : les **3** mutations ont été **retirées**
+(copie de travail du dépôt, puis restauration) et `npm run quality:a11y` →
+**0** anomalie, **292** cibles relevées, **288** conformes (§ 9).
+
+> Ces **3** mutations prouvent que l'extension est **opposable** : une cible
+> hors-ligne qui perd sa garantie de **48 px** — ou un dépôt qui cesse d'être
+> **relevé écran par écran** — ou un focus global **neutralisable** font
+> désormais **échouer** le garde-fou. Les **seuils** n'ont pas été abaissés
+> pour les faire mordre : ce sont les **contrôles** qui ont été **ajoutés**.
+
+
 ## 8. Anomalies et points à valider
 
 | # | Anomalie | Gravité | Sous-lot / agent proposé | Correction minimale proposée |
@@ -512,13 +551,13 @@ densité compacte.
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:a11y` | **0 anomalie** — **281** cibles relevées · **277** conformes · **4** exemptées · **0** réserve de largeur · **40/40** couples de contraste ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles typographiques déclarés |
+| `npm run quality:a11y` | **0 anomalie** — **292** cibles relevées · **288** conformes · **4** exemptées · **0** réserve de largeur · **40/40** couples de contraste ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles typographiques déclarés · **couverture hors-ligne** : **10** cibles mesurées |
 | Relevé de l'écran `/debts` | **3** cibles — sélecteur de tri, bouton « Fiche client », bouton « Encaisser un remboursement » (`P7.2`) — **0** sous 48 px, **0** réserve de largeur |
 | Preuve `P7.3` | `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`, serveur de production) |
 | Preuve de contraste | `src/lib/__tests__/design-system-contrast.test.ts` — **36** paires recalculées (**19** clair + **17** OLED) + **12** alias de rôle vérifiés |
 | Contrôles structurels « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager + clavier PIN 80 px ✅ · modale d'encaissement superposée ✅ |
-| Mutations contrôlées | **11** introduites, **11** échecs constatés, **11** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4` + **2** extensions du **2026-12-21**) |
-| Campagne de preuve | **46/46** itérations vertes · `db:verify` **137/137** après **chacune** |
+| Mutations contrôlées | **14** introduites, **14** échecs constatés, **14** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4` + **2** extensions du **2026-12-21** · paires de contraste + **3** extensions de la phase 11 — § 7.5) |
+| Campagne de preuve | **46/46** itérations vertes · **296** tests joués · `db:verify` **137/137** après **chacune** · **14 min 15 s** (relevé du **2026-12-21**, phase 11) |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
 
 > Les livrables voisins du sous-lot sont dans `docs/DURCISSEMENT.md` (6.3) et

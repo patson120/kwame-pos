@@ -49,7 +49,7 @@ const STOCK_TONE_CLASS: Readonly<
 > = {
   "in-stock": "text-success",
   "low-stock": "text-warning",
-  "out-of-stock": "text-destructive",
+  "out-of-stock": "text-destructive-text",
 };
 
 /** Propriétés d'une fiche produit. */
@@ -204,7 +204,7 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="text-destructive"
+            className="text-destructive-text"
             onClick={() => {
               onDelete(product);
             }}

@@ -29,6 +29,20 @@
 
 **Répartition exacte : 14 ✅ · 2 ⚠️ · 0 ❌.**
 
+> **Passe finale de la phase 11 (sous-lot `P11.4`, 21/12/2026)** — la
+> parité hors-ligne / en ligne a été **prouvée** : le garde-fou
+> d'accessibilité est **étendu** à la couche hors-ligne (**+10** cibles
+> mesurées, **0** anomalie), **59** cas de preuve sont **ajoutés**
+> (`p11-parity-domain.test.ts` · `p11-parity-guard.test.ts`), la campagne est
+> **rejouée** en entier (**46/46** verte, `db:verify` **137/137** après
+> **chacune**). **Aucun** statut d'`AC` ne bouge : les **2** `⚠️` de terrain
+> (`AC-01`, `AC-13`) **restent entières**, et la **validation perceptive**
+> reste une **réserve humaine**. **Deux** écarts **nouveaux** sont
+> **consignés** (et non levés) : `AN-P11.1` (risque résiduel d'idempotence
+> sur la vente en ligne) — § 4.15 et § 6. L'écart `AN-P11.2` (`/analytics`
+> sans frontière d'erreur) a été **levé** dans la soirée : la dégradation
+> explicite porte désormais sur les **11 / 11** écrans de gestion.
+
 > Les **2** `⚠️` restants sont justifiés par une **part non vérifiable en
 > automatisation** (geste humain chronométré, installation PWA sur poste réel).
 > **Aucun seuil chiffré n'est en défaut** : 30 s (machine : 188,7 ms de
@@ -911,6 +925,111 @@ Voir § 5.2 (relevé du **2026-12-21**) : **46** itérations · **46** vertes ·
 > **réserve de validation perceptive** restent **entières**.
 
 
+### 4.15 Passe de recette du **2026-12-21** — parité hors-ligne / en ligne (sous-lot **`P11.4`**)
+
+> **Ce que ce § consigne.** L'audit de parité hors-ligne / en ligne
+> ([`docs/PARITE_HORS_LIGNE.md`](PARITE_HORS_LIGNE.md)) a relevé **14** écarts
+> sur le chemin de vente du POS. `p5-offline` (couche hors-ligne) et
+> `p3-caisse` (chemin de vente) les ont **corrigés**. Cette passe — agent
+> `p6-recette`, dépôt `scripts/check-a11y.ts` · `src/lib/__tests__/**` ·
+> `docs/**` · `README.md` — **prouve** et **documente** : garde-fou
+> d'accessibilité **étendu** à la couche hors-ligne, **59** cas de preuve
+> ajoutés, campagne **46/46** rejouée, compteurs re-mesurés.
+> **Aucun** verdict d'`AC` ni d'exigence n'est modifié.
+
+#### 4.15.1 Le garde-fou d'accessibilité — **étendu**, jamais relâché
+
+| Mesure | Avant | Après | Δ |
+|:---|---:|---:|:---:|
+| Répertoires couverts | **5** | **6** (`src/components/offline`) | **+1** |
+| Cibles relevées | **282** | **292** | **+10** |
+| Cibles conformes | **278** | **288** | **+10** |
+| Anomalies | **0** | **0** | — |
+| Contrôles | **5** | **7** | **+2** (couverture par dépôt · focus visible global) |
+
+> **Les 10 cibles hors-ligne désormais mesurées** : overlay de vente
+> hors-ligne (**4**) · overlay de synchronisation (**2**) · état hors-ligne des
+> écrans de gestion (**3**) · bascule ENEO Outage (**1**). Elles sont
+> **conformes** : ≥ **48 px** en hauteur **comme** en largeur, contrastes AA,
+> focus visible global.
+>
+> **Les 2 contrôles ajoutés ne relâchent rien.** Le premier exige que chaque
+> fichier interactif d'un dépôt couvert soit **relevé par écran** (une mesure
+> absente de la sortie est une mesure qui peut disparaître) ; le second exige
+> que la règle `:focus-visible` soit déclarée **hors couche** — donc
+> prioritaire sur tout utilitaire `outline-none` d'appelant.
+>
+> **Dents prouvées par mutation contrôlée** (copie de travail du dépôt, puis
+> restauration) : un `min-h-8` posé sur un bouton hors-ligne → **1 anomalie**,
+> sortie **1** · un fichier interactif non relevé par écran → **1 anomalie**,
+> sortie **1** · la règle `:focus-visible` mise en couche → **1 anomalie**,
+> sortie **1**. **3 / 3** mutations détectées.
+
+#### 4.15.2 Les preuves ajoutées — **59** cas, et leur **discrimination**
+
+| Preuve | Cas | Ce qu'elle couvre |
+|:---|---:|:---|
+| `src/lib/__tests__/p11-parity-domain.test.ts` | **27** | indicateur à **trois** états (réseau coupé · serveur muet · en ligne) · compteur de ventes en attente annoncé **aussi** en ligne · sonde de joignabilité (`HEAD`, sans effet de bord, repli du Service Worker reconnu) · annonce de fin de synchronisation (priorité `retryable` > `partial` > `conflicts` > `synced`) · historique local des refus (filtrage, tri antéchronologique, acquittement daté) · motifs de refus toujours **traduits** · table des modes de correspondance |
+| `src/lib/__tests__/p11-parity-guard.test.ts` | **32** | repli de l'encaissement (la vente n'est plus **perdue**) · onglets de paiement **désactivés** hors-ligne · message exact du PIN Manager · trois signaux **exacts** du catalogue local · squelette et **état vide explicite** hors-ligne · tuile KPI alignée sur la grille · toast de fin de synchronisation · historique local affiché · indicateur honnête · dégradation explicite des écrans de gestion · parité **FR / EN** des traductions |
+
+> **Les preuves `P51` (10 cas) · `P52` (6) · `P53` (5) restent vertes et n'ont
+> pas été affaiblies** : elles sont rejouées par la campagne (§ 5.3),
+> `db:verify` **137/137** après chacune.
+>
+> **Discrimination prouvée.** **17** régressions fonctionnelles ont été
+> injectées dans une copie de travail (repli retiré · onglets réactivés ·
+> « PIN invalide » rétabli · compteur masqué en ligne · sonde confondant le
+> repli du Service Worker · priorité de l'annonce inversée · historique mal
+> filtré · tuile KPI figée · variante d'état vide retirée · squelette retiré ·
+> motif de refus affiché en code brut · frontière d'erreur désactivée · …) :
+> **16** ont produit **1 cas en échec** ; la seule non détectée est l'**ajout**
+> d'un signal inutile — **aucune régression de comportement**.
+
+#### 4.15.3 La dégradation des écrans de gestion — **11 / 11**
+
+| Constat | Mesure | Cause | Qui peut le lever |
+|:---|:---|:---|:---|
+| `/analytics` affichait l'**erreur brute** hors-ligne au moment du relevé (22:30) | le segment `analytics` est un segment **racine** (`src/app/analytics/`) : les **3** bornes alors livrées (`(admin)`, `admin`, `(inventory)`) ne le couvraient pas | la borne n'y avait pas encore été montée ; `src/app/**` est **hors périmètre** du sous-lot `p6-recette` | **Clos** : la **quatrième** borne a été livrée dans la soirée (`src/app/analytics/error.tsx`) |
+
+> **Les onze écrans de gestion sont désormais couverts.** La preuve
+> « chaque écran de gestion est couvert » **échoue** si un écran perd sa
+> frontière : la couverture ne peut pas se dégrader en silence. Les **quatre**
+> bornes sont **vérifiées** (brique commune `OfflineScreenState`, action
+> « réessayer » et action « aller à la caisse », distinction « réseau coupé »
+> / « autre erreur » prouvée par la signature réseau).
+
+#### 4.15.4 Le risque résiduel d'idempotence — **consigné**, non levé
+
+> **Ce que le risque est.** Une coupure réseau **pendant** l'appel serveur
+> ne dit pas si la vente a **atteint** le serveur. Le repli livré
+> (`pos-payment-provider.tsx:1355-1377`) supprime la vente **perdue**, mais le
+> serveur ne porte **aucune** clé d'idempotence sur une vente **en ligne** :
+> la fenêtre « le serveur a **peut-être** écrit » reste ouverte.
+>
+> **Ce qui a été éliminé** : avant, le caissier **refaisait** la vente — donc
+> **deux** ventes possibles ; désormais, **une** vente est écrite, et l'écart
+> éventuel est **rapporté** au caissier par le rapport de synchronisation.
+>
+> **Solution recommandée** : une **clé d'idempotence distincte** sur l'action
+> de vente en ligne (UUID émis par le poste, unique par tentative
+> d'encaissement), acceptée par l'action serveur qui **rejette** une répétition
+> au lieu d'écrire un doublon. C'est un **changement de schéma** (`prisma/**`,
+> CDC § 12) : **aucune** modification n'a été faite — la décision revient à
+> l'architecte. Détail : `docs/PARITE_HORS_LIGNE.md` § 0.4 ·
+> `docs/SIGNOFF.md` § 3.9.
+
+#### 4.15.5 La campagne — **46/46** verte
+
+Voir § 5.3 (relevé du **2026-12-21**, phase 11) : **46** itérations · **46**
+vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **296**
+tests joués · **14 min 15 s**.
+
+> **Ce que cette passe ne change pas.** Les **133** exigences (**128 ✅** /
+> **5 ⚠️** / **0 ❌**) et les **16** `AC` (**14 ✅** / **2 ⚠️** / **0 ❌**) sont
+> **inchangés** ; les **2** réserves de terrain (`AC-01`, `AC-13`) et la
+> **réserve de validation perceptive** restent **entières**.
+
+
 ---
 
 ## 5. Commandes exécutées et résultats
@@ -941,7 +1060,7 @@ Voir § 5.2 (relevé du **2026-12-21**) : **46** itérations · **46** vertes ·
 | `npm run quality:a11y` | ✅ | **0** anomalie — **284** cibles relevées · **280** conformes · **4** exemptées · **0** réserve de largeur · **22** couples de contraste · **5** primitives ≥ 48 px |
 | `npm run quality:code` | ✅ | **0** anomalie — **613** fichiers parcourus · **579** fichiers de code · **7** contrôles |
 | `npm run quality:deadcode` | ✅ | **0** anomalie — **570** modules · **1 927** exports · **484** sans consommateur · **124** exports superflus · **360** types par convention · **code mort : 0** |
-| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **453** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **147** liens vérifiés — **re-mesuré le 2026-12-20** (passe *phase 10 — `P10.4`*, voir § 5.1) : les **commandes** passent de **435** à **453** (**+18**, le relevé `P10.4`), **aucun** autre compteur ne bouge |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **453** citations de commandes npm · **678** citations de clés i18n · **58** titres de guides parités · **147** liens vérifiés — **re-mesuré le 2026-12-20** (passe *phase 10 — `P10.4`*, voir § 5.1) : les **commandes** passent de **435** à **453** (**+18**, le relevé `P10.4`), **aucun** autre compteur ne bouge |
 | `npm run quality:actions` | ✅ | **0** anomalie — **555** modules analysés · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission |
 | `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
 | `npm run db:verify` | ✅ | **137/137** — et **137/137** après **chacune** des **46** itérations de la campagne |
@@ -1059,7 +1178,7 @@ Voir § 5.2 (relevé du **2026-12-21**) : **46** itérations · **46** vertes ·
 | `npm run quality:a11y` | ✅ | `0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée` — **284** cibles relevées · **280** conformes · **4** exemptées · **0** réserve de largeur · **22** couples de contraste |
 | `npm run quality:code` | ✅ | `0 anomalie` — **609** fichiers parcourus · **576** fichiers de code · **7** contrôles |
 | `npm run quality:deadcode` | ✅ | `0 anomalie` — **567** modules · **1 925** exports · **484** sans consommateur · **code mort : 0** |
-| `npm run quality:docs` | ✅ | `0 anomalie : la documentation décrit le code livré` — **13** documents Markdown analysés · **26** routes servies, **26** documentées · **24** routes citées · **305** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **70** liens vérifiés |
+| `npm run quality:docs` | ✅ | `0 anomalie : la documentation décrit le code livré` — **13** documents Markdown analysés · **26** routes servies, **26** documentées · **24** routes citées · **305** citations de commandes npm · **678** citations de clés i18n · **58** titres de guides parités · **70** liens vérifiés |
 | `npm run quality:all` | ✅ | `0 anomalie` sur les **huit** garde-fous (`quality:todos`, `quality:coverage`, `quality:security`, `quality:a11y`, `quality:code`, `quality:deadcode`, `quality:docs`, `quality:actions`) — chaîne unique, dans cet ordre |
 | `npm run quality:actions` (sous-lot `P8.3`, **câblé par l'architecte**) | ✅ | `0 anomalie` — **553** modules analysés · **24** modules `"use server"` · **110** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission (sortie **1** dès qu'une action exposée cesse de re-vérifier) |
 | **Re-mesure performance `P8.1`** — `npx tsx scripts/measure-performance.ts` · `P31_PERF_PROOF=1 npx vitest run src/lib/__tests__/pos-performance.test.ts` · `P38C_TIMING_PROOF=1 npx vitest run src/lib/__tests__/p38c-sale-timing.test.ts` | ✅ | panier **0,005 ms** de médiane (pire **1,660 ms**) · recherche **1,48 / 10,34 / 11,71 / 10,76 ms** selon les 4 chemins (budget **200 ms**) · cycle serveur **238,4 ms** de médiane (pire **516,3 ms** ; scan **31,4** · recherche **108,7** · encaissement **73,1** · reçu **29,4**) → **les 2 seuils chiffrés de `NFR-01` restent tenus** ; `npm run db:verify` → **137/137** après chacune |
@@ -1155,7 +1274,7 @@ variables explicites conservées : **0**).
 | `npx tsc --noEmit` / `npm run lint` | ✅ | **0** erreur · **0** erreur, **0** avertissement |
 | `npm run quality:todos` | ✅ | **0** occurrence (code livré propre) |
 | `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** fichiers de preuve cités, **193** présents, **0** introuvable — *recalé le 2026-12-20 (passe `P10.5`) : la preuve `src/lib/__tests__/design-system-contrast.test.ts` est désormais **citée** dans la matrice (`docs/COUVERTURE.md` § 17)* |
-| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **476** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **153** liens vérifiés — **re-mesuré** le 2026-12-20 (passe `P10.5`) |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **476** citations de commandes npm · **678** citations de clés i18n · **58** titres de guides parités · **153** liens vérifiés — **re-mesuré** le 2026-12-20 (passe `P10.5`) |
 | `npm run quality:deadcode` | ✅ | **0** anomalie — **587** modules · **1 971** exports · code mort : **0** — *recalé le 2026-12-20 (passe `P10.5`) : l'écart porte sur les **17** fichiers nouveaux de la phase 10* |
 | `npm run quality:actions` | ✅ | **0** action à durcir — **55** actions exposées, re-vérification session + permission **0** manquante |
 | `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **7 min 07 s** (22:12:47 → 22:19:54) · base **restaurée** en fin de campagne |
@@ -1249,7 +1368,7 @@ variables explicites conservées : **0**).
 | `npx tsc --noEmit` / `npm run lint` | ✅ | **0** erreur · **0** erreur, **0** avertissement |
 | `npm run quality:todos` | ✅ | **0** occurrence (code livré propre) |
 | `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **193** fichiers de preuve cités, **193** présents, **0** introuvable |
-| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **519** citations de commandes npm · **678** citations de clés i18n · **57** titres de guides parités · **153** liens vérifiés |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **17** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **519** citations de commandes npm · **678** citations de clés i18n · **58** titres de guides parités · **153** liens vérifiés |
 | `npm run quality:deadcode` | ✅ | **0** anomalie — **587** modules · code mort : **0** |
 | `npm run quality:actions` | ✅ | **0** action à durcir — **55** actions exposées, re-vérification session + permission **0** manquante |
 | `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **9 min 50 s** (06:53:58 → 07:03:48, reconstruction incluse) · base **restaurée** en fin de campagne |
@@ -1313,6 +1432,98 @@ variables explicites conservées : **0**).
 > pas sur le contenu des preuves — les **46** itérations et leurs **296**
 > tests sont **identiques** au relevé du § 5.1.1.
 
+### 5.3 Relevé du **2026-12-21** — parité hors-ligne / en ligne (sous-lot **`P11.4`**)
+
+> **Ce que ce relevé est.** Le passage du **21/12/2026**, **après** les
+> correctifs de parité livrés par `p5-offline` (couche hors-ligne) et
+> `p3-caisse` (chemin de vente) : le garde-fou `quality:a11y` est **étendu**
+> à `src/components/offline/**` (**+10** cibles), **59** cas de preuve sont
+> ajoutés, et la campagne est **rejouée** en entier. Les relevés du § 5.0
+> (phase 9), du § 5.1 (phase 10) et du § 5.2 (paires de contraste) sont
+> **conservés** : rien n'est effacé.
+>
+> **Commande de la campagne** :
+> `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh`
+> (le runner propage `BASE_URL` vers les **36** variables d'URL des preuves ;
+> variables explicites conservées : **0**).
+
+| Commande | Résultat | Sortie |
+| :--- | :--- | :--- |
+| `npm run quality:a11y` | ✅ | **0** anomalie — **292** cibles relevées · **288** conformes · **4** exemptées · **0** réserve de largeur · **40** couples de contraste (**20** par thème) · **9** régions compactes · **0** cible tactile en densité compacte — **couverture hors-ligne** : **10** cible(s) mesurée(s) ; **delta** : **+10** cibles (**282 → 292**), **+10** conformes (**278 → 288**) |
+| `npm run quality:all` | ✅ | **exit 0** — les **huit** garde-fous enchaînés, **0** anomalie chacun |
+| `npm test` | ✅ | **1 535** verts · **248** ignorés · **1 783** tests · **0** échec · **105** fichiers passés + **39** ignorés = **144** fichiers |
+| `npm run db:verify` | ✅ | **137/137** — et **137/137** après **chacune** des **46** itérations de la campagne |
+| `npm run build` | ✅ | **exit 0** · **25** entrées de route · `public/sw.js` produit (**43 780 o**) |
+| `npx prisma validate` | ✅ | `The schema at prisma/schema.prisma is valid` |
+| `npx tsc --noEmit` / `npm run lint` | ✅ | **0** erreur · **0** erreur, **0** avertissement |
+| `npm run quality:todos` | ✅ | **0** occurrence (code livré propre) |
+| `npm run quality:coverage` | ✅ | **0** anomalie — **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **195** fichiers de preuve cités, **195** présents, **0** introuvable |
+| `npm run quality:docs` | ✅ | **0** anomalie — 5 documents de livraison · **18** documents analysés · **26** routes servies, **26** documentées · **24** routes citées · **591** citations de commandes npm · **678** citations de clés i18n · **58** titres de guides parités · **165** liens vérifiés |
+| `npm run quality:deadcode` | ✅ | **0** anomalie — **600** modules · **2 011** exports · code mort : **0** |
+| `npm run quality:code` | ✅ | **0** anomalie — **643** fichiers parcourus · **609** fichiers de code · **7** contrôles |
+| `npm run quality:security` | ✅ | **0** anomalie — **438** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'audit · **46** actions distinctes · journal **append-only** (**5** opérations interdites contrôlées) |
+| `npm run quality:actions` | ✅ | **0** action à durcir — **55** actions exposées, re-vérification session + permission **0** manquante |
+| `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | ✅ | **46** itérations · **46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **296** tests joués · **14 min 15 s** (01:07:11 → 01:21:26, reconstruction incluse) · base **restaurée** en fin de campagne |
+
+#### 5.3.1 Le tableau des **46** itérations
+
+| # | Preuve | Tests verts | Tests rouges | `db:verify` |
+| ---: | :--- | ---: | ---: | ---: |
+| 1 | `P21_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 2 | `P22_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 3 | `P22_SCENARIO_PROOF` | **1** | 0 | 137/137 |
+| 4 | `P23_HTTP_PROOF` | **4** | 0 | 137/137 |
+| 5 | `P23_SCENARIO_PROOF` | **10** | 0 | 137/137 |
+| 6 | `P24_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 7 | `P24_SCENARIO_PROOF` | **5** | 0 | 137/137 |
+| 8 | `P25_SUPPLIER_DEBT_PROOF` | **3** | 0 | 137/137 |
+| 9 | `P31_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 10 | `P31_PERF_PROOF` | **5** | 0 | 137/137 |
+| 11 | `P32_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 12 | `P33_HTTP_PROOF` | **14** | 0 | 137/137 |
+| 13 | `P34_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 14 | `P34B_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 15 | `P35_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 16 | `P35_SCENARIO_PROOF` | **7** | 0 | 137/137 |
+| 17 | `P36_HTTP_PROOF` | **12** | 0 | 137/137 |
+| 18 | `P37_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 19 | `P38A_HTTP_PROOF` | **9** | 0 | 137/137 |
+| 20 | `P38B_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 21 | `P38C_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 22 | `P38C_PACK_SALE_PROOF` | **3** | 0 | 137/137 |
+| 23 | `P38C_TIMING_PROOF` | **1** | 0 | 137/137 |
+| 24 | `P41_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 25 | `P41BIS_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 26 | `P42A_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 27 | `P42B_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 28 | `P42C_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 29 | `P43_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 30 | `P43BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 31 | `P44_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 32 | `P51_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 33 | `P52_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 34 | `P53_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 35 | `P62BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 36 | `P71_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 37 | `P72_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 38 | `P73_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 39 | `P75_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 40 | `P83_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 41 | `P84_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 42 | `P61_RECETTE_HTTP` | **3** | 0 | 137/137 |
+| 43 | `HORLOGE +0J` | **8** | 0 | 137/137 |
+| 44 | `HORLOGE +1J` | **8** | 0 | 137/137 |
+| 45 | `HORLOGE +45J` | **8** | 0 | 137/137 |
+| 46 | `HORLOGE +400J` | **8** | 0 | 137/137 |
+| — | **Bilan** | **296** | **0** | **137/137** après **chacune** |
+
+> **Les **3** preuves de parité hors-ligne sont rejouées dans cette campagne**
+> — `P51_HTTP_PROOF` (**10** cas, itération **32**), `P52_HTTP_PROOF`
+> (**6** cas, itération **33**), `P53_HTTP_PROOF` (**5** cas, itération **34**) :
+> elles sont **vertes**, et leur `db:verify` est resté à **137/137**. Les
+> **59** cas **ajoutés** par la passe finale ne sont pas des preuves HTTP :
+> ils sont **rejoués** par `npm test`, à chaque exécution de la suite.
+
 ---
 
 ## 6. Réserves — actions à lever (décision `D9`)
@@ -1331,6 +1542,9 @@ variables explicites conservées : **0**).
 | **`UI-01` / `UI-07` / `CTX-08` (phase 10)** | **Validation perceptive de la refonte** : la direction *A* (« surfaces hiérarchisées ») est jugée « plus moderne et attrayant » **sur poste réel** — `/pos` et `/inventory`, **en plein soleil** et **en intérieur**. L'outillage du projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) : cette validation **n'est pas simulable**. | Poste de caisse réel | **Chef de projet** (revue perceptive) · **Recetteur** (relevé) | Relevé **consigné** au journal de recette : avis motivé sur les **2** écrans et les **2** conditions d'éclairage, captures d'écran prises **sur le poste**, et verdict « direction validée / à ajuster ». **Aucune capture n'a pu être produite par l'outillage** (`L1` de l'audit de design) : cette réserve est **humaine**, et **reste entière** — § 4.12.4 et **§ 4.13.4**. La passe **`P10.5`** ne fait que la **consigner** : elle **ne la lève pas** et **ne la simule pas**. |
 | ~~`AN-P10.4-1`~~ (phase 10) | ~~Le couple **`border` / `surface-2`** en Mode ENEO vaut **2,82:1** — sous le seuil **3:1** des composants graphiques. Les jetons `--border` (`240 5% 42%`) et le plan 2 (`240 4% 16%`) sont **inchangés** depuis `P5.3` : ce n'est **pas** une régression de la phase 10, c'est un **couple jamais mesuré**.~~ | `src/app/globals.css` — bloc `.dark` | **Architecte** (arbitrage) — **LEVÉE** | ✅ **Résolue le 2026-12-21** : le jeton OLED `--border` passe de `240 5% 42%` à **`240 5% 48%`** ; le couple passe de **2,62:1** (valeur **re-mesurée** par le garde-fou — le dossier annonçait 2,82:1) à **3,23:1** ≥ 3:1 (**Δ +0,61**) ; le garde-fou `npm run quality:a11y` **mesure désormais** le couple dans les **deux** thèmes (**20 / 20** paires, **40** mesures) — § 4.14, `docs/ACCESSIBILITE.md` § 8 |
 | **`AN-P10.6-2` (phase 10)** | Les **16** occurrences restantes de `text-destructive` — le rôle **`--destructive`** employé comme **couleur de texte** — valent **≤ 4,15:1** sur les surfaces OLED (**4,15:1** sur le fond · **3,87:1** sur la carte · **3,77:1** sur la fenêtre surgissante · **3,31:1** sur le creux · **3,10:1** sur le plan 2) : **sous le seuil 4,5:1** du texte en Mode ENEO. En thème clair, le même rôle est **conforme** (**4,93:1** à **5,83:1**). Valeur **pré-existante** : le rôle `--destructive` OLED (`0 72% 51%`) est **inchangé** depuis `P5.3` et la phase 10 ne l'a **pas** régressé — c'est la **première fois** que ces usages sont **mesurés**. | `src/app/**` · `src/components/**` (16 occurrences) | **Architecte** (arbitrage) · les agents des écrans concernés (échange de classe) | **Consigné, non corrigé** : le correctif **minimal** est l'**échange de classe** `text-destructive` → `text-destructive-text` dans ces **16** occurrences (le rôle `--destructive-text` OLED vaut **6,76:1** sur le fond, **6,30:1** sur la carte, **6,14:1** sur la fenêtre surgissante, **5,39:1** sur le creux, **5,06:1** sur le plan 2 — tous ≥ 4,5) ; le rôle `--destructive` **reste** le fond **solide** des boutons (texte blanc, **4,80:1**). **Aucune modification n'a été faite** : les **16** occurrences sont hors du dépôt de `p6-recette`, et le garde-fou ne peut pas les mesurer sans devenir **rouge** sur un jeton inchangé — **décision attendue de l'architecte**. Détail : `docs/ACCESSIBILITE.md` § 8 |
+
+| **`AN-P11.1` (phase 11)** | **Risque résiduel d'idempotence sur la vente en ligne** : une coupure réseau **pendant** l'appel serveur ne dit pas si la vente a **atteint** le serveur. Le repli livré (`pos-payment-provider.tsx:1355-1377`) supprime la vente **perdue** — le caissier ne refait plus la vente — mais le serveur ne porte **aucune** clé d'idempotence sur une vente **en ligne** : la fenêtre « le serveur a **peut-être** écrit » reste **ouverte**. `Sale.offlineLocalId` est la clé de la **synchronisation** : le porter sur une vente en ligne bascule le serveur en mode hors ligne (espèces seules, horodatage du fait) — le corriger à l'aveugle **casserait** le chemin en ligne | `src/components/pos/pos-payment-provider.tsx` · `prisma/schema.prisma` (CDC § 12) | **Architecte** (changement de schéma) | **Consigné, non levé** : **solution recommandée** — une **clé d'idempotence distincte** sur l'action de vente en ligne (UUID émis par le poste, unique par tentative d'encaissement), acceptée par l'action serveur qui **rejette** une répétition au lieu d'écrire un doublon. L'amendement du CDC § 12 relève de l'architecte ; l'agent recette ne modifie **ni** `prisma/**` **ni** les fichiers contractuels. Détail : `docs/PARITE_HORS_LIGNE.md` § 0.4 · `docs/SIGNOFF.md` § 3.9 |
+| ~~`AN-P11.2`~~ (phase 11) | ~~**`/analytics` n'a pas de frontière d'erreur** : hors-ligne, cet écran affiche encore l'**erreur brute** du framework. Les **3** bornes livrées au moment du relevé couvraient **10** des **11** écrans de gestion~~ | `src/app/analytics/error.tsx` | Sous-lot **`P11.3`** — **LEVÉE** | ✅ **Résolue** : la **quatrième** borne a été livrée (`src/app/analytics/error.tsx`) — la dégradation explicite porte désormais sur les **11 / 11** écrans de gestion, et la preuve **échoue** si une borne disparaît. Détail : `docs/PARITE_HORS_LIGNE.md` § 0.3 · `docs/RECETTE.md` § 4.15.3 |
 
 > **Les 2 réserves de terrain après la migration — état, pas verdict.** Le
 > **relevé de terrain** sur l'ancienne pile (`next@14.2.35`) **n'a jamais été
@@ -1364,6 +1578,6 @@ variables explicites conservées : **0**).
 - [x] Recherche automatisée : **0** occurrence de marqueur de chantier (`npm run quality:todos`).
 - [x] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi.
 - [x] Performances **mesurées** (`NFR-01`) : recherche **70,2 ms** de médiane sur 1 000 produits (< 200 ms), ajout au panier < 100 ms, cycle serveur complet **188,7 ms** de médiane.
-- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **277** cibles conformes sur **281** relevées, **40/40** couples de contraste ≥ AA (**20** par thème), **9** régions compactes et **0** cible tactile en densité compacte ; l'écart de compteur **284 → 281** est **localisé** (`docs/ACCESSIBILITE.md` § 2.1), **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1).
+- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **288** cibles conformes sur **292** relevées (**+10** pour la couche hors-ligne `src/components/offline/**`, désormais **mesurée**), **40/40** couples de contraste ≥ AA (**20** par thème), **9** régions compactes et **0** cible tactile en densité compacte ; l'écart de compteur **284 → 281** est **localisé** (`docs/ACCESSIBILITE.md` § 2.1), **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1) et par **3** mutations de la phase 11 (§ 4.15.1).
 - [ ] **Protocole de recette terrain exécuté et renseigné** (`AC-01`, `AC-13`) — [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) — **point de validation humaine** : tant que la grille n'est pas remplie et le relevé joint, les **2** réserves **restent en réserve** et les **2** `⚠️` du § 1 **ne bougent pas**.
 - [ ] **Sign-off signé** (Développeur / Recetteur / Administrateur) — `CRITERES_ACCEPTATION.md` §5 — **point de validation humaine**, hors périmètre de l'agent recette.

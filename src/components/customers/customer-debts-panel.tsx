@@ -339,7 +339,7 @@ export function CustomerDebtsPanel({
                       </div>
 
                       {debt.daysLate > 0 ? (
-                        <p className="type-caption text-destructive">
+                        <p className="type-caption text-destructive-text">
                           {t("debts.daysLate", { count: debt.daysLate })}
                         </p>
                       ) : null}

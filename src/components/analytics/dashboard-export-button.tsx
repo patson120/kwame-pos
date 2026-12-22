@@ -105,7 +105,7 @@ export function DashboardExportButton() {
       </Button>
 
       {hasFailed ? (
-        <p role="alert" className="type-body font-medium text-destructive">
+        <p role="alert" className="type-body font-medium text-destructive-text">
           {t("exports.failed")}
         </p>
       ) : null}

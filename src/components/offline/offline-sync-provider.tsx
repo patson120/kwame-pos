@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   createContext,
   useCallback,
@@ -13,8 +14,14 @@ import type { ReactNode } from "react";
 
 import { useOptionalPosCatalog } from "@/components/offline/offline-catalog-provider";
 import { useNetworkStatus } from "@/components/offline/use-network-status";
+import { useToast, type ToastTone } from "@/components/ui/toast";
 import { getOfflineStore } from "@/lib/offline/offline-database";
+import { publishServerReachability } from "@/lib/offline/server-reachability";
 import { createOfflineSyncLock } from "@/lib/offline/offline-sync";
+import {
+  resolveOfflineSyncNotice,
+  type OfflineSyncNoticeKind,
+} from "@/lib/offline/offline-sync";
 import { offlineSyncAdapter } from "@/lib/offline/offline-sync-client";
 import {
   pushOfflinePendingSales,
@@ -43,6 +50,16 @@ import {
  *
  * Le poste ne marque une vente `sent` qu'**après** une réponse réussie. Une
  * coupure réseau la laisse en attente : elle sera **rejouée**.
+ *
+ * ## Le retour est **annoncé** (`FCT-903`, `D5`)
+ *
+ * Une poussée **propre** était **muette** : le caissier n'apprenait jamais
+ * que la file s'était vidée, et une vente **refusée** ou **partielle** ne
+ * lui apparaissait que dans l'overlay — c'est-à-dire trop tard. Chaque
+ * synchronisation produit donc un **toast** : succès, refus, écart partiel
+ * ou ventes à rejouer, avec le **nombre** de ventes concernées. Le toast
+ * est **non bloquant** : il n'interrompt jamais le geste (`CDC v2.32` § 4.3,
+ * pattern « toast »).
  */
 
 /**
@@ -72,12 +89,40 @@ export interface OfflineSyncContextValue {
 const OfflineSyncContext = createContext<OfflineSyncContextValue | null>(null);
 
 /**
+ * Clés de traduction des **annonces** de fin de synchronisation — `FCT-903`.
+ */
+const NOTICE_KEYS = {
+  synced: "sync.toast.synced",
+  partial: "sync.toast.partial",
+  conflicts: "sync.toast.conflicts",
+  retryable: "sync.toast.retryable",
+} as const satisfies Record<OfflineSyncNoticeKind, string>;
+
+/**
+ * Ton du toast porté par une annonce — `FCT-903`.
+ *
+ * - `synced` : la synchronisation est **propre** ;
+ * - `partial` et `conflicts` : il y a un **écart de montant** ou un **refus**
+ *   — le rapport les détaille ;
+ * - `retryable` : le **réseau** a empêché la poussée — les ventes seront
+ *   rejouées.
+ */
+const NOTICE_TONES = {
+  synced: "success",
+  partial: "error",
+  conflicts: "error",
+  retryable: "info",
+} as const satisfies Record<OfflineSyncNoticeKind, ToastTone>;
+
+/**
  * Fournisseur de la synchronisation hors-ligne — `FCT-903`, `D8`.
  *
  * @param props Propriétés du fournisseur.
  * @returns L'arbre des enfants, doté du contexte de synchronisation.
  */
 export function OfflineSyncProvider({ children }: { readonly children: ReactNode }) {
+  const t = useTranslations("offline");
+  const toast = useToast();
   const catalog = useOptionalPosCatalog();
   const networkOnline = useNetworkStatus();
   const isOnline = catalog?.isOnline ?? networkOnline;
@@ -103,6 +148,43 @@ export function OfflineSyncProvider({ children }: { readonly children: ReactNode
       mountedRef.current = false;
     };
   }, []);
+
+  /**
+   * **Annonce** le résultat d'une synchronisation — `FCT-903`, `D5`.
+   *
+   * Le toast porte le **nombre** de ventes concernées et la nature de
+   * l'anomalie : le caissier sait ce qui s'est passé sans avoir à ouvrir le
+   * rapport.
+   *
+   * @param pushed Rapport de la poussée.
+   */
+  const announce = useCallback(
+    (pushed: OfflineSyncReport): void => {
+      const notice = resolveOfflineSyncNotice(pushed);
+
+      if (notice === null) {
+        return;
+      }
+
+      const message = t(NOTICE_KEYS[notice.kind], { count: notice.count });
+      const tone = NOTICE_TONES[notice.kind];
+
+      if (tone === "success") {
+        toast.success(message);
+
+        return;
+      }
+
+      if (tone === "info") {
+        toast.info(message);
+
+        return;
+      }
+
+      toast.error(message);
+    },
+    [t, toast],
+  );
 
   /**
    * Lance une synchronisation — `D8`.
@@ -131,6 +213,24 @@ export function OfflineSyncProvider({ children }: { readonly children: ReactNode
         setReport(pushed);
 
         /*
+         * La **joignabilité du serveur** est déduite de la poussée elle-même :
+         * un échec de transport (`network-error`) prouve que le serveur ne
+         * répond pas, une réponse prouve qu'il répond (`FCT-904`).
+         */
+        const transportFailure = pushed.conflictDetails.some(
+          (conflict) => conflict.reason === "network-error",
+        );
+
+        if (transportFailure) {
+          publishServerReachability("unreachable");
+        } else if (pushed.pushed > 0) {
+          publishServerReachability("reachable");
+        }
+
+        /* Le retour de la synchronisation est **annoncé** (`FCT-903`). */
+        announce(pushed);
+
+        /*
          * Le stock local et le compteur de ventes en attente ont changé :
          * le catalogue local est donc rechargé (`D11`).
          */
@@ -144,7 +244,7 @@ export function OfflineSyncProvider({ children }: { readonly children: ReactNode
           setIsSyncing(inFlightRef.current > 0);
         }
       });
-  }, [catalog, isOnline]);
+  }, [announce, catalog, isOnline]);
 
   /* Synchronisation au **démarrage** de l'application (`D8`). */
   useEffect(() => {

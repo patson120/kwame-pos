@@ -271,7 +271,7 @@ function ToastIcon({ tone }: ToastIconProps) {
     return (
       <AlertTriangle
         aria-hidden="true"
-        className="mt-0.5 size-5 shrink-0 text-destructive"
+        className="mt-0.5 size-5 shrink-0 text-destructive-text"
       />
     );
   }

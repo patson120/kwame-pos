@@ -358,6 +358,15 @@ export interface PosPaymentContextValue {
   readonly buildSaleRequest: () => SaleRequestView;
   /** `true` pendant l'écriture de la vente (`RG-001`). */
   readonly isValidating: boolean;
+  /**
+   * `true` si le poste est **en ligne** (`D15`).
+   *
+   * Hors ligne, les modes de paiement qui exigent le **réseau** (MTN MoMo,
+   * Orange Money) et le **crédit** sont indisponibles (`D12`) : le panneau
+   * d'encaissement le dit **avant** toute saisie, et non au moment de
+   * valider (`E2`).
+   */
+  readonly isOnline: boolean;
   /** Dernier refus de la validation de vente (`null` si aucun) — `A11`. */
   readonly saleError: SaleErrorCode | null;
   /**
@@ -1268,6 +1277,35 @@ export function PosPaymentProvider({
    *
    * L'appel au serveur n'a lieu **qu'en ligne** : hors ligne, la vente est
    * enregistrée dans la base locale et confirmée explicitement au caissier.
+   *
+   * ## La coupure **pendant** l'appel ne perd **pas** la vente (`E1`)
+   *
+   * L'état réseau est lu **au moment du clic** : une coupure peut donc
+   * survenir **entre** ce clic et l'arrivée de la réponse du serveur. Dans
+   * ce cas, l'appel échoue — et la vente ne doit **pas** être abandonnée :
+   * elle part dans la **file locale**, par le **même chemin** que la vente
+   * hors ligne (`recordOfflineSale`). Le caissier est alors informé par
+   * l'écran de confirmation hors ligne (« vente enregistrée hors-ligne »).
+   *
+   * ## Le repli ne produit **aucune** écriture serveur (`D9`)
+   *
+   * Le repli appelle le service **local** : il n'appelle aucune action
+   * serveur, et la vente sera poussée au retour du réseau (`P5.2`).
+   *
+   * ## La fenêtre « le serveur a peut-être écrit »
+   *
+   * Une coupure réseau ne dit pas si l'appel a **atteint** le serveur : la
+   * vente a pu être écrite avant que la réponse ne se perde. Le serveur ne
+   * porte aujourd'hui **aucune clé d'idempotence** sur une vente **en
+   * ligne** — `Sale.offlineLocalId` est la clé de la **synchronisation**,
+   * et le porter bascule le serveur en mode hors ligne (espèces seules,
+   * horodatage du fait). Ce doublon éventuel ne peut donc pas être exclu
+   * **côté client** : il est signalé à l'architecte (phase 11, rapport § 3).
+   *
+   * L'exposition n'est pas **augmentée** par le repli : avant, la vente était
+   * perdue et le caissier la **refaisait** — donc **deux** ventes
+   * possibles ; désormais, une seule vente est écrite, et l'écart éventuel
+   * est **rapporté** au caissier par le rapport de synchronisation.
    */
   const validateSale = useCallback((): void => {
     if (isValidating || shiftId === null) {
@@ -1288,8 +1326,8 @@ export function PosPaymentProvider({
     setSaleError(null);
     setSaleLoyaltyRefusal(null);
 
-    void validatePosSaleAction(buildSaleRequest())
-      .then((result) => {
+    void validatePosSaleAction(buildSaleRequest()).then(
+      (result) => {
         setIsValidating(false);
 
         if (!result.ok) {
@@ -1311,12 +1349,32 @@ export function PosPaymentProvider({
 
         clearCart();
         clearEntries();
-      })
-      .catch(() => {
-        setIsValidating(false);
-        setSaleError("unknown");
-        playPosFeedback("error", readPosPreferences());
-      });
+      },
+      /*
+       * Le réseau a coupé **pendant** l'appel (`E1`) : l'appel a échoué,
+       * mais la vente ne doit **pas** être perdue.
+       *
+       * La vente part donc dans la **file locale** — le chemin hors ligne
+       * (`recordOfflineSale`), qui **n'écrit rien sur le serveur** (`D9`)
+       * et qui en informe le caissier par l'écran de confirmation
+       * (« vente enregistrée hors-ligne »). Le panier et le plan de
+       * paiement ne sont vidés que si l'écriture locale a **réussi** : un
+       * refus hors ligne (mode mobile, crédit, stock local insuffisant)
+       * laisse donc le ticket intact, et la vente reste à faire.
+       *
+       * ## Le refus est **isolé** du succès
+       *
+       * Le second argument de `then` ne traite que l'**échec de l'appel** :
+       * une exception levée dans le traitement du succès (la vente est
+       * alors **écrite** sur le serveur) ne peut donc pas mettre la vente en
+       * file locale — elle ne serait pas dupliquée.
+       */
+      () => {
+        void recordOfflineSale().finally(() => {
+          setIsValidating(false);
+        });
+      },
+    );
   }, [
     buildSaleRequest,
     clearCart,
@@ -1404,6 +1462,7 @@ export function PosPaymentProvider({
       buildRequest,
       buildSaleRequest,
       isValidating,
+      isOnline,
       saleError,
       saleLoyaltyRefusal,
       sale,
@@ -1435,6 +1494,7 @@ export function PosPaymentProvider({
       entries,
       error,
       floatIncrements,
+      isOnline,
       isValidating,
       loyaltyConversionAllowed,
       loyaltyDiscountCents,

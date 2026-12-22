@@ -254,7 +254,7 @@ export function SupplierManager({ suppliers }: SupplierManagerProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-destructive"
+                      className="text-destructive-text"
                       onClick={() => {
                         setErrorCode(null);
                         setToDelete(supplier);

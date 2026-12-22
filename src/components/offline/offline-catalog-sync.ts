@@ -53,6 +53,14 @@ import {
  * (par exemple un carnet clients interrompu au milieu) ne peut donc jamais
  * remplacer un cache **complet** : le poste ne perd jamais l'accès à des
  * articles ou à des clients qu'il connaissait.
+ *
+ * ## Le **total local** suit toujours la table (`FCT-902`)
+ *
+ * `catalog.total` est réécrit **dès** l'écriture du catalogue produits :
+ * la table `products` et la table `meta` ne peuvent donc jamais se
+ * contredire, et l'écart « cache partiel » ne peut plus produire un message
+ * trompeur. La date de fraîcheur, elle, reste conditionnée à la complétude
+ * du téléchargement.
  */
 
 /**
@@ -119,6 +127,19 @@ export async function refreshOfflineCatalog(
   await replaceOfflineRows(store.products, products, (product) => product.id);
   await replaceOfflineRows(store.categories, categories, (category) => category.id);
 
+  /*
+   * Le **total local** est réécrit **systématiquement**, dès que le
+   * catalogue produits est écrit (`FCT-902`).
+   *
+   * Sans cette écriture, la table `products` et la table `meta` finissent par
+   * se contredire : un téléchargement interrompu après l'écriture des
+   * produits laissait un `catalog.total` **périmé** (ou absent), et l'écran
+   * pouvait alors annoncer un catalogue de « 0 produit » alors que la base
+   * locale en contenait — un **message trompeur** pour le caissier. Le total
+   * suit donc **toujours** le contenu réel de la table.
+   */
+  await writeOfflineMetaValue(store, OFFLINE_META_CATALOG_TOTAL, products.length);
+
   const customers: OfflineCustomerRow[] = [];
   let customerPage = 1;
   let hasMoreCustomers = true;
@@ -156,7 +177,6 @@ export async function refreshOfflineCatalog(
   }
 
   await writeOfflineMetaValue(store, OFFLINE_META_CATALOG_SYNCED_AT, new Date().toISOString());
-  await writeOfflineMetaValue(store, OFFLINE_META_CATALOG_TOTAL, products.length);
   await writeOfflineMetaValue(store, OFFLINE_META_SHOP, shop);
 
   return true;

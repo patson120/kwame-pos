@@ -139,7 +139,7 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
         );
       })}
       {failure ? (
-        <span role="alert" className="px-2 type-caption text-destructive">
+        <span role="alert" className="px-2 type-caption text-destructive-text">
           {tErrors("generic")}
         </span>
       ) : null}

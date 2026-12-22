@@ -191,6 +191,12 @@ export function PaymentPanel() {
   const payment = usePosPayment();
   const [isPending, startTransition] = useTransition();
   const [verification, setVerification] = useState<Verification | null>(null);
+  /*
+   * L'échec **technique** de la vérification serveur : le plan n'a pas pu
+   * être vérifié (réseau coupé, serveur injoignable). Il est **distinct** d'un
+   * refus de plan (`E2`) : le message ne dit pas que le plan est mauvais.
+   */
+  const [verifyFailure, setVerifyFailure] = useState<string | null>(null);
 
   /**
    * Demande au serveur de **vérifier** le plan — `A1`.
@@ -199,9 +205,11 @@ export function PaymentPanel() {
    * paiement, aucun mouvement de stock, aucune dette (`A9`).
    */
   const handleVerify = useCallback((): void => {
+    setVerifyFailure(null);
+
     startTransition(() => {
-      void validatePosPaymentPlanAction(payment.buildRequest()).then(
-        (result) => {
+      void validatePosPaymentPlanAction(payment.buildRequest())
+        .then((result) => {
           if (!result.ok) {
             setVerification({ ok: false, code: result.code });
 
@@ -213,14 +221,37 @@ export function PaymentPanel() {
             change: formatCartFCFA(result.data.changeCents),
             total: formatCartFCFA(result.data.totalCents),
           });
-        },
-      );
+        })
+        .catch(() => {
+          /*
+           * L'appel a **échoué** : il n'a pas été **refusé**. La vérification
+           * est une lecture **serveur** : hors ligne, elle ne peut pas
+           * aboutir (`E2`).
+           */
+          setVerification(null);
+          setVerifyFailure(t("validate.unreachable"));
+        });
     });
-  }, [payment.buildRequest]);
+  }, [payment.buildRequest, t]);
 
   const methodLabel = t(MODE_LABEL_KEYS[payment.draftMethod]);
   const isIncomplete =
     payment.totals.coveredCents < payment.totals.totalCents;
+
+  /*
+   * Hors ligne, seuls les **espèces** sont disponibles (`D12`) : les
+   * terminaux MoMo / Orange Money sont des terminaux **réseau**, et le
+   * crédit exige le contrôle du plafond de crédit, qui est une lecture
+   * **serveur** (`RG-015`).
+   *
+   * Le panneau **annonce** cette limite **avant** la saisie (`E2`) : le
+   * caissier n'apprend donc pas le refus au moment de valider, mais au
+   * moment de choisir son mode de paiement.
+   */
+  const isOffline = !payment.isOnline;
+  const isDraftModeAvailable = !isOffline || payment.draftMethod === "CASH";
+  const hasOfflineUnsupportedEntry =
+    isOffline && payment.entries.some((entry) => entry.method !== "CASH");
 
   /*
    * Le refus affiché est le plus **grave** des deux : le refus du dernier
@@ -342,21 +373,49 @@ export function PaymentPanel() {
         aria-label={t("modes.label")}
         className="grid grid-cols-2 gap-2 sm:grid-cols-4"
       >
-        {MODES.map((mode) => (
-          <Button
-            key={mode}
-            variant={payment.draftMethod === mode ? "default" : "outline"}
-            aria-pressed={payment.draftMethod === mode}
-            onClick={() => {
-              payment.setDraftMethod(mode);
-            }}
-          >
-            {t(MODE_LABEL_KEYS[mode])}
-          </Button>
-        ))}
+        {MODES.map((mode) => {
+          const unavailable = isOffline && mode !== "CASH";
+
+          return (
+            <Button
+              key={mode}
+              variant={payment.draftMethod === mode ? "default" : "outline"}
+              aria-pressed={payment.draftMethod === mode}
+              disabled={unavailable}
+              onClick={() => {
+                payment.setDraftMethod(mode);
+              }}
+            >
+              {t(MODE_LABEL_KEYS[mode])}
+            </Button>
+          );
+        })}
       </div>
 
-      {payment.draftMethod === "CASH" ? (
+      {/*
+        La **raison** du refus est affichée **ici**, et non au moment de
+        valider (`E2`) : le caissier sait donc avant de saisir ce que le
+        mode hors ligne permet — et ce qu'il ne permet pas.
+      */}
+      {isOffline ? (
+        <p className="type-caption text-muted-foreground">
+          {t("modes.offlineHint")}
+        </p>
+      ) : null}
+
+      {/*
+        Le formulaire du mode choisi. Hors ligne, un mode **non pris en
+        charge** n'a pas de formulaire : le refus est **explicite** et le
+        caissier revient au paiement en espèces (`E2`).
+      */}
+      {!isDraftModeAvailable ? (
+        <p
+          role="alert"
+          className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+        >
+          {t("modes.offlineUnavailable")}
+        </p>
+      ) : payment.draftMethod === "CASH" ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <p className="type-body font-medium">{t("cash.amount")}</p>
@@ -546,6 +605,20 @@ export function PaymentPanel() {
       <div className="flex flex-col gap-2 border-t border-border pt-3">
         <h4 className="type-body font-semibold">{t("plan.title")}</h4>
 
+        {/*
+          Une ligne de paiement **hors ligne** a pu être saisie alors que le
+          réseau était encore là : elle ne peut plus être enregistrée hors
+          ligne (`D12`). Le caissier le sait **avant** de valider (`E2`).
+        */}
+        {hasOfflineUnsupportedEntry ? (
+          <p
+            role="alert"
+            className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+          >
+            {t("modes.offlinePlanUnsupported")}
+          </p>
+        ) : null}
+
         {payment.entries.length === 0 ? (
           <p className="type-body text-muted-foreground">{t("plan.empty")}</p>
         ) : (
@@ -722,7 +795,7 @@ export function PaymentPanel() {
       <div className="flex flex-col gap-2 border-t border-border pt-3">
         <Button
           variant="accent"
-          disabled={isPending}
+          disabled={isPending || isOffline}
           onClick={() => {
             handleVerify();
           }}
@@ -730,7 +803,23 @@ export function PaymentPanel() {
           {isPending ? t("validate.pending") : t("validate.button")}
         </Button>
 
-        <p className="type-caption text-muted-foreground">{t("validate.hint")}</p>
+        {/*
+          La vérification est une lecture **serveur** : hors ligne, elle ne
+          peut pas aboutir. Le bouton est donc **désactivé**, et la raison est
+          écrite **sous** le bouton — et non découverte à l'appui (`E2`).
+        */}
+        <p className="type-caption text-muted-foreground">
+          {isOffline ? t("validate.offlineHint") : t("validate.hint")}
+        </p>
+
+        {verifyFailure !== null ? (
+          <p
+            role="alert"
+            className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+          >
+            {verifyFailure}
+          </p>
+        ) : null}
 
         {verification !== null ? (
           <p

@@ -373,7 +373,7 @@ export function TicketPanel({
                   )}
 
                   {ticket.resumable ? null : (
-                    <p className="type-caption font-medium text-destructive">
+                    <p className="type-caption font-medium text-destructive-text">
                       {t("tickets.panel.notResumable")}
                     </p>
                   )}

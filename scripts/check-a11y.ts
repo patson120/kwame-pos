@@ -15,6 +15,8 @@
  * | 3 | **Contrastes AA** | un couple texte/fond du design system descend sous **AA** (4,5:1) ou sous **3:1** (composants) — **20 paires par thème**, **40** mesures |
  * | 4 | **Structure « une main »** | la barre basse, le Bottom Sheet du panier, le clavier PIN ou la modale PIN Manager disparaissent |
  * | 5 | **Densité compacte** | une cible tactile est servie par une ligne de densité **compacte** (**36 px**), ou la densité confortable perd ses **48 px** |
+ * | 6 | **Couverture par dépôt** | un fichier interactif d'un dépôt couvert n'est **pas** relevé écran par écran (sa mesure serait invisible dans la sortie) |
+ * | 7 | **Focus visible global** | la règle `:focus-visible` est absente, ou déclarée **dans une couche** (un `outline-none` d'appelant pourrait alors l'annuler) |
  *
  * ## Méthode — la mesure est **statique et reproductible**
  *
@@ -80,6 +82,27 @@
  * ENEO. Le jeton `--border` OLED ayant été **corrigé** (`240 5% 42%` →
  * `240 5% 48%`), le couple est désormais **mesuré** comme les autres.
  *
+ * ## Extension du **2026-12-21** (phase 11 — `P11.4`) — la **couverture**
+ *
+ * L'audit `docs/PARITE_HORS_LIGNE.md` § 8 n° 13 relevait **7** cibles de la
+ * couche hors-ligne **non mesurées** : `src/components/offline/**` n'était
+ * pas dans le périmètre du garde-fou. La couche hors-ligne est le **chemin
+ * de vente hors-ligne** (`FCT-902`) : elle entre donc dans le périmètre.
+ *
+ * | Extension | Avant | Après |
+ * | :--- | :--- | :--- |
+ * | Répertoires couverts | **5** | **6** (`src/components/offline`) |
+ * | Cibles relevées | **282** | **292** (**+10** hors-ligne) |
+ * | Cibles conformes | **278** | **288** (**+10**) |
+ * | Couverture par dépôt | **non mesurée** | **contrôlée** — chaque fichier interactif doit être **relevé par écran** |
+ * | Focus visible global | **non contrôlé** | **contrôlé** — la règle `:focus-visible` doit être **hors couche** (donc prioritaire sur tout utilitaire `outline-none`) |
+ *
+ * Le **delta** est **rapporté** dans la sortie (couverture avant / après) :
+ * la référence « avant » est **informatrice**, elle n'est **jamais**
+ * opposée — seul le **relevé courant** l'est. Aucune extension ne
+ * **relâche** un contrôle : les seuils (48 px, AA) sont **inchangés**, et
+ * deux contrôles **s'ajoutent**.
+ *
  * ## Ce que le script exige — la **largeur** est **bloquante**
  *
  * La largeur d'une cible tactile est une exigence **bloquante**, au même
@@ -125,13 +148,22 @@ const AA_TEXT_RATIO = 4.5;
 /** Ratio minimal exigé pour un composant graphique (WCAG 2.1 — 1.4.11). */
 const AA_COMPONENT_RATIO = 3;
 
-/** Répertoires dont les composants sont des **écrans critiques**. */
+/**
+ * Répertoires dont les composants sont des **écrans critiques**.
+ *
+ * `src/components/offline` est entré dans le périmètre le **21/12/2026**
+ * (phase 11 — `P11.4`) : la couche hors-ligne est le **chemin de vente**
+ * hors-ligne (`FCT-902`), et ses **7** cibles n'étaient **pas** mesurées
+ * (audit `docs/PARITE_HORS_LIGNE.md` § 8 n° 13). Le périmètre est donc
+ * **étendu**, jamais **relâché** : les seuils restent identiques.
+ */
 const CRITICAL_DIRECTORIES = [
   "src/components/pos",
   "src/components/inventory",
   "src/components/customers",
   "src/components/shell",
   "src/components/ui",
+  "src/components/offline",
 ];
 
 /**
@@ -164,7 +196,41 @@ const CRITICAL_SCREENS: readonly (readonly [string, string])[] = [
   ["src/components/customers/customer-debts-panel.tsx", "/debts — dettes clients"],
   ["src/components/shell/bottom-nav.tsx", "barre basse (tous écrans)"],
   ["src/components/shell/sidebar-nav.tsx", "barre latérale (bureau)"],
+  ["src/components/offline/offline-sale-overlay.tsx", "/pos — overlay de vente hors-ligne"],
+  ["src/components/offline/offline-sync-overlay.tsx", "/pos — overlay de synchronisation"],
+  ["src/components/offline/offline-sync-history.tsx", "/pos — historique local des refus"],
+  ["src/components/offline/offline-screen-state.tsx", "écrans de gestion — état hors-ligne"],
+  ["src/components/offline/eneo-mode-toggle.tsx", "en-tête — bascule ENEO Outage"],
+  ["src/components/offline/network-indicator.tsx", "en-tête — indicateur réseau"],
+  ["src/components/offline/offline-network-banner.tsx", "/pos — bandeau réseau"],
 ];
+
+/**
+ * Dépôts dont la **couverture** du garde-fou est **contrôlée** et **rapportée**.
+ *
+ * Un dépôt n'entre dans le périmètre que si **chaque** de ses fichiers
+ * interactifs est **relevé par écran** (`CRITICAL_SCREENS`) : la mesure est
+ * alors visible dans la sortie, écran par écran, et non noyée dans un total.
+ *
+ * Le dépôt `src/components/offline` est entré le **21/12/2026** (`P11.4`) :
+ * l'audit `docs/PARITE_HORS_LIGNE.md` § 8 n° 13 relevait **7** cibles
+ * **non mesurées** — la couche hors-ligne est le **chemin de vente**
+ * hors-ligne (`FCT-902`), elle ne peut pas rester hors du garde-fou.
+ */
+const COVERAGE_DEPOSITS: readonly (readonly [string, string])[] = [
+  ["src/components/offline", "couche hors-ligne (chemin de vente hors-ligne)"],
+];
+
+/**
+ * Relevé **de référence** — état du garde-fou **avant** l'extension de la
+ * phase 11 (`P11.4`).
+ *
+ * Ces deux valeurs sont **informatrices** : elles servent à **rapporter** le
+ * **delta** (avant / après) dans la sortie. Elles ne sont **jamais**
+ * opposées : seul le **relevé courant** est opposable.
+ */
+const BASELINE_TARGET_COUNT = 282;
+const BASELINE_COMPLIANT_COUNT = 278;
 
 /** Balises JSX interactives (HTML). */
 const INTERACTIVE_TAGS = new Set([
@@ -1393,6 +1459,80 @@ function main(): void {
     }
   }
 
+  /*
+   * Contrôle 2 bis — la **couverture** des dépôts confiés au garde-fou.
+   *
+   * Un dépôt couvert doit être **relevé écran par écran** : un fichier
+   * interactif qui n'apparaît pas dans `CRITICAL_SCREENS` est mesuré, mais
+   * **invisible** dans la sortie — c'est le cas de figure qui avait fait
+   * passer les **7** cibles hors-ligne hors du relevé.
+   */
+  const reportedFiles = new Set(CRITICAL_SCREENS.map(([file]) => file));
+
+  for (const [directory] of COVERAGE_DEPOSITS) {
+    for (const file of collectComponentFiles(resolve(ROOT, directory))) {
+      const relativeFile = relative(ROOT, file).split(sep).join("/");
+      const interactive = targets.filter(
+        (target) => target.file === relativeFile,
+      );
+
+      if (interactive.length === 0) {
+        continue;
+      }
+
+      if (!reportedFiles.has(relativeFile)) {
+        failures.push({
+          kind: "cible tactile non relevée par écran",
+          detail:
+            `${relativeFile} — ${String(interactive.length)} cible(s) interactive(s) ` +
+            "mesurée(s) mais absente(s) du relevé par écran (CRITICAL_SCREENS)",
+          file: relativeFile,
+        });
+      }
+    }
+  }
+
+  /*
+   * Contrôle 2 ter — le **focus visible** global.
+   *
+   * Le focus est **global** (`src/app/globals.css`) : la règle `:focus-visible`
+   * doit être déclarée **hors couche** — une règle non mise en couche l'emporte
+   * sur les utilitaires Tailwind (qui sont en `@layer utilities`) : c'est ce qui
+   * garantit qu'un `outline-none` d'appelant ne peut pas neutraliser
+   * l'anneau de focus.
+   */
+  const focusRule = /:focus-visible\s*\{([^}]*)\}/g;
+  let focusFound = false;
+  let focusUnlayered = false;
+
+  for (const match of css.matchAll(focusRule)) {
+    focusFound = true;
+
+    const position = match.index;
+    const before = css.slice(0, position);
+    const lastLayerOpen = before.lastIndexOf("@layer");
+    const lastLayerClose = before.lastIndexOf("}");
+
+    if (lastLayerOpen < 0 || lastLayerClose > lastLayerOpen) {
+      focusUnlayered = true;
+    }
+  }
+
+  if (!focusFound) {
+    failures.push({
+      kind: "focus visible absent",
+      detail:
+        "src/app/globals.css — la règle « :focus-visible » (anneau de focus global) est absente",
+    });
+  } else if (!focusUnlayered) {
+    failures.push({
+      kind: "focus visible neutralisable",
+      detail:
+        "src/app/globals.css — la règle « :focus-visible » est déclarée dans une couche : " +
+        "un utilitaire « outline-none » d'appelant pourrait alors l'annuler",
+    });
+  }
+
   let compliant = 0;
   let exempt = 0;
   let resolvedLineHeights = 0;
@@ -1761,6 +1901,35 @@ function main(): void {
   console.log(
     `  Cibles conformes      : ${String(compliant)} · non-cibles / exemptées : ${String(exempt)} · réserves de largeur : 0 (largeur non garantie = anomalie bloquante)`,
   );
+
+  /*
+   * Le **delta** de couverture est rapporté : la référence « avant »
+   * (hors-ligne non mesuré) est **informatrice**, seul le relevé courant est
+   * opposable.
+   */
+  const coverageLines: string[] = [];
+
+  for (const [directory, label] of COVERAGE_DEPOSITS) {
+    const scope = targets.filter((target) =>
+      target.file.startsWith(`${directory}/`),
+    );
+
+    coverageLines.push(
+      `${label} : ${String(scope.length)} cible(s) mesurée(s)`,
+    );
+  }
+
+  const targetDelta = targets.length - BASELINE_TARGET_COUNT;
+  const compliantDelta = compliant - BASELINE_COMPLIANT_COUNT;
+
+  console.log(
+    `  Couverture (delta)    : ${targetDelta >= 0 ? "+" : ""}${String(targetDelta)} cibles (${String(BASELINE_TARGET_COUNT)} → ${String(targets.length)}) · ${compliantDelta >= 0 ? "+" : ""}${String(compliantDelta)} conformes (${String(BASELINE_COMPLIANT_COUNT)} → ${String(compliant)})`,
+  );
+
+  for (const line of coverageLines) {
+    console.log(`    ${line}`);
+  }
+
   console.log(
     `  Contrastes mesurés    : ${String(contrastChecked)} couples (${themes.map(([themeName]) => `${themeName} ${String(contrastCounts.get(themeName) ?? 0)}`).join(" · ")})`,
   );

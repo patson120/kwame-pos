@@ -76,7 +76,7 @@ function InventoryKpiTile({
           "type-title text-amount tabular-nums",
           tone === "success" && "text-success",
           tone === "warning" && "text-warning",
-          tone === "destructive" && "text-destructive",
+          tone === "destructive" && "text-destructive-text",
           tone === "default" && "text-foreground",
         )}
       >

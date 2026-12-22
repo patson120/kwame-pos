@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import type { ManagerAuthorizationScope } from "@/lib/manager-authorization";
 import { useTranslations } from "next-intl";
+import { useNetworkStatus } from "@/components/offline/use-network-status";
 import { requestPosManagerAuthorizationAction } from "@/server/sales/manager-actions";
 
 import { PinManagerDialog } from "./pin-manager-dialog";
@@ -150,6 +151,7 @@ interface PendingRequest {
  */
 export function PinManagerProvider({ children }: PinManagerProviderProps) {
   const t = useTranslations("pos");
+  const isOnline = useNetworkStatus();
   const [pending, setPending] = useState<PendingRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -248,10 +250,23 @@ export function PinManagerProvider({ children }: PinManagerProviderProps) {
         })
         .catch(() => {
           setIsBusy(false);
-          setError(t("pinManager.invalid"));
+          /*
+           * L'appel a **échoué**, il n'a pas été **refusé** : c'est un
+           * échec technique (réseau coupé, serveur injoignable). Le message
+           * « PIN invalide » serait alors **faux** — le responsable n'a pas
+           * mal saisi son code (`E3`).
+           *
+           * Hors ligne, la validation du responsable est **impossible** :
+           * elle est un acte serveur, et le seuil de remise de `RG-009`
+           * reste donc infranchissable tant que le réseau est coupé. La
+           * règle **en ligne** est, elle, inchangée (`RG-009`, `SEC-02`).
+           */
+          setError(
+            isOnline ? t("pinManager.unreachable") : t("pinManager.offline"),
+          );
         });
     },
-    [isBusy, pending, t],
+    [isBusy, isOnline, pending, t],
   );
 
   const value = useMemo(

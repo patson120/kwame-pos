@@ -568,12 +568,26 @@ theme, highly legible and energy saving.
 
 ### 14.1 The network indicator
 
-The indicator is permanent, at the top of the interface:
+The indicator is permanent, at the top of the interface. It distinguishes
+**three** states: the terminal's network, the **server's answer**, and the
+exact number of sales waiting to be synchronized.
 
 | State | Displayed label | i18n key |
 | :--- | :--- | :--- |
-| Online | "Online" | `offline.indicator.online` |
-| Offline | "Offline — {count} sales waiting for synchronization" | `offline.indicator.offline` |
+| Network present, server answering | "Online" | `offline.indicator.online` |
+| Network present, **server not answering** | "Server unreachable — {count} sales waiting for synchronization" | `offline.indicator.unreachable` |
+| Network down | "Offline — {count} sales waiting for synchronization" | `offline.indicator.offline` |
+
+> **What the "Server unreachable" state is for.** The terminal being plugged
+> in does not mean the application answers: a stopped server, a broken tunnel
+> or a dead DNS keep the network "present". The indicator therefore probes
+> the server and **announces the outage** instead of pretending everything is
+> fine. The pending sales stay **visible**: they are **never** lost.
+
+The number of sales waiting is displayed **as soon as it is known and not
+zero**, **including while online**: right after a reconnection, the queue may
+still hold sales that have not been pushed, and hiding them would make the
+cashier believe they were lost (`offline.indicator.onlinePending`).
 
 The information banner states: "Offline — the local catalog is used and sales
 are recorded on this terminal." (`offline.banner.offline`).
@@ -584,6 +598,27 @@ are recorded on this terminal." (`offline.banner.offline`).
   network terminals, and credit requires the credit-limit check (server-side):
   these modes are refused while the network is down."
   (`offline.banner.paymentModes`).
+- **The tab is disabled before any input.** While offline, the "MTN MoMo",
+  "Orange Money" and "Credit" tabs are **greyed out**: the cashier sees it
+  **before** typing the amount, not when validating. The panel then states
+  "Offline: payment is made in cash only."
+  (`pos.payment.modes.offlineHint`) and "This payment method is not available
+  offline: the network is down. Choose the cash payment."
+  (`pos.payment.modes.offlineUnavailable`). If the plan already holds a
+  payment that is not supported, the panel says so as well
+  (`pos.payment.modes.offlinePlanUnsupported`).
+- **The plan check is disabled**: it is a server-side read. The "Check the
+  payment plan" button is greyed out while offline
+  (`pos.payment.validate.offlineHint`), and a technical failure is named as
+  such — "The payment plan check could not complete: the server could not be
+  reached. Try again." (`pos.payment.validate.unreachable`).
+- **A discount above 10 % cannot be validated**: the manager validation is a
+  server-side act. The message is not "Invalid PIN" but "Manager validation
+  is impossible offline: the network is down. The discount stays limited to
+  10 % while the network is unavailable." (`pos.pinManager.offline`). While
+  online, a technical failure is named "The server could not be reached: the
+  manager validation did not complete. Try again."
+  (`pos.pinManager.unreachable`).
 - The refusal is explicit: "Sale refused offline: only cash payments are
   available (MTN MoMo and Orange Money are network terminals)."
   (`offline.errors.paymentNotAllowedOffline`) and "Sale refused offline:
@@ -614,6 +649,35 @@ the server after synchronization.", `offline.sale.hint`).
 On refusal, the cause is named: the till was closed before the sale, the
 stock changed during the outage, the network was cut, the server refused the
 sale (`offline.sync.reasons.*`).
+
+**Every synchronisation is announced.** A short banner appears and disappears
+on its own: "3 sales synchronized." (`offline.sync.toast.synced`), "1 sale
+refused by the server — the reason is detailed in the report."
+(`offline.sync.toast.conflicts`), "1 sale partially recorded — the difference
+is detailed in the report." (`offline.sync.toast.partial`), "2 sales could
+not be pushed — they will be replayed." (`offline.sync.toast.retryable`). A
+sale is **never** lost silently: an **older** refusal stays visible in the
+"Local history of refusals" (`offline.sync.history.title`), and it **reopens**
+the synchronisation screen until it has been acknowledged.
+
+### 14.4 The cut **during** the checkout
+
+> If the network drops **while** validating, the sale is **not lost**: it is
+> recorded **on the terminal**, like an offline sale, and will be pushed when
+> the network returns.
+
+This is the behaviour delivered in phase 11: before, the sale disappeared and
+the cashier had to **redo** it. The ticket is **emptied** only if the local
+write **succeeded**; if it is refused (unsupported payment method,
+insufficient local stock), the ticket **stays intact** and the sale is **to
+be redone**.
+
+> **What the cashier must know.** A network cut does not say whether the sale
+> **reached** the server: in that very rare case, the server may have
+> recorded the sale **and** the terminal recorded it locally. The difference
+> is **reported** in the synchronisation report — it is never swallowed
+> silently. This is a **known residual risk** of the product, pending an
+> idempotency key on the server side (`docs/PARITE_HORS_LIGNE.md` § 0.4).
 
 ---
 

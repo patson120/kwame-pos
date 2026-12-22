@@ -1120,6 +1120,15 @@
       "unknown": "L'opération a échoué. Réessayez."
     }
   },
+  "inventory": {
+    "offline": {
+      "title": "Vous êtes hors-ligne",
+      "description": "Cet écran de gestion a besoin du réseau pour afficher les données du serveur. La caisse, elle, continue de fonctionner : les ventes restent enregistrées sur ce poste et se synchroniseront au retour du réseau.",
+      "errorTitle": "Une erreur est survenue",
+      "errorDescription": "Cet écran n'a pas pu s'afficher. Réessayez : si le problème persiste, allez à la caisse, qui reste disponible.",
+      "goToPos": "Aller à la caisse"
+    }
+  },
   "suppliers": {
     "title": "Fournisseurs et achats",
     "subtitle": "Fournisseurs, bons de commande, réception du stock et dettes fournisseurs.",
@@ -1562,7 +1571,10 @@
     "grid": {
       "label": "Grille des produits",
       "empty": "Aucun produit ne correspond à cette recherche.",
-      "count": "{count, plural, =0 {Aucun produit} one {# produit} other {# produits}}"
+      "count": "{count, plural, =0 {Aucun produit} one {# produit} other {# produits}}",
+      "offlineEmpty": "Catalogue local indisponible",
+      "offlineEmptyHint": "Le catalogue local n'a pas été téléchargé sur ce poste, ou la base locale est inaccessible. Rétablissez la connexion réseau : le catalogue sera téléchargé automatiquement.",
+      "retryCatalog": "Réessayer le chargement du catalogue"
     },
     "matchModes": {
       "all": "Tout le catalogue",
@@ -1769,7 +1781,10 @@
         "momo": "MTN MoMo",
         "orange": "Orange Money",
         "credit": "Crédit",
-        "split": "Paiement fractionné"
+        "split": "Paiement fractionné",
+        "offlineHint": "Hors-ligne : le paiement se fait en espèces uniquement. MTN MoMo et Orange Money sont des terminaux réseau, et le crédit exige le contrôle du plafond de crédit (serveur).",
+        "offlineUnavailable": "Ce mode de paiement n'est pas disponible hors ligne : le réseau est coupé. Choisissez le paiement en espèces.",
+        "offlinePlanUnsupported": "Le plan contient un paiement qui n'est pas disponible hors ligne : cette vente ne peut pas être enregistrée tant que le réseau est coupé."
       },
       "cash": {
         "amount": "Montant reçu en espèces",
@@ -1812,6 +1827,8 @@
       "validate": {
         "button": "Vérifier le plan de paiement",
         "hint": "Le serveur recalcule le total du ticket et vérifie que le paiement est complet.",
+        "offlineHint": "La vérification du plan est une lecture serveur : elle exige le réseau. La vente reste enregistrable hors ligne, en espèces.",
+        "unreachable": "La vérification du plan n'a pas pu aboutir : le serveur n'a pas pu être joint. Réessayez.",
         "pending": "Vérification en cours…",
         "success": "Plan de paiement vérifié : {change} de monnaie à rendre, pour un total de {total}."
       },
@@ -1987,6 +2004,8 @@
       "cancel": "Annuler",
       "invalid": "Validation refusée : vérifiez le code PIN et le motif.",
       "rateLimited": "Trop de tentatives : patientez une minute avant de réessayer.",
+      "offline": "Validation du responsable impossible hors ligne : le réseau est coupé. La remise reste limitée à 10 % tant que le réseau est indisponible.",
+      "unreachable": "Le serveur n'a pas pu être joint : la validation du responsable n'a pas abouti. Réessayez.",
       "scope": {
         "discount": {
           "title": "Validation du responsable",
@@ -2475,6 +2494,13 @@
         "cashDifference": "{cashier} — {date} — attendu {expected} ; compté {actual}"
       }
     },
+    "offline": {
+      "title": "Vous êtes hors-ligne",
+      "description": "Le tableau de bord a besoin du réseau pour calculer le chiffre d'affaires, les marges et les dettes du poste. Rétablissez la connexion du poste, puis réessayez. La caisse, elle, continue de fonctionner hors-ligne.",
+      "errorTitle": "Une erreur est survenue",
+      "errorDescription": "Le tableau de bord n'a pas pu s'afficher. Réessayez : si le problème persiste, allez à la caisse, qui reste accessible.",
+      "goToPos": "Aller à la caisse"
+    },
     "offlineAnomalies": "{count, plural, =0 {Aucune anomalie de synchronisation hors-ligne} one {# anomalie de synchronisation hors-ligne : un écart de vente a été constaté} other {# anomalies de synchronisation hors-ligne : des écarts de vente ont été constatés}}"
   },
   "audit": {
@@ -2565,7 +2591,10 @@
       "online": "En ligne",
       "offline": "Hors-ligne — {count, plural, =0 {aucune vente en attente} one {# vente en attente} other {# ventes en attente}}",
       "offlineUnknown": "Hors-ligne — comptage des ventes en attente en cours",
-      "offlineUnavailable": "Hors-ligne — nombre de ventes en attente indisponible"
+      "offlineUnavailable": "Hors-ligne — nombre de ventes en attente indisponible",
+      "onlinePending": "En ligne — {count, plural, =0 {aucune vente en attente de synchronisation} one {# vente en attente de synchronisation} other {# ventes en attente de synchronisation}}",
+      "unreachable": "Serveur injoignable — {count, plural, =0 {aucune vente en attente de synchronisation} one {# vente en attente de synchronisation} other {# ventes en attente de synchronisation}}",
+      "unreachableUnknown": "Serveur injoignable — comptage des ventes en attente en cours"
     },
     "eneo": {
       "label": "Mode ENEO Outage",
@@ -2630,7 +2659,38 @@
         "sale-conflict": "conflit de concurrence : la vente sera rejouée",
         "shift-closed": "la caisse a été clôturée : la vente reste en attente",
         "unknown": "motif inconnu"
+      },
+      "toast": {
+        "synced": "{count, plural, =0 {Aucune vente synchronisée} one {# vente synchronisée} other {# ventes synchronisées}}.",
+        "partial": "{count, plural, =0 {Aucune vente enregistrée partiellement} one {# vente enregistrée partiellement — l'écart est détaillé dans le rapport} other {# ventes enregistrées partiellement — l'écart est détaillé dans le rapport}}.",
+        "conflicts": "{count, plural, =0 {Aucune vente refusée par le serveur} one {# vente refusée par le serveur — le motif est détaillé dans le rapport} other {# ventes refusées par le serveur — le motif est détaillé dans le rapport}}.",
+        "retryable": "{count, plural, =0 {Aucune vente à rejouer} one {# vente n'a pas pu être poussée — elle sera rejouée} other {# ventes n'ont pas pu être poussées — elles seront rejouées}}."
+      },
+      "history": {
+        "title": "Historique local des refus",
+        "partial": "Vente enregistrée partiellement — motif : {reason}.",
+        "conflict": "Vente refusée par le serveur — motif : {reason}.",
+        "more": "{count, plural, one {# refus plus ancien n'est pas affiché} other {# refus plus anciens ne sont pas affichés}}."
       }
+    }
+  },
+  "management": {
+    "offline": {
+      "networkTitle": "Réseau indisponible",
+      "networkDescription": "Cet écran de gestion a besoin du réseau pour afficher ses données. Rétablissez la connexion du poste, puis réessayez. La caisse, elle, continue de fonctionner hors-ligne.",
+      "errorTitle": "Une erreur est survenue",
+      "errorDescription": "Cet écran de gestion n'a pas pu s'afficher. Le problème est peut-être passager : réessayez. La caisse reste accessible.",
+      "retry": "Réessayer",
+      "goToPos": "Aller à la caisse"
+    }
+  },
+  "admin": {
+    "offline": {
+      "title": "Vous êtes hors-ligne",
+      "description": "La gestion des utilisateurs et des rôles a besoin du réseau pour afficher ses données. Rétablissez la connexion du poste, puis réessayez. La caisse, elle, continue de fonctionner hors-ligne.",
+      "errorTitle": "Une erreur est survenue",
+      "errorDescription": "Cet écran d'administration n'a pas pu s'afficher. Réessayez : si le problème persiste, allez à la caisse, qui reste accessible.",
+      "goToPos": "Aller à la caisse"
     }
   }
 }

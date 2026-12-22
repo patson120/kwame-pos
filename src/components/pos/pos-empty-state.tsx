@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -23,15 +24,28 @@ import { cn } from "@/lib/utils";
  *
  * ## Une seule silhouette par situation
  *
- * Quatre variantes couvrent les listes du périmètre caisse : les **produits**
- * (grille du terminal), le **panier**, la **liste** (remboursements, shifts) et
- * la **recherche** (résultat vide). L'identifiant des dégradés est unique par
- * instance (`useId`) : plusieurs états vides peuvent coexister sur un même
- * écran sans collision d'`id` SVG.
+ * Cinq variantes couvrent les listes du périmètre caisse : les **produits**
+ * (grille du terminal), le **panier**, la **liste** (remboursements, shifts),
+ * la **recherche** (résultat vide) et le **catalogue local indisponible**
+ * (poste hors ligne, catalogue non téléchargé). L'identifiant des dégradés est
+ * unique par instance (`useId`) : plusieurs états vides peuvent coexister sur
+ * un même écran sans collision d'`id` SVG.
+ *
+ * ## L'action est **facultative**
+ *
+ * Un état vide peut proposer une **action utile** — recharger le catalogue
+ * local, par exemple. L'action est rendue **après** le message : elle ne
+ * double donc aucune information (`NFR-07`), et sa cible tactile reste
+ * garantie par la primitive du design system.
  */
 
 /** Variante de l'illustration d'état vide. */
-export type PosEmptyStateVariant = "products" | "cart" | "list" | "search";
+export type PosEmptyStateVariant =
+  | "products"
+  | "cart"
+  | "list"
+  | "search"
+  | "offline";
 
 /** Propriétés du {@link PosEmptyState}. */
 export interface PosEmptyStateProps {
@@ -41,6 +55,8 @@ export interface PosEmptyStateProps {
   readonly description?: string;
   /** Silhouette illustrée. */
   readonly variant: PosEmptyStateVariant;
+  /** Action **facultative** proposée au caissier. */
+  readonly action?: ReactNode;
   /** Classes supplémentaires de l'état vide. */
   readonly className?: string;
 }
@@ -55,6 +71,7 @@ export function PosEmptyState({
   title,
   description,
   variant,
+  action,
   className,
 }: PosEmptyStateProps) {
   /*
@@ -141,6 +158,27 @@ export function PosEmptyState({
           </>
         ) : null}
 
+        {variant === "offline" ? (
+          <>
+            {/*
+              Carton **estompé** : le catalogue n'est pas sur le poste. La
+              silhouette reste lisible, mais elle ne montre plus un stock de
+              produits disponible.
+            */}
+            <path
+              d="M40 54h80v46a6 6 0 0 1-6 6H46a6 6 0 0 1-6-6Z"
+              fill={`url(#${gradientId})`}
+              opacity="0.35"
+            />
+            <path d="M40 54 26 36h108L120 54Z" fill={`url(#${gradientId})`} opacity="0.5" />
+            <rect x="66" y="70" width="28" height="22" rx="6" fill={`url(#${accentId})`} opacity="0.5" />
+
+            {/* Badge « réseau coupé » — le poste travaille sans serveur. */}
+            <circle cx="118" cy="42" r="20" fill="#FFFFFF" stroke="#0F766E" strokeWidth="4" />
+            <line x1="107" y1="53" x2="129" y2="31" stroke="#C52020" strokeWidth="5" strokeLinecap="round" />
+          </>
+        ) : null}
+
         {variant === "search" ? (
           <>
             {/* Loupe */}
@@ -163,6 +201,8 @@ export function PosEmptyState({
       {description === undefined ? null : (
         <p className="type-body text-muted-foreground">{description}</p>
       )}
+
+      {action === undefined ? null : <div className="mt-1">{action}</div>}
     </div>
   );
 }

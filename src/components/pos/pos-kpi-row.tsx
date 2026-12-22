@@ -7,6 +7,7 @@ import { formatCartFCFA } from "@/lib/pos-cart";
 
 import { PosKpiTile } from "./pos-kpi-tile";
 import { usePosCart } from "./pos-cart-provider";
+import { POS_MATCH_MODE_LABEL_KEYS } from "./pos-match-mode";
 
 /**
  * Rangée d'**indicateurs** du terminal de caisse — `CDC v2.32` § 4.3, «
@@ -24,6 +25,13 @@ import { usePosCart } from "./pos-cart-provider";
  * Le total du ticket vient du panier (`usePosCart`) et le nombre de produits
  * du catalogue servi (`usePosCatalog`) : aucune requête supplémentaire n'est
  * émise, et la rangée reste **juste** avec l'affichage de la grille.
+ *
+ * ## L'indice décrit le catalogue **affiché** (`E7`)
+ *
+ * Le mode de correspondance affiché par la tuile est celui que le
+ * **catalogue réellement affiché** applique : hors ligne, c'est le mode
+ * **local** (`prefix`, `contains`, `barcode`), et non « tout le catalogue ».
+ * La tuile ne contredit donc plus le compteur de la grille.
  */
 
 /**
@@ -34,7 +42,7 @@ import { usePosCart } from "./pos-cart-provider";
 export function PosKpiRow() {
   const t = useTranslations("pos");
   const tc = useTranslations("common");
-  const { total } = usePosCatalog();
+  const { total, matchMode } = usePosCatalog();
   const { totals } = usePosCart();
 
   return (
@@ -48,7 +56,7 @@ export function PosKpiRow() {
       <PosKpiTile
         label={tc("product")}
         value={String(total)}
-        hint={t("matchModes.all")}
+        hint={t(POS_MATCH_MODE_LABEL_KEYS[matchMode])}
       />
     </div>
   );

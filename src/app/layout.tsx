@@ -243,7 +243,19 @@ export default async function RootLayout({
         */}
         <script dangerouslySetInnerHTML={{ __html: ENEO_MODE_PREPARE_SCRIPT }} />
 
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        {/*
+          Le fuseau horaire est **explicite** (`Africa/Douala`) : le provider
+          racine le renseigne pour **tous** les rendus clients, y compris les
+          `error.tsx` de segment — l'avertissement `ENVIRONMENT_FALLBACK` de
+          `next-intl` (aucun fuseau configuré) disparaît alors. Le fuseau du
+          poste de vente est constant : Cameroon (WAT, UTC+1), quelle que
+          soit la locale active.
+        */}
+        <NextIntlClientProvider
+          locale={locale}
+          messages={messages}
+          timeZone="Africa/Douala"
+        >
           {isShellVisible ? (
             <AppShell user={user}>{children}</AppShell>
           ) : (

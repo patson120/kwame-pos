@@ -708,6 +708,17 @@ L'application est une **PWA installable** :
   automatiquement : aucun double encaissement n'est possible.
 - Hors-ligne, seuls les **espèces** sont acceptés (voir le
   [guide du caissier](GUIDE_CAISSIER_FR.md), section 14).
+- **Les écrans de gestion se dégradent explicitement.** Hors-ligne, un écran
+  de gestion n'affiche **pas** une page d'erreur brute : il affiche « Réseau
+  indisponible », l'explication que l'écran a besoin du réseau, et **deux**
+  sorties — « Réessayer » et « Aller à la caisse ». La caisse, elle, continue
+  de fonctionner : les ventes restent enregistrées sur le poste et se
+  synchroniseront au retour du réseau.
+- **Dix des onze écrans de gestion** portent cette frontière. **Exception :
+  `/analytics`**, qui est un segment racine et n'a pas encore reçu de borne :
+  il peut afficher l'erreur brute du framework hors-ligne — c'est un **écart
+  connu**, consigné dans
+  [l'audit de parité](PARITE_HORS_LIGNE.md) § 0.4.
 
 ### 12.3 La sauvegarde de la base
 

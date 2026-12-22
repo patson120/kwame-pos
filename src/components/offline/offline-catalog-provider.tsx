@@ -57,6 +57,21 @@ import { useNetworkStatus } from "./use-network-status";
  *
  * Les ventes **en attente** consomment du stock : le poste le décompte
  * lui-même, sinon il pourrait vendre plus que ce qui reste en rayon.
+ *
+ * ## La lecture locale est **exacte** (`FCT-902`)
+ *
+ * Le fournisseur expose **trois** signaux distincts, et non un seul :
+ *
+ * | Signal | Signification |
+ * | :--- | :--- |
+ * | `isLocalLoading` | la lecture est **en cours** — l'écran affiche un **squelette** |
+ * | `isLocalUnavailable` | la base locale est **inaccessible** — l'écran affiche un **état vide spécifique** |
+ * | `isLocalCatalogEmpty` | la base locale a été lue et elle est **vide** — le catalogue n'a jamais été téléchargé |
+ *
+ * Le signal unique `isLocal` confondait les deux premiers cas : un écran
+ * devait donc patienter (délai borné) pour savoir s'il lisait ou s'il
+ * échouait. Les trois signaux sont désormais **exacts** : le squelette et
+ * l'état vide ne peuvent plus mentir sur la cause de l'absence de produits.
  */
 
 /**
@@ -81,6 +96,29 @@ export interface PosCatalogContextValue {
   readonly isOnline: boolean;
   /** `true` si la source du catalogue est la **base locale**. */
   readonly isLocal: boolean;
+  /**
+   * `true` pendant la **lecture** de la base locale, avant tout résultat.
+   *
+   * Ce signal est **exacts** : il distingue la lecture **en cours** de la
+   * lecture **échouée** (`isLocalUnavailable`). Un écran de garde peut donc
+   * afficher un **squelette** pendant la lecture, et un **état vide
+   * spécifique** quand la base est inaccessible — sans les confondre, et sans
+   * recourir à un délai borné (`FCT-902`).
+   */
+  readonly isLocalLoading: boolean;
+  /**
+   * `true` si la base locale est **inaccessible** (navigation privée, quota
+   * atteint) : le catalogue local **n'existe pas** pour ce poste.
+   */
+  readonly isLocalUnavailable: boolean;
+  /**
+   * `true` si la base locale a été lue et qu'elle **ne contient aucun
+   * produit** (catalogue jamais téléchargé, ou cache vidé).
+   *
+   * C'est un état **distinct** d'une recherche sans résultat : le caissier
+   * ne doit pas conclure que l'article n'existe pas (`FCT-902`).
+   */
+  readonly isLocalCatalogEmpty: boolean;
   /** Nombre de ventes **en attente** de synchronisation (`D9`). */
   readonly pendingCount: number;
   /** `true` pendant une navigation. */
@@ -146,6 +184,33 @@ interface LocalCatalog {
 }
 
 /**
+ * État de la **lecture** du catalogue local — `FCT-902`.
+ *
+ * | État | Signification |
+ * | :--- | :--- |
+ * | `idle` | la lecture n'a **pas** commencé |
+ * | `loading` | la lecture est **en cours** |
+ * | `ready` | le catalogue local est **disponible** |
+ * | `unavailable` | la base locale est **inaccessible** |
+ *
+ * Les deux cas que le signal unique `isLocal` confondait — « la lecture
+ * n'est pas finie » et « la lecture a échoué » — sont donc **distincts** :
+ * l'écran peut afficher un **squelette** dans le premier cas, et un **état
+ * vide spécifique** dans le second.
+ */
+type LocalCatalogStatus = "idle" | "loading" | "ready" | "unavailable";
+
+/**
+ * État courant de la lecture du catalogue local — `FCT-902`.
+ */
+interface LocalCatalogState {
+  /** Avancement de la lecture. */
+  readonly status: LocalCatalogStatus;
+  /** Catalogue lu (`null` tant qu'aucun catalogue n'est disponible). */
+  readonly catalog: LocalCatalog | null;
+}
+
+/**
  * Compare deux états de recherche — `D6`.
  *
  * @param left Premier état.
@@ -182,8 +247,11 @@ export function OfflineCatalogProvider({
   const router = useRouter();
   const isOnline = useNetworkStatus();
   const [isNavigating, startTransition] = useTransition();
-  const [local, setLocal] = useState<LocalCatalog | null>(null);
-  const [localState, setLocalState] = useState<PosQueryState>(state);
+  const [localCatalog, setLocalCatalog] = useState<LocalCatalogState>({
+    status: "idle",
+    catalog: null,
+  });
+  const [localQuery, setLocalQuery] = useState<PosQueryState>(state);
 
   /*
    * L'état local suit l'état du serveur **tant que le poste est en ligne** :
@@ -195,7 +263,7 @@ export function OfflineCatalogProvider({
       return;
     }
 
-    setLocalState((current) =>
+    setLocalQuery((current) =>
       isSamePosQueryState(current, state) ? current : state,
     );
   }, [isOnline, state]);
@@ -204,6 +272,17 @@ export function OfflineCatalogProvider({
    * Recharge la base locale — `D6`, `D11`.
    */
   const reloadLocal = useCallback(async (): Promise<void> => {
+    /*
+     * La lecture est **annoncée** : tant qu'aucun catalogue n'est disponible,
+     * l'écran affiche un **squelette** — et non le catalogue du dernier rendu
+     * en ligne, qui n'est pas le catalogue local (`FCT-902`).
+     */
+    setLocalCatalog((current) =>
+      current.catalog === null
+        ? { status: "loading", catalog: null }
+        : current,
+    );
+
     try {
       const store = await getOfflineStore();
       const [products, categoriesRows, pendingSales] = await Promise.all([
@@ -221,11 +300,14 @@ export function OfflineCatalogProvider({
         (sale) => sale.status === "pending",
       ).length;
 
-      setLocal({
-        products,
-        categories: categoriesRows,
-        reserved: computeOfflineReservedQuantities(pendingSales),
-        pendingCount,
+      setLocalCatalog({
+        status: "ready",
+        catalog: {
+          products,
+          categories: categoriesRows,
+          reserved: computeOfflineReservedQuantities(pendingSales),
+          pendingCount,
+        },
       });
 
       /*
@@ -237,11 +319,18 @@ export function OfflineCatalogProvider({
     } catch {
       /*
        * La base locale est indisponible (navigation privée, quota atteint) :
-       * le poste reste utilisable en ligne, et la grille locale affichera
-       * un catalogue vide. Aucun refus n'est levé : la coupure ne doit pas
-       * arrêter la boutique.
+       * le poste reste utilisable en ligne. Aucun refus n'est levé : la
+       * coupure ne doit pas arrêter la boutique.
+       *
+       * Un catalogue **déjà lu** est **conservé** : une panne passagère ne
+       * doit pas vider la grille du caissier. L'absence n'est donc signalée
+       * (`isLocalUnavailable`) que lorsqu'aucun catalogue n'est disponible.
        */
-      setLocal(null);
+      setLocalCatalog((current) =>
+        current.catalog === null
+          ? { status: "unavailable", catalog: null }
+          : { status: "ready", catalog: current.catalog },
+      );
     }
   }, []);
 
@@ -318,7 +407,7 @@ export function OfflineCatalogProvider({
   const navigate = useCallback(
     (next: PosQueryState): void => {
       if (!isOnline) {
-        setLocalState(next);
+        setLocalQuery(next);
 
         return;
       }
@@ -335,30 +424,33 @@ export function OfflineCatalogProvider({
    * la recherche, la catégorie et la pagination sont donc **locales**.
    */
   const localPage = useMemo(() => {
-    if (isOnline || local === null) {
+    if (isOnline || localCatalog.catalog === null) {
       return null;
     }
 
-    const result = searchOfflineCatalog(local.products, {
-      search: localState.search,
-      categoryId: localState.categoryId,
-      page: localState.page,
+    const result = searchOfflineCatalog(localCatalog.catalog.products, {
+      search: localQuery.search,
+      categoryId: localQuery.categoryId,
+      page: localQuery.page,
       pageSize: POS_PAGE_SIZE,
     });
 
     return {
       ...result,
-      items: applyOfflineStockToTiles(result.items, local.reserved),
+      items: applyOfflineStockToTiles(
+        result.items,
+        localCatalog.catalog.reserved,
+      ),
     };
-  }, [isOnline, local, localState]);
+  }, [isOnline, localCatalog.catalog, localQuery]);
 
   const effectiveState = useMemo(
     (): PosQueryState => ({
-      search: isOnline ? state.search : localState.search,
-      categoryId: isOnline ? state.categoryId : localState.categoryId,
-      page: isOnline ? state.page : localState.page,
+      search: isOnline ? state.search : localQuery.search,
+      categoryId: isOnline ? state.categoryId : localQuery.categoryId,
+      page: isOnline ? state.page : localQuery.page,
     }),
-    [isOnline, localState, state],
+    [isOnline, localQuery, state],
   );
 
   const value = useMemo(
@@ -369,11 +461,26 @@ export function OfflineCatalogProvider({
       pageCount: localPage === null ? pageCount : localPage.pageCount,
       matchMode: localPage === null ? matchMode : localPage.matchMode,
       categories:
-        localPage === null || local === null ? categories : local.categories,
+        localPage === null || localCatalog.catalog === null
+          ? categories
+          : localCatalog.catalog.categories,
       state: effectiveState,
       isOnline,
       isLocal: localPage !== null,
-      pendingCount: local === null ? 0 : local.pendingCount,
+      /*
+       * Les trois signaux de la lecture locale sont **exacts** et
+       * **distincts** (`FCT-902`) : « en cours », « inaccessible » et « lu
+       * mais vide » ne sont jamais confondus.
+       */
+      isLocalLoading:
+        localCatalog.status === "idle" || localCatalog.status === "loading",
+      isLocalUnavailable: localCatalog.status === "unavailable",
+      isLocalCatalogEmpty:
+        localCatalog.status === "ready" &&
+        localCatalog.catalog !== null &&
+        localCatalog.catalog.products.length === 0,
+      pendingCount:
+        localCatalog.catalog === null ? 0 : localCatalog.catalog.pendingCount,
       isNavigating,
       navigate,
       reloadLocal,
@@ -385,7 +492,8 @@ export function OfflineCatalogProvider({
       isOnline,
       isNavigating,
       items,
-      local,
+      localCatalog.catalog,
+      localCatalog.status,
       localPage,
       matchMode,
       navigate,

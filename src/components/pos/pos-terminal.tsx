@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { usePosCatalog } from "@/components/offline/offline-catalog-provider";
 import { Button } from "@/components/ui/button";
@@ -15,18 +15,18 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getOfflineStore } from "@/lib/offline/offline-database";
+import { OFFLINE_META_CATALOG_TOTAL } from "@/lib/offline/offline-schema";
+import { readOfflineMetaValue } from "@/lib/offline/offline-store";
 import { playPosFeedback } from "@/lib/pos-feedback";
 import { readPosPreferences } from "@/lib/pos-preferences";
-import type {
-  PosBarcodeResolutionCode,
-  PosProductTile,
-  PosSearchMatchMode,
-} from "@/lib/pos-types";
+import type { PosBarcodeResolutionCode, PosProductTile } from "@/lib/pos-types";
 import { resolvePosBarcodeAction } from "@/server/sales/actions";
 
 import { BarcodeScanner } from "./barcode-scanner";
 import { CategoryFilter } from "./category-filter";
-import { ProductGrid } from "./product-grid";
+import { POS_MATCH_MODE_LABEL_KEYS } from "./pos-match-mode";
+import { ProductGrid, type ProductGridEmptyState } from "./product-grid";
 import { usePosCart } from "./pos-cart-provider";
 import { usePosSelection } from "./pos-selection-provider";
 import { StationPreferencesButton } from "./station-preferences";
@@ -71,13 +71,15 @@ import { StationPreferencesButton } from "./station-preferences";
 /** Délai de déclenchement de la recherche différée (ms). */
 const SEARCH_DEBOUNCE_MS = 250;
 
-/** Clés de traduction des modes de correspondance (namespace `pos`). */
-const MATCH_MODE_LABEL_KEYS = {
-  all: "matchModes.all",
-  barcode: "matchModes.barcode",
-  prefix: "matchModes.prefix",
-  contains: "matchModes.contains",
-} as const satisfies Record<PosSearchMatchMode, string>;
+/**
+ * Durée maximale d'attente du **catalogue local** hors ligne (ms).
+ *
+ * La lecture de la base locale est **asynchrone** : le squelette doit
+ * couvrir ce temps (`E5`). Au-delà, le catalogue local est considéré comme
+ * **indisponible** — la grille affiche alors un **état vide explicite**
+ * (`E6`) et non un squelette éternel.
+ */
+const LOCAL_CATALOG_LOADING_MS = 2500;
 
 /**
  * Terminal POS.
@@ -102,8 +104,10 @@ export function PosTerminal() {
     categories,
     state,
     isOnline,
+    isLocal,
     isNavigating,
     navigate,
+    reloadLocal,
     resolveLocalBarcode,
   } = usePosCatalog();
   const { select } = usePosSelection();
@@ -114,6 +118,136 @@ export function PosTerminal() {
     PosBarcodeResolutionCode | "unknown" | null
   >(null);
   const [isResolving, setIsResolving] = useState(false);
+  /*
+   * Le **catalogue local** est-il **indisponible** ? La lecture de la base
+   * locale est asynchrone : le squelette couvre d'abord ce temps (`E5`), et
+   * l'état vide **explicite** ne s'affiche qu'ensuite (`E6`).
+   */
+  const [isLocalCatalogUnavailable, setIsLocalCatalogUnavailable] =
+    useState(false);
+
+  /*
+   * Hors ligne, le catalogue affiché est le **catalogue local** : sa lecture
+   * est asynchrone, et la grille ne doit donc pas afficher le catalogue
+   * **serveur** (le dernier rendu en ligne) pendant ce temps (`E5`).
+   *
+   * Passé le délai d'attente, le catalogue local est considéré comme
+   * indisponible : la grille affiche alors un **état vide explicite** et
+   * propose de le recharger (`E6`) — jamais un squelette éternel.
+   */
+  useEffect(() => {
+    if (isOnline || isLocal) {
+      setIsLocalCatalogUnavailable(false);
+
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setIsLocalCatalogUnavailable(true);
+    }, LOCAL_CATALOG_LOADING_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isLocal, isOnline]);
+
+  /*
+   * Le **nombre de produits** du catalogue local (`undefined` : pas encore
+   * lu · `null` : absent de la base locale · nombre : produits téléchargés).
+   *
+   * Il permet de distinguer « le catalogue local est **vide** » de « la
+   * recherche ne trouve **rien** » (`E6`) : sans ce chiffre, les deux
+   * situations affichent le même message — et le caissier conclut que
+   * l'article n'existe pas, alors que le catalogue n'a jamais été
+   * téléchargé.
+   */
+  const [localCatalogSize, setLocalCatalogSize] = useState<number | null | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    if (isOnline || !isLocal) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void getOfflineStore()
+      .then((store) =>
+        readOfflineMetaValue<number>(store, OFFLINE_META_CATALOG_TOTAL),
+      )
+      .then((total) => {
+        if (!cancelled) {
+          setLocalCatalogSize(total);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLocalCatalogSize(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLocal, isOnline]);
+
+  /*
+   * Le catalogue local **vide** (jamais téléchargé, quota atteint, navigation
+   * privée) n'est **pas** un résultat de recherche : le message « aucun
+   * produit ne correspond » serait **trompeur** (`E6`). On le distingue
+   * donc du **résultat de recherche** par le nombre de produits réellement
+   * téléchargés sur le poste.
+   */
+  const isLocalCatalogEmpty =
+    !isOnline &&
+    isLocal &&
+    total === 0 &&
+    localCatalogSize !== undefined &&
+    (localCatalogSize === null || localCatalogSize === 0);
+
+  /*
+   * Hors ligne, le catalogue local est indisponible : la grille n'affiche
+   * alors **ni** produits **ni** squelette, mais un **état vide explicite**
+   * (`E6`).
+   */
+  const showLocalCatalogUnavailable =
+    !isOnline && !isLocal && isLocalCatalogUnavailable;
+
+  /**
+   * Recharge la base locale — l'action proposée par l'état vide.
+   */
+  const handleReloadLocalCatalog = useCallback((): void => {
+    void reloadLocal();
+  }, [reloadLocal]);
+
+  /*
+   * L'état vide **hors ligne** : le catalogue local est indisponible (lecture
+   * impossible) ou vide (jamais téléchargé). Le message est alors **explicite**
+   * — il ne dit pas « aucun produit ne correspond à cette recherche » — et il
+   * propose une **action utile** (`E6`).
+   */
+  const localCatalogEmptyState = useMemo(
+    (): ProductGridEmptyState | undefined =>
+      showLocalCatalogUnavailable || isLocalCatalogEmpty
+        ? {
+            variant: "offline",
+            title: t("grid.offlineEmpty"),
+            description: t("grid.offlineEmptyHint"),
+            action: (
+              <Button variant="secondary" onClick={handleReloadLocalCatalog}>
+                {t("grid.retryCatalog")}
+              </Button>
+            ),
+          }
+        : undefined,
+    [
+      handleReloadLocalCatalog,
+      isLocalCatalogEmpty,
+      showLocalCatalogUnavailable,
+      t,
+    ],
+  );
 
   // Le terme saisi suit l'état de la grille : une navigation (retour arrière,
   // lien partageable) réaligne le champ sur la recherche affichée.
@@ -258,7 +392,14 @@ export function PosTerminal() {
   );
 
   return (
-    <div className="flex flex-col gap-4" aria-busy={isNavigating || isResolving}>
+    <div
+      className="flex flex-col gap-4"
+      aria-busy={
+        isNavigating ||
+        isResolving ||
+        (!isOnline && !isLocal && !isLocalCatalogUnavailable)
+      }
+    >
       {/*
         La grille vit dans **une** carte (`CDC v2.32` § 4.3, n° 1 et 3) :
         recherche, filtres, scan et produits forment **une** grappe, distincte
@@ -322,7 +463,7 @@ export function PosTerminal() {
             <p className="type-caption text-muted-foreground">
               {t("grid.count", { count: total })}
               {" · "}
-              {t(MATCH_MODE_LABEL_KEYS[matchMode])}
+              {t(POS_MATCH_MODE_LABEL_KEYS[matchMode])}
             </p>
           </div>
 
@@ -354,11 +495,19 @@ export function PosTerminal() {
             (`CDC v2.32` § 4.3, pattern « squelette ») : la forme de la future
             donnée est déjà là, donc la page ne « saute » pas au retour de la
             requête.
+
+            Hors ligne, le squelette couvre aussi la **lecture du catalogue
+            local** (`E5`) : le catalogue affiché est alors le catalogue
+            **local**, et non le dernier rendu en ligne.
           */}
           <ProductGrid
-            items={items}
-            highlighted={highlighted}
-            loading={isNavigating}
+            items={showLocalCatalogUnavailable ? [] : items}
+            highlighted={showLocalCatalogUnavailable ? null : highlighted}
+            loading={
+              isNavigating ||
+              (!isOnline && !isLocal && !isLocalCatalogUnavailable)
+            }
+            emptyState={localCatalogEmptyState}
             onSelect={(product) => {
               handleSelect(product, "tile-click");
             }}

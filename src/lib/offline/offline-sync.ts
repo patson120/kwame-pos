@@ -146,6 +146,91 @@ export function orderOfflinePendingSales<
 }
 
 /**
+ * Nature de l'**annonce** de fin de synchronisation — `FCT-903`, `D5`.
+ *
+ * - `synced` : toutes les ventes poussées ont été enregistrées ;
+ * - `partial` : au moins une vente a été enregistrée **partiellement** ;
+ * - `conflicts` : au moins une vente a été **refusée** par le serveur ;
+ * - `retryable` : au moins une vente **n'a pas pu** être poussée.
+ */
+export type OfflineSyncNoticeKind =
+  | "synced"
+  | "partial"
+  | "conflicts"
+  | "retryable";
+
+/**
+ * Annonce de fin de synchronisation — `FCT-903`, `D5`.
+ */
+export interface OfflineSyncNotice {
+  /** Nature de l'annonce. */
+  readonly kind: OfflineSyncNoticeKind;
+  /** Nombre de ventes concernées. */
+  readonly count: number;
+}
+
+/**
+ * Détermine l'**annonce** de fin de synchronisation — `FCT-903`, `D5`.
+ *
+ * ## La règle
+ *
+ * Une seule annonce est produite par synchronisation, et elle porte le
+ * **nombre** de ventes concernées :
+ *
+ * | Priorité | Condition | Annonce |
+ * | :--- | :--- | :--- |
+ * | 1 | des ventes **n'ont pas pu** être poussées | `retryable` |
+ * | 2 | des ventes ont été enregistrées **partiellement** | `partial` |
+ * | 3 | des ventes ont été **refusées** par le serveur | `conflicts` |
+ * | 4 | des ventes ont été **enregistrées** | `synced` |
+ *
+ * L'ordre est celui de l'**urgence** pour le caissier : une file qui n'a pas
+ * été vidée est bloquante, un écart de montant doit être traité, un refus
+ * doit être compris, et une synchronisation propre n'appelle qu'un accusé de
+ * réception.
+ *
+ * Une synchronisation **sans rien poussé** ne produit **aucune** annonce : le
+ * poste ne signale pas une absence de fait (`D2`).
+ *
+ * @param report Rapport de la poussée.
+ * @returns L'annonce, ou `null` s'il n'y a rien à annoncer.
+ */
+export function resolveOfflineSyncNotice(report: {
+  /** Nombre de ventes **poussées**. */
+  readonly pushed: number;
+  /** Nombre de ventes **enregistrées**. */
+  readonly synced: number;
+  /** Nombre de ventes **partielles**. */
+  readonly partial: number;
+  /** Nombre de ventes **refusées**. */
+  readonly conflicts: number;
+  /** Nombre de ventes à **rejouer**. */
+  readonly retryable: number;
+}): OfflineSyncNotice | null {
+  if (report.pushed === 0) {
+    return null;
+  }
+
+  if (report.retryable > 0) {
+    return { kind: "retryable", count: report.retryable };
+  }
+
+  if (report.partial > 0) {
+    return { kind: "partial", count: report.partial };
+  }
+
+  if (report.conflicts > 0) {
+    return { kind: "conflicts", count: report.conflicts };
+  }
+
+  if (report.synced > 0) {
+    return { kind: "synced", count: report.synced };
+  }
+
+  return null;
+}
+
+/**
  * Verrou de **poussée** — `D8`.
  *
  * ## Jamais deux poussées **concorrentes**

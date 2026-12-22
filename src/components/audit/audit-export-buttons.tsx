@@ -175,7 +175,7 @@ export function AuditExportButtons({ state }: AuditExportButtonsProps) {
       </div>
 
       {hasFailed ? (
-        <p role="alert" className="type-body font-medium text-destructive">
+        <p role="alert" className="type-body font-medium text-destructive-text">
           {t("exports.failed")}
         </p>
       ) : null}
