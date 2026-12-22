@@ -1029,10 +1029,95 @@ tests joués · **14 min 15 s**.
 > **inchangés** ; les **2** réserves de terrain (`AC-01`, `AC-13`) et la
 > **réserve de validation perceptive** restent **entières**.
 
+### 4.16 Passe de recette du **2026-12-22** — modale de ligne (sous-lot **`P12.2`**)
+
+> **Ce que ce § consigne.** La **modale de ligne** du panier (quantité ·
+> remise · note) a été **refondue** et rendue **fonctionnelle** par
+> `p3-caisse` (sous-lot `P12.1`), puis le **domaine** a été **durci**
+> (plafond de validité de la remise de ligne). Cette passe — agent
+> `p6-recette`, dépôt `scripts/check-a11y.ts` · `src/lib/__tests__/**` ·
+> `docs/**` · `README.md` — **prouve** et **documente** : garde-fou
+> d'accessibilité **étendu** à la modale (**contrôle dédié**), **2** preuves
+> citées (**197** fichiers de preuve), campagne **46/46** rejouée, compteurs
+> re-mesurés. **Aucun** verdict d'`AC` ni d'exigence n'est modifié.
+
+#### 4.16.1 Les **9** défauts corrigés — avant → après
+
+| Défaut | Symptôme constaté | `fichier:ligne` (après) | Preuve |
+|:---|:---|:---|:---|
+| `F1` | l'application de la modification **n'est jamais confirmée** : le caissier ne sait pas si sa saisie est prise en compte | `src/components/pos/cart-line-popover.tsx:869-923` — bloc « État appliqué » (`role="status"`) : quantité appliquée · remise appliquée **et son mode** · total **après** remise (+ total avant remise s'il diffère) | `p12-line-popover.test.ts` cas (j) |
+| `F2` | la saisie de remise n'est **ni validée ni bornée** : une remise absurde part au domaine | `src/components/pos/cart-line-popover.tsx:400-418` (validation **avant** l'appel) · `src/components/pos/cart-line-popover-rules.ts:292-334` (bornes 0–100 %, 0–total, format, séparateur unique) — refus **local**, **rattaché au champ**, saisie **conservée** | cas (c), (d), (e), (k) |
+| `F3` | le pas de quantité est **figé à 1 unité** : un kilo de riz ne s'ajuste que de 25 kg en 25 kg | `src/components/pos/cart-line-popover-rules.ts:242-246` (`resolveQuantityStepMilli`) · `cart-line-popover.tsx:215`, `:354-366` — pas **unitaire** ou **décimal** selon l'unité de vente | cas (a), (b), (l) |
+| `F4` | le popover **ne suit pas** la ligne : il reste à l'endroit d'ouverture quand on défile | `cart-line-popover.tsx:234-262` (recalcul sur la position réelle) · `:279-304` (écouteurs `scroll` + `resize`, cadencés sur `requestAnimationFrame`) | cas (m) |
+| `F5` | le popover **peut sortir de l'écran** : ses champs deviennent inatteignables, y compris au clavier | `cart-line-popover-rules.ts:356-407` (`computePopoverPlacement` : bornure + renversement) · `cart-line-popover.tsx:518-523`, `:567` (`maxHeight` + défilement interne) | cas (h), (i), (m) |
+| `F6` | aide, erreurs et raccourcis **ne sont pas annoncés** | `cart-line-popover.tsx:437-455` (`aria-describedby`) · `:643`, `:791` (`role="alert"`) · `:592`, `:626` (`aria-keyshortcuts`) · `:483-517` (`+` / `−`, `Entrée`, `Échap`) · `:480-482` (`role="dialog"`, `aria-modal="false"`, `aria-labelledby`) | cas (n) |
+| `F7` | **un clic dans le popover le fermait** : la modale était inutilisable (le popover est rendu dans un **portail**, hors de la ligne du panier, et n'avait pas son propre repère) | `cart-line-popover.tsx:320-322` (`target.closest("[data-cart-line-popover]")`) · `:479` (`data-cart-line-popover`) | cas (n) |
+| `F8` | le popover passait **au-dessus** du PIN Manager : le responsable ne voyait plus ce qu'il validait | `cart-line-popover.tsx:525` (`z-[45]`, sous le dialogue en `z-50`) | cas (m) |
+| `F9` | l'action primaire n'était **pas lisible comme telle** : plusieurs boutons se ressemblaient, le mode de remise se présentait comme une action | `cart-line-popover.tsx:820-826` (« Appliquer » — **seule** action primaire) · `:743-764` (sélecteur de mode **segmenté**, `aria-pressed`, variante `default` / `outline` — convention du POS) | cas (n bis) |
+
+> **Les 6 premiers défauts** sont ceux relevés à l'ouverture de la phase 12 ;
+> les **3** derniers (`F7`, `F8`, `F9`) ont été **trouvés pendant la refonte**,
+> par l'agent lui-même. Ils sont **consignés ici** pour que la trace soit
+> complète.
+
+#### 4.16.2 Le durcissement du **domaine** — une seule porte de garde
+
+| Mesure | Avant | Après | Preuve |
+|:---|:---|:---|:---|
+| Remise de ligne > sous-total | la règle existait **dans l'interface** (`cart-line-popover-rules.ts`), **pas** dans le domaine : une autre voie (swipe, import, API) pouvait produire un **total de ligne négatif** | le domaine **refuse** : `src/lib/pos-cart.ts:1429-1438` (`checkLineDiscountWithinSubtotal`) — code d'erreur **existant** `discount-exceeds-line` | `p1-cart-line-discount-cap.test.ts` cas (b) |
+| Voies d'application | **plusieurs**decidedurs possibles | **une seule** porte de garde, empruntée par **toutes** les voies (modale, swipe, ticket repris) : `src/lib/pos-cart.ts:1519-1545` (`applyLineDiscountToLine`) | cas (c), (f) |
+| Seuil de **10 %** (`RG-009`) et PIN Manager (`SEC-02`) | inchangés | **inchangés** : le plafond ajouté est un **plafond de validité**, pas un déplacement du seuil | cas (d) |
+
+> **Ce que le durcissement ne fait pas.** Il ne déplace **aucun** seuil : une
+> remise de 15 % exige toujours le PIN Manager, et une remise **exactement**
+> égale au sous-total reste **acceptée** (le total de la ligne vaut alors
+> **zéro**, jamais moins).
+
+#### 4.16.3 Le garde-fou d'accessibilité — **étendu** à la modale
+
+| Mesure | Avant | Après | Δ |
+|:---|---:|---:|:---:|
+| Modale de ligne **relevée par écran** | **absente** (mesurée dans le total global, **invisible** dans la sortie) | **relevée** — **12** cibles | **+1** ligne |
+| Contrôle **dédié** à la modale | **aucun** | **1** contrôle (**8** points : relevé · planchers de composition · **0** cible exemptée · **0** anomalie · **0** cible nue · focus **non annulé** · clavier · annonce) | **+1** |
+| Contrastes mesurés | **40** couples (**20** par thème) | **48** couples (**24** par thème) — les **4** surfaces réelles de la modale (`surface-raised`, `muted-foreground`, `destructive-text`, `warning-subtle`) | **+8** |
+| Cibles relevées / conformes | **292** / **288** | **292** / **288** | — |
+| Anomalies | **0** | **0** | — |
+
+> **Les seuils n'ont pas bougé** : 48 px, contrastes AA, focus visible. Le
+> garde-fou **ajoute** des contrôles, il n'en **relâche** aucun.
+>
+> **Dents prouvées par mutation contrôlée** (code livré, puis **restauration
+> vérifiée par empreinte**) : `rows={3}` → `rows={1}` sur le champ de note →
+> **3 anomalies** (dont « cible tactile sous 48 px — 34 px »), sortie **1** ·
+> jeton `--muted-foreground` dégradé → **5 anomalies** de contraste (dont la
+> **nouvelle** paire `muted-foreground / surface-raised` = **3,17:1**), sortie
+> **1** · `aria-keyshortcuts="+"` retiré → **1 anomalie**, sortie **1** ·
+> `focus:outline-none` ajouté → **1 anomalie**, sortie **1** · porte de garde
+> du domaine contournée (`> subtotalCents * 2`) → **2 cas en échec** dans la
+> preuve du plafond de validité. **5 / 5** mutations détectées, **5 / 5**
+> restaurées (empreintes `md5sum` identiques à l'état initial).
+
+#### 4.16.4 La campagne — **46/46** verte
+
+Voir § 5.4 (relevé du **2026-12-22**, phase 12) : **46** itérations · **46**
+vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **264**
+tests joués · **7 min 07 s**.
+
+> **Ce que cette passe ne change pas.** Les **133** exigences (**128 ✅** /
+> **5 ⚠️** / **0 ❌**) et les **16** `AC` (**14 ✅** / **2 ⚠️** / **0 ❌**) sont
+> **inchangés** ; les **2** réserves de terrain (`AC-01`, `AC-13`) et la
+> **réserve de validation perceptive** restent **entières**.
+
+> **Ce qui n'est pas automatisable.** Le **rendu réel** de la modale (portail,
+> position, superposition du PIN Manager) et le **clavier** (`+` / `−`,
+> `Entrée`, `Échap`, focus visible) **ne se vérifient pas sans navigateur** :
+> le garde-fou est **statique** (il lit le code livré et la feuille de style).
+> La **revue perceptive** sur poste réel reste donc une **réserve humaine**.
 
 ---
 
 ## 5. Commandes exécutées et résultats
+
 
 ### 5.0 Relevé du **2026-12-20** — pile livrée `next@16.4.6` (sous-lots `P9.7`, `P9.7 bis`, `P9.8`, `P9.8 bis`)
 
@@ -1524,6 +1609,98 @@ variables explicites conservées : **0**).
 > **59** cas **ajoutés** par la passe finale ne sont pas des preuves HTTP :
 > ils sont **rejoués** par `npm test`, à chaque exécution de la suite.
 
+### 5.4 Relevé du **2026-12-22** — modale de ligne (sous-lot **`P12.2`**)
+
+> **Ce que ce relevé est.** Le passage du **22/12/2026**, sur le code livré de
+> la phase 12 (sous-lots `P12.1` · `P12.2`). Il porte sur la **modale de
+> ligne** — quantité, remise, note — et sur le **durcissement du domaine**
+> qui en découle (plafond de validité de la remise de ligne).
+>
+> **Environnement** : pile `next@16.4.6` · PostgreSQL 16 embarqué
+> (`.pgdata/`, port `5432`) · serveur de production `next start` sur
+> `http://127.0.0.1:3100` · reconstruction complète (`PREBUILD=1`).
+
+#### 5.4.1 Les commandes exécutées
+
+| # | Commande | Résultat |
+|---:|:---|:---|
+| 1 | `npx tsc --noEmit` | **0** erreur — sortie **0** |
+| 2 | `npm run lint` | **0** avertissement — sortie **0** |
+| 3 | `npm run build` | **succès** — sortie **0** · `public/sw.js` produit (**43 780 octets**) |
+| 4 | `npm run db:verify` | **137/137** contrôles réussis · **0** anomalie |
+| 5 | `npm run quality:a11y` | **0** anomalie · **292** cibles relevées · **288** conformes · **12** cibles de la modale (**12/12** conformes, **0** exemptée) · **48** couples de contraste (**24** par thème) |
+| 6 | `npm run quality:coverage` | **0** anomalie · **133** exigences · **197** fichiers de preuve cités (**195 → 197**) |
+| 7 | `npm run quality:docs` | **0** anomalie · **18** documents analysés · **640** commandes · **788** clés i18n · **67** titres, même ordre (parité FR/EN des guides) · **165** liens |
+| 8 | `npm run quality:all` (les **8** garde-fous) | **0** anomalie · sortie **0** |
+| 9 | `npm test` | **1 561** verts · **0** échec · **248** ignorés · **1 809** tests · **107** fichiers passés (+ **39** fichiers de preuve volontairement ignorés) |
+| 10 | `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | **46/46** vertes · `db:verify` **137/137** après **chacune** · **264** tests joués · **7 min 07 s** |
+
+> **Les compteurs de tests montent de +26** par rapport au relevé du
+> **2026-12-21** (**1 535** verts) : les **20** cas de
+> `src/lib/__tests__/p12-line-popover.test.ts` (dont **3** cas de garde-fou
+> ajoutés par `P12.2`) et les **6** cas de
+> `src/lib/__tests__/p1-cart-line-discount-cap.test.ts`. **Aucune** assertion
+> existante n'a été affaiblie.
+
+#### 5.4.2 La campagne — **46/46** verte
+
+| # | Preuve | Tests | Rouges | `db:verify` |
+|---:|:---|---:|---:|:---:|
+| 1 | `P21_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 2 | `P22_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 3 | `P22_SCENARIO_PROOF` | **1** | 0 | 137/137 |
+| 4 | `P23_HTTP_PROOF` | **4** | 0 | 137/137 |
+| 5 | `P23_SCENARIO_PROOF` | **10** | 0 | 137/137 |
+| 6 | `P24_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 7 | `P24_SCENARIO_PROOF` | **5** | 0 | 137/137 |
+| 8 | `P25_SUPPLIER_DEBT_PROOF` | **3** | 0 | 137/137 |
+| 9 | `P31_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 10 | `P31_PERF_PROOF` | **5** | 0 | 137/137 |
+| 11 | `P32_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 12 | `P33_HTTP_PROOF` | **14** | 0 | 137/137 |
+| 13 | `P34_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 14 | `P34B_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 15 | `P35_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 16 | `P35_SCENARIO_PROOF` | **7** | 0 | 137/137 |
+| 17 | `P36_HTTP_PROOF` | **12** | 0 | 137/137 |
+| 18 | `P37_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 19 | `P38A_HTTP_PROOF` | **9** | 0 | 137/137 |
+| 20 | `P38B_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 21 | `P38C_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 22 | `P38C_PACK_SALE_PROOF` | **3** | 0 | 137/137 |
+| 23 | `P38C_TIMING_PROOF` | **1** | 0 | 137/137 |
+| 24 | `P41_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 25 | `P41BIS_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 26 | `P42A_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 27 | `P42B_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 28 | `P42C_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 29 | `P43_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 30 | `P43BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 31 | `P44_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 32 | `P51_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 33 | `P52_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 34 | `P53_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 35 | `P62BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 36 | `P71_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 37 | `P72_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 38 | `P73_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 39 | `P75_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 40 | `P83_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 41 | `P84_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 42 | `P61_RECETTE_HTTP` | **3** | 0 | 137/137 |
+| 43 | `HORLOGE +0J` | **8** | 0 | 137/137 |
+| 44 | `HORLOGE +1J` | **8** | 0 | 137/137 |
+| 45 | `HORLOGE +45J` | **8** | 0 | 137/137 |
+| 46 | `HORLOGE +400J` | **8** | 0 | 137/137 |
+| — | **Bilan** | **264** | **0** | **137/137** après **chacune** |
+
+> **Durée mesurée** : `début=2026-12-22T05:17:40+01:00` ·
+> `fin=2026-12-22T05:24:47+01:00` → **7 min 07 s** (`real 7m6,737s`).
+>
+> **Ce que la campagne ne prouve pas.** Elle rejoue les **preuves HTTP** et
+> de **scénario** : elle ne dit **rien** du **rendu** de la modale ni du
+> **clavier** — le garde-fou d'accessibilité est **statique**. Voir § 4.16.4.
+
 ---
 
 ## 6. Réserves — actions à lever (décision `D9`)
@@ -1578,6 +1755,6 @@ variables explicites conservées : **0**).
 - [x] Recherche automatisée : **0** occurrence de marqueur de chantier (`npm run quality:todos`).
 - [x] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi.
 - [x] Performances **mesurées** (`NFR-01`) : recherche **70,2 ms** de médiane sur 1 000 produits (< 200 ms), ajout au panier < 100 ms, cycle serveur complet **188,7 ms** de médiane.
-- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **288** cibles conformes sur **292** relevées (**+10** pour la couche hors-ligne `src/components/offline/**`, désormais **mesurée**), **40/40** couples de contraste ≥ AA (**20** par thème), **9** régions compactes et **0** cible tactile en densité compacte ; l'écart de compteur **284 → 281** est **localisé** (`docs/ACCESSIBILITE.md` § 2.1), **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1) et par **3** mutations de la phase 11 (§ 4.15.1).
+- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **288** cibles conformes sur **292** relevées (**+10** pour la couche hors-ligne `src/components/offline/**`, désormais **mesurée** ; **+1** écran pour la **modale de ligne**, dont les **12** cibles sont **relevées par écran** et **contrôlées** par un contrôle dédié — § 4.16.3), **48/48** couples de contraste ≥ AA (**24** par thème), **9** régions compactes et **0** cible tactile en densité compacte ; l'écart de compteur **284 → 281** est **localisé** (`docs/ACCESSIBILITE.md` § 2.1), **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1), par **3** mutations de la phase 11 (§ 4.15.1) et par **4** mutations de la phase 12 (§ 4.16.3).
 - [ ] **Protocole de recette terrain exécuté et renseigné** (`AC-01`, `AC-13`) — [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) — **point de validation humaine** : tant que la grille n'est pas remplie et le relevé joint, les **2** réserves **restent en réserve** et les **2** `⚠️` du § 1 **ne bougent pas**.
 - [ ] **Sign-off signé** (Développeur / Recetteur / Administrateur) — `CRITERES_ACCEPTATION.md` §5 — **point de validation humaine**, hors périmètre de l'agent recette.

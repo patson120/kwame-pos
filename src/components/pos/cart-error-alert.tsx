@@ -33,6 +33,14 @@ const ERROR_MESSAGE_KEYS = {
 export interface CartErrorAlertProps {
   /** Erreur à afficher. */
   readonly error: CartError;
+  /**
+   * Identifiant du message.
+   *
+   * Il permet à un appelant de **rattacher** l'erreur au champ qui l'a
+   * provoquée (`aria-describedby`) : le message reste ainsi annoncé par le
+   * lecteur d'écran **au même endroit** que le champ (`F6`).
+   */
+  readonly id?: string;
 }
 
 /**
@@ -41,11 +49,12 @@ export interface CartErrorAlertProps {
  * @param props Propriétés de l'alerte.
  * @returns L'alerte.
  */
-export function CartErrorAlert({ error }: CartErrorAlertProps) {
+export function CartErrorAlert({ error, id }: CartErrorAlertProps) {
   const t = useTranslations("pos");
 
   return (
     <p
+      id={id}
       role="alert"
       className="flex-1 rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
     >

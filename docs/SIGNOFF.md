@@ -367,6 +367,17 @@
 | **Preuve** | `src/lib/__tests__/p11-parity-guard.test.ts` — les **quatre** bornes sont vérifiées (brique commune, « réessayer », « aller à la caisse », distinction « réseau coupé » / « autre erreur ») ; le cas « les onze écrans de gestion portent une frontière d'erreur » **échoue** si une borne disparaît : la couverture **ne peut pas** se dégrader en silence |
 | **Source** | `docs/PARITE_HORS_LIGNE.md` § 0.3 · `docs/RECETTE.md` § 4.15.3, § 6 |
 
+### 3.11 La réserve de **rendu** de la modale de ligne — **consignée** (phase 12)
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | Le garde-fou d'accessibilité est **statique** : il lit le **code livré** et la **feuille de style**, il n'ouvre **aucun** navigateur. La **modale de ligne** est rendue dans un **portail** (`document.body`) : son **positionnement réel**, sa **superposition** vis-à-vis du PIN Manager, le **focus visible** à l'écran et le **clavier** (`+` / `−`, `Entrée`, `Échap`) ne sont donc **pas** vérifiés par l'outillage. Le projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) |
+| **Ce qui est établi par la machine** | les **12** cibles de la modale sont **mesurées** et **conformes** (≥ **48 px** en hauteur comme en largeur, contrastes AA sur ses **4** surfaces réelles, focus **non annulé**) · le clavier est **exigé** par le code livré (`aria-keyshortcuts`, `role="dialog"`, `aria-modal="false"`, `aria-describedby`, `role="alert"`) · les **9** défauts fonctionnels sont **prouvés** (`src/lib/__tests__/p12-line-popover.test.ts`, **20** cas) · le **plafond de validité** de la remise de ligne est **prouvé** (`src/lib/__tests__/p1-cart-line-discount-cap.test.ts`, **6** cas) |
+| **Ce qui reste** | le **rendu réel** (position, défilement, bornure, superposition) et le **parcours clavier** doivent être **relevés à l'écran**, sur poste réel — ils **portent sur l'ergonomie**, pas sur la conformité |
+| **Traitement** | ⚠️ **CONSIGNÉ** — **ce n'est pas une réserve d'exigence** : aucune des **133** exigences ni des **16** `AC` n'est modifiée par ce point. La **revue perceptive** de la phase 10 (§ 3.6) **couvre déjà** ce même geste humain ; elle **reste entière** et n'est **ni simulée ni levée** ici |
+| **Qui** | **Recette terrain** / **chef de projet** — le relevé s'ajoute au protocole existant (`docs/RECETTE_TERRAIN.md`) |
+| **Source** | `docs/RECETTE.md` § 4.16.4 · `docs/ACCESSIBILITE.md` § 9 · `docs/DESIGN_AUDIT.md` § 9 |
+
 ---
 
 ## 4. Couverture des exigences
@@ -432,6 +443,63 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 > **Renvois chiffrés aux quatre dossiers — ils ne sont pas recopiés ici.**
 
 ### 5.1 Qualité — `docs/QUALITE.md`
+
+> **Re-mesure du 2026-12-22** — passe *modale de ligne* (`P12.2`, agent
+> `p6-recette`) : `npm run quality:docs` → **0** anomalie (**18** documents
+> analysés, **640** commandes, **788** clés i18n, **67** titres de guide dans
+> le même ordre, **165** liens) ; `npm run quality:all` → **exit 0**, **0**
+> anomalie sur les **huit** garde-fous ; `npm test` → **1 561** verts /
+> **248** ignorés / **1 809** tests / **0** échec / **107** fichiers passés
+> + **39** ignorés ; `npx tsc --noEmit` → **0** erreur ; `npm run lint` →
+> **0** erreur / **0** avertissement ; `npm run db:verify` → **137/137** ;
+> `npm run quality:a11y` → **0** anomalie (**292** cibles relevées,
+> **288** conformes, **4** exemptées, **0** réserve de largeur, **48/48**
+> couples ≥ AA — **24** par thème — **9** régions compactes, **0** cible
+> tactile en densité compacte — **modale de ligne : 12** cibles, **12**
+> conformes, **0** exemptée, **0** anomalie — composition **9** `Button` ·
+> **2** `Input` · **1** `textarea`) ; `npm run quality:coverage` → **133**
+> exigences (**128 ✅ / 5 ⚠️ / 0 ❌**), **197** fichiers de preuve cités,
+> **197** présents, **0** introuvable ; `npm run quality:deadcode` → **603**
+> modules, **2 028** exports, **code mort : 0** ; `npm run quality:code` →
+> **646** fichiers parcourus, **612** fichiers de code, **7** contrôles ;
+> `npm run quality:security` → **439** modules, **59** Server Actions,
+> **51** sites d'audit, **46** actions d'audit, inventaire **41** lignes,
+> **5** opérations append-only interdites contrôlées ; `npm run
+> quality:actions` → **588** modules analysés, **55** actions exposées, **0**
+> sans re-vérification ; `npm run quality:todos` → **0** occurrence ;
+> `npm run build` → **exit 0** (**25** entrées de route, `public/sw.js`
+> **43 780 o**) ; campagne de preuve → **46 / 46** verte (**7 min 07 s**,
+> **264** tests), `db:verify` **137/137** après **chacune**.
+>
+> **Ce qui a bougé, et pourquoi.** **Trois** compteurs, tous **expliqués** :
+>
+> | Compteur | Avant | Après | Δ | Cause |
+> |:---|---:|---:|:---:|:---|
+> | Couples de contraste mesurés | **40** (**20** par thème) | **48** (**24** par thème) | **+8** | les **4** surfaces **réelles** de la modale de ligne (`surface-raised` · `muted-foreground` · `destructive-text` · `warning-subtle`), mesurées dans les **deux** thèmes |
+> | Tests verts | **1 535** | **1 561** | **+26** | les **20** cas de `p12-line-popover.test.ts` (dont **3** de garde-fou) et les **6** cas de `p1-cart-line-discount-cap.test.ts` |
+> | Fichiers de preuve cités | **195** | **197** | **+2** | les **2** nouveaux fichiers de preuve sont **cités** dans la matrice (`docs/COUVERTURE.md`) |
+>
+> **Le garde-fou d'accessibilité est étendu, jamais relâché.** La **modale de
+> ligne** — rendue dans un **portail**, hors du gabarit de l'écran — est
+> désormais **relevée par écran** (ses **12** cibles étaient mesurées mais
+> **invisibles** dans la sortie) et un **contrôle dédié** s'ajoute (relevé ·
+> planchers de composition · **0** cible exemptée · **0** anomalie · **0**
+> cible nue · focus **non annulé** · clavier `+` / `−` · annonce). Les
+> seuils (**48 px**, AA, focus visible) sont **inchangés**, les **20** paires
+> historiques sont **conservées à l'identique**, et **deux** contrôles
+> **s'ajoutent**. Les **5** mutations contrôlées de la passe ont produit
+> **5** échecs (dents prouvées) et ont été **restaurées** (empreintes
+> `md5sum` identiques) — `docs/RECETTE.md` § 4.16.3.
+>
+> **Aucun verdict** de critère ni d'exigence n'est modifié : les **16** `AC`
+> restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ /
+> 0 ❌** ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent
+> entières**, la **réserve de validation perceptive** de la phase 10 **reste
+> entière** (§ 3.6), l'écart `AN-P10.4-1` est **corrigé** (§ 3.7), l'écart
+> `AN-P10.6-2` est **consigné** (§ 3.8), le **risque résiduel d'idempotence**
+> de la phase 11 est **consigné** (§ 3.9) et l'écart `AN-P11.2` est **levé**
+> (§ 3.10) ; la **réserve de rendu** de la phase 12 est **consignée**
+> (§ 3.11) ; le **bloc de signature § 7** reste **intact**.
 
 > **Re-mesure du 2026-12-21** — passe *parité hors-ligne / en ligne*
 > (`P11.4`, agent `p6-recette`) : `npm run quality:docs` → **0** anomalie

@@ -208,11 +208,17 @@ barcode" (`pos.matchModes.*`).
 Two shortcuts exist: "Discount −5 %" (`pos.cart.quickDiscountFive`) and
 "Discount −10 %" (`pos.cart.quickDiscountTen`).
 
+The **line modal** — its validation, its rejections and what it confirms — is
+described in § 6.6 "Editing a line".
+
 ### 6.3 The line note
 
 The "Note" field (`pos.cart.note`) is for writing free information on the
 line — delivery, preference, embargo. The hint reads "Free note: delivery,
 preference, embargo…" (`pos.cart.noteHint`).
+
+Entering the note in the **line modal** is described in § 6.6 "Editing a
+line".
 
 ### 6.4 The ticket discount
 
@@ -232,6 +238,140 @@ information: "Retail price: {price}" (`pos.wholesale.detailPrice`).
 The **return to the retail price** is a sensitive action: it requires the
 manager PIN validation (section 8). Once validated, the screen shows "Retail
 price applied (authorized) — {price}" (`pos.wholesale.detailPriceBadge`).
+
+### 6.6 Editing a line
+
+Tap a cart line to open its **modal**: quantity, discount, note. It is the
+most frequent gesture after the scan — the modal follows the line while
+scrolling and stays **bounded** in the window.
+
+#### 6.6.1 Opening and closing the modal
+
+- Tapping the line opens its modal; the line then carries
+  `aria-haspopup="dialog"`, and the line's delete button stays within reach.
+- The modal is **non-modal**: the rest of the screen stays usable, and it
+  sits **under** the manager PIN dialog — it never covers it.
+- To close it: the "Close" button (`pos.cart.closePopover`), the `Esc` key,
+  or a click **outside** the modal. A click **inside** the modal does not
+  close it.
+- The focus **enters** the modal (quantity field) and **returns** to the
+  line on close.
+
+#### 6.6.2 The quantity
+
+- The "Quantity" field (`pos.cart.quantity`) accepts decimals.
+- The step of the "Decrease the quantity" (`pos.cart.quantityDecrease`) and
+  "Increase the quantity" (`pos.cart.quantityIncrease`) buttons **follows the
+  selling unit**: 0.1 for an item sold by weight or by litre, 1 for an item
+  sold by the unit. The hint says so: "Selling unit: {unit} — step of {step}
+  {unit}." (`pos.cart.linePopover.quantityHint`).
+- On the keyboard: `+` and `−` adjust the quantity, `Enter` validates the
+  entry.
+- An unreadable entry is **rejected** and reported in the field: "Rejected
+  quantity: enter a number greater than zero."
+  (`pos.cart.linePopover.errors.invalidQuantity`).
+
+#### 6.6.3 The line discount (FCFA or %)
+
+1. Choose the mode: "Discount in %" (`pos.cart.discountPercent`) or
+   "Discount in FCFA" (`pos.cart.discountAmount`).
+2. Enter the value in "Discount value" (`pos.cart.discountValue`).
+3. "Apply" (`pos.cart.linePopover.apply`) is the **single primary action**
+   of the modal: the other buttons are helpers or shortcuts.
+4. Two shortcuts are offered: "Discount −5 %" (`pos.cart.quickDiscountFive`)
+   and "Discount −10 %" (`pos.cart.quickDiscountTen`).
+
+The entry is **checked on the spot**, before it is applied — the rejection is
+**local** and **attached to the field**:
+
+- empty entry: "Rejected: enter a discount."
+  (`pos.cart.linePopover.errors.empty`);
+- unreadable entry: "Rejected: enter a number, a decimal comma is accepted."
+  (`pos.cart.linePopover.errors.invalidFormat`);
+- two decimal separators: "Rejected: only one decimal separator is accepted."
+  (`pos.cart.linePopover.errors.multipleSeparators`);
+- percentage outside 0–100: "Rejected: the percentage must be between 0 and
+  100." (`pos.cart.linePopover.errors.percentOutOfRange`);
+- amount in FCFA above the line total: "Rejected: the discount cannot exceed
+  the line total ({amount})." (`pos.cart.linePopover.errors.exceedsLine`).
+
+A discount rejected **on the spot** leaves the entry **in place**: just
+correct it and apply again.
+
+#### 6.6.4 The note
+
+The "Note" field (`pos.cart.note`) is for writing free information on the
+line — delivery, preference, embargo. The hint reads "Free note: delivery,
+preference, embargo…" (`pos.cart.noteHint`). The note is **validated when
+the field is left**: it is never truncated at the first space.
+
+#### 6.6.5 What the modal confirms
+
+An "Applied state" block (`pos.cart.linePopover.appliedTitle`) states what
+is **actually in force** — not what is being typed:
+
+- "Applied quantity: {quantity} {unit}"
+  (`pos.cart.linePopover.appliedQuantity`);
+- "Applied discount: {discount}" (`pos.cart.linePopover.appliedDiscount`),
+  with the **effective** discount and its mode: "none"
+  (`pos.cart.linePopover.discountNone`), "−{percent}% ({amount})"
+  (`pos.cart.linePopover.discountPercentValue`) or "−{amount}"
+  (`pos.cart.linePopover.discountAmountValue`).
+
+The "Line total" (`pos.cart.linePopover.totalTitle`) is the total **after**
+discount; the total **before** discount is only shown when it differs:
+"Total before discount: {amount}"
+(`pos.cart.linePopover.totalBeforeDiscount`).
+
+#### 6.6.6 The wholesale price and the derogation
+
+In the modal of a line at the **wholesale price**, the badge "Wholesale price
+applied — {price}" (`pos.wholesale.badge`) and the retail price
+(`pos.wholesale.detailPrice`) stay visible, and a button allows **returning
+to the retail price** (`pos.cart.detailPriceButton`): it is a sensitive
+action, it requires the manager PIN (section 8) and its refusal stays
+displayed.
+
+Once the derogation is granted, the modal shows "Retail price applied
+(authorized) — {price}" (`pos.wholesale.detailPriceBadge`) and "Retail price
+authorized by {manager}" (`pos.wholesale.detailPriceAuthorized`).
+
+If the **quantity** changes, the authorization no longer **holds**: the line
+goes back to the automatic wholesale price and the modal says so
+(`pos.wholesale.detailPriceInvalidated`).
+
+#### 6.6.7 A discount above 10% and the manager PIN
+
+The **10%** limit (`RG-009`) is not decided by the modal: a 15% discount is
+entered normally, then **refused by the cart**, which asks for the **manager
+PIN** validation (section 8). The refusal stays **displayed** in the modal —
+it is never silent — and the entry is **kept**.
+
+A discount can neither make the **line total negative**: the discount is
+capped at the line total, whichever way it is applied (modal, gesture,
+resumed ticket).
+
+#### 6.6.8 The swipe gesture and its keyboard equivalent
+
+The **swipe** on a line is an **alternative** path — never the only one:
+
+- **swipe right** → **quick discount**: −5% on the first gesture, −10% on the
+  second (the action is announced as "Discount",
+  `pos.swipe.discountAction`);
+- **swipe left** → **delete** the line ("Delete", `pos.swipe.deleteAction`);
+- a **vertical** gesture is never a gesture: it scrolls the list.
+
+The **keyboard** equivalent of each gesture is always available in the modal:
+the "Decrease the quantity" / "Increase the quantity" buttons
+(`pos.cart.quantityDecrease`, `pos.cart.quantityIncrease`) and the quick
+discount buttons "Discount −5 %" / "Discount −10 %"
+(`pos.cart.quickDiscountFive`, `pos.cart.quickDiscountTen`). Deletion has its
+own button on the line. Gestures can be **disabled** from the cart panel
+(`pos.cart.gesturesToggle`).
+
+The modal's shortcuts are recalled at the bottom of the screen: "Shortcuts: +
+and − for the quantity, Enter to apply, Esc to close."
+(`pos.cart.linePopover.shortcuts`).
 
 ---
 

@@ -17,6 +17,7 @@
  * | 5 | **Densité compacte** | une cible tactile est servie par une ligne de densité **compacte** (**36 px**), ou la densité confortable perd ses **48 px** |
  * | 6 | **Couverture par dépôt** | un fichier interactif d'un dépôt couvert n'est **pas** relevé écran par écran (sa mesure serait invisible dans la sortie) |
  * | 7 | **Focus visible global** | la règle `:focus-visible` est absente, ou déclarée **dans une couche** (un `outline-none` d'appelant pourrait alors l'annuler) |
+ * | 8 | **Modale de ligne** (`P12.2`) | la modale de ligne n'est pas **relevée par écran**, une de ses **12** cibles disparaît, n'est pas **mesurée**, n'est pas **conforme**, porte une **cible nue** ou annule le **focus**, ou perd un **raccourci clavier** |
  *
  * ## Méthode — la mesure est **statique et reproductible**
  *
@@ -103,6 +104,40 @@
  * **relâche** un contrôle : les seuils (48 px, AA) sont **inchangés**, et
  * deux contrôles **s'ajoutent**.
  *
+ * ## Extension du **2026-12-22** (phase 12 — `P12.2`) — la **modale de ligne**
+ *
+ * La modale de ligne du panier (`src/components/pos/cart-line-popover.tsx` —
+ * `FCT-305`, `RG-014`, `RG-009`, `AD-06`) est **rendue dans un portail**
+ * (`document.body`) : elle est **hors du gabarit** de l'écran, mais son
+ * fichier reste dans le périmètre `src/components/pos`. Ses **12** cibles
+ * (9 `Button` · 2 `Input` · 1 `textarea`) étaient **mesurées** dans le
+ * total global, mais **absentes du relevé par écran** : elles étaient
+ * donc **invisibles** dans la sortie — c'est-à-dire **non contrôlées**
+ * au sens du contrôle de couverture.
+ *
+ * | Extension | Avant | Après |
+ * | :--- | :--- | :--- |
+ * | Relevé par écran | modale **absente** | **1** ligne dédiée (**12** cibles) |
+ * | Contrôle dédié à la modale | **aucun** | **1** contrôle (**8** points) |
+ * | Contrastes mesurés | **20** paires × 2 thèmes = **40** | **24** paires × 2 thèmes = **48** |
+ *
+ * Les **4** paires ajoutées par thème sont les **surfaces réelles** de la
+ * modale : le panneau (`surface-raised`), les aides (`muted-foreground`),
+ * les refus de saisie (`destructive-text`) et le bandeau de dérogation
+ * (`warning-subtle`). Elles sont **mesurées**, jamais supposées.
+ *
+ * Le contrôle dédié est **strict** : les **12** cibles doivent être
+ * **mesurées** (aucune **exemptée**), **conformes**, et le fichier ne peut
+ * contenir **ni cible nue** (`<button>`, `<input>`…) **ni annulation du
+ * focus** (`outline-none`) ; le clavier (`+` / `−`, `Entrée`, `Échap`) et
+ * l'annonce du dialogue (`role="dialog"`, `aria-modal="false"`,
+ * `aria-labelledby`) sont vérifiés **sur le code livré**.
+ *
+ * Aucune extension ne **relâche** un contrôle : les seuils (48 px, AA)
+ * restent identiques, les **20** paires historiques sont **conservées à
+ * l'identique**, et **deux** contrôles **s'ajoutent** (relevé par écran de
+ * la modale · contrôle dédié à la modale).
+ *
  * ## Ce que le script exige — la **largeur** est **bloquante**
  *
  * La largeur d'une cible tactile est une exigence **bloquante**, au même
@@ -120,7 +155,7 @@
  *
  * ## Sortie
  *
- * Un résumé chiffré est imprimé. Le code de sortie vaut **0** si les cinq
+ * Un résumé chiffré est imprimé. Le code de sortie vaut **0** si les huit
  * contrôles passent, **1** sinon (la liste des anomalies est alors imprimée).
  *
  * @example
@@ -179,6 +214,7 @@ const CRITICAL_SCREENS: readonly (readonly [string, string])[] = [
   ["src/components/pos/cart-panel.tsx", "panier — panneau (bureau)"],
   ["src/components/pos/cart-bottom-sheet.tsx", "panier — Bottom Sheet (mobile)"],
   ["src/components/pos/cart-line-item.tsx", "panier — ligne de panier"],
+  ["src/components/pos/cart-line-popover.tsx", "panier — modale de ligne (qté · remise · note)"],
   ["src/components/pos/ticket-actions-bar.tsx", "/pos — barre d'actions ticket"],
   ["src/components/pos/payment-modal.tsx", "/pos — modale d'encaissement"],
   ["src/components/pos/pin-manager-dialog.tsx", "/pos — modale PIN Manager"],
@@ -222,15 +258,68 @@ const COVERAGE_DEPOSITS: readonly (readonly [string, string])[] = [
 ];
 
 /**
- * Relevé **de référence** — état du garde-fou **avant** l'extension de la
- * phase 11 (`P11.4`).
+ * Fichier de la **modale de ligne** du panier — `FCT-305`, `RG-014`,
+ * `RG-009`, `AD-06`.
  *
- * Ces deux valeurs sont **informatrices** : elles servent à **rapporter** le
- * **delta** (avant / après) dans la sortie. Elles ne sont **jamais**
+ * La modale est **rendue dans un portail** (`document.body`) : elle est
+ * hors du gabarit de l'écran, mais son fichier reste dans le périmètre
+ * du garde-fou (`src/components/pos`).
+ */
+const LINE_MODAL_FILE = "src/components/pos/cart-line-popover.tsx";
+
+/**
+ * Nombre **minimal** de cibles tactiles attendues dans la modale de ligne.
+ *
+ * Le seuil est un **plancher** : il empêche une cible de **disparaître**
+ * du relevé (une suppression Passerait inaperçue si le seuil était
+ * pris à l'identique). La valeur relevée est **rapportée** dans la sortie.
+ */
+const LINE_MODAL_MIN_TARGETS = 12;
+
+/**
+ * Composition **minimale** attendue de la modale de ligne.
+ *
+ * `Button` (fermer · `−` · `+` · prix de détail · `%` · FCFA · −5 % ·
+ * −10 % · appliquer) · `Input` (quantité · remise) · `textarea` (note).
+ */
+const LINE_MODAL_MIN_COMPOSITION: readonly (readonly [string, number])[] = [
+  ["Button", 9],
+  ["Input", 2],
+  ["textarea", 1],
+];
+
+/**
+ * Affirmations **exigées** par la modale de ligne — clavier et annonce.
+ *
+ * La modale est le geste le plus fréquent après le scan : elle doit
+ * rester **utilisable au clavier** (`NFR-07`) et **annoncée** aux lecteurs
+ * d'écran.
+ */
+const LINE_MODAL_REQUIRED_MARKERS: readonly (readonly [string, string])[] = [
+  ["role=\"dialog\"", "rôle de dialogue"],
+  ["aria-modal=\"false\"", "dialogue non modal"],
+  ["aria-labelledby={titleId}", "annonce par le nom du produit"],
+  ["aria-keyshortcuts=\"+\"", "raccourci clavier « + »"],
+  ["aria-keyshortcuts=\"-\"", "raccourci clavier « − »"],
+  ["event.key === \"+\"", "traitement clavier de « + »"],
+  ["event.key === \"-\"", "traitement clavier de « − »"],
+  ["event.key === \"Enter\"", "validation par « Entrée »"],
+  ["event.key === \"Escape\"", "fermeture par « Échap »"],
+  ["aria-describedby", "annonce des aides et des erreurs"],
+  ["role=\"alert\"", "annonce des refus"],
+];
+
+/**
+ * Relevé **de référence** — état du garde-fou **avant** l'extension de
+ * la phase 11 (`P11.4`).
+ *
+ * Ces deux valeurs sont **informatrices** : elles servent à **rapporter**
+ * le **delta** (avant / après) dans la sortie. Elles ne sont **jamais**
  * opposées : seul le **relevé courant** est opposable.
  */
 const BASELINE_TARGET_COUNT = 282;
 const BASELINE_COMPLIANT_COUNT = 278;
+
 
 /** Balises JSX interactives (HTML). */
 const INTERACTIVE_TAGS = new Set([
@@ -1343,19 +1432,51 @@ const DARK_EXTRA_CONTRAST_PAIRS: readonly ContrastPair[] = [
 ];
 
 /**
- * Les **20** paires mesurées dans le **thème clair**.
+ * Les **4** paires ajoutées au **thème clair** — phase 12 (`P12.2`).
+ *
+ * Ce sont les **surfaces réelles** de la modale de ligne : le panneau
+ * (`surface-raised`), les **aides** qui le traversent
+ * (`muted-foreground`), les **refus de saisie** (`destructive-text`) et le
+ * bandeau de **dérogation invalidée** (`warning-subtle`). Elles n'étaient
+ * **pas** mesurées : le contraste de la modale était donc **supposé**.
+ */
+const LIGHT_MODAL_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  { label: "fg/surface-raised", foreground: "foreground", background: "surface-raised", minimum: AA_TEXT_RATIO },
+  { label: "atténué/surface-raised", foreground: "muted-foreground", background: "surface-raised", minimum: AA_TEXT_RATIO },
+  { label: "destructif/surface-raised", foreground: "destructive-text", background: "surface-raised", minimum: AA_TEXT_RATIO },
+  { label: "fg/alerte", foreground: "foreground", background: "warning-subtle", minimum: AA_TEXT_RATIO },
+];
+
+/**
+ * Les **4** paires ajoutées au **thème OLED** — phase 12 (`P12.2`).
+ *
+ * Mêmes surfaces que le thème clair, mesurées sur les jetons OLED
+ * réellement servis : la modale de ligne est un **écran de vente**, il
+ * est donc **aussi** mesuré en Mode ENEO.
+ */
+const DARK_MODAL_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  { label: "fg/surface-raised", foreground: "foreground", background: "surface-raised", minimum: AA_TEXT_RATIO },
+  { label: "atténué/surface-raised", foreground: "muted-foreground", background: "surface-raised", minimum: AA_TEXT_RATIO },
+  { label: "destructif/surface-raised", foreground: "destructive-text", background: "surface-raised", minimum: AA_TEXT_RATIO },
+  { label: "fg/alerte", foreground: "foreground", background: "warning-subtle", minimum: AA_TEXT_RATIO },
+];
+
+/**
+ * Les **24** paires mesurées dans le **thème clair**.
  */
 const LIGHT_CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...HISTORIC_CONTRAST_PAIRS,
   ...LIGHT_EXTRA_CONTRAST_PAIRS,
+  ...LIGHT_MODAL_CONTRAST_PAIRS,
 ];
 
 /**
- * Les **20** paires mesurées dans le **thème OLED**.
+ * Les **24** paires mesurées dans le **thème OLED**.
  */
 const DARK_CONTRAST_PAIRS: readonly ContrastPair[] = [
   ...HISTORIC_CONTRAST_PAIRS,
   ...DARK_EXTRA_CONTRAST_PAIRS,
+  ...DARK_MODAL_CONTRAST_PAIRS,
 ];
 
 /**
@@ -1537,6 +1658,34 @@ function main(): void {
   let exempt = 0;
   let resolvedLineHeights = 0;
 
+  /*
+   * Suivi **par fichier** — le contrôle dédié à la modale de ligne a besoin
+   * de savoir, pour ce fichier précis, combien de cibles sont **conformes**
+   * et combien sont **exemptées** (donc **non mesurées**).
+   */
+  const perFile = new Map<string, { compliant: number; exempt: number }>();
+
+  /**
+   * Compte une cible pour le fichier qui la porte.
+   *
+   * @param target Cible relevée.
+   * @param kind Nature du compte (« conforme » ou « exemptée »).
+   */
+  const countForFile = (
+    target: TouchTarget,
+    kind: "compliant" | "exempt",
+  ): void => {
+    const current = perFile.get(target.file) ?? { compliant: 0, exempt: 0 };
+
+    if (kind === "compliant") {
+      current.compliant += 1;
+    } else {
+      current.exempt += 1;
+    }
+
+    perFile.set(target.file, current);
+  };
+
   for (const target of targets) {
     if (target.lineHeightResolved) {
       resolvedLineHeights += 1;
@@ -1544,6 +1693,7 @@ function main(): void {
 
     if (target.notATarget || target.dynamicClass) {
       exempt += 1;
+      countForFile(target, "exempt");
       continue;
     }
 
@@ -1554,6 +1704,7 @@ function main(): void {
      */
     if (target.isCheckbox) {
       exempt += 1;
+      countForFile(target, "exempt");
       continue;
     }
 
@@ -1589,6 +1740,7 @@ function main(): void {
 
       if (computed !== null && computed >= TOUCH_SCALE_PX) {
         compliant += 1;
+        countForFile(target, "compliant");
         continue;
       }
 
@@ -1647,6 +1799,7 @@ function main(): void {
        * légitimes apparaîtraient dans les écrans des autres dépôts.
        */
       compliant += 1;
+      countForFile(target, "compliant");
       continue;
     }
 
@@ -1671,6 +1824,154 @@ function main(): void {
     }
 
     compliant += 1;
+    countForFile(target, "compliant");
+  }
+
+  /*
+   * Contrôle 2 quater — la **modale de ligne** du panier (`P12.2`).
+   *
+   * La modale est rendue dans un **portail** : elle est hors du gabarit de
+   * l'écran, et son fichier n'était **pas** dans le relevé par écran. Ce
+   * contrôle est **strict** — il vérifie que la modale est :
+   *
+   * 1. **relevée** par écran (sinon sa mesure reste invisible) ;
+   * 2. **composée** des **12** cibles attendues (planchers : une cible ne
+   *    peut pas disparaître du relevé) ;
+   * 3. **entièrement mesurée** — aucune cible **exemptée** ;
+   * 4. **conforme** — aucune anomalie sur ce fichier ;
+   * 5. **sans cible nue** (toute cible passe par une primitive) ;
+   * 6. **sans annulation du focus** (`outline-none`) ;
+   * 7. **utilisable au clavier** (`+` / `−`, `Entrée`, `Échap`) ;
+   * 8. **annoncée** (`role="dialog"`, `aria-modal="false"`, aide et refus
+   *    rattachés au champ).
+   */
+  const modalTargets = targets.filter((target) => target.file === LINE_MODAL_FILE);
+  const modalStats = perFile.get(LINE_MODAL_FILE) ?? { compliant: 0, exempt: 0 };
+  const modalFailures = failures.filter(
+    (failure) => failure.file === LINE_MODAL_FILE,
+  ).length;
+  const modalSource = readFileSync(resolve(ROOT, LINE_MODAL_FILE), "utf8");
+
+  if (!reportedFiles.has(LINE_MODAL_FILE)) {
+    failures.push({
+      kind: "modale de ligne absente du relevé par écran",
+      detail:
+        `${LINE_MODAL_FILE} — la modale de ligne doit figurer dans CRITICAL_SCREENS : ` +
+        "ses cibles seraient mesurées mais invisibles dans la sortie",
+      file: LINE_MODAL_FILE,
+    });
+  }
+
+  if (modalTargets.length < LINE_MODAL_MIN_TARGETS) {
+    failures.push({
+      kind: "modale de ligne incomplète",
+      detail:
+        `${LINE_MODAL_FILE} — ${String(modalTargets.length)} cible(s) relevée(s) ` +
+        `(${String(LINE_MODAL_MIN_TARGETS)} attendues au minimum)`,
+      file: LINE_MODAL_FILE,
+    });
+  }
+
+  for (const [tag, minimum] of LINE_MODAL_MIN_COMPOSITION) {
+    const measured = modalTargets.filter((target) => target.tag === tag).length;
+
+    if (measured < minimum) {
+      failures.push({
+        kind: "modale de ligne incomplète",
+        detail:
+          `${LINE_MODAL_FILE} — ${String(measured)} <${tag}> relevé(s) ` +
+          `(${String(minimum)} attendu(s) au minimum)`,
+        file: LINE_MODAL_FILE,
+      });
+    }
+  }
+
+  if (modalStats.exempt > 0) {
+    failures.push({
+      kind: "modale de ligne — cible non mesurée",
+      detail:
+        `${LINE_MODAL_FILE} — ${String(modalStats.exempt)} cible(s) exemptée(s) : ` +
+        "une cible de la modale doit être mesurée, jamais écartée du relevé",
+      file: LINE_MODAL_FILE,
+    });
+  }
+
+  if (modalFailures > 0) {
+    failures.push({
+      kind: "modale de ligne — cible non conforme",
+      detail:
+        `${LINE_MODAL_FILE} — ${String(modalFailures)} anomalie(s) sur les cibles de la modale`,
+      file: LINE_MODAL_FILE,
+    });
+  }
+
+  /*
+   * Aucune **cible nue** : toute cible interactive de la modale passe par
+   * une primitive du design system, dont la garantie de 48 px est posée
+   * une seule fois.
+   *
+   * **Exception — et une seule** : le champ de **note** est un `<textarea>`
+   * brut, car le design system ne livre **pas** de primitive de zone de
+   * texte. Sa hauteur n'est donc **pas héritée** : elle est **mesurée**
+   * à partir de son nombre de lignes (le contrôle tactile s'applique à elle
+   * comme aux autres). C'est pourquoi le nombre de lignes est **exigé**
+   * ci-après : sous **2** lignes, la hauteur mesurée retomberait sous
+   * 48 px — et le garde-fou le dirait.
+   */
+  for (const bare of ["<button", "<input", "<select"]) {
+    if (modalSource.includes(bare)) {
+      failures.push({
+        kind: "modale de ligne — cible nue",
+        detail:
+          `${LINE_MODAL_FILE} — « ${bare} » : une cible tactile de la modale doit ` +
+          "passer par une primitive du design system",
+        file: LINE_MODAL_FILE,
+      });
+    }
+  }
+
+  const modalRows = /<textarea[\s\S]*?rows=\{(\d+)\}/.exec(modalSource)?.[1];
+
+  if (modalRows === undefined) {
+    failures.push({
+      kind: "modale de ligne — hauteur de note inconnue",
+      detail:
+        `${LINE_MODAL_FILE} — le champ de note ne déclare pas « rows » : sa hauteur ` +
+        "ne peut pas être mesurée (cible tactile sous 48 px)",
+      file: LINE_MODAL_FILE,
+    });
+  } else if (Number(modalRows) < 2) {
+    failures.push({
+      kind: "modale de ligne — hauteur de note insuffisante",
+      detail:
+        `${LINE_MODAL_FILE} — « rows={${modalRows}} » : la hauteur mesurée du champ de ` +
+        `note est ${String(Number(modalRows) * 22 + 12)} px (48 px attendus)`,
+      file: LINE_MODAL_FILE,
+    });
+  }
+
+  /*
+   * Le **focus visible** ne peut pas être **annulé** dans la modale : la
+   * règle `:focus-visible` est globale, un `outline-none` local la
+   * neutraliserait.
+   */
+  if (modalSource.includes("outline-none")) {
+    failures.push({
+      kind: "modale de ligne — focus annulé",
+      detail:
+        `${LINE_MODAL_FILE} — « outline-none » : la modale annule l'anneau de focus global`,
+      file: LINE_MODAL_FILE,
+    });
+  }
+
+  for (const [marker, description] of LINE_MODAL_REQUIRED_MARKERS) {
+    if (!modalSource.includes(marker)) {
+      failures.push({
+        kind: "modale de ligne — exigence absente",
+        detail: `${LINE_MODAL_FILE} — ${description} (« ${marker} ») a disparu`,
+        file: LINE_MODAL_FILE,
+      });
+    }
   }
 
   /* Contrôle 3 — les contrastes AA du design system. */
@@ -1903,6 +2204,20 @@ function main(): void {
   );
 
   /*
+   * La modale de ligne est **relevée** comme un écran à part entière : ses
+   * **12** cibles sont annoncées avec leur composition, pour qu'une cible
+   * disparue ou non mesurée soit **visible** dans la sortie.
+   */
+  const modalComposition = LINE_MODAL_MIN_COMPOSITION.map(
+    ([tag]) =>
+      `${String(modalTargets.filter((target) => target.tag === tag).length)} ${tag}`,
+  ).join(" · ");
+
+  console.log(
+    `  Modale de ligne      : ${String(modalTargets.length)} cible(s) · ${String(modalStats.compliant)} conforme(s) · ${String(modalStats.exempt)} exemptée(s) · ${String(modalFailures)} anomalie(s) · composition ${modalComposition}`,
+  );
+
+  /*
    * Le **delta** de couverture est rapporté : la référence « avant »
    * (hors-ligne non mesuré) est **informatrice**, seul le relevé courant est
    * opposable.
@@ -1959,7 +2274,7 @@ function main(): void {
   }
 
   console.log(
-    "quality:a11y — 0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée, densité compacte exclue des cibles tactiles.",
+    "quality:a11y — 0 anomalie : cibles ≥ 48 px en hauteur comme en largeur, contrastes AA, structure « une main » préservée, densité compacte exclue des cibles tactiles, modale de ligne relevée et conforme.",
   );
 }
 

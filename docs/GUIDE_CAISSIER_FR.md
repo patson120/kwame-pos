@@ -212,11 +212,17 @@ Code-barres reconnu », « Correspondance par le début du nom »,
 Deux raccourcis existent : « Remise −5 % » (`pos.cart.quickDiscountFive`) et
 « Remise −10 % » (`pos.cart.quickDiscountTen`).
 
+La **modale de ligne** — sa validation, ses refus et ce qu'elle confirme —
+est décrite au § 6.6 « Modifier une ligne ».
+
 ### 6.3 La note de ligne
 
 Le champ « Note » (`pos.cart.note`) sert à écrire une information libre sur
 la ligne — livraison, préférence, embargo. L'aide est « Note libre :
 livraison, préférence, embargo… » (`pos.cart.noteHint`).
+
+La saisie de la note dans la **modale de ligne** est décrite au § 6.6
+« Modifier une ligne ».
 
 ### 6.4 La remise de ticket
 
@@ -237,6 +243,148 @@ Le **retour au prix de détail** est une action sensible : il exige la
 validation du PIN Manager (section 8). Après validation, l'écran affiche
 « Prix de détail appliqué (autorisé) — {price} »
 (`pos.wholesale.detailPriceBadge`).
+
+### 6.6 Modifier une ligne
+
+Toucher une ligne du panier ouvre sa **modale** : quantité, remise, note.
+C'est le geste le plus fréquent après le scan — la modale suit la ligne au
+défilement et reste **bornée** dans la fenêtre.
+
+#### 6.6.1 Ouvrir et fermer la modale
+
+- Toucher la ligne ouvre sa modale ; la ligne porte alors
+  `aria-haspopup="dialog"`, et le bouton de suppression de la ligne reste à
+  portée.
+- La modale est **non modale** : le reste de l'écran reste utilisable, et elle
+  passe **sous** le PIN Manager — elle ne le recouvre jamais.
+- Pour la fermer : le bouton « Fermer » (`pos.cart.closePopover`), la touche
+  `Échap`, ou un clic **hors** de la modale. Un clic **dans** la modale ne la
+  ferme pas.
+- Le focus **entre** dans la modale (champ quantité) et **revient** sur la
+  ligne à la fermeture.
+
+#### 6.6.2 La quantité
+
+- Le champ « Quantité » (`pos.cart.quantity`) accepte les décimales.
+- Le pas des boutons « Diminuer la quantité » (`pos.cart.quantityDecrease`)
+  et « Augmenter la quantité » (`pos.cart.quantityIncrease`) **suit l'unité
+  de vente** : 0,1 pour un article au poids ou au litre, 1 pour un article à
+  l'unité. L'aide l'annonce : « Unité de vente : {unit} — pas de {step}
+  {unit}. » (`pos.cart.linePopover.quantityHint`).
+- Au clavier : `+` et `−` ajustent la quantité, `Entrée` valide la saisie.
+- Une saisie illisible est **refusée** et signalée dans le champ :
+  « Quantité refusée : saisissez un nombre supérieur à zéro. »
+  (`pos.cart.linePopover.errors.invalidQuantity`).
+
+#### 6.6.3 La remise de ligne (FCFA ou %)
+
+1. Choisir le mode : « Remise en % » (`pos.cart.discountPercent`) ou
+   « Remise en FCFA » (`pos.cart.discountAmount`).
+2. Saisir la valeur dans « Valeur de la remise » (`pos.cart.discountValue`).
+3. « Appliquer » (`pos.cart.linePopover.apply`) est **l'action principale
+   unique** de la modale : les autres boutons sont des aides ou des
+   raccourcis.
+4. Deux raccourcis sont proposés : « Remise −5 % »
+   (`pos.cart.quickDiscountFive`) et « Remise −10 % »
+   (`pos.cart.quickDiscountTen`).
+
+La saisie est **vérifiée sur place**, avant d'être appliquée — le refus est
+**local** et **rattaché au champ** :
+
+- saisie vide : « Saisie refusée : saisissez une remise. »
+  (`pos.cart.linePopover.errors.empty`) ;
+- saisie illisible : « Saisie refusée : saisissez un nombre, virgule décimale
+  acceptée. » (`pos.cart.linePopover.errors.invalidFormat`) ;
+- deux séparateurs décimaux : « Saisie refusée : un seul séparateur décimal
+  est accepté. » (`pos.cart.linePopover.errors.multipleSeparators`) ;
+- pourcentage hors de 0–100 : « Saisie refusée : le pourcentage doit être
+  compris entre 0 et 100. »
+  (`pos.cart.linePopover.errors.percentOutOfRange`) ;
+- montant en FCFA supérieur au total de la ligne : « Saisie refusée : la
+  remise ne peut pas dépasser le total de la ligne ({amount}). »
+  (`pos.cart.linePopover.errors.exceedsLine`).
+
+Une remise refusée **sur place** laisse la saisie **en place** : il suffit de
+la corriger et de réappliquer.
+
+#### 6.6.4 La note
+
+Le champ « Note » (`pos.cart.note`) sert à écrire une information libre sur
+la ligne — livraison, préférence, embargo. L'aide est « Note libre :
+livraison, préférence, embargo… » (`pos.cart.noteHint`). La note est
+**validée à la sortie du champ** : elle n'est jamais tronquée au premier
+espace.
+
+#### 6.6.5 Ce que la modale confirme
+
+Un bloc « État appliqué » (`pos.cart.linePopover.appliedTitle`) dit ce qui est
+**réellement en vigueur** — et non ce qui est en train d'être saisi :
+
+- « Quantité appliquée : {quantity} {unit} »
+  (`pos.cart.linePopover.appliedQuantity`) ;
+- « Remise appliquée : {discount} »
+  (`pos.cart.linePopover.appliedDiscount`), avec la remise **effective** et
+  son mode : « aucune » (`pos.cart.linePopover.discountNone`),
+  « −{percent} % ({amount}) » (`pos.cart.linePopover.discountPercentValue`)
+  ou « −{amount} » (`pos.cart.linePopover.discountAmountValue`).
+
+Le « Total de la ligne » (`pos.cart.linePopover.totalTitle`) est le total
+**après** remise ; le total **avant** remise n'est affiché que s'il diffère :
+« Total avant remise : {amount} »
+(`pos.cart.linePopover.totalBeforeDiscount`).
+
+#### 6.6.6 Le prix de gros et la dérogation
+
+Dans la modale d'une ligne au **prix de gros**, le badge « Prix gros appliqué
+— {price} » (`pos.wholesale.badge`) et le prix de détail
+(`pos.wholesale.detailPrice`) restent visibles, et un bouton permet de
+**revenir au prix de détail** (`pos.cart.detailPriceButton`) : c'est une
+action sensible, elle exige le PIN Manager (section 8) et son refus reste
+affiché.
+
+Une fois la dérogation accordée, la modale affiche « Prix de détail
+appliqué (autorisé) — {price} » (`pos.wholesale.detailPriceBadge`) et
+« Prix de détail autorisé par {manager} »
+(`pos.wholesale.detailPriceAuthorized`).
+
+Si la **quantité** change, l'autorisation ne vaut **plus** : la ligne revient
+au prix de gros automatique et la modale le signale
+(`pos.wholesale.detailPriceInvalidated`).
+
+#### 6.6.7 Une remise supérieure à 10 % et le PIN Manager
+
+La limite de **10 %** (`RG-009`) n'est pas tranchée par la modale : une
+remise de 15 % est saisie normalement, puis **refusée par le panier**, qui
+demande la validation du **PIN Manager** (section 8). Le refus reste
+**affiché** dans la modale — il n'est jamais silencieux — et la saisie est
+**conservée**.
+
+Une remise ne peut pas non plus rendre le **total de la ligne négatif** :
+la remise est bornée au total de la ligne, quelle que soit la voie par
+laquelle elle est appliquée (modale, geste, reprise de ticket).
+
+#### 6.6.8 Le geste de coupure et son pendant clavier
+
+Le **swipe** sur une ligne est un chemin **alternatif** — jamais l'unique
+chemin :
+
+- **swipe vers la droite** → **remise rapide** : −5 % au premier geste, −10 %
+  au second (l'action est annoncée « Remise », `pos.swipe.discountAction`) ;
+- **swipe vers la gauche** → **suppression** de la ligne (« Supprimer »,
+  `pos.swipe.deleteAction`) ;
+- un geste **vertical** n'est jamais un geste : il fait défiler la liste.
+
+Le pendant **clavier** de chaque geste est toujours disponible dans la
+modale : les boutons « Diminuer la quantité » / « Augmenter la quantité »
+(`pos.cart.quantityDecrease`, `pos.cart.quantityIncrease`) et les boutons de
+remise rapide « Remise −5 % » / « Remise −10 % » (`pos.cart.quickDiscountFive`,
+`pos.cart.quickDiscountTen`). La suppression, elle, a son propre bouton sur
+la ligne. Les gestes peuvent être **désactivés** depuis le panneau du
+panier (`pos.cart.gesturesToggle`).
+
+Les raccourcis de la modale sont rappelés en bas de l'écran : « Raccourcis :
++ et − pour la quantité, Entrée pour appliquer, Échap pour fermer. »
+(`pos.cart.linePopover.shortcuts`).
 
 ---
 

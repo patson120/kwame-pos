@@ -34,13 +34,14 @@
 | Mesure | Valeur |
 | :--- | ---: |
 | Répertoires d'écrans critiques contrôlés | **6** (`src/components/offline` est entré dans le périmètre le **2026-12-21**) |
-| Écrans critiques du geste de vente couverts | **23** (+ **7** écrans hors-ligne relevés par écran) |
+| Écrans critiques du geste de vente couverts | **24** (+ **7** écrans hors-ligne relevés par écran + la **modale de ligne**, relevée par écran le **2026-12-22**) |
 | Cibles interactives relevées | **292** |
 | Cibles **conformes** (≥ 48 px garantis, en hauteur comme en largeur) | **288** |
 | Cibles **non-cibles / exemptées** (champ caché, classe dynamique, case à cocher dont la cible est le `<label>`) | **4** |
 | **Réserves de largeur** | **0** — une largeur non garantie est une **anomalie bloquante** (sortie **1**), pas une réserve |
 | **Cibles < 48 px** (hauteur ou largeur) | **0** |
-| Couples texte/fond mesurés | **40** (2 thèmes × **20** paires) |
+| **Modale de ligne** (rendue dans un **portail**) | **12** cibles · **12** conformes · **0** exemptée · **0** anomalie — composition **9** `Button` · **2** `Input` · **1** `textarea` |
+| Couples texte/fond mesurés | **48** (2 thèmes × **24** paires) |
 | Couples sous **AA** | **0** |
 | Régions de **densité compacte** contrôlées | **9** · **0** cible tactile servie par une ligne de 36 px |
 | Rôles typographiques (`type-*`) vérifiés | **6 / 6** déclarés dans `src/app/globals.css` |
@@ -167,6 +168,7 @@ densité compacte).
 | panier — panneau (bureau) · `src/components/pos/cart-panel.tsx` | **liste vide** (3 cibles) | idem | panneau latéral, actions à droite | ✅ |
 | panier — Bottom Sheet (mobile) · `src/components/pos/cart-bottom-sheet.tsx` | **liste vide** (1 cible) | idem | feuille basse `h-[75vh]`, ouverte **sans quitter** `/pos` | ✅ |
 | panier — ligne de panier · `src/components/pos/cart-line-item.tsx` | **liste vide** (2 cibles) | idem | ligne `min-h-touch`, popover de ligne | ✅ |
+| panier — **modale de ligne** (quantité · remise · note) · `src/components/pos/cart-line-popover.tsx` | **liste vide** (**12** cibles — **9** `Button` · **2** `Input` · **1** `textarea` — relevé `P12.2`) | idem — **4** surfaces **mesurées** (`surface-raised` · `muted-foreground` · `destructive-text` · `warning-subtle`) | modale **non modale** rendue dans un **portail** : elle suit la ligne au défilement, reste **bornée** dans la fenêtre et passe **sous** le PIN Manager ; clavier `+` / `−`, `Entrée`, `Échap` | ✅ |
 | `/pos` — barre d'actions ticket · `src/components/pos/ticket-actions-bar.tsx` | **liste vide** (2 cibles) | idem | actions regroupées en bas | ✅ |
 | `/pos` — modale d'encaissement · `src/components/pos/payment-modal.tsx` | **liste vide** (2 cibles) | idem | modale **superposée**, ne quitte pas la caisse | ✅ |
 | `/pos` — modale PIN Manager · `src/components/pos/pin-manager-dialog.tsx` | **liste vide** (4 cibles) | idem | modale **superposée** (`SEC-02`), clavier PIN à **80 px** | ✅ |
@@ -191,6 +193,14 @@ densité compacte).
 | en-tête — bascule ENEO Outage · `src/components/offline/eneo-mode-toggle.tsx` | **liste vide** (1 cible) | idem | action unique dans l'en-tête | ✅ |
 | en-tête — indicateur réseau · `src/components/offline/network-indicator.tsx` | **liste vide** (0 cible) | idem | **état** (pas une action) — `role="status"`, `aria-live="polite"` | ✅ |
 | `/pos` — bandeau réseau · `src/components/offline/offline-network-banner.tsx` | **liste vide** (0 cible) | idem | **état** — aucun geste tactile | ✅ |
+
+> **La modale de ligne est entrée dans le périmètre le 2026-12-22**
+> (sous-lot `P12.2`) : elle est rendue dans un **portail**, hors du gabarit
+> de l'écran, mais son fichier reste dans le périmètre `src/components/pos`.
+> Ses **12** cibles sont **mesurées** et **conformes** (≥ **48 px** en
+> hauteur **comme** en largeur, contrastes **AA** sur ses **4** surfaces
+> réelles, focus **non annulé**) — détail des **4** mutations de l'extension :
+> § 7.6.
 
 > **Les écrans hors-ligne sont entrés dans le périmètre le 2026-12-21**
 > (sous-lot `P11.4`) : la couche hors-ligne est le **chemin de vente
@@ -227,7 +237,7 @@ densité compacte).
 
 ## 4. Contrastes AA — mesures WCAG 2.1
 
-Les **36** couples (**18** par thème) sont mesurés sur les jetons réellement
+Les **48** couples (**24** par thème) sont mesurés sur les jetons réellement
 servis, dans les **deux** thèmes. Seuils : **4,5:1** pour le texte, **3:1**
 pour les composants graphiques (WCAG 1.4.11).
 
@@ -255,6 +265,10 @@ pour les composants graphiques (WCAG 1.4.11).
 | anneau de focus / surface 2 (composant) | — | **7,76** | 3,0 | ✅ |
 | texte destructif / fond discret rouge | **5,04** | **5,69** | 4,5 | ✅ |
 | bordure / surface 2 (composant) | **3,28** | **3,23** | 3,0 | ✅ |
+| texte principal / surface surélevée | **17,07** | **16,58** | 4,5 | ✅ |
+| texte atténué / surface surélevée | **5,61** | **8,77** | 4,5 | ✅ |
+| texte destructif / surface surélevée | **5,83** | **6,14** | 4,5 | ✅ |
+| texte principal / fond d'alerte | **15,25** | **12,21** | 4,5 | ✅ |
 
 **Aucun couple sous le seuil.** Le thème OLED (Mode ENEO, `UI-09`) est
 **contrôlé au même niveau** que le thème clair.
@@ -290,9 +304,27 @@ pour les composants graphiques (WCAG 1.4.11).
 > **les deux** thèmes : le garde-fou retrouve sa **symétrie** (**20 / 20**).
 >
 > Les valeurs de ce tableau sont celles **du jour** (`P10.4` + correction du
-> **2026-12-21**) : les jetons du thème clair ont été **re-tokenisés** par
-> `P10.1` (neutres froids, `220`), d'où l'écart avec le relevé du
-> 30/11/2026.
+> **2026-12-21** + extension de la phase 12 du **2026-12-22**) : les jetons du
+> thème clair ont été **re-tokenisés** par `P10.1` (neutres froids, `220`),
+> d'où l'écart avec le relevé du 30/11/2026.
+>
+> **Les 4 paires ajoutées par thème le 2026-12-22 (phase 12 — `P12.2`).**
+> Le garde-fou passe de **20** à **24** paires par thème (**48** mesures) :
+> ce sont les **surfaces réelles** de la **modale de ligne** du panier — le
+> panneau (`surface-raised`), les **aides** qui le traversent
+> (`muted-foreground`), les **refus de saisie** (`destructive-text`) et le
+> bandeau de **dérogation invalidée** (`warning-subtle`). Le contraste de la
+> modale n'était **pas** mesuré : il était **supposé**.
+>
+> | Couple | Thème clair | Thème OLED | Seuil |
+> | :--- | ---: | ---: | ---: |
+> | `foreground` / `surface-raised` | **17,07:1** | **16,58:1** | 4,5 |
+> | `muted-foreground` / `surface-raised` | **5,61:1** | **8,77:1** | 4,5 |
+> | `destructive-text` / `surface-raised` | **5,83:1** | **6,14:1** | 4,5 |
+> | `foreground` / `warning-subtle` | **15,25:1** | **12,21:1** | 4,5 |
+>
+> Les **20** paires précédentes sont **conservées à l'identique** (mêmes
+> jetons, mêmes seuils) : le garde-fou **ajoute**, il ne **relâche** rien.
 
 ---
 
@@ -314,7 +346,7 @@ pour les composants graphiques (WCAG 1.4.11).
 | **Modale PIN Manager superposée** : le caissier **ne quitte jamais** l'écran de caisse (`SEC-02`) | `src/components/pos/pin-manager-dialog.tsx` — contrôle structurel du garde-fou |
 | **Clavier PIN à grandes touches** (80 px de hauteur) | `src/components/ui/pin-pad.tsx` (`min-h-20`) — contrôle structurel du garde-fou |
 | **Aucun geste obligatoire** : chaque geste a un **équivalent bouton** | swipe de ligne → bouton de suppression (`src/components/pos/cart-line-item.tsx`) et boutons de remise rapide 5 % / 10 % (`src/components/pos/cart-line-popover.tsx`) ; gestures de ticket → barre d'actions (`src/components/pos/ticket-actions-bar.tsx`) |
-| **Contrastes AA** dans les deux thèmes | § 4 — **40/40** couples conformes (**20** par thème) |
+| **Contrastes AA** dans les deux thèmes | § 4 — **48/48** couples conformes (**24** par thème) |
 | **Focus visible** au clavier (navigation au clavier) | `src/app/globals.css` — `:focus-visible` avec contour de 2 px **et** halo de 4 px (règle globale unique) |
 
 ### 5.2 Ce qui relève de l'**ergonomie humaine** (réserve)
@@ -383,9 +415,9 @@ densité) et un code de sortie **0** (conforme) ou **1** (anomalie).
 > | Héritage de la garantie de primitive | **690** faux positifs (une balise auto-fermante `<Button … />` était comptée comme une primitive ouverte) | **comptage de profondeur** exact : la garantie de 48 px n'est plus héritée **par erreur** |
 >
 > Le dernier point est un **durcissement** : le champ de note de ligne
-> (`src/components/pos/cart-line-popover.tsx:477`) n'héritait plus d'une
+> (`src/components/pos/cart-line-popover.tsx:841`) n'héritait plus d'une
 > garantie qu'il n'a pas ; sa hauteur est désormais **mesurée** —
-> **56 px** (2 lignes × 22 px + 12 px de padding), grâce à la résolution du
+> **78 px** (3 lignes × 22 px + 12 px de padding), grâce à la résolution du
 > rôle `type-body` → `--leading-body`. Le relevé reste à **0 anomalie**.
 >
 > ### 7.0 Le delta du **2026-12-21** — les deux paires corrigées, **mesurées**
@@ -437,7 +469,7 @@ modifications du sous-lot `P7.3`, inchangées).
 | `M-A11Y-6` | Le **texte atténué** du thème OLED s'assombrit (`src/app/globals.css`, `--muted-foreground` 72 % → 40 %) | Contrôle **3** — *contraste sous AA* | `npm run quality:a11y` → **ÉCHEC**, **4** anomalies : `muted-foreground / muted` (couple historique) **et** `muted-foreground / background`, `… / card`, `… / secondary` (**3 couples ajoutés**) |
 | `M-A11Y-7` | Une **cible tactile** est servie par la hauteur de ligne **compacte** : `<button className="min-h-row">` inséré dans une région `data-density="compact"` (`src/components/audit/anomaly-report.tsx`) | Contrôle **5** — *cible tactile servie par la densité compacte* | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[cible tactile servie par la densité compacte] src/components/audit/anomaly-report.tsx:86 — <button> prend sa hauteur dans la hauteur de ligne compacte (36 px < 48 px)` |
 | `M-A11Y-8` | Une **cible tactile** est placée dans une région compacte **sans garantie propre** de 48 px : `<button className="px-3">` (même emplacement) | Contrôle **5** — *cible tactile servie par la densité compacte* | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[cible tactile servie par la densité compacte] src/components/audit/anomaly-report.tsx:86 — <button> est dans une région « data-density="compact" » sans garantie propre de 48 px` |
-| `M-A11Y-9` | Le champ de note de ligne perd une ligne (`src/components/pos/cart-line-popover.tsx:479`, `rows={2}` → `rows={1}`) | Contrôle **2** — *cible tactile sous 48 px* (la hauteur est désormais **mesurée**, elle n'est plus héritée par erreur) | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[cible tactile sous 48 px] src/components/pos/cart-line-popover.tsx:477 — <textarea> garantit une hauteur de 34 px` (1 ligne × 22 px + 12 px de padding) |
+| `M-A11Y-9` | Le champ de note de ligne perd une ligne (`src/components/pos/cart-line-popover.tsx:843`, `rows={3}` → `rows={1}`) | Contrôle **2** — *cible tactile sous 48 px* (la hauteur est désormais **mesurée**, elle n'est plus héritée par erreur) | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[cible tactile sous 48 px] src/components/pos/cart-line-popover.tsx:841 — <textarea> garantit une hauteur de 34 px` (1 ligne × 22 px + 12 px de padding) |
 
 **Retour à l'état conforme** : les **5** mutations ont été **retirées**
 (`git status` ne porte que les **4** fichiers du sous-lot : le garde-fou et
@@ -460,10 +492,10 @@ les **3** preuves adaptées) et `npm run quality:a11y` → **0 anomalie**.
 
 | # | Objet de la garantie | Ce qui est désormais **opposable** | Contrôle | Dents |
 | :--- | :--- | :--- | :--- | :--- |
-| `G1` | **Couples de contraste** | **40** paires mesurées (**20** par thème) sur les jetons **réellement servis** — les **11** paires historiques sont **inchangées** (mêmes jetons, mêmes seuils) : le garde-fou **ne relâche rien**, il **ajoute** **29** mesures | Contrôle **3** | `M-A11Y-5` (anneau de focus clair : **2** anomalies, dont un couple **ajouté**) · `M-A11Y-6` (texte atténué OLED : **4** anomalies, dont **3** couples **ajoutés**) · `M-A11Y-10` et `M-A11Y-11` (les **2** couples corrigés le **2026-12-21**, § 7.4) |
+| `G1` | **Couples de contraste** | **48** paires mesurées (**24** par thème) sur les jetons **réellement servis** — les **11** paires historiques sont **inchangées** (mêmes jetons, mêmes seuils) : le garde-fou **ne relâche rien**, il **ajoute** **37** mesures | Contrôle **3** | `M-A11Y-5` (anneau de focus clair : **2** anomalies, dont un couple **ajouté**) · `M-A11Y-6` (texte atténué OLED : **4** anomalies, dont **3** couples **ajoutés**) · `M-A11Y-10` et `M-A11Y-11` (les **2** couples corrigés le **2026-12-21**, § 7.4) · `M-A11Y-15` (jeton atténué clair dégradé : **5** anomalies, dont la **nouvelle** paire `muted-foreground / surface-raised`, § 7.6) |
 | `G2` | **Rôles typographiques** | Les **6** rôles `type-*` (`display` · `title` · `heading` · `body` · `label` · `caption`) doivent être **déclarés** dans `src/app/globals.css`, avec leurs jetons `--text-<rôle>` / `--leading-<rôle>` : un rôle **retiré** du design system fait **échouer** le garde-fou | Contrôle **1** | — (l'absence d'un rôle est un **échec** direct : les **6** anomalies « rôle typographique absent » sont levées en réintroduisant les **6** déclarations) |
 | `G3` | **Densité compacte** | La hauteur de ligne **compacte** (36 px) et la **confortable** (48 px) sont lues dans la feuille de style ; **9** régions compactes sont relevées et **aucune** cible tactile ne peut y être servie — ni en prenant sa hauteur dans la hauteur de ligne, ni sans garantie **propre** de 48 px | Contrôle **5** | `M-A11Y-7` (cible servie par la hauteur de ligne compacte) · `M-A11Y-8` (cible en région compacte sans garantie propre) |
-| `G4` | **Héritage de la garantie de primitive** | La garantie de 48 px n'est **plus héritée par erreur** : une balise **auto-fermante** (`<Button … />`) n'ouvre **pas** de primitive. Les **690** faux positifs du comptage hereditaire sont **supprimés** ; le champ de note de ligne (`src/components/pos/cart-line-popover.tsx:477`) est désormais **mesuré** — **56 px** | Contrôle **2** | `M-A11Y-9` (champ multi-lignes amputé d'une ligne : hauteur mesurée à **34 px**) |
+| `G4` | **Héritage de la garantie de primitive** | La garantie de 48 px n'est **plus héritée par erreur** : une balise **auto-fermante** (`<Button … />`) n'ouvre **pas** de primitive. Les **690** faux positifs du comptage hereditaire sont **supprimés** ; le champ de note de ligne (`src/components/pos/cart-line-popover.tsx:841`) est désormais **mesuré** — **78 px** | Contrôle **2** | `M-A11Y-9` (champ multi-lignes amputé d'une ligne : hauteur mesurée à **34 px**) |
 
 > **Ce que cette couche ne change pas.** Les **verdicts** restent les mêmes :
 > **0** cible sous 48 px en hauteur comme en largeur, **0** réserve de largeur,
@@ -522,6 +554,48 @@ les **3** preuves adaptées) et `npm run quality:a11y` → **0 anomalie**.
 > désormais **échouer** le garde-fou. Les **seuils** n'ont pas été abaissés
 > pour les faire mordre : ce sont les **contrôles** qui ont été **ajoutés**.
 
+### 7.6 La **modale de ligne** — contrôle dédié (2026-12-22, phase 12)
+
+> **Ce que cette extension est.** La **modale de ligne** du panier
+> (`src/components/pos/cart-line-popover.tsx` — `FCT-305`, `RG-014`,
+> `RG-009`, `AD-06`) est rendue dans un **portail** (`document.body`) : elle
+> est **hors du gabarit** de l'écran, mais son fichier reste dans le
+> périmètre `src/components/pos`. Ses **12** cibles (9 `Button` · 2 `Input` ·
+> 1 `textarea`) étaient **mesurées** dans le total global, mais **absentes
+> du relevé par écran** : leur mesure était donc **invisible** — c'est-à-dire
+> **non contrôlée** au sens du contrôle de couverture.
+
+| Contrôle | Ce qu'il exige | Conséquence d'un écart |
+| :--- | :--- | :--- |
+| **8** — *relevé par écran* | la modale figure dans `CRITICAL_SCREENS` | ses **12** cibles redeviennent **invisibles** |
+| **8** — *planchers de composition* | **≥ 12** cibles, dont **≥ 9** `Button`, **≥ 2** `Input`, **≥ 1** `textarea` | une cible **disparaît** du relevé |
+| **8** — *mesure* | **0** cible **exemptée** | une cible échappe à la mesure |
+| **8** — *conformité* | **0** anomalie sur le fichier | une cible sous **48 px** ou sans largeur garantie |
+| **8** — *cible nue* | **ni** `<button>`, **ni** `<input>`, **ni** `<select>` | une cible perd la garantie de la primitive |
+| **8** — *focus* | **ni** `outline-none` | l'anneau de focus global est **annulé** |
+| **8** — *clavier et annonce* | `role="dialog"` · `aria-modal="false"` · `aria-labelledby` · `aria-keyshortcuts="+"` / `"-"` · `Entrée` · `Échap` · `aria-describedby` · `role="alert"` | la modale n'est plus **utilisable au clavier** ni **annoncée** |
+| **8** — *hauteur du champ de note* | `rows ≥ 2` | la hauteur mesurée retombe sous **48 px** |
+
+| Mutation | Régression introduite | Contrôle qui doit mordre | Exécution constatée |
+| :--- | :--- | :--- | :--- |
+| `M-A11Y-15` | Le jeton `--muted-foreground` du thème clair est dégradé (`220 9% 42%` → `220 9% 58%`) | Contrôle **3** — *contraste sous AA* | `npm run quality:a11y` → **ÉCHEC**, **5** anomalies, dont `[contraste sous AA] clair — muted-foreground / surface-raised = 3.17:1 (minimum 4.5:1)` — la **nouvelle** paire de la modale |
+| `M-A11Y-16` | Le champ de note perd une ligne (`rows={3}` → `rows={1}`) | Contrôle **2** + contrôle **8** | `npm run quality:a11y` → **ÉCHEC**, **3** anomalies : `[cible tactile sous 48 px] src/components/pos/cart-line-popover.tsx:841 — <textarea> garantit une hauteur de 34 px` · `[modale de ligne — cible non conforme]` · `[modale de ligne — hauteur de note insuffisante]` |
+| `M-A11Y-17` | Le raccourci clavier `+` est retiré (`aria-keyshortcuts="+"`) | Contrôle **8** — *clavier* | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[modale de ligne — exigence absente] src/components/pos/cart-line-popover.tsx — raccourci clavier « + » (« aria-keyshortcuts="+" ») a disparu` |
+| `M-A11Y-18` | Un `focus:outline-none` est ajouté sur un bouton de la modale | Contrôle **8** — *focus* | `npm run quality:a11y` → **ÉCHEC**, 1 anomalie : `[modale de ligne — focus annulé] src/components/pos/cart-line-popover.tsx — « outline-none » : la modale annule l'anneau de focus global` |
+
+**Retour à l'état conforme** : les **4** mutations ont été **retirées** et
+**restaurées octet pour octet** (empreinte `md5sum` identique à l'état
+initial) ; `npm run quality:a11y` → **0 anomalie**, **292** cibles relevées,
+**288** conformes, **12** cibles de la modale **12/12** conformes (§ 9).
+
+> **Ce que ce contrôle ne prouve pas.** Le garde-fou est **statique** : il lit
+> le code livré et la feuille de style, il n'ouvre **aucun** navigateur. Le
+> **rendu réel** de la modale (positionnement, superposition du PIN Manager,
+> focus visible à l'écran) et le **parcours clavier** se relèvent **sur poste
+> réel** — ils **portent sur l'ergonomie**, pas sur la conformité. Cette
+> réserve est **consignée** (`docs/SIGNOFF.md` § 3.11) et **n'est pas**
+> simulée.
+
 
 ## 8. Anomalies et points à valider
 
@@ -551,13 +625,14 @@ densité compacte.
 
 | Contrôle | Résultat |
 | :--- | :--- |
-| `npm run quality:a11y` | **0 anomalie** — **292** cibles relevées · **288** conformes · **4** exemptées · **0** réserve de largeur · **40/40** couples de contraste ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles typographiques déclarés · **couverture hors-ligne** : **10** cibles mesurées |
+| `npm run quality:a11y` | **0 anomalie** — **292** cibles relevées · **288** conformes · **4** exemptées · **0** réserve de largeur · **48/48** couples de contraste ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **6/6** rôles typographiques déclarés · **couverture hors-ligne** : **10** cibles mesurées · **modale de ligne** : **12** cibles · **12** conformes · **0** exemptée · **0** anomalie |
 | Relevé de l'écran `/debts` | **3** cibles — sélecteur de tri, bouton « Fiche client », bouton « Encaisser un remboursement » (`P7.2`) — **0** sous 48 px, **0** réserve de largeur |
 | Preuve `P7.3` | `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`, serveur de production) |
 | Preuve de contraste | `src/lib/__tests__/design-system-contrast.test.ts` — **36** paires recalculées (**19** clair + **17** OLED) + **12** alias de rôle vérifiés |
+| Preuve de la modale de ligne | `src/lib/__tests__/p12-line-popover.test.ts` — **20** cas (dont **3** de garde-fou : relevé des **12** cibles, contrastes des surfaces, contrôle dédié câblé) |
 | Contrôles structurels « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager + clavier PIN 80 px ✅ · modale d'encaissement superposée ✅ |
-| Mutations contrôlées | **14** introduites, **14** échecs constatés, **14** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4` + **2** extensions du **2026-12-21** · paires de contraste + **3** extensions de la phase 11 — § 7.5) |
-| Campagne de preuve | **46/46** itérations vertes · **296** tests joués · `db:verify` **137/137** après **chacune** · **14 min 15 s** (relevé du **2026-12-21**, phase 11) |
+| Mutations contrôlées | **18** introduites, **18** échecs constatés, **18** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4` + **2** extensions du **2026-12-21** · paires de contraste + **3** extensions de la phase 11 + **4** extensions de la phase 12 — § 7.6) |
+| Campagne de preuve | **46/46** itérations vertes · **264** tests joués · `db:verify` **137/137** après **chacune** · **7 min 07 s** (relevé du **2026-12-22**, phase 12) |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
 
 > Les livrables voisins du sous-lot sont dans `docs/DURCISSEMENT.md` (6.3) et

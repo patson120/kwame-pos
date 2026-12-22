@@ -1741,6 +1741,28 @@
       "applyDiscount": "Appliquer la remise",
       "quickDiscountFive": "Remise −5 %",
       "quickDiscountTen": "Remise −10 %",
+      "linePopover": {
+        "subtitle": "{quantity} × {price} / {unit}",
+        "quantityHint": "Unité de vente : {unit} — pas de {step} {unit}.",
+        "appliedTitle": "État appliqué",
+        "appliedQuantity": "Quantité appliquée : {quantity} {unit}",
+        "appliedDiscount": "Remise appliquée : {discount}",
+        "discountNone": "aucune",
+        "discountPercentValue": "−{percent} % ({amount})",
+        "discountAmountValue": "−{amount}",
+        "totalTitle": "Total de la ligne",
+        "totalBeforeDiscount": "Total avant remise : {amount}",
+        "apply": "Appliquer",
+        "shortcuts": "Raccourcis : + et − pour la quantité, Entrée pour appliquer, Échap pour fermer.",
+        "errors": {
+          "empty": "Saisie refusée : saisissez une remise.",
+          "invalidFormat": "Saisie refusée : saisissez un nombre, virgule décimale acceptée.",
+          "multipleSeparators": "Saisie refusée : un seul séparateur décimal est accepté.",
+          "percentOutOfRange": "Saisie refusée : le pourcentage doit être compris entre 0 et 100.",
+          "exceedsLine": "Saisie refusée : la remise ne peut pas dépasser le total de la ligne ({amount}).",
+          "invalidQuantity": "Quantité refusée : saisissez un nombre supérieur à zéro."
+        }
+      },
       "note": "Note",
       "ticketDiscount": {
         "button": "Remise ticket",

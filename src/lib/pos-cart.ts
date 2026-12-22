@@ -73,6 +73,24 @@ import type { StockLevel } from "@/lib/stock-level";
  * ({@link DetailPriceAuthorization}), de sorte que le PIN Manager n'a plus
  * qu'à produire cet objet pour que le geste devienne possible — sans que la
  * règle de prix soit réécrite.
+ *
+ * ## La remise de ligne est **bornée au sous-total** de la ligne
+ *
+ * Une remise de ligne ne peut pas **dépasser** le sous-total de la ligne :
+ * une remise qui rendrait le **total de la ligne négatif** est **refusée**
+ * (`discount-exceeds-line`). Ce plafond est un **plafond de validité** — il
+ * ne dit rien du seuil de `RG-009` (10 %), qui reste inchangé : une remise
+ * comprise entre 10 % et 100 % du sous-total est **valide**, mais elle exige
+ * toujours la validation du PIN Manager.
+ *
+ * Le plafond est décidé par **une seule porte de garde**
+ * ({@link checkLineDiscountWithinSubtotal}), commune à **toutes** les voies
+ * qui appliquent une remise de ligne (modale de ligne, swipe de remise
+ * rapide, import d'un panier, API) : aucune de ces voies ne peut donc
+ * produire un total de ligne négatif. L'invariant est **défensif** :
+ * {@link lineDiscountCents} borne en outre la remise effective au sous-total,
+ * si bien qu'un panier **importé** ou **restauré** ne peut pas non plus
+ * afficher un total négatif.
  */
 
 /** Échelle des quantités : milli-unités (`1` unité = `1 000` milli-unités). */
@@ -368,7 +386,12 @@ export interface CartProductInput {
 export interface CartTotals {
   /** Somme des totaux **bruts** des lignes (avant remise), en centimes. */
   readonly subtotalCents: number;
-  /** Somme des remises **effectives** des lignes, en centimes. */
+  /**
+   * Somme des remises **effectives** des lignes, en centimes.
+   *
+   * Chaque remise effective est **bornée au sous-total** de sa ligne : le
+   * total d'une ligne ne peut donc jamais être négatif.
+   */
   readonly lineDiscountCents: number;
   /**
    * Remise **globale** du ticket, en centimes (`FCT-308`).
@@ -392,7 +415,9 @@ export interface CartTotals {
  *   requise (`RG-009`, `AD-04`) ;
  * - `detail-price-requires-pin` : retour au prix de détail refusé, validation
  *   PIN Manager requise (`RG-008`, `AD-17.4`) ;
- * - `discount-exceeds-line` : remise supérieure au total de la ligne ;
+ * - `discount-exceeds-line` : remise supérieure au total de la ligne —
+ *   **plafond de validité** : le total d'une ligne ne peut jamais être
+ *   négatif ;
  * - `invalid-discount` : remise illisible (montant ou pourcentage) ;
  * - `invalid-ticket-discount` : remise **globale** illisible (`FCT-308`) ;
  * - `invalid-quantity` : quantité négative ou hors plafond ;
@@ -571,7 +596,48 @@ export function lineSubtotalCents(line: CartLine): number {
 }
 
 /**
+ * Calcule la remise **effective** d'un couple (sous-total, remise) — `AD-05`.
+ *
+ * ## La forme de la remise
+ *
+ * - **montant** : la remise vaut le montant demandé ;
+ * - **pourcentage** : la remise vaut le pourcentage du sous-total, arrondi au
+ *   centime (le calcul passe par `BigInt`, jamais par un flottant).
+ *
+ * ## La fonction ne **borne** rien
+ *
+ * Elle calcule, et c'est tout : le **plafond de validité** de la remise est
+ * l'affaire de la porte de garde unique ({@link checkLineDiscountWithinSubtotal})
+ * et de l'invariant de {@link lineDiscountCents}.
+ *
+ * @param subtotalCents Sous-total brut de la ligne, en centimes.
+ * @param discount Remise demandée (montant ou pourcentage).
+ * @returns La remise effective, en centimes.
+ */
+function computeLineDiscountCents(
+  subtotalCents: number,
+  discount: CartLineDiscount,
+): number {
+  if (discount.kind === "amount") {
+    return discount.amountCents;
+  }
+
+  const scaled = BigInt(subtotalCents) * BigInt(discount.basisPoints);
+
+  return Number((scaled + BASIS_POINTS_SCALE_BIG / 2n) / BASIS_POINTS_SCALE_BIG);
+}
+
+/**
  * Remise **effective** d'une ligne, en centimes — `AD-05`.
+ *
+ * ## La remise est **bornée au sous-total** de la ligne
+ *
+ * Le total d'une ligne ne peut **jamais** être négatif : la remise effective
+ * est donc ramenée au sous-total de la ligne, quelle que soit sa forme
+ * (montant ou pourcentage) et quelle que soit la voie par laquelle elle a été
+ * appliquée — modale de ligne, swipe de remise rapide, import d'un panier,
+ * reprise d'un ticket suspendu. Un panier **importé** ou **restauré** ne peut
+ * donc pas, lui non plus, afficher un total négatif.
  *
  * @param line Ligne du panier.
  * @returns La remise effective, en centimes.
@@ -584,18 +650,19 @@ export function lineDiscountCents(line: CartLine): number {
   }
 
   const subtotal = lineSubtotalCents(line);
+  const effective = computeLineDiscountCents(subtotal, discount);
 
-  if (discount.kind === "amount") {
-    return Math.min(discount.amountCents, subtotal);
-  }
-
-  const scaled = BigInt(subtotal) * BigInt(discount.basisPoints);
-
-  return Number((scaled + BASIS_POINTS_SCALE_BIG / 2n) / BASIS_POINTS_SCALE_BIG);
+  return Math.max(0, Math.min(effective, subtotal));
 }
 
 /**
  * Total **net** d'une ligne (remise déduite) — `AD-05`.
+ *
+ * ## Le total d'une ligne n'est **jamais négatif**
+ *
+ * La remise effective est bornée au sous-total ({@link lineDiscountCents}) :
+ * le total de la ligne est donc toujours **négatif ou nul** — quelle que soit
+ * la voie par laquelle la remise a été appliquée.
  *
  * @param line Ligne du panier.
  * @returns Le total net, en centimes.
@@ -1328,6 +1395,156 @@ function buildCartLine(group: readonly SuspendedTicketLine[]): CartLine {
 }
 
 /**
+ * Porte de garde **unique** de la remise de ligne — `FCT-305`, `RG-009`.
+ *
+ * ## Ce que la porte de garde décide
+ *
+ * Une remise de ligne est **valide** lorsqu'elle laisse un total de ligne
+ * **non négatif** : elle ne peut donc pas **dépasser le sous-total** de la
+ * ligne. Une remise qui le dépasserait est **refusée**, avec le code
+ * `discount-exceeds-line` — le code **existant**, celui que la saisie en
+ * FCFA produit déjà et que l'interface affiche déjà.
+ *
+ * ## Pourquoi **une seule** porte de garde
+ *
+ * Toutes les voies qui appliquent une remise de ligne — la modale de ligne,
+ * le swipe de remise rapide, l'import d'un panier, l'API — convergent vers
+ * cette fonction : il n'existe donc **qu'un seul** endroit où la validité
+ * mathématique d'une remise est décidée. Une correction **ponctuelle**,
+ * appliquée à une seule voie, laisserait les autres produire un total
+ * négatif.
+ *
+ * ## Ce que la porte de garde ne décide pas
+ *
+ * Le seuil de **10 %** (`RG-009`) et la validation du PIN Manager (`SEC-02`)
+ * restent **inchangés** : une remise comprise entre 10 % et 100 % du
+ * sous-total est **valide**, mais elle **exige** l'autorisation du
+ * responsable. La porte de garde ne tranche qu'un **plafond de validité** —
+ * elle ne déplace aucun seuil.
+ *
+ * @param subtotalCents Sous-total brut de la ligne, en centimes.
+ * @param discountCents Remise effective demandée, en centimes.
+ * @returns Le code de refus, ou `null` si la remise est valide.
+ */
+function checkLineDiscountWithinSubtotal(
+  subtotalCents: number,
+  discountCents: number,
+): "discount-exceeds-line" | null {
+  if (discountCents > subtotalCents) {
+    return "discount-exceeds-line";
+  }
+
+  return null;
+}
+
+/**
+ * Indique si la remise demandée **exige** l'autorisation du PIN Manager —
+ * `RG-009`, `AD-04`.
+ *
+ * ## Le seuil est **inchangé**
+ *
+ * Une remise de ligne supérieure à **10 %** du sous-total exige la validation
+ * du responsable. Le seuil est **inclusif** : une remise de 10 % exactement
+ * reste autorisée (`RG-009` vise « > 10 % »).
+ *
+ * ## La mesure se fait sur la remise **demandée**
+ *
+ * - **pourcentage** : le seuil porte sur le pourcentage demandé (10 % = 1 000
+ *   points de base) ;
+ * - **montant** : le seuil porte sur le rapport du montant au sous-total
+ *   (`remise × 10 > sous-total`).
+ *
+ * @param discount Remise demandée.
+ * @param subtotalCents Sous-total brut de la ligne, en centimes.
+ * @returns `true` si l'autorisation du PIN Manager est requise.
+ */
+function requiresManagerAuthorization(
+  discount: CartLineDiscount,
+  subtotalCents: number,
+): boolean {
+  if (discount.kind === "percent") {
+    return discount.basisPoints > CART_DISCOUNT_LIMIT_BASIS_POINTS;
+  }
+
+  return discount.amountCents * CART_DISCOUNT_LIMIT_NUMERATOR > subtotalCents;
+}
+
+/**
+ * Remplace la remise d'une ligne — `FCT-305`.
+ *
+ * @param state Panier courant.
+ * @param productId Identifiant du produit de la ligne.
+ * @param discount Remise portée par la ligne (`null` pour la retirer).
+ * @returns Le nouveau panier.
+ */
+function withLineDiscount(
+  state: CartState,
+  productId: string,
+  discount: CartLineDiscount | null,
+): CartState {
+  return {
+    ...state,
+    lines: state.lines.map((entry) =>
+      entry.productId === productId ? { ...entry, discount } : entry,
+    ),
+  };
+}
+
+/**
+ * Applique une remise à une ligne — **chemin unique** du domaine.
+ *
+ * ## Toutes les voies passent par ici
+ *
+ * La modale de ligne (`applyLineDiscount`), le swipe de remise rapide
+ * (`applyQuickPercentDiscount`) et toute autre voie d'application convergent
+ * vers cette fonction : la **validité** de la remise et le **seuil**
+ * `RG-009` y sont donc décidés **une seule fois**.
+ *
+ * ## L'ordre des contrôles
+ *
+ * 1. **plafond de validité** — une remise qui dépasse le sous-total de la
+ *    ligne est **refusée** (`discount-exceeds-line`) : c'est un refus
+ *    **mathématique**, plus précis que le garde-fou `RG-009` ;
+ * 2. **seuil `RG-009`** — une remise supérieure à 10 % exige l'autorisation
+ *    du PIN Manager (`discount-requires-pin`), sauf si une autorisation a été
+ *    produite.
+ *
+ * @param state Panier courant.
+ * @param line Ligne visée par la remise.
+ * @param discount Remise demandée.
+ * @param authorization Autorisation PIN Manager (`null` si elle n'a pas été
+ *                      produite).
+ * @returns Le résultat de la mutation.
+ */
+function applyLineDiscountToLine(
+  state: CartState,
+  line: CartLine,
+  discount: CartLineDiscount,
+  authorization: PinManagerAuthorization | null,
+): CartMutationResult {
+  const subtotal = lineSubtotalCents(line);
+  const effective = computeLineDiscountCents(subtotal, discount);
+
+  const refusal = checkLineDiscountWithinSubtotal(subtotal, effective);
+
+  if (refusal !== null) {
+    return { ok: false, error: refusal };
+  }
+
+  if (
+    authorization === null &&
+    requiresManagerAuthorization(discount, subtotal)
+  ) {
+    return { ok: false, error: "discount-requires-pin" };
+  }
+
+  return {
+    ok: true,
+    state: withLineDiscount(state, line.productId, discount),
+  };
+}
+
+/**
  * Applique une remise de ligne — `FCT-305`, `RG-009`, `AD-04`.
  *
  * ## Le garde-fou `RG-009`
@@ -1352,6 +1569,14 @@ function buildCartLine(group: readonly SuspendedTicketLine[]): CartLine {
  * 3. **supérieure à 10 %** → `discount-requires-pin`, sauf si une
  *    autorisation a été produite.
  *
+ * ## La remise est **bornée au sous-total** de la ligne
+ *
+ * Une remise qui rendrait le total de la ligne **négatif** est **refusée**,
+ * quel que soit le nombre de points de base demandé et **qu'il y ait ou non**
+ * une autorisation du PIN Manager : le plafond est un **plafond de validité**,
+ * il ne déplace pas le seuil de `RG-009`. La remise **exactement** égale au
+ * sous-total reste acceptée : le total de la ligne vaut alors zéro.
+ *
  * @param state Panier courant.
  * @param productId Identifiant du produit de la ligne.
  * @param input Remise demandée, en FCFA ou en pourcentage.
@@ -1371,8 +1596,6 @@ export function applyLineDiscount(
     return { ok: false, error: "unknown-line" };
   }
 
-  const subtotal = lineSubtotalCents(line);
-
   if (input.kind === "percent") {
     const basisPoints = parseBasisPoints(input.value);
 
@@ -1380,30 +1603,16 @@ export function applyLineDiscount(
       return { ok: false, error: "invalid-discount" };
     }
 
-    if (
-      basisPoints > CART_DISCOUNT_LIMIT_BASIS_POINTS &&
-      authorization === null
-    ) {
-      return { ok: false, error: "discount-requires-pin" };
+    if (basisPoints === 0) {
+      return { ok: true, state: withLineDiscount(state, productId, null) };
     }
 
-    return {
-      ok: true,
-      state: {
-        ...state,
-        lines: state.lines.map((entry) =>
-          entry.productId === productId
-            ? {
-                ...entry,
-                discount:
-                  basisPoints === 0
-                    ? null
-                    : { kind: "percent", basisPoints },
-              }
-            : entry,
-        ),
-      },
-    };
+    return applyLineDiscountToLine(
+      state,
+      line,
+      { kind: "percent", basisPoints },
+      authorization,
+    );
   }
 
   const amountCents = parseCents(input.value);
@@ -1412,32 +1621,16 @@ export function applyLineDiscount(
     return { ok: false, error: "invalid-discount" };
   }
 
-  if (amountCents > subtotal) {
-    return { ok: false, error: "discount-exceeds-line" };
+  if (amountCents === 0) {
+    return { ok: true, state: withLineDiscount(state, productId, null) };
   }
 
-  if (
-    amountCents * CART_DISCOUNT_LIMIT_NUMERATOR > subtotal &&
-    authorization === null
-  ) {
-    return { ok: false, error: "discount-requires-pin" };
-  }
-
-  return {
-    ok: true,
-    state: {
-      ...state,
-      lines: state.lines.map((entry) =>
-        entry.productId === productId
-          ? {
-              ...entry,
-              discount:
-                amountCents === 0 ? null : { kind: "amount", amountCents },
-            }
-          : entry,
-      ),
-    },
-  };
+  return applyLineDiscountToLine(
+    state,
+    line,
+    { kind: "amount", amountCents },
+    authorization,
+  );
 }
 
 /**
@@ -1577,6 +1770,13 @@ export type CartDiscountInput =
  * rapides du CDC (−5 %, −10 %) sont dans la limite de `RG-009` (`AD-04`) :
  * une valeur supérieure à 10 % est refusée (`discount-requires-pin`).
  *
+ * ## La voie passe par la **porte de garde unique**
+ *
+ * La remise rapide n'a pas de chemin propre : elle appelle le **chemin unique**
+ * du domaine ({@link applyLineDiscountToLine}), comme la modale de ligne. Le
+ * **plafond de validité** de la remise s'applique donc **aussi** à cette voie :
+ * le swipe ne peut pas produire un total de ligne négatif.
+ *
  * @param state Panier courant.
  * @param productId Identifiant du produit de la ligne.
  * @param basisPoints Remise en points de base (`500` = 5 %, `1 000` = 10 %).
@@ -1598,26 +1798,21 @@ export function applyQuickPercentDiscount(
   }
 
   const subtotal = lineSubtotalCents(line);
-  const scaled = BigInt(subtotal) * BigInt(basisPoints);
-  const candidate = Number(
-    (scaled + BASIS_POINTS_SCALE_BIG / 2n) / BASIS_POINTS_SCALE_BIG,
-  );
+  const candidate = computeLineDiscountCents(subtotal, {
+    kind: "percent",
+    basisPoints,
+  });
 
   if (lineDiscountCents(line) >= candidate) {
     return { ok: true, state };
   }
 
-  return {
-    ok: true,
-    state: {
-      ...state,
-      lines: state.lines.map((entry) =>
-        entry.productId === productId
-          ? { ...entry, discount: { kind: "percent", basisPoints } }
-          : entry,
-      ),
-    },
-  };
+  return applyLineDiscountToLine(
+    state,
+    line,
+    { kind: "percent", basisPoints },
+    null,
+  );
 }
 
 /**

@@ -1,6 +1,6 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **69 sous-lots** répartis
+> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **73 sous-lots** répartis
 > sur 9 phases, chacun validé explicitement avant de passer au suivant.
 > **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
 > projet : **8** sous-lots supplémentaires, **17** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ · `P9.7 bis` ✅ · `P9.8` ✅ le 20/12/2026 · **phase 10 clôturée** : `P10.0`…`P10.6` ✅ les 21/12/2026 — **phase 9 clôturée**.
@@ -38,7 +38,7 @@
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
 | `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
-| **Total** | — | **69** (48 + 10 en phase 9 + 7 en phase 10 + 4 en phase 11) | **10** | **133** |
+| **Total** | — | **73** (48 + 10 en phase 9 + 7 en phase 10 + 4 en phase 11 + 4 en phase 12) | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -454,6 +454,31 @@ régression de fonctionnalité (les **133** exigences et les **16** `AC` **incha
 sur les **133** exigences et les **16** `AC` · [ ] **matrice de parité** complète, **aucun** écart
 « parité partielle » ou « absent » non traité ou consigné · [ ] **dégradation** explicite sur les
 **11** écrans de gestion · [ ] revue perceptive **hors-ligne** (poste réel, réseau coupé) — **humain**
+
+---
+
+### Phase 12 — Modale de ligne (quantité · remise · note) · ouverte le 22/12/2026
+
+> **Ouverte le 22/12/2026** sur demande du chef de projet : « *fais aussi la refonte du formulaire
+> de modification de la quantité commandé et remise puis rends cette modale complètement
+> fonctionnelle* ». Le composant visé est **`src/components/pos/cart-line-popover.tsx`** — le
+> popover de **ligne de panier** (`FCT-305`, `RG-014`, `RG-009`, `AD-06`), ouvert en **tapant une
+> ligne** : le geste le plus fréquent après le scan. État mesuré : la refonte **visuelle** est
+> **partiellement** faite (jetons du design system déjà appliqués), mais la modale n'est **pas**
+> complètement fonctionnelle — **6** défautsAvérables dans le code livré, sans interprétation.
+
+| ID | Intitulé | Agent | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- |
+| `P12.1` | **Refonte + conformité fonctionnelle** du popover de ligne : ① **confirmation** de l'application (quantité, remise appliquée, total **après** remise) ② **validation locale** de la saisie de remise (bornes **0–100 %** / **0–total**, format) ③ **pas** de quantité **adapté à l'unité** (poids vs pièces) ④ **suivi** de la ligne au défilement ⑤ **bornure** dans la fenêtre ⑥ **aide** et **états** annoncés · refonte visuelle dans le design system livré (une action primaire, grappes, totaux tabulaires) · **preuve** `p12-line-popover.test.ts` | `p3-caisse` | `P11.4` ✅ | ✅ |
+| `P12.1 bis` | **Durcissement du domaine** : la remise de ligne n'était **pas** bornée au sous-total ⇒ une remise de 150 % produisait un **total de ligne négatif** ; le domaine **refuse** désormais (`discount-exceeds-line`, code **existant**) et **toutes** les voies (modale, swipe, import, ticket repris) passent par **une seule** porte de garde ; `RG-009` (10 %) et `SEC-02` (PIN Manager) **inchangés** — **plafond de validité**, pas déplacement de seuil ; preuve `p1-cart-line-discount-cap.test.ts` (**6** cas) | `p1-socle` | `P12.1` | ✅ |
+| `P12.1 ter` | **Harmonisation** du sélecteur de mode de la remise sur la convention du POS (`default` pour l'état sélectionné, comme les **4** autres sélecteurs segmentés) | `p3-caisse` | `P12.1` | ✅ |
+
+| `P12.2` | **Preuves & documentation** : garde-fou dédié à la modale (cible 48 px, contraste, clavier) · extension de la preuve de parité · campagne **46/46** · guide caissier (FR/EN) « modifier une ligne » | `p6-recette` | `P12.1` | ✅ |
+
+**Gate P12** — ✅ **4/4 lots livrés et validés** — [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** anomalie (**292** cibles · **288** conformes · **48/48** paires ≥ AA · **12** cibles de la modale) · [x] les **8** garde-fous à **0** · [x] `npm test` **1 561** verts / **0** échec · [x] campagne **46/46** verte · [x] **0** régression sur les **133** exigences et les **16** `AC` · [x] les **9** défauts fonctionnels (`F1`→`F9`) corrigés et prouvés · [ ] **rendu et clavier** de la modale relevés sur poste réel — **humain** (aucun navigateur piloté dans l'outillage)
+la modale couvertes) · [ ] les **8** garde-fous à **0** · [ ] `npm test` verts / **0** échec ·
+[ ] campagne **46/46** verte · [ ] **0** régression · [ ] **6** défauts fonctionnels (`F1`→`F6`) corrigés
+et prouvés
 
 ---
 

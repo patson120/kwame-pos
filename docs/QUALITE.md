@@ -479,13 +479,13 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **195** preuves vérifiées | **0** |
-| Sécurité | `quality:security` | **438** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes | **0** |
-| Accessibilité | `quality:a11y` | **292** cibles interactives relevées · **288** conformes · **40/40** couples de couleur ≥ AA (**20** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px | **0** |
-| Qualité élargie | `quality:code` | **643** fichiers parcourus · **609** fichiers de code · **7** contrôles | **0** |
-| Code mort | `quality:deadcode` | **600** modules · **2 011** exports · **518** exports sans consommateur · **126** exports superflus · **392** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **18** documents analysés · **26** routes servies · **24** routes citées · **591** commandes vérifiées · **678** clés i18n · **58** titres par guide · **165** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** (**18**), les **routes** (**24** citées · **26** documentées) et les **clés i18n** (**678**) sont **inchangés** ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) | **0** |
-| Manifeste d'actions partagé | `quality:actions` | **585** modules analysés · **24** modules `"use server"` · **129** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
+| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **197** preuves vérifiées | **0** |
+| Sécurité | `quality:security` | **439** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes | **0** |
+| Accessibilité | `quality:a11y` | **292** cibles interactives relevées · **288** conformes · **48/48** couples de couleur ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **0** anomalie | **0** |
+| Qualité élargie | `quality:code` | **646** fichiers parcourus · **612** fichiers de code · **7** contrôles | **0** |
+| Code mort | `quality:deadcode` | **603** modules · **2 028** exports · **522** exports sans consommateur · **126** exports superflus · **396** types par convention | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **18** documents analysés · **26** routes servies · **24** routes citées · **640** commandes vérifiées · **788** clés i18n · **67** titres par guide · **165** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) puis à **640** (**+49**, phase 12) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** (**18**) et les **routes** (**24** citées · **26** documentées) sont **inchangés** ; les **clés i18n** passent de **678** à **788** (**+110**, phase 12 — la section « Modifier une ligne » cite les clés de la modale) ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) puis à **67** (**+9**, phase 12 — § 6.6 et ses **8** sous-sections, dans les **deux** guides) | **0** |
+| Manifeste d'actions partagé | `quality:actions` | **588** modules analysés · **24** modules `"use server"` · **129** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
 
@@ -528,6 +528,53 @@ contrôles, y compris les trois pièges : un **identifiant** nommé comme le typ
 interdit n'est pas signalé, une **chaîne** qui contient le motif n'est pas
 signalée, la journalisation de débogage est **tolérée** dans les tests, les
 scripts et les outils et **refusée** dans le code applicatif.
+
+### 3.4 Re-mesure du **2026-12-22** — phase 12 (modale de ligne)
+
+> **Ce que ce § est.** Le passage du **22/12/2026**, sur le code livré de la
+> phase 12 (sous-lots `P12.1` · `P12.2`). Tous les compteurs ci-dessous sont
+> **re-mesurés** sur le code livré ; les **seuils** sont **inchangés**.
+
+| Contrôle | Commande | Sortie | Anomalie |
+| :--- | :--- | :---: | ---: |
+| Typage | `npx tsc --noEmit` | **0** erreur | 0 |
+| Lint | `npm run lint` | **0** erreur, **0** avertissement | 0 |
+| Build | `npm run build` | **succès** — **25** entrées de route · `public/sw.js` **43 780 o** | 0 |
+| Schéma | `npx prisma validate` | **valide** | 0 |
+| Tests | `npm test` | **1 561** verts (**107** fichiers passés, **39** ignorés — **146** fichiers) · **248** ignorés · **0** échec · **1 809** tests | 0 |
+| Marqueurs de chantier | `npm run quality:todos` | **0** occurrence | 0 |
+| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **197** fichiers de preuve cités, **197** présents, **0** introuvable | 0 |
+| Sécurité | `npm run quality:security` | **439** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes · **5** opérations append-only interdites contrôlées | 0 |
+| Accessibilité | `npm run quality:a11y` | **292** cibles interactives · **288** conformes · **4** exemptées · **0** réserve de largeur · **48/48** couples ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile en densité compacte · **modale de ligne : 12** cible(s) · **12** conforme(s) · **0** exemptée(s) · **0** anomalie(s) — composition **9** `Button` · **2** `Input` · **1** `textarea` | 0 |
+| Qualité élargie | `npm run quality:code` | **646** fichiers parcourus · **612** fichiers de code · **7** contrôles · **0** anomalie | 0 |
+| Code mort | `npm run quality:deadcode` | **603** modules · **2 028** exports · **522** sans consommateur · **126** superflus · **396** types par convention · **code mort : 0** | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — **5** documents de livraison · **18** documents analysés · **26** routes servies · **24** routes citées · **640** commandes vérifiées · **788** clés i18n · **67** titres par guide · **165** liens vérifiés · **6** contrôles | 0 |
+| Manifeste d'actions | `npm run quality:actions` | **588** modules analysés · **34** fichiers clients exposés · **22** modules `"use server"` atteints · **55** actions exposées · **0** sans re-vérification | 0 |
+| Chaîne complète | `npm run quality:all` | **exit 0** — les **huit** garde-fous enchaînés | 0 |
+| Base | `npm run db:verify` | **137** contrôles réussis — **137/137** après **chacune** des **46** itérations de campagne | 0 |
+| Campagne de preuve | `PREBUILD=1 BASE_URL=http://127.0.0.1:3100 scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · **264** tests joués · **7 min 07 s** (`début=2026-12-22T05:17:40+01:00` · `fin=2026-12-22T05:24:47+01:00`) | 0 |
+
+#### 3.4.1 Les dents du garde-fou étendu — **5 / 5** mutations détectées
+
+| Mutation introduite (temporairement) | Fichier | Garde-fou | Constat | Après retrait |
+| :--- | :--- | :--- | :--- | :--- |
+| `rows={3}` → `rows={1}` (champ de note) | `src/components/pos/cart-line-popover.tsx` | contrôle **2** (cible tactile) + contrôle dédié | sortie **1** — **3** anomalies, dont « cible tactile sous 48 px — 34 px » | sortie **0** — 0 anomalie · `md5sum` identique |
+| `--muted-foreground` dégradé (`220 9% 42%` → `220 9% 58%`) | `src/app/globals.css` | contraste AA | sortie **1** — **5** anomalies, dont la **nouvelle** paire `muted-foreground / surface-raised` = **3,17:1** | sortie **0** — 0 anomalie · `md5sum` identique |
+| `aria-keyshortcuts="+"` retiré | `src/components/pos/cart-line-popover.tsx` | contrôle dédié (clavier) | sortie **1** — « raccourci clavier « + » a disparu » | sortie **0** — 0 anomalie · `md5sum` identique |
+| `focus:outline-none` ajouté sur un bouton | `src/components/pos/cart-line-popover.tsx` | contrôle dédié (focus) | sortie **1** — « la modale annule l'anneau de focus global » | sortie **0** — 0 anomalie · `md5sum` identique |
+| porte de garde du domaine contournée (`> subtotalCents * 2`) | `src/lib/pos-cart.ts` | preuve `p1-cart-line-discount-cap.test.ts` | **2** cas en échec — (b) et (c) | **6 / 6** verts · `md5sum` identique |
+
+> **Aucune mutation ne subsiste** dans l'arbre : les **cinq** fichiers
+> concernés ont été **restaurés** et vérifiés par **empreinte `md5sum`**
+> (identiques à l'état initial). Le contrôle « cibles de la modale » est
+> **strict** : il échoue si une cible **disparaît** (planchers de
+> composition), si une cible **n'est pas mesurée** (exemptée), si elle n'est
+> pas **conforme**, si une **cible nue** apparaît, si le **focus** est annulé
+> ou si un **raccourci clavier** disparaît.
+>
+> **Les seuils n'ont pas bougé** : **48 px**, contrastes AA, focus visible.
+> Le garde-fou est **étendu** (modale de ligne **relevée par écran**,
+> contrôle **dédié**, **8** paires de contraste ajoutées), jamais **relâché**.
 
 ---
 

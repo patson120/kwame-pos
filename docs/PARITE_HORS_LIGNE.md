@@ -701,6 +701,45 @@ Les **cinq** autres compteurs sont **identiques** : 5 documents de livraison,
 > 585** pour le manifeste d'actions) : ces trois derniers compteurs suivent
 > les **nouveaux** fichiers livrés par `p5-offline` et `p3-caisse`.
 
+### 9.4 — La passe de la **phase 12** (22/12/2026, sous-lot `P12.2`)
+
+> **Ce que ce § consigne.** La **modale de ligne** du panier — quantité,
+> remise, note — est rendue dans un **portail** : elle fait partie du
+> **chemin de vente** (elle est donc **aussi** utilisée hors-ligne, le panier
+> local étant le même). La passe de la phase 12 l'a **refondue**, rendue
+> **fonctionnelle** et **durcie** dans le domaine ; elle a aussi **étendu** le
+> garde-fou d'accessibilité à cette modale.
+>
+> **Ce qui change pour la hors-ligne : rien.** La modale ne touche ni au
+> **catalogue local** (Dexie), ni à la **file de synchronisation**, ni au
+> **brouillard** : elle agit sur le **panier local**, exactement comme avant.
+> Les **écarts** de parité relevés dans ce dossier restent donc **inchangés** —
+> aucune **action** n'est demandée aux écrans hors-ligne.
+>
+> **Ce qui est établi par la machine** : les **12** cibles de la modale sont
+> **mesurées** et **conformes** (≥ **48 px** en hauteur **comme** en largeur,
+> contrastes **AA** sur ses **4** surfaces réelles, focus **non annulé**) ; le
+> clavier (`+` / `−`, `Entrée`, `Échap`) et l'**annonce** du dialogue sont
+> **exigés** par le garde-fou ; les **9** défauts fonctionnels sont **prouvés**
+> (`src/lib/__tests__/p12-line-popover.test.ts`, **20** cas) et le **plafond
+> de validité** de la remise de ligne l'est aussi
+> (`src/lib/__tests__/p1-cart-line-discount-cap.test.ts`, **6** cas).
+>
+> **Ce qui n'est pas mesurable automatiquement** : le **rendu** de la modale
+> et le **parcours clavier** — le projet ne comporte **aucun** navigateur
+> piloté. Ces points **portent sur l'ergonomie**, pas sur la conformité ; ils
+> sont **consignés** (`docs/SIGNOFF.md` § 3.11) et **ne sont pas** simulés.
+
+| Commande | Résultat | Attendu |
+|:---|:---|:---|
+| `npm run quality:all` | **exit 0** — **8** enchaînés, **0** anomalie chacun | exit 0 |
+| ↳ `npm run quality:a11y` | **0** anomalie — **292** cibles relevées, **288** conformes, **48/48** couples ≥ AA, **modale de ligne : 12** cibles · **12** conformes · **0** exemptée | 0 |
+| ↳ `npm run quality:coverage` | **0** anomalie — **133** exigences (**128 ✅ / 5 ⚠️ / 0 ❌**), **197** fichiers de preuve | 0 |
+| ↳ `npm run quality:docs` | **0** anomalie — **18** documents, **640** commandes, **788** clés i18n, **67** titres de guide | 0 |
+| `npm test` | **1 561** verts · **0** échec · **248** ignorés · **1 809** tests · **107** fichiers passés + **39** ignorés | 1 561 verts / 0 échec |
+| `npm run db:verify` | **137 / 137** | 137 / 137 |
+| `scripts/replay-proofs.sh` (campagne) | **46 / 46** vertes · **0** rouge · `db:verify` **137/137** après **chacune** · **264** tests · **7 min 07 s** | 46 / 46 |
+
 ---
 
 ## § 10 — Écarts et points à valider
@@ -715,6 +754,7 @@ Les **cinq** autres compteurs sont **identiques** : 5 documents de livraison,
 | ~~**Le contraste OLED** des overlays hors-ligne~~ | **résolu le 21/12/2026** : `src/components/offline/**` est entré dans le périmètre de `scripts/check-a11y.ts` — **+10** cibles mesurées, **0** anomalie | — |
 | ~~**Le focus visible** des 7 boutons hors-ligne~~ | **résolu le 21/12/2026** : les **10** cibles de la couche hors-ligne sont mesurées (≥ 48 px en hauteur **comme** en largeur) et la règle `:focus-visible` globale est **contrôlée** (hors couche) | — |
 | **Le rendu** du squelette, de l'état vide, du toast et des onglets désactivés | le **comportement** est vérifié dans le code livré (`p11-parity-guard.test.ts`), mais son **rendu** et son **apparition** ne se rejouent pas sous `environment: "node"` | relevé terrain (§ 7.2) |
+| **Le rendu et le clavier** de la **modale de ligne** (phase 12) | le garde-fou d'accessibilité est **statique** : il lit le code livré et la feuille de style, il n'ouvre **aucun** navigateur. Le **portail**, le **positionnement** dans la fenêtre, la **superposition** du PIN Manager, le **focus visible** à l'écran et le **parcours clavier** (`+` / `−`, `Entrée`, `Échap`) ne se rejouent pas sous `environment: "node"` — les **seuils** (48 px, AA) sont, eux, **contrôlés** | relevé terrain — la revue perceptive de la phase 10 couvre déjà ce geste humain (`docs/SIGNOFF.md` § 3.11) |
 
 ### 10.2 — Points à **trancher** par l'architecte
 

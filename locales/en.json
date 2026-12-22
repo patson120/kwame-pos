@@ -1741,6 +1741,28 @@
       "applyDiscount": "Apply the discount",
       "quickDiscountFive": "Discount −5 %",
       "quickDiscountTen": "Discount −10 %",
+      "linePopover": {
+        "subtitle": "{quantity} × {price} / {unit}",
+        "quantityHint": "Selling unit: {unit} — step of {step} {unit}.",
+        "appliedTitle": "Applied state",
+        "appliedQuantity": "Applied quantity: {quantity} {unit}",
+        "appliedDiscount": "Applied discount: {discount}",
+        "discountNone": "none",
+        "discountPercentValue": "−{percent}% ({amount})",
+        "discountAmountValue": "−{amount}",
+        "totalTitle": "Line total",
+        "totalBeforeDiscount": "Total before discount: {amount}",
+        "apply": "Apply",
+        "shortcuts": "Shortcuts: + and − for the quantity, Enter to apply, Esc to close.",
+        "errors": {
+          "empty": "Rejected: enter a discount.",
+          "invalidFormat": "Rejected: enter a number, a decimal comma is accepted.",
+          "multipleSeparators": "Rejected: only one decimal separator is accepted.",
+          "percentOutOfRange": "Rejected: the percentage must be between 0 and 100.",
+          "exceedsLine": "Rejected: the discount cannot exceed the line total ({amount}).",
+          "invalidQuantity": "Rejected quantity: enter a number greater than zero."
+        }
+      },
       "note": "Note",
       "ticketDiscount": {
         "button": "Ticket discount",
