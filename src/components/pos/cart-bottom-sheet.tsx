@@ -125,7 +125,14 @@ export function CartBottomSheet() {
         id={CART_SHEET_ID}
         aria-label={t("cart.label")}
         className={cn(
-          "fixed inset-x-0 z-50 flex flex-col rounded-t-[20px] border-t border-border-subtle",
+          /*
+           * Plan `z-40` — **sous** la modale de ligne (`z-[45]`), qui est son
+           * **support** : sur mobile, c'est cette feuille qui porte les
+           * lignes du panier, donc la modale qui s'ouvre dessus. Le PIN
+           * Manager (`z-50`) et les toasts (`z-60`) restent, eux, **au-dessus**
+           * de la modale (`P12.3`).
+           */
+          "fixed inset-x-0 z-40 flex flex-col rounded-t-[20px] border-t border-border-subtle",
           "bg-surface-1 shadow-elev-2",
           "transition-transform duration-slow ease-clay lg:hidden",
           "h-[75vh] max-h-[34rem]",

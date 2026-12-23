@@ -130,8 +130,14 @@
  * **mesurées** (aucune **exemptée**), **conformes**, et le fichier ne peut
  * contenir **ni cible nue** (`<button>`, `<input>`…) **ni annulation du
  * focus** (`outline-none`) ; le clavier (`+` / `−`, `Entrée`, `Échap`) et
- * l'annonce du dialogue (`role="dialog"`, `aria-modal="false"`,
+ * l'annonce du dialogue (`role="dialog"`, `aria-modal="true"`,
  * `aria-labelledby`) sont vérifiés **sur le code livré**.
+ *
+ * Depuis `P12.4`, l'**attribut** `aria-modal` est exigé dans la **balise**
+ * du dialogue — et non dans le fichier entier : le composant **mentionne**
+ * `aria-modal="false"` dans son commentaire de documentation, et une
+ * recherche de chaîne dans le fichier satisfait cette mention (faux vert
+ * constaté et corrigé).
  *
  * Aucune extension ne **relâche** un contrôle : les seuils (48 px, AA)
  * restent identiques, les **20** paires historiques sont **conservées à
@@ -297,7 +303,7 @@ const LINE_MODAL_MIN_COMPOSITION: readonly (readonly [string, number])[] = [
  */
 const LINE_MODAL_REQUIRED_MARKERS: readonly (readonly [string, string])[] = [
   ["role=\"dialog\"", "rôle de dialogue"],
-  ["aria-modal=\"false\"", "dialogue non modal"],
+  ["aria-modal=\"true\"", "dialogue modal"],
   ["aria-labelledby={titleId}", "annonce par le nom du produit"],
   ["aria-keyshortcuts=\"+\"", "raccourci clavier « + »"],
   ["aria-keyshortcuts=\"-\"", "raccourci clavier « − »"],
@@ -307,6 +313,28 @@ const LINE_MODAL_REQUIRED_MARKERS: readonly (readonly [string, string])[] = [
   ["event.key === \"Escape\"", "fermeture par « Échap »"],
   ["aria-describedby", "annonce des aides et des erreurs"],
   ["role=\"alert\"", "annonce des refus"],
+];
+
+/**
+ * Attributs **réels** exigés par la **balise** du dialogue de la modale.
+ *
+ * ## Pourquoi une **balise**, et non le **fichier**
+ *
+ * Le composant livré **mentionne** `role="dialog"` et `aria-modal="true"`
+ * dans son **commentaire de documentation** : une simple recherche de
+ * chaîne dans le fichier entier satisfied donc ces mentions — le garde-fou
+ * serait **faux vert** (constat `P12.4`).
+ *
+ * Le contrôle exige donc l'**attribut porté par la balise qui declare le
+ * rôle de dialogue** : la balise est extraite du **code livré**, et c'est
+ * elle — et non le fichier — qui est vérifiée.
+ */
+const LINE_MODAL_DIALOG_ATTRIBUTES: readonly (readonly [string, string])[] = [
+  ['role="dialog"', "rôle de dialogue"],
+  ['aria-modal="true"', "dialogue modal"],
+  ["aria-labelledby={titleId}", "annonce par le nom du produit"],
+  ["tabIndex={-1}", "boîte atteignable au clavier"],
+  ["pointer-events-auto", "boîte atteignable au pointeur"],
 ];
 
 /**
@@ -755,6 +783,46 @@ function findTagEnd(masked: string, start: number): number {
   }
 
   return -1;
+}
+
+/**
+ * Extrait la **balise ouvrante réelle** du dialogue de la modale de ligne.
+ *
+ * ## Pourquoi une **balise**, et non le **fichier**
+ *
+ * Le composant livré **mentionne** `role="dialog"` et `aria-modal="true"`
+ * dans son **commentaire de documentation** : une simple recherche de
+ * chaîne dans le fichier entier satisfied ces mentions — le garde-fou
+ * serait **faux vert** (constat `P12.4`).
+ *
+ * La balise est donc localisée dans le code **masqué** — commentaires et
+ * littéraux y sont neutralisés — puis **relue dans le code d'origine** :
+ * c'est l'**attribut réel** qui est vérifié, pas une mention.
+ *
+ * @param source Code source du composant livré.
+ * @returns La balise ouvrante du dialogue, ou `null` si elle est absente.
+ */
+function extractDialogTag(source: string): string | null {
+  const masked = maskLiterals(source);
+  const anchor = masked.indexOf("data-cart-line-popover");
+
+  if (anchor === -1) {
+    return null;
+  }
+
+  const start = masked.lastIndexOf("<", anchor);
+
+  if (start === -1) {
+    return null;
+  }
+
+  const end = findTagEnd(masked, start);
+
+  if (end === -1) {
+    return null;
+  }
+
+  return source.slice(start, end + 1);
 }
 
 /**
@@ -1842,8 +1910,11 @@ function main(): void {
    * 5. **sans cible nue** (toute cible passe par une primitive) ;
    * 6. **sans annulation du focus** (`outline-none`) ;
    * 7. **utilisable au clavier** (`+` / `−`, `Entrée`, `Échap`) ;
-   * 8. **annoncée** (`role="dialog"`, `aria-modal="false"`, aide et refus
-   *    rattachés au champ).
+   * 8. **annoncée** (`role="dialog"`, `aria-modal="true"`, aide et refus
+   *    rattachés au champ) ;
+   * 9. **modale** — l'**attribut réel** `aria-modal="true"` est porté par
+   *    la **balise** du dialogue, et non par une mention de commentaire
+   *    (`P12.4`).
    */
   const modalTargets = targets.filter((target) => target.file === LINE_MODAL_FILE);
   const modalStats = perFile.get(LINE_MODAL_FILE) ?? { compliant: 0, exempt: 0 };
@@ -1971,6 +2042,40 @@ function main(): void {
         detail: `${LINE_MODAL_FILE} — ${description} (« ${marker} ») a disparu`,
         file: LINE_MODAL_FILE,
       });
+    }
+  }
+
+  /*
+   * Contrôle 2 quinquies — la **modale** est **modale** (`P12.4`).
+   *
+   * Le composant livré **mentionne** `role="dialog"` et `aria-modal="true"`
+   * dans son **commentaire de documentation** : exiger une simple présence
+   * de chaîne dans le fichier satisfait ces mentions — le garde-fou serait
+   * **faux vert**. Le contrôle porte donc sur la **balise** qui porte le
+   * rôle de dialogue : c'est l'**attribut réel** qui est exigé, et lui
+   * seul.
+   */
+  const dialogTag = extractDialogTag(modalSource);
+
+  if (dialogTag === null) {
+    failures.push({
+      kind: "modale de ligne — exigence absente",
+      detail:
+        `${LINE_MODAL_FILE} — la balise du dialogue (role="dialog") est introuvable ` +
+        "dans le code livré : le comportement modal ne peut pas être vérifié",
+      file: LINE_MODAL_FILE,
+    });
+  } else {
+    for (const [attribute, description] of LINE_MODAL_DIALOG_ATTRIBUTES) {
+      if (!dialogTag.includes(attribute)) {
+        failures.push({
+          kind: "modale de ligne — exigence absente",
+          detail:
+            `${LINE_MODAL_FILE} — ${description} (« ${attribute} ») a disparu ` +
+            "de la balise du dialogue",
+          file: LINE_MODAL_FILE,
+        });
+      }
     }
   }
 

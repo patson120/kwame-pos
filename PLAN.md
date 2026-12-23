@@ -1,7 +1,11 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **73 sous-lots** répartis
-> sur 9 phases, chacun validé explicitement avant de passer au suivant.
+> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **75 sous-lots** répartis
+> sur 12 phases, chacun validé explicitement avant de passer au suivant.
+> **Phase 12 prolongée le 22/12/2026** sur demande du chef de projet (« *je veux que cette modale
+> pour la remise et quantité soit centrée à l'écran avec un overlay en background* ») : **2**
+> sous-lots supplémentaires (`P12.3` · `P12.4`) — la modale de ligne cesse d'être un **popover
+> ancré** et devient une **vraie modale centrée**.
 > **La phase 9** (« Migration `next` 16.x ») est ouverte le **12/12/2026** sur mandat du chef de
 > projet : **8** sous-lots supplémentaires, **17** engagés à ce jour (`P9.1` ✅ · `P9.2` ✅ · `P9.2 bis` ✅ le 18/12/2026 · `P9.3` ✅ · `P9.4` ✅ · `P9.5` ✅ · `P9.6` ✅ · `P9.7` ✅ · `P9.7 bis` ✅ · `P9.8` ✅ le 20/12/2026 · **phase 10 clôturée** : `P10.0`…`P10.6` ✅ les 21/12/2026 — **phase 9 clôturée**.
 > La **phase 8** (« Fiabilisation & closure ») a été ouverte le **03/12/2026** sur mandat du
@@ -34,11 +38,11 @@
 | `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | **0** (les **48** sont livrés par les agents de phase ; `P8.5` est **co-piloté**) | — | 133 (transverse) |
 | `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | **8** | `P7.4` | 32 |
 | `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | **7** | `P7.1` · `P8.2` `P8.4` | 19 |
-| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | **13** | `P7.3` `P7.5` | 50 |
+| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | **14** | `P7.3` `P7.5` | 50 |
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
-| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **8** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
-| **Total** | — | **73** (48 + 10 en phase 9 + 7 en phase 10 + 4 en phase 11 + 4 en phase 12) | **10** | **133** |
+| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **9** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
+| **Total** | — | **75** (48 + 10 en phase 9 + 7 en phase 10 + 4 en phase 11 + 6 en phase 12) | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -466,6 +470,14 @@ sur les **133** exigences et les **16** `AC` · [ ] **matrice de parité** compl
 > ligne** : le geste le plus fréquent après le scan. État mesuré : la refonte **visuelle** est
 > **partiellement** faite (jetons du design system déjà appliqués), mais la modale n'est **pas**
 > complètement fonctionnelle — **6** défautsAvérables dans le code livré, sans interprétation.
+>
+> **Prolongation le 22/12/2026** — nouvelle demande du chef de projet : « *je veux que cette modale
+> pour la remise et quantité soit centrée à l'écran avec un overlay en background* ». Le composant
+> était alors un **popover ancré** à la ligne (positionnement calculé, `aria-modal="false"`, sans
+> voile) : `P12.3` en fait une **vraie modale centrée** (voile, `aria-modal="true"`, focus piégé,
+> fond `inert`, défilement bloqué) et `P12.4` réaligne les **preuves** et la **documentation**.
+> Le cadre contractuel est **inchangé** : `RG-009` (seuil **10 %**) et `SEC-02` (PIN Manager)
+> ne bougent pas — c'est un **changement de forme**, pas de règle métier.
 
 | ID | Intitulé | Agent | Dépendances | Statut |
 | :--- | :--- | :--- | :--- | :--- |
@@ -474,8 +486,10 @@ sur les **133** exigences et les **16** `AC` · [ ] **matrice de parité** compl
 | `P12.1 ter` | **Harmonisation** du sélecteur de mode de la remise sur la convention du POS (`default` pour l'état sélectionné, comme les **4** autres sélecteurs segmentés) | `p3-caisse` | `P12.1` | ✅ |
 
 | `P12.2` | **Preuves & documentation** : garde-fou dédié à la modale (cible 48 px, contraste, clavier) · extension de la preuve de parité · campagne **46/46** · guide caissier (FR/EN) « modifier une ligne » | `p6-recette` | `P12.1` | ✅ |
+| `P12.3` | **Modale centrée à l'écran, avec voile** (demande du chef de projet, 22/12/2026) : le popover **ancré** à la ligne devient une **vraie modale** — voile `--overlay` `z-40`, boîte centrée `z-[45]`, `role="dialog"` + `aria-modal="true"`, **focus piégé**, focus initial sur la **quantité**, focus **restitué** à la ligne, **défilement bloqué** (puis restauré à l'identique), **fond `inert`**, clic sur le voile = fermer (avec enregistrement de la note), clic dans la boîte ≠ fermer, `Échap` ferme, boîte **bornée** à `100dvh` + **défilement interne** · **ancrage supprimé proprement** (position, `anchorRef`, écouteurs `scroll`/`resize`, règle de placement **morte**) · **6 défauts corrigés à la revue** : plans d'empilement **plafonnés** par la racine `z-50` (le PIN Manager ne passait au-dessus que par l'ordre de montage des portails), feuille basse mobile `z-50` qui **couvrait** la modale, course de la note au clic voile, `Échap` fermant **deux couches**, classe `z-45` inexistante en Tailwind v3, table des plans non documentée | `p3-caisse` | `P12.2` | ✅ |
+| `P12.4` | **Preuves & documentation** : preuve `p12-line-popover.test.ts` **réalignée** (cas de **positionnement** retirés, cas **modaux** ajoutés — **23** cas, **≥ 17** régressions injectées) · garde-fou a11y **durci** (exigence portée sur l'**attribut réel** `aria-modal="true"`, plus sur une mention de commentaire — **faux vert** supprimé, discrimination prouvée par mutation puis restauration à l'octet près) · **campagne 46/46** verte (`db:verify` **137/137** après chacune) · documentation (`docs/RECETTE.md` § 4.17 · `docs/COUVERTURE.md` **198** fichiers de preuve · `docs/ACCESSIBILITE.md` · `docs/QUALITE.md` Révision 14 · `docs/SIGNOFF.md` § 3.12 · guide caissier FR/EN § 6.6 · `README.md`) | `p6-recette` | `P12.3` | ✅ |
 
-**Gate P12** — ✅ **4/4 lots livrés et validés** — [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** anomalie (**292** cibles · **288** conformes · **48/48** paires ≥ AA · **12** cibles de la modale) · [x] les **8** garde-fous à **0** · [x] `npm test` **1 561** verts / **0** échec · [x] campagne **46/46** verte · [x] **0** régression sur les **133** exigences et les **16** `AC` · [x] les **9** défauts fonctionnels (`F1`→`F9`) corrigés et prouvés · [ ] **rendu et clavier** de la modale relevés sur poste réel — **humain** (aucun navigateur piloté dans l'outillage)
+**Gate P12** — ✅ **6/6 lots livrés et validés** — [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** anomalie (**292** cibles · **288** conformes · **48/48** paires ≥ AA · **12** cibles de la modale) · [x] les **8** garde-fous à **0** · [x] `npm test` **1 564** verts / **0** échec · [x] campagne **46/46** verte · [x] **0** régression sur les **133** exigences et les **16** `AC` · [x] les **9** défauts fonctionnels (`F1`→`F9`) corrigés et prouvés · [x] la modale est **centrée**, **modale** (voile · `aria-modal="true"` · focus piégé · fond `inert` · défilement bloqué) et **bornée** à la fenêtre · [ ] **rendu et clavier** de la modale relevés sur poste réel — **humain** (aucun navigateur piloté dans l'outillage)
 la modale couvertes) · [ ] les **8** garde-fous à **0** · [ ] `npm test` verts / **0** échec ·
 [ ] campagne **46/46** verte · [ ] **0** régression · [ ] **6** défauts fonctionnels (`F1`→`F6`) corrigés
 et prouvés
@@ -495,6 +509,8 @@ et prouvés
 | P6 | **16/16 `AC`** · journal sans `❌` · 0 TODO/FIXME/placeholder · build vert · perfs mesurées · sign-off | `P6.4` | ▶ — **5/5** (`P6.1` ✅ : **14 ✅ / 2 ⚠** en réserve terrain · `P6.2` ✅ : **3** garde-fous automatisés, **1** défaut produit détecté et routé · `P6.2 bis` ✅ : route `/debts` **servie** (`AN-P6.2-3` close) · `P6.3` ✅ : `quality:code` **7 contrôles / 0 anomalie** · `quality:deadcode` **code mort : 0** · **1 593/1 593** tests (36 fichiers de preuve rejoués) · `P6.4` ✅ : documentation de livraison + **dossier de sign-off** `docs/SIGNOFF.md` · **7ᵉ garde-fou** `quality:docs` · **sign-off en attente de signature humaine**) |
 | P8 | réserves terrain **exécutables** · sign-off **prêt à signer** · suite **fraîche** · risque transverse **tranché** · inventaire **0 ⚠️** · dossier `next` **remis** | `P8.5` | ✅ — **5/5** (`P8.1` ✅ : protocole de recette terrain · `P8.2` ✅ : suite ancrée sur les données (4/4 dents vertes) · `P8.3` ✅ : risque du manifeste d'actions partagé mesuré et **clôturé** (garde-fou câblé) · `P8.4` ✅ : décomposition de carton tracée — inventaire **41 ✅ · 0 ⚠️ · 0 ❌** (CDC v2.29 ratifié) · `P8.5` ✅ : dossier de décision `next` 16.x — **décision du chef de projet : migration planifiée, cible `16.4.6`**) — **gate P8 clôturée le 12/12/2026** |
 | P10 | design **« claymorphic modernisé »** · **6** plans de surfaces · **3** élévations sans liseré · **6** rôles typographiques · **5** rayons par rôle · **états** systématiques + focus global · **3** durées · **2** densités · **5** patterns (tuile KPI, squelette, état vide illustré, toast, en-tête collant) · **22** écrans restructurés · **40** couples de contraste mesurés | `P10.6` | ✅ — **7/7 lots** (`P10.0` audit + direction `A` + **CDC `v2.32`** · `P10.1` fondations · `P10.2` caisse + stock · `P10.3` clients + admin + analytics + primitive toast · `P10.4` garde-fou **durci** + **campagne 46/46** · `P10.5` documentation · `P10.6` reliquat + **2 paires de contraste corrigées**) · [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** (**277** conformes, **40** paires ≥ AA, **0** cible tactile en compact) · [x] **8** garde-fous à **0** · [x] `npm test` **1 476 / 0 échec** · [x] campagne **46/46** verte · [x] **0** régression (**133** exigences, **16** `AC` inchangés) · [x] CDC **`v2.32`** ratifié et appliqué · [ ] **revue perceptive humaine** sur poste réel · [ ] **sign-off** — **humains** |
+| P11 | parité **mesurée** du POS hors-ligne · dégradation **explicite** des **11** écrans de gestion hors-ligne · retour **visible** de la synchronisation | `P11.4` | ✅ — **4/4** (`P11.1` audit de parité · `P11.2` comblement du POS hors-ligne — la coupure réseau **pendant l'encaissement** ne perd **plus** la vente · `P11.3` dégradation des écrans de gestion · `P11.4` preuves + documentation) · [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** · [x] les **8** garde-fous à **0** · [x] `npm test` **1 535** verts / **0** échec · [x] campagne **46/46** verte · [x] **0** régression (**133** exigences, **16** `AC` inchangés) · [ ] rendu et durées hors-ligne relevés sur poste réel — **humain** · [ ] `AC-01` / `AC-13` — **humain** |
+| P12 | modale de ligne **complètement fonctionnelle** (quantité · remise · note) · **centrée à l'écran** avec voile · **modale** (focus piégé · fond inerte · défilement bloqué) · domaine **plafonné** (0 total négatif) | `P12.4` | ✅ — **6/6** (`P12.1` refonte + conformité fonctionnelle · `P12.1 bis` durcissement du domaine · `P12.1 ter` harmonisation du sélecteur de mode · `P12.2` preuves + documentation · `P12.3` **modale centrée** · `P12.4` réalignement des preuves + documentation) · [x] `tsc` **0** · `lint` **0** · build **OK** · [x] `quality:a11y` **0** anomalie (**12** cibles de la modale, **48/48** paires ≥ AA) · [x] les **8** garde-fous à **0** · [x] `npm test` **1 564** verts / **0** échec · [x] campagne **46/46** verte · [x] **0** régression (**133** exigences, **16** `AC` inchangés) · [ ] rendu et clavier de la modale relevés sur poste réel — **humain** |
 
 ## 6. Critères d'arrêt (le projet est bloqué si)
 

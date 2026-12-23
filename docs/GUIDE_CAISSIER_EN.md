@@ -242,20 +242,28 @@ price applied (authorized) — {price}" (`pos.wholesale.detailPriceBadge`).
 ### 6.6 Editing a line
 
 Tap a cart line to open its **modal**: quantity, discount, note. It is the
-most frequent gesture after the scan — the modal follows the line while
-scrolling and stays **bounded** in the window.
+most frequent gesture after the scan — the modal is **centred on screen**,
+with a **dimmed overlay** behind it, and it stays **bounded** in the window:
+when the content is taller than the screen (a small phone in the shop), it
+is the **content** that scrolls, never the modal off-screen.
 
 #### 6.6.1 Opening and closing the modal
 
 - Tapping the line opens its modal; the line then carries
   `aria-haspopup="dialog"`, and the line's delete button stays within reach.
-- The modal is **non-modal**: the rest of the screen stays usable, and it
-  sits **under** the manager PIN dialog — it never covers it.
+- The modal is **centred** in the window, above a **dimmed overlay**: it no
+  longer shifts away from the line, and it stays readable even when the cart
+  is long.
+- The modal is **modal**: the background is **inert** — it can no longer be
+  reached with the mouse or the keyboard while the modal is open, and the
+  page background no longer scrolls. The manager PIN dialog, on the other
+  hand, sits **above** the modal: it never covers it.
 - To close it: the "Close" button (`pos.cart.closePopover`), the `Esc` key,
-  or a click **outside** the modal. A click **inside** the modal does not
+  or a click **on the overlay**. A click **inside** the modal does not
   close it.
-- The focus **enters** the modal (quantity field) and **returns** to the
-  line on close.
+- The focus **enters** the modal (quantity field), stays **trapped** there
+  (the `Tab` key loops inside the modal, never reaching the background),
+  and **returns** to the line on close.
 
 #### 6.6.2 The quantity
 

@@ -5,6 +5,38 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 14** — établie le **2026-12-23** par la passe **modale de ligne
+> centrée** (sous-lot **`P12.4`**, agent `p6-recette`) : les **compteurs de
+> volume** des garde-fous sont **recalés** sur le relevé du jour (§ 3.5) :
+> `quality:code` **646** fichiers parcourus et **612** fichiers de code
+> (**inchangés**) · `quality:deadcode` **603** modules et **2 021** exports
+> (**2 028 → 2 021**), **520** exports sans consommateur (**522 → 520**),
+> **394** types exportés par convention (**396 → 394**), **126** exports
+> superflus (**inchangés**), **0** code mort · `quality:security` **439**
+> modules (**438 → 439**) · `quality:actions` **588** modules (**585 → 588**) ·
+> `quality:coverage` passe de **197** à **198** fichiers de preuve cités
+> (**198** présents, **0** introuvable) · `quality:docs` passe de **640** à
+> **657** commandes vérifiées (**+17** : les renvois de la passe) ; les **18**
+> documents analysés, les **26** routes servies, les **24** routes citées,
+> les **788** clés i18n, les **67** titres par guide et les **165** liens
+> vérifiés sont **inchangés** · `npm test` passe de **1 561** à **1 564**
+> verts (**248** ignorés, **1 812** tests, **107** fichiers passés + **39**
+> ignorés) · la campagne de preuve est **rejouée en entier** : **46/46**
+> verte, `db:verify` **137/137** après **chacune**. Le garde-fou
+> `quality:a11y` est **durci** : l'exigence de modalité exige désormais
+> l'**attribut réel** `aria-modal="true"` **dans la balise** qui porte
+> `role="dialog"` — l'ancien contrôle, satisfait par une simple **mention de
+> commentaire**, était un **faux vert** (mutant **16** : `npm run
+> quality:a11y` → sortie **1**, 1 anomalie ; composant **restauré à l'octet
+> près**, empreinte `md5sum` `8ed621aaeec60ec7c6fa740fcf1ed493`). Les
+> **seuils** sont **inchangés** : **48 px**, contrastes AA, focus visible,
+> **133** exigences, **16** `AC`. **Aucun** verdict n'est modifié (**16**
+> `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** /
+> **5 ⚠️** / **0 ❌**) : les **2** réserves de terrain (`AC-01`, `AC-13`), la
+> **revue perceptive** de la phase 10 et la **réserve de rendu et de clavier**
+> de la modale centrée (`AN-P12.4-1`, `docs/SIGNOFF.md` § 3.12) **restent
+> entières**.
+>
 > **Révision 13** — établie le **2026-12-21** par la passe **parité
 > hors-ligne / en ligne** (sous-lot **`P11.4`**, agent `p6-recette`) : les
 > **compteurs de volume** des garde-fous sont **recalés** sur le relevé du jour
@@ -479,12 +511,12 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **197** preuves vérifiées | **0** |
+| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **198** preuves vérifiées | **0** |
 | Sécurité | `quality:security` | **439** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes | **0** |
 | Accessibilité | `quality:a11y` | **292** cibles interactives relevées · **288** conformes · **48/48** couples de couleur ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **0** anomalie | **0** |
 | Qualité élargie | `quality:code` | **646** fichiers parcourus · **612** fichiers de code · **7** contrôles | **0** |
-| Code mort | `quality:deadcode` | **603** modules · **2 028** exports · **522** exports sans consommateur · **126** exports superflus · **396** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **18** documents analysés · **26** routes servies · **24** routes citées · **640** commandes vérifiées · **788** clés i18n · **67** titres par guide · **165** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) puis à **640** (**+49**, phase 12) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** (**18**) et les **routes** (**24** citées · **26** documentées) sont **inchangés** ; les **clés i18n** passent de **678** à **788** (**+110**, phase 12 — la section « Modifier une ligne » cite les clés de la modale) ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) puis à **67** (**+9**, phase 12 — § 6.6 et ses **8** sous-sections, dans les **deux** guides) | **0** |
+| Code mort | `quality:deadcode` | **603** modules · **2 021** exports · **520** exports sans consommateur · **126** exports superflus · **394** types par convention | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **18** documents analysés · **26** routes servies · **24** routes citées · **640** commandes vérifiées · **788** clés i18n · **67** titres par guide · **165** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-21** (passe *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) puis à **640** (**+49**, phase 12) puis à **688** (**+48**, phase 12 — `P12.4`) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** (**18**) et les **routes** (**24** citées · **26** documentées) sont **inchangés** ; les **clés i18n** passent de **678** à **788** (**+110**, phase 12 — la section « Modifier une ligne » cite les clés de la modale) ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) puis à **67** (**+9**, phase 12 — § 6.6 et ses **8** sous-sections, dans les **deux** guides) | **0** |
 | Manifeste d'actions partagé | `quality:actions` | **588** modules analysés · **24** modules `"use server"` · **129** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
@@ -575,6 +607,48 @@ scripts et les outils et **refusée** dans le code applicatif.
 > **Les seuils n'ont pas bougé** : **48 px**, contrastes AA, focus visible.
 > Le garde-fou est **étendu** (modale de ligne **relevée par écran**,
 > contrôle **dédié**, **8** paires de contraste ajoutées), jamais **relâché**.
+
+### 3.5 Re-mesure du **2026-12-23** — phase 12 (`P12.4`, modale de ligne centrée)
+
+> **Ce que ce § est.** Le passage du **23/12/2026**, sur le code livré de la
+> phase 12 **après** la transformation `P12.3` (modale de ligne **centrée**,
+> avec voile, fond **inerte**, focus **piégé**) et la passe de recette
+> `P12.4` (preuves recalées, garde-fou **durci**). Tous les compteurs
+> ci-dessous sont **re-mesurés** ; les **seuils** sont **inchangés**.
+
+| Contrôle | Commande | Sortie | Anomalie |
+| :--- | :--- | :---: | ---: |
+| Typage | `npx tsc --noEmit` | **0** erreur | 0 |
+| Lint | `npm run lint` | **0** erreur, **0** avertissement | 0 |
+| Accessibilité | `npm run quality:a11y` | **292** cibles interactives · **288** conformes · **4** exemptées · **0** réserve de largeur · **48/48** couples ≥ AA (**24** par thème) · **9** régions compactes · **modale de ligne : 12** cible(s) · **12** conforme(s) · **0** exemptée(s) · **0** anomalie(s) — composition **9** `Button` · **2** `Input` · **1** `textarea` | 0 |
+| Chaîne complète | `npm run quality:all` | **exit 0** — les **huit** garde-fous enchaînés | 0 |
+| Marqueurs de chantier | `npm run quality:todos` | **0** occurrence | 0 |
+| Couverture | `npm run quality:coverage` | **133** exigences (✅ **128** · ⚠️ **5** · ❌ **0**) · **198** fichiers de preuve cités, **198** présents, **0** introuvable | 0 |
+| Sécurité | `npm run quality:security` | **439** modules · **59** Server Actions (**38** en écriture · **21** en lecture) · **51** sites d'écriture d'audit · **46** actions d'audit distinctes · inventaire **41** lignes · **5** opérations append-only interdites contrôlées | 0 |
+| Qualité élargie | `npm run quality:code` | **646** fichiers parcourus · **612** fichiers de code · **7** contrôles · **0** anomalie | 0 |
+| Code mort | `npm run quality:deadcode` | **603** modules · **2 021** exports · **520** sans consommateur · **126** superflus · **394** types par convention · **code mort : 0** | 0 |
+| Documentation | `npm run quality:docs` | **0 anomalie** — **5** documents de livraison · **18** documents analysés · **26** routes servies · **24** routes citées · **688** commandes vérifiées · **788** clés i18n · **67** titres par guide · **165** liens vérifiés · **6** contrôles | 0 |
+| Manifeste d'actions | `npm run quality:actions` | **588** modules analysés · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** sans re-vérification | 0 |
+| Tests | `npm test` | **1 564** verts (**107** fichiers passés, **39** ignorés — **146** fichiers) · **248** ignorés · **0** échec · **1 812** tests | 0 |
+| Base | `npm run db:verify` | **137** contrôles réussis — **137/137** après **chacune** des **46** itérations de campagne | 0 |
+| Schéma | `npx prisma validate` | **valide** | 0 |
+| Build | `npm run build` | **succès** — **25** entrées de route · `public/sw.js` **43 780 o** | 0 |
+| Campagne de preuve | `scripts/replay-proofs.sh` | **46** itérations · **46** vertes · **0** rouge · **296** tests joués · **8 min 39 s** (`début=2026-12-23T22:27:14+01:00` · `fin=2026-12-23T22:35:53+01:00`) | 0 |
+
+#### 3.5.1 Le garde-fou `quality:a11y` — le **faux vert** de la modalité
+
+| Mesure | Avant `P12.4` | Après `P12.4` |
+| :--- | :--- | :--- |
+| Exigence de modalité | `aria-modal="false"` — satisfaite par une **mention de commentaire** dans le composant livré | `aria-modal="true"` — **attribut réel**, exigé **dans la balise** qui porte `role="dialog"` |
+| Portée du contrôle | le **fichier entier** (`includes`) | la **balise** du dialogue (`extractDialogTag` : balisage localisé dans le code **masqué**, puis **relu dans le code d'origine**) |
+| Attributs exigés dans la balise | — | **5** : `role="dialog"` · `aria-modal="true"` · `aria-labelledby={titleId}` · `tabIndex={-1}` · `pointer-events-auto` |
+| **Discrimination** (mutant **16**) | — | `aria-modal="true"` → `aria-modal="false"` : `npm run quality:a11y` → **sortie 1**, **1** anomalie (« dialogue modal … a disparu de la balise du dialogue ») ; composant **restauré à l'octet près** — `md5sum` `8ed621aaeec60ec7c6fa740fcf1ed493` avant et après |
+| Compteurs | **292** cibles · **288** conformes · **48/48** couples · **12** cibles de modale **12/12** conformes | **inchangés** — **0** anomalie |
+
+> **Aucun seuil n'a bougé** : **48 px** (hauteur **et** largeur), contrastes
+> **AA**, focus visible, **133** exigences, **16** `AC`. Le garde-fou est
+> **durci** (le contrôle porte désormais sur l'**attribut réel**), jamais
+> **relâché**.
 
 ---
 

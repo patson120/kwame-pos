@@ -1059,6 +1059,14 @@ tests joués · **14 min 15 s**.
 > les **3** derniers (`F7`, `F8`, `F9`) ont été **trouvés pendant la refonte**,
 > par l'agent lui-même. Ils sont **consignés ici** pour que la trace soit
 > complète.
+>
+> **Mise à jour du 2026-12-23 (sous-lot `P12.4`).** Les lignes `F4`, `F5` et
+> `F7` décrivent l'état du code **avant** la transformation `P12.3` (le
+> popover **ancré**). Cette transformation a **clos** ces trois défauts :
+> l'**ancrage** n'existe plus, la **bornure** est désormais portée par le
+> style, et le voile est un **frère** de la boîte. Le détail est consigné au
+> § 4.17 — les lignes ci-dessus restent le **journal** de ce qui a été
+> trouvé, elles ne décrivent plus le code livré.
 
 #### 4.16.2 Le durcissement du **domaine** — une seule porte de garde
 
@@ -1113,6 +1121,147 @@ tests joués · **7 min 07 s**.
 > `Entrée`, `Échap`, focus visible) **ne se vérifient pas sans navigateur** :
 > le garde-fou est **statique** (il lit le code livré et la feuille de style).
 > La **revue perceptive** sur poste réel reste donc une **réserve humaine**.
+
+### 4.17 Passe de recette du **2026-12-23** — modale **centrée** (sous-lot **`P12.4`**)
+
+> **Ce que ce § consigne.** Le chef de projet a demandé (22/12/2026) que la
+> **modale de ligne** (quantité · remise · note) du panier POS soit **centrée
+> à l'écran avec un voile en fond**, au lieu du popover **ancré** à la ligne.
+> Le sous-lot `P12.3` (agent `p3-caisse`) a livré cette transformation ; le
+> sous-lot `P12.4` (agent `p6-recette`) **recale** les **preuves**
+> désalignées par elle, **durcit** le garde-fou d'accessibilité — qui était
+> **faux vert** — et **documente**.
+>
+> **Dépôts touchés** : `src/lib/__tests__/p12-line-popover.test.ts`
+> (exception bornée accordée par l'architecte) · `scripts/check-a11y.ts` ·
+> `docs/**` · `README.md` (recalage borné). **Aucun** fichier de
+> `src/components/**` n'a été modifié : la transformation elle-même est le
+> dépôt de `p3-caisse`.
+>
+> **Aucun** verdict d'`AC` ni d'exigence n'est modifié par cette passe.
+
+#### 4.17.1 L'écart **clos** — le popover ancré n'existe plus
+
+| Élément | État **avant** `P12.3` | État **après** (code livré) | Preuve |
+|:---|:---|:---|:---|
+| Ancrage à la ligne | le popover **suivait** la ligne au défilement (`getBoundingClientRect()`, `requestAnimationFrame`, écouteurs `scroll` / `resize`) | **supprimé** — la modale est **centrée** en CSS | cas (t) |
+| Règle de placement | `computePopoverPlacement`, `POPOVER_GAP_PX`, `POPOVER_MARGIN_PX` — **vives** | **mortes** — la règle est retirée du fichier livré (`cart-line-popover-rules.ts`) | cas (p) |
+| Renversement au-dessus de la ligne | cas (i) de la preuve `P12.1` | **sans objet** — le cas est **supprimé** : il n'y a plus d'ancrage, donc plus rien à renverser | en-tête de la preuve |
+| Bornure dans la fenêtre | calculée en JS (`maxHeight` + `placement.side`) | **CSS** : `max-h-[calc(100dvh-2rem)]` · `overflow-y-auto` · `max-w-lg` | cas (h), (m) |
+| Plan du contenu | — | voile `z-40` (`bg-overlay`) · couche `z-[45]` (`pointer-events-none`) · boîte `pointer-events-auto` — la boîte reste **sous** le PIN Manager (`z-50`) | cas (t), (m) |
+| Fermeture au clic | `target.closest("[data-cart-line-popover]")` — le clic **dans** la modale la fermait | le voile est un **frère** de la boîte : le clic **dans** la boîte ne ferme **pas**, le clic **sur** le voile ferme | cas (n), (v) |
+| Modalité | `aria-modal="false"` (non modale) | `aria-modal="true"` — **vraie modale** | cas (m), (n), (u) |
+| Fond de l'écran | utilisable pendant que la modale est ouverte | **inerte** (`inert` posé sur les enfants de `document.body`, **levé** à la fermeture) · fond de page **non défilant** (`overflow` bloqué **puis restauré à l'identique**) | cas (u) |
+
+> **Les `fichier:ligne` du code livré** (pour le § 4.16, qui décrit l'état
+> d'**avant** la transformation) : racine `data-cart-line-modal`
+> `cart-line-popover.tsx:551` · voile `:559-565` · couche `:573` · boîte
+> `:581-644` (`role="dialog"` `:584`, `aria-modal="true"` `:585`,
+> `aria-labelledby={titleId}` `:586`, `tabIndex={-1}` `:587`) · classes de la
+> boîte `:639-643` (`max-h-[calc(100dvh-2rem)]`, `w-full`, `max-w-lg`,
+> `pointer-events-auto`) · corps défilant `:680` · `inert` posé `:390-397` ·
+> `inert` levé `:340-346` · `overflow` bloqué `:366-374` · piégeage du focus
+> `:226-267`, `:607-611` · `Échap` `:588-601` · focus initial `:329-331`.
+
+#### 4.17.2 Le **nouveau** comportement modal — prouvé **sans navigateur**
+
+| Comportement | Ce qui est vérifié | Preuve |
+|:---|:---|:---|
+| Structure **frère** | le voile est **auto-fermant** (`/>`) : il ne peut donc **pas** contenir la couche — la couche est `pointer-events-none`, la boîte `pointer-events-auto` | cas (t) |
+| **Centrée** | la couche porte `flex items-center justify-center` | cas (h), (t) |
+| **Bornée** | `max-h-[calc(100dvh-2rem)]` + `overflow-y-auto` + `max-w-lg` + `w-full`, et **jamais** de largeur fixe (`w-[…px]`) | cas (h) |
+| **Modale** | la **balise** qui porte `role="dialog"` porte `aria-modal="true"` — l'**attribut réel**, et non une mention de commentaire | cas (m), (n), (u) |
+| **Annoncée** | `aria-labelledby={titleId}` — le titre porte le **nom du produit** (`{line.name}`) | cas (u) |
+| **Fond inerte** | `child.setAttribute("inert", "")` sur les enfants de `document.body`, `element.removeAttribute("inert")` à la fermeture | cas (u) |
+| **Fond non défilant** | `document.body.style.overflow = "hidden"` à l'ouverture, `= previousOverflow` à la fermeture | cas (u) |
+| **Fermeture** | `Échap` ferme (et **seulement** la modale : `stopPropagation` + `stopImmediatePropagation`) · le clic **sur** le voile ferme · le clic **dans** la boîte ne ferme **pas** | cas (v) |
+| **Focus** | entrée par le champ **quantité** · piégeage par `trapFocus` · **restitution** à la ligne (`cart-line-item.tsx:297`) | cas (w) |
+
+> **Ce que la preuve ne fait pas.** Elle **exige le code** qui met en œuvre
+> le piégeage du focus et le blocage du défilement : elle n'en **observe pas**
+> l'effet. Ces **deux** points sont **humains** — voir § 4.17.5.
+
+#### 4.17.3 Le garde-fou d'accessibilité — le **faux vert** est éliminé
+
+| Mesure | Avant `P12.4` | Après | Δ |
+|:---|:---|:---|:---:|
+| Exigence de modalité | `["aria-modal=\"false\"", "dialogue non modal"]` — satisfaite par une **mention de commentaire** dans la documentation du composant | `["aria-modal=\"true\"", "dialogue modal"]` | — |
+| **Portée** de l'exigence | le **fichier entier** (`includes`) | la **balise** qui porte `role="dialog"` (`extractDialogTag` — le balisage est localisé dans le code **masqué**, commentaires et littéraux neutralisés, puis **relu dans le code d'origine**) | **durci** |
+| Attributs exigés **dans** la balise | — | `role="dialog"` · `aria-modal="true"` · `aria-labelledby={titleId}` · `tabIndex={-1}` · `pointer-events-auto` | **+5** |
+| Cibles relevées / conformes | **292** / **288** | **292** / **288** | — |
+| Cibles de la modale | **12** / **12** conformes · **0** exemptée | **12** / **12** conformes · **0** exemptée | — |
+| Contrastes mesurés | **48** couples (**24** par thème) | **48** couples (**24** par thème) | — |
+| Anomalies | **0** | **0** | — |
+
+> **Le faux vert, exactement.** Le composant livré **mentionne**
+> `aria-modal="false"` dans son **commentaire de documentation**
+> (`cart-line-popover.tsx:141-142`, qui raconte l'histoire de la
+> transformation) : une recherche de chaîne dans le fichier satisfait cette
+> mention — le garde-fou était **vert à tort**. Il exige désormais
+> l'**attribut** `aria-modal="true"`, **dans la balise** du dialogue.
+
+#### 4.17.4 La **discrimination** — mutations contrôlées, restaurées à l'octet près
+
+| # | Régression injectée dans le **code livré** | Cas en échec | Garde-fou `quality:a11y` |
+|---:|:---|:---|:---|
+| 13 | `max-h-[calc(100dvh-2rem)]` **retiré** de la boîte | (h), (m) | vert (hors périmètre) |
+| 14 | `max-w-lg` **retiré** de la boîte | (h) | vert (hors périmètre) |
+| 15 | `onClick` de fermeture du **voile** retiré | (v) | vert (hors périmètre) |
+| 16 | `aria-modal="true"` → **`aria-modal="false"`** | (m), (n), (p), (q), (r), (u) | **ÉCHEC — sortie 1** : `[modale de ligne — exigence absente] … dialogue modal (« aria-modal="true" ») a disparu de la balise du dialogue` |
+| 17 | `element.removeAttribute("inert")` **retiré** (fond resté inerte) | (u) | vert (hors périmètre) |
+| 18 | `document.body.style.overflow = previousOverflow` **retiré** (fond jamais restauré) | (u) | vert (hors périmètre) |
+| 19 | plan de la boîte **remonté** de `z-[45]` à `z-50` (au-dessus du PIN Manager) | (m), (t) | vert (hors périmètre) |
+| 20 | `pointer-events-auto` **retiré** de la boîte | (p), (q), (r), (t) | **ÉCHEC** (contrôle dédié) |
+| 21 | **ajout** d'un attribut `data-*` **inutilisé** (témoin) | **aucun** — les **23** cas restent verts | vert |
+
+> **8 / 8** régressions **de comportement** détectées · **1 / 1** témoin
+> **correctement toléré** (la preuve n'échoue pas sur n'importe quelle
+> modification) · **9 / 9** restaurées **à l'octet près** — empreinte
+> `md5sum` du composant : `8ed621aaeec60ec7c6fa740fcf1ed493` avant et après
+> la campagne de mutations.
+>
+> **Total de la preuve** : **21** régressions injectées au fil des phases
+> (**12** par `P12.1`, **8** par `P12.4`) → **20** détectées · **1** témoin
+> toléré. Le nombre total reste **≥ 17** : la preuve n'a **pas** été
+> affaiblie.
+>
+> **Rejeu du mutant 16 — 2026-12-23, sous-lot `P12.4`.** La discrimination
+> de l'exigence de modalité a été **rejouée** par l'agent `p6-recette` dans
+> le cadre de la passe documentaire : l'attribut `aria-modal="true"` de la
+> **balise** du dialogue a été muté en `aria-modal="false"`, puis
+> `npm run quality:a11y` a été rejoué → **sortie 1**, **1** anomalie
+> (`[modale de ligne — exigence absente] src/components/pos/cart-line-popover.tsx
+> — dialogue modal (« aria-modal="true" ») a disparu de la balise du
+> dialogue`). La restauration a été vérifiée **à l'octet près** : `md5sum`
+> `8ed621aaeec60ec7c6fa740fcf1ed493`, `sha256sum`
+> `2436148e35ec4a4e66ac7b1a00950ae835d3f9ca1429436aca4429087e4fd2fd`, et
+> `git diff` du fichier de production **identique** avant et après la
+> mutation. Le garde-fou est donc **discriminant**, et pas seulement
+> « vert ».
+
+#### 4.17.5 La réserve de **rendu** et de **clavier** — **humaine**, non simulée
+
+| Ce qui **n'est pas** automatisable | Pourquoi | Où le vérifier |
+|:---|:---|:---|
+| **Rendu réel** de la modale centrée (voile visible, boîte centrée, superposition du PIN Manager, défilement interne sur petit écran) | le garde-fou est **statique** : il lit le code livré et la feuille de style, il n'ouvre **aucun** navigateur (le projet n'en comporte **aucun** piloté — `D17` de `P5.1`) | poste de caisse réel |
+| **Piégeage effectif** du focus (`Tab` / `Shift+Tab` bouclent **dans** la modale) | le code livré est exigé (cas (w)), mais l'**effet** du piégeage est un comportement de navigateur | poste de caisse réel — clavier |
+| **Défilement bloqué** constaté au runtime (le fond ne défile plus) | le code livré est exigé (cas (u)), mais l'**effet** est un comportement de navigateur | poste de caisse réel |
+| **Restitution** du focus à la ligne à la fermeture, dans le flux réel du panier (bureau / mobile) | le renvoi `onClose(restoreFocus)` → `triggerRef.current?.focus()` est vérifié **par le code**, pas par le navigateur | poste de caisse réel |
+
+> **Cette réserve est nouvelle** et s'ajoute aux **deux** réserves de terrain
+> déjà ouvertes (`AC-01`, `AC-13`). Elle est **consignée**, **pas levée** et
+> **pas simulée** : le § 6 la porte, et le dossier de sign-off
+> (`docs/SIGNOFF.md` § 3.12) la reprend.
+
+#### 4.17.6 La campagne — **46/46** verte
+
+Voir § 5.5 (relevé du **2026-12-23**, phase 12 — `P12.4`) : **46** itérations ·
+**46** vertes · **0** rouge · `db:verify` **137/137** après **chacune**.
+
+> **Ce que cette passe ne change pas.** Les **133** exigences (**128 ✅** /
+> **5 ⚠️** / **0 ❌**) et les **16** `AC` (**14 ✅** / **2 ⚠️** / **0 ❌**) sont
+> **inchangés** ; les **2** réserves de terrain (`AC-01`, `AC-13`) et la
+> **réserve de validation perceptive** restent **entières**.
 
 ---
 
@@ -1701,6 +1850,114 @@ variables explicites conservées : **0**).
 > de **scénario** : elle ne dit **rien** du **rendu** de la modale ni du
 > **clavier** — le garde-fou d'accessibilité est **statique**. Voir § 4.16.4.
 
+### 5.5 Relevé du **2026-12-23** — modale **centrée** (sous-lot **`P12.4`**)
+
+> **Ce que ce relevé est.** Le passage du **23/12/2026**, sur le code livré de
+> la phase 12 — après la transformation `P12.3` (modale de ligne **centrée**
+> avec voile) et la passe de recette `P12.4` (preuves recalées, garde-fou
+> durci).
+>
+> **Environnement** : pile `next@16.4.6` · PostgreSQL 16 embarqué
+> (`.pgdata/`, port `5432`) · serveur de production `next start` sur
+> `http://127.0.0.1:3000` · **build reconstruit** le **2026-12-23** par la
+> passe `P12.4` (`npm run build` → sortie **0**) **avant** la campagne, puis
+> campagne **rejouée en entier**.
+
+#### 5.5.1 Les commandes exécutées
+
+| # | Commande | Résultat |
+|---:|:---|:---|
+| 1 | `npx tsc --noEmit` | **0** erreur — sortie **0** |
+| 2 | `npm run lint` | **0** avertissement — sortie **0** |
+| 3 | `npm run quality:a11y` | **0** anomalie · **292** cibles relevées · **288** conformes · **4** exemptées · **0** réserve de largeur · **48/48** couples de contraste (**24** par thème) · **9** régions compactes · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **0** anomalie |
+| 4 | `npm run quality:all` (les **8** garde-fous) | **0** anomalie — sortie **0** |
+| 5 | `npm run quality:todos` | **0** occurrence (code livré propre) |
+| 6 | `npm run quality:coverage` | **0** anomalie · **133** exigences (**128 ✅ / 5 ⚠️ / 0 ❌**) · **198** fichiers de preuve cités (**197 → 198**), **198** présents, **0** introuvable |
+| 7 | `npm run quality:docs` | **0** anomalie · **18** documents analysés · **688** commandes · **788** clés i18n · **67** titres, même ordre (parité FR/EN des guides) · **165** liens |
+| 8 | `npm test` | **1 564** verts · **0** échec · **248** ignorés · **1 812** tests · **107** fichiers passés (+ **39** fichiers de preuve volontairement ignorés) |
+| 9 | `npm run db:verify` | **137/137** contrôles réussis · **0** anomalie — sortie **0** |
+| 10 | `npx prisma validate` | `The schema at prisma/schema.prisma is valid` — sortie **0** |
+| 11 | `npm run build` | **succès** — sortie **0** (`✓ Compiled successfully`, TypeScript inclus) |
+| 12 | `scripts/replay-proofs.sh` | **46/46** vertes · `db:verify` **137/137** après **chacune** · **296** tests joués · **8 min 39 s** (`début=2026-12-23T22:27:14+01:00` · `fin=2026-12-23T22:35:53+01:00`) |
+
+> **Les compteurs de tests montent de +3** par rapport au relevé du
+> **2026-12-22** (**1 561** verts) : la preuve
+> `src/lib/__tests__/p12-line-popover.test.ts` passe de **20** à **23** cas
+> — le cas (i) (**renversement**) est **supprimé** (sans objet : il n'y a
+> plus d'ancrage), **4** cas **modaux** s'ajoutent ((t), (u), (v), (w)), et
+> les cas (h), (m), (n), (p), (s) sont **recalés**. **Aucune** assertion
+> existante n'a été **affaiblie** : les cas (h) et (m) ont été **renforcés**
+> (bornure **CSS**, plans **frères**, attribut **réel** `aria-modal`).
+
+#### 5.5.2 La campagne — **46/46** verte
+
+| # | Preuve | Tests | Rouges | `db:verify` |
+|---:|:---|---:|---:|:---:|
+| 1 | `P21_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 2 | `P22_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 3 | `P22_SCENARIO_PROOF` | **1** | 0 | 137/137 |
+| 4 | `P23_HTTP_PROOF` | **4** | 0 | 137/137 |
+| 5 | `P23_SCENARIO_PROOF` | **10** | 0 | 137/137 |
+| 6 | `P24_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 7 | `P24_SCENARIO_PROOF` | **5** | 0 | 137/137 |
+| 8 | `P25_SUPPLIER_DEBT_PROOF` | **3** | 0 | 137/137 |
+| 9 | `P31_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 10 | `P31_PERF_PROOF` | **5** | 0 | 137/137 |
+| 11 | `P32_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 12 | `P33_HTTP_PROOF` | **14** | 0 | 137/137 |
+| 13 | `P34_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 14 | `P34B_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 15 | `P35_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 16 | `P35_SCENARIO_PROOF` | **7** | 0 | 137/137 |
+| 17 | `P36_HTTP_PROOF` | **12** | 0 | 137/137 |
+| 18 | `P37_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 19 | `P38A_HTTP_PROOF` | **9** | 0 | 137/137 |
+| 20 | `P38B_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 21 | `P38C_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 22 | `P38C_PACK_SALE_PROOF` | **3** | 0 | 137/137 |
+| 23 | `P38C_TIMING_PROOF` | **1** | 0 | 137/137 |
+| 24 | `P41_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 25 | `P41BIS_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 26 | `P42A_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 27 | `P42B_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 28 | `P42C_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 29 | `P43_HTTP_PROOF` | **7** | 0 | 137/137 |
+| 30 | `P43BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 31 | `P44_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 32 | `P51_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 33 | `P52_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 34 | `P53_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 35 | `P62BIS_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 36 | `P71_HTTP_PROOF` | **5** | 0 | 137/137 |
+| 37 | `P72_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 38 | `P73_HTTP_PROOF` | **8** | 0 | 137/137 |
+| 39 | `P75_HTTP_PROOF` | **10** | 0 | 137/137 |
+| 40 | `P83_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 41 | `P84_HTTP_PROOF` | **6** | 0 | 137/137 |
+| 42 | `P61_RECETTE_HTTP` | **3** | 0 | 137/137 |
+| 43 | `HORLOGE +0J` | **8** | 0 | 137/137 |
+| 44 | `HORLOGE +1J` | **8** | 0 | 137/137 |
+| 45 | `HORLOGE +45J` | **8** | 0 | 137/137 |
+| 46 | `HORLOGE +400J` | **8** | 0 | 137/137 |
+| — | **Bilan** | **296** (**264** + **32**) | **0** | **137/137** après **chacune** |
+
+> **Durée mesurée** : `début=2026-12-23T22:27:14+01:00` ·
+> `fin=2026-12-23T22:35:53+01:00` → **8 min 39 s** (519 s) · code de sortie
+> **0** · `db:verify non conforme : 0`.
+>
+> **Le décompte des tests.** Les **42** entrées de preuve totalisent **264**
+> tests ; les **4** décalages d'horloge en rejouent **32** (8 × 4) — soit
+> **296** tests joués en tout. Le relevé du **2026-12-22** (§ 5.4.2)
+> annonçait **264** : il comptait les **42** entrées et **n'ajoutait pas** les
+> **32** tests des décalages. Les deux chiffres sont ici **explicités**, pour
+> qu'aucune comparaison ne repose sur une convention implicite.
+>
+> **Ce que la campagne ne prouve pas.** Elle rejoue les **preuves HTTP** et
+> de **scénario** : elle ne dit **rien** du **rendu** de la modale centrée,
+> ni du **clavier**, ni du **piégeage effectif du focus** — le garde-fou
+> d'accessibilité est **statique**. Voir § 4.17.5 et la réserve
+> `AN-P12.4-1` (§ 6).
+
 ---
 
 ## 6. Réserves — actions à lever (décision `D9`)
@@ -1722,6 +1979,7 @@ variables explicites conservées : **0**).
 
 | **`AN-P11.1` (phase 11)** | **Risque résiduel d'idempotence sur la vente en ligne** : une coupure réseau **pendant** l'appel serveur ne dit pas si la vente a **atteint** le serveur. Le repli livré (`pos-payment-provider.tsx:1355-1377`) supprime la vente **perdue** — le caissier ne refait plus la vente — mais le serveur ne porte **aucune** clé d'idempotence sur une vente **en ligne** : la fenêtre « le serveur a **peut-être** écrit » reste **ouverte**. `Sale.offlineLocalId` est la clé de la **synchronisation** : le porter sur une vente en ligne bascule le serveur en mode hors ligne (espèces seules, horodatage du fait) — le corriger à l'aveugle **casserait** le chemin en ligne | `src/components/pos/pos-payment-provider.tsx` · `prisma/schema.prisma` (CDC § 12) | **Architecte** (changement de schéma) | **Consigné, non levé** : **solution recommandée** — une **clé d'idempotence distincte** sur l'action de vente en ligne (UUID émis par le poste, unique par tentative d'encaissement), acceptée par l'action serveur qui **rejette** une répétition au lieu d'écrire un doublon. L'amendement du CDC § 12 relève de l'architecte ; l'agent recette ne modifie **ni** `prisma/**` **ni** les fichiers contractuels. Détail : `docs/PARITE_HORS_LIGNE.md` § 0.4 · `docs/SIGNOFF.md` § 3.9 |
 | ~~`AN-P11.2`~~ (phase 11) | ~~**`/analytics` n'a pas de frontière d'erreur** : hors-ligne, cet écran affiche encore l'**erreur brute** du framework. Les **3** bornes livrées au moment du relevé couvraient **10** des **11** écrans de gestion~~ | `src/app/analytics/error.tsx` | Sous-lot **`P11.3`** — **LEVÉE** | ✅ **Résolue** : la **quatrième** borne a été livrée (`src/app/analytics/error.tsx`) — la dégradation explicite porte désormais sur les **11 / 11** écrans de gestion, et la preuve **échoue** si une borne disparaît. Détail : `docs/PARITE_HORS_LIGNE.md` § 0.3 · `docs/RECETTE.md` § 4.15.3 |
+| **`AN-P12.4-1` (phase 12)** | **Modale de ligne centrée — rendu et clavier non vérifiés au runtime.** La transformation `P12.3` (modale **centrée** avec voile, fond **inerte**, focus **piégé**) a été livrée le 22/12/2026 ; le garde-fou d'accessibilité est **statique** (il lit le code livré et la feuille de style, il n'ouvre **aucun** navigateur — le projet n'en comporte **aucun** piloté, `D17` de `P5.1`). Le **code** qui met en œuvre le **piégeage effectif du focus** (`Tab` / `Shift+Tab` bouclent dans la modale), le **défilement bloqué** du fond, le **rendu** du voile et de la boîte centrée, et la **restitution** du focus à la ligne dans le flux réel (bureau / mobile) sont **exigés par la preuve** (`p12-line-popover.test.ts` cas (t), (u), (v), (w)) mais **leur effet n'est pas observé**. **Cette réserve n'est pas simulable** : elle est **humaine**. | `src/components/pos/cart-line-popover.tsx` (dépôt `p3-caisse`) | **Recette terrain** (poste de caisse réel) | Relevé consigné au journal de recette : modale ouverte sur un **petit écran** (défilement interne, voile visible, PIN Manager **au-dessus** de la modale) · `Tab` / `Shift+Tab` **bornés à la modale** · clic **dans** la modale **sans effet**, clic **sur le voile** **fermant** · `Échap` fermant · focus **revenu sur la ligne**. Détail : `docs/RECETTE.md` § 4.17.5 · `docs/SIGNOFF.md` § 3.12 |
 
 > **Les 2 réserves de terrain après la migration — état, pas verdict.** Le
 > **relevé de terrain** sur l'ancienne pile (`next@14.2.35`) **n'a jamais été
@@ -1755,6 +2013,7 @@ variables explicites conservées : **0**).
 - [x] Recherche automatisée : **0** occurrence de marqueur de chantier (`npm run quality:todos`).
 - [x] TypeScript strict compile sans erreur, lint sans avertissement, build de production réussi.
 - [x] Performances **mesurées** (`NFR-01`) : recherche **70,2 ms** de médiane sur 1 000 produits (< 200 ms), ajout au panier < 100 ms, cycle serveur complet **188,7 ms** de médiane.
-- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **288** cibles conformes sur **292** relevées (**+10** pour la couche hors-ligne `src/components/offline/**`, désormais **mesurée** ; **+1** écran pour la **modale de ligne**, dont les **12** cibles sont **relevées par écran** et **contrôlées** par un contrôle dédié — § 4.16.3), **48/48** couples de contraste ≥ AA (**24** par thème), **9** régions compactes et **0** cible tactile en densité compacte ; l'écart de compteur **284 → 281** est **localisé** (`docs/ACCESSIBILITE.md` § 2.1), **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1), par **3** mutations de la phase 11 (§ 4.15.1) et par **4** mutations de la phase 12 (§ 4.16.3).
+- [x] **Accessibilité tactile** (`NFR-07`, `UI-07`) : **288** cibles conformes sur **292** relevées (**+10** pour la couche hors-ligne `src/components/offline/**`, désormais **mesurée** ; **+1** écran pour la **modale de ligne**, dont les **12** cibles sont **relevées par écran** et **contrôlées** par un contrôle dédié — § 4.16.3), **48/48** couples de contraste ≥ AA (**24** par thème), **9** régions compactes et **0** cible tactile en densité compacte ; l'écart de compteur **284 → 281** est **localisé** (`docs/ACCESSIBILITE.md` § 2.1), **0** cible sous 48 px **en hauteur comme en largeur**, **0** réserve de largeur (réserve `AN-P6.2-8` **levée** par `P7.3`, § 4.4) ; garde-fou **applicable** — une largeur non garantie est une **anomalie** (sortie **1`), dents prouvées par **2** mutations contrôlées supplémentaires (`docs/ACCESSIBILITE.md` § 7.1), par **3** mutations de la phase 11 (§ 4.15.1), par **4** mutations de la phase 12 (`P12.2`, § 4.16.3) et par **9** mutations de la phase 12 (`P12.4`, § 4.17.4) — dont le **faux vert** `aria-modal` (mutant **16**), désormais **discriminant**.
+- [ ] **Modale de ligne centrée — rendu et clavier vérifiés sur poste réel** (`AN-P12.4-1`, § 4.17.5) — **point de validation humaine** : le garde-fou est **statique**, le **piégeage effectif du focus**, le **défilement bloqué**, le **rendu** du voile et la **restitution** du focus **ne sont pas simulables**. La réserve **reste entière** tant que le relevé n'est pas produit et consigné.
 - [ ] **Protocole de recette terrain exécuté et renseigné** (`AC-01`, `AC-13`) — [docs/RECETTE_TERRAIN.md](RECETTE_TERRAIN.md) — **point de validation humaine** : tant que la grille n'est pas remplie et le relevé joint, les **2** réserves **restent en réserve** et les **2** `⚠️` du § 1 **ne bougent pas**.
 - [ ] **Sign-off signé** (Développeur / Recetteur / Administrateur) — `CRITERES_ACCEPTATION.md` §5 — **point de validation humaine**, hors périmètre de l'agent recette.

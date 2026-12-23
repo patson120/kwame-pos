@@ -28,11 +28,14 @@ import { useSwipeGesture } from "./use-swipe-gesture";
  * Ligne du panier — `FCT-304`, `FCT-305`, `FCT-306`, `RG-003`, `RG-008`,
  * `RG-014`, `FCT-309`.
  *
- * ## Le clic ouvre le popover (`FCT-305`)
+ * ## Le clic ouvre la modale (`FCT-305`)
  *
- * La ligne entière est un bouton : il ouvre le popover de ligne (quantité,
+ * La ligne entière est un bouton : il ouvre la modale de ligne (quantité,
  * remise, note). La ligne porte donc `aria-haspopup="dialog"` et
- * `aria-expanded`, et le popover est **fermable au clavier** (`Échap`).
+ * `aria-expanded`, et la modale est **fermable au clavier** (`Échap`).
+ * La modale est **centrée à l'écran**, avec un **voile** (`P12.3`) : elle
+ * n'est plus ancrée à la ligne, mais elle **rend le focus** à la ligne
+ * lorsqu'elle se ferme.
  *
  * ## Les gestes sont une **alternative** (`FCT-306`)
  *
@@ -286,7 +289,6 @@ export function CartLineItem({
       {isPopoverOpen ? (
         <CartLinePopover
           line={line}
-          anchorRef={triggerRef}
           onClose={(restoreFocus) => {
             onClosePopover(restoreFocus);
 

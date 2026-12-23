@@ -2,8 +2,8 @@
 
 import { Minus, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
 import { Amount } from "@/components/ui/amount";
@@ -27,23 +27,18 @@ import { cn } from "@/lib/utils";
 
 import { CartErrorAlert } from "./cart-error-alert";
 import {
-  computePopoverPlacement,
-  POPOVER_GAP_PX,
-  POPOVER_MARGIN_PX,
-  POPOVER_MAX_WIDTH_PX,
   resolveQuantityStepMilli,
   stepQuantityMilli,
   validateLineDiscountDraft,
   type LineDiscountDraftError,
   type LineDiscountMode,
-  type PopoverPlacement,
 } from "./cart-line-popover-rules";
 import { usePosCart } from "./pos-cart-provider";
 
 /**
- * Popover de ligne du panier — `FCT-305`, `RG-014`, `RG-009`, `AD-06`.
+ * Modale de ligne du panier — `FCT-305`, `RG-014`, `RG-009`, `AD-06`.
  *
- * ## Ce que le popover permet
+ * ## Ce que la modale permet
  *
  * - **quantité** — décimales autorisées (`RG-014`), **pas adapté à l'unité**
  *   de la ligne (un kilo de riz s'ajuste par 0,1 kg, une baguette par 1) ;
@@ -51,7 +46,57 @@ import { usePosCart } from "./pos-cart-provider";
  *   au domaine ;
  * - **note libre** — conservée dans le panier client (`AD-06`).
  *
- * ## Le popover **confirme** ce qu'il applique (`F1`)
+ * ## La modale est **centrée à l'écran**, avec un **voile** (`P12.3`)
+ *
+ * La modale est une **vraie modale** : elle est rendue dans un **portail**
+ * (`document.body`), **centrée** dans la fenêtre, au-dessus d'un **voile**
+ * (`--overlay` du design system). Le voile est le **seul** élément qui
+ * ferme la modale au clic : un clic **dans** la boîte ne la ferme pas.
+ *
+ * ### La structure — deux plans **frères**, jamais emboîtés
+ *
+ * ```
+ * <div data-cart-line-modal>          ← racine **statique** (aucun plan)
+ *   ├─ <div data-cart-line-overlay>   ← le VOILE   · fixed inset-0 · z-40
+ *   └─ <div>                          ← la COUCHE  · fixed inset-0 · z-[45]
+ *        └─ <div role="dialog">       ← la BOÎTE   · pointer-events-auto
+ * ```
+ *
+ * La racine est **statique** : elle ne crée **aucun contexte d'empilement**.
+ * Les `z-index` du voile et de la couche sont donc **réels** — ils sont
+ * comparés à ceux du **PIN Manager** (`z-50`, `ui/dialog.tsx`) et des
+ * **toasts** (`z-60`), et non plafonnés par un plan intermédiaire.
+ *
+ * ### L'ordre des plans (`P12.3` § 2.1)
+ *
+ * | Plan | Élément | Rôle |
+ * | :---: | :--- | :--- |
+ * | `z-40` | le **voile** | fond de la modale — ferme au clic |
+ * | `z-40` | la **feuille basse** du panier (mobile) | sous la modale |
+ * | `z-[45]` | la **boîte** de la modale | le contenu de la modale |
+ * | `z-50` | le **PIN Manager** (`ui/dialog.tsx`) | **au-dessus** de la modale |
+ * | `z-60` | **toasts** et **voiles hors-ligne** | au-dessus de tout |
+ *
+ * Le plan `z-[45]` de la boîte est **délibérément** inférieur à celui du PIN
+ * Manager : c'est ce qui rend la remise **supérieure à 10 %** accessible
+ * (`RG-009`, `SEC-02`) — le PIN se superpose **à la modale**, il ne passe
+ * pas derrière elle. La feuille basse du panier (`cart-bottom-sheet.tsx`)
+ * est, pour la même raison, ramenée à `z-40` : sur mobile, elle est le
+ * **support** de la modale (c'est elle qui porte les lignes du panier), elle
+ * ne doit donc **pas** passer devant elle.
+ *
+ * ## Le comportement **modal** est complet
+ *
+ * | Comportement | Mise en œuvre |
+ * | :--- | :--- |
+ * | **focus piégé** | `Tab` / `Shift+Tab` **bouclent** dans la modale |
+ * | **focus initial** | le champ **quantité** |
+ * | **focus restitué** | la ligne du panier, à la fermeture |
+ * | **défilement bloqué** | `document.body` ne défile plus ; l'état est **restauré** à la fermeture |
+ * | **fond inerte** | le contenu de fond porte `inert` : il n'est plus atteignable, ni au pointeur, ni au clavier |
+ * | **`Échap`** | ferme la modale |
+ *
+ * ## La modale **confirme** ce qu'elle applique (`F1`)
  *
  * Le champ porte la **saisie en cours** ; un bloc « état appliqué » porte ce
  * qui est **réellement en vigueur** : la quantité normalisée, la remise
@@ -65,11 +110,11 @@ import { usePosCart } from "./pos-cart-provider";
  * champ**. En cas de refus du **domaine** (remise > 10 %, `RG-009`), la saisie
  * est **conservée** et l'erreur du domaine est affichée.
  *
- * ## Le popover **suit** la ligne et reste **borné** (`F4`, `F5`)
+ * ## La modale **reste dans la fenêtre** (`F5`)
  *
- * Le placement est recalculé au **défilement**, au **redimensionnement** et
- * à chaque changement de la ligne ciblée ; il est **borné** dans la fenêtre
- * et **renversé** (au-dessus de la ligne) quand la place manque sous elle.
+ * La boîte est **bornée** par la hauteur disponible (`100dvh`) : quand le
+ * contenu est plus haut que l'écran — un téléphone de 5 pouces en boutique —
+ * c'est le **contenu** qui défile, jamais la boîte hors de l'écran.
  *
  * ## Le prix de gros est visible (`RG-008`)
  *
@@ -82,21 +127,28 @@ import { usePosCart } from "./pos-cart-provider";
  * Une remise **supérieure à 10 %** est d'abord **refusée** par le domaine :
  * le panier ouvre alors le **PIN Manager** superposé (`SEC-02`) et réapplique
  * la remise dès que le responsable l'a validée. Le refus reste **affiché**
- * dans le popover (`role="alert"`), il n'est jamais silencieux.
+ * dans la modale (`role="alert"`), il n'est jamais silencieux. Le PIN
+ * Manager est **au-dessus** de la modale : son plan (`z-50`) est **supérieur**
+ * à celui de la boîte (`z-[45]`) — il n'a pas à compter sur l'ordre de montage
+ * des portails pour émerger au-dessus du fond.
+ *
+ * À plan égal (`z-40` : voile et feuille basse), l'**ordre du document**
+ * tranche : le voile est rendu dans un **portail**, monté **après** la
+ * feuille basse — il est donc au-dessus d'elle.
  *
  * ## Accessibilité (`F6`, `NFR-07`)
  *
- * - `role="dialog"` + `aria-modal="false"` : le popover est **non modal**,
- *   il laisse le reste de l'écran accessible ;
- * - `aria-labelledby` : le popover est annoncé par le **nom du produit** ;
+ * - `role="dialog"` + `aria-modal="true"` : la modale est **modale** ; avant
+ *   `P12.3`, elle était un popover **non modal** (`aria-modal="false"`) ;
+ * - `aria-labelledby` : la modale est annoncée par le **nom du produit** ;
  * - les champs portent `aria-describedby` : les **aides** et les **erreurs**
  *   sont annoncées, et les erreurs sont en `role="alert"` ;
  * - les boutons `−` / `+` portent `aria-keyshortcuts` et répondent aux
  *   touches `+` / `−` ; `Entrée` valide, `Échap` ferme ;
- * - le focus **entre** dans le popover (champ quantité) à l'ouverture et
- *   **revient** sur la ligne à la fermeture ;
- * - le popover est rendu dans un **portail** (`document.body`) : il n'est
- *   jamais tronqué par le défilement de la liste du panier.
+ * - le focus **entre** dans la modale (champ quantité) à l'ouverture, il est
+ *   **piégé** dedans, et il **revient** sur la ligne à la fermeture ;
+ * - la modale est rendue dans un **portail** (`document.body`) : elle n'est
+ *   jamais tronquée par le défilement de la liste du panier.
  */
 
 /**
@@ -125,19 +177,25 @@ const DISCOUNT_ERROR_CODES: ReadonlySet<CartError["code"]> = new Set([
   "invalid-discount",
 ]);
 
+/**
+ * Sélecteur des éléments **focusables** de la modale — le focus y est
+ * **piégé** (`Tab` / `Shift+Tab` y bouclent).
+ */
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
 /** Propriétés de {@link CartLinePopover}. */
 export interface CartLinePopoverProps {
   /** Ligne éditée. */
   readonly line: CartLine;
   /**
-   * Élément d'ancrage (la ligne du panier).
-   *
-   * Depuis React 19, `RefObject<T>` n'est plus nullable : la référence d'un
-   * élément pas encore monté reste `null` à l'exécution.
-   */
-  readonly anchorRef: RefObject<HTMLElement | null>;
-  /**
-   * Ferme le popover.
+   * Ferme la modale.
    *
    * @param restoreFocus `true` pour rendre le focus à la ligne d'origine.
    */
@@ -145,34 +203,76 @@ export interface CartLinePopoverProps {
 }
 
 /**
- * Indique si deux placements sont **équivalents** — la comparaison évite une
- * mise à jour d'état inutile (et donc un rendu inutile).
+ * Relève les éléments **focusables** d'un conteneur.
  *
- * @param left Premier placement.
- * @param right Second placement.
- * @returns `true` si les deux placements décrivent la même position.
+ * Les éléments **masqués** (hauteur nulle) sont écartés : ils ne peuvent
+ * pas recevoir le focus, ils ne doivent donc pas figurer dans la boucle.
+ *
+ * @param container Conteneur de la modale.
+ * @returns Les éléments focusables, dans l'ordre du document.
  */
-function samePlacement(left: PopoverPlacement, right: PopoverPlacement): boolean {
-  return (
-    left.top === right.top &&
-    left.left === right.left &&
-    left.width === right.width &&
-    left.maxHeight === right.maxHeight &&
-    left.side === right.side
-  );
+function collectFocusable(container: HTMLElement): HTMLElement[] {
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  ).filter((element) => element.getClientRects().length > 0);
 }
 
 /**
- * Popover de ligne du panier.
+ * **Piege** le focus dans la modale — `Tab` et `Shift+Tab` y bouclent.
  *
- * @param props Propriétés du popover.
- * @returns Le popover (portail dans `document.body`).
+ * @param event Événement clavier (`Tab`).
+ * @param container Boîte de la modale.
  */
-export function CartLinePopover({
-  line,
-  anchorRef,
-  onClose,
-}: CartLinePopoverProps) {
+function trapFocus(
+  event: ReactKeyboardEvent<HTMLDivElement>,
+  container: HTMLElement | null,
+): void {
+  if (container === null) {
+    return;
+  }
+
+  const focusable = collectFocusable(container);
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+
+  if (first === undefined || last === undefined) {
+    event.preventDefault();
+    container.focus();
+
+    return;
+  }
+
+  const active = document.activeElement;
+
+  /*
+   * `Shift+Tab` sur le **premier** élément : le focus revient au **dernier**
+   * (la boucle est bouclée).
+   */
+  if (event.shiftKey) {
+    if (active === first || active === container) {
+      event.preventDefault();
+      last.focus();
+    }
+
+    return;
+  }
+
+  /*
+   * `Tab` sur le **dernier** élément : le focus revient au **premier**.
+   */
+  if (active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+/**
+ * Modale de ligne du panier.
+ *
+ * @param props Propriétés de la modale.
+ * @returns La modale (portail dans `document.body`).
+ */
+export function CartLinePopover({ line, onClose }: CartLinePopoverProps) {
   const t = useTranslations("pos");
   const locale = useLocale();
   const {
@@ -197,7 +297,9 @@ export function CartLinePopover({
   const noteHintId = useId();
   const cartErrorId = useId();
   const quantityInputRef = useRef<HTMLInputElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const inertedRef = useRef<HTMLElement[]>([]);
   const [quantityText, setQuantityTextState] = useState(
     () => formatQuantityMilli(line.quantityMilli, locale),
   );
@@ -208,133 +310,96 @@ export function CartLinePopover({
     null,
   );
   const [noteText, setNoteText] = useState(line.note);
+  /*
+   * La **dernière saisie** de la note est mémorisée **au fil de la frappe** :
+   * la fermeture — par le voile ou par la touche `Échap` — enregistre donc
+   * la note **telle qu'elle a été tapée**, sans dépendre du moment où
+   * l'effet de rendu s'exécute.
+   *
+   * La note est par ailleurs validée **à la sortie du champ** : la saisie
+   * n'est donc pas tronquée au premier espace (`setLineNote` normalise la
+   * note).
+   */
   const noteTextRef = useRef(noteText);
-  const [placement, setPlacement] = useState<PopoverPlacement | null>(null);
 
   /** Pas de quantité de la ligne — déduit de son unité de vente. */
   const stepMilli = resolveQuantityStepMilli(line.unit);
 
-  // Le focus entre dans le popover : le premier champ est la quantité.
+  // Le focus entre dans la modale : le premier champ est la quantité.
   useEffect(() => {
     quantityInputRef.current?.focus();
   }, []);
 
-  // La note est validée **à la sortie du champ** : la saisie n'est donc pas
-  // tronquée au premier espace (`setLineNote` normalise la note).
-  useEffect(() => {
-    noteTextRef.current = noteText;
-  }, [noteText]);
+  /**
+   * Rend le **fond** de nouveau **vivant** — il redevient focusable.
+   *
+   * L'appel est **synchrone** et précède la fermeture : le focus rendu à la
+   * ligne du panier (`cart-line-item.tsx`) ne doit pas tomber sur un élément
+   * encore **inerte** — un tel élément ne reçoit pas le focus.
+   */
+  const releaseBackground = (): void => {
+    for (const element of inertedRef.current) {
+      element.removeAttribute("inert");
+    }
+
+    inertedRef.current = [];
+  };
 
   /**
-   * Recalcule le **placement** du popover — `F4`, `F5`.
+   * Ferme la modale — la **note** est enregistrée, le fond redevient
+   * accessible, puis le focus est rendu à la ligne.
    *
-   * La position réelle de la ligne est lue au moment du calcul : le popover
-   * suit donc la ligne au défilement, et il est borné dans la fenêtre.
+   * @param restoreFocus `true` pour rendre le focus à la ligne d'origine.
    */
-  const updatePlacement = useCallback((): void => {
-    const anchor = anchorRef.current;
+  const close = (restoreFocus: boolean): void => {
+    setNote(line.productId, noteTextRef.current);
+    releaseBackground();
+    onClose(restoreFocus);
+  };
 
-    if (anchor === null) {
+  /*
+   * Le **fond de page ne défile plus** tant que la modale est ouverte : le
+   * caissier ne fait pas glisser le ticket derrière la modale. L'état
+   * précédent est **restauré** à la fermeture — y compris quand la modale
+   * se ferme parce que le panier a été remis à zéro.
+   */
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  /*
+   * Le **fond est inerte** : il n'est plus atteignable, ni au pointeur, ni au
+   * clavier, ni par les technologies d'assistance. Seuls les éléments
+   * montés **après** la modale (le portail du PIN Manager, par exemple)
+   * échappent à cette règle — ils sont, par construction, **au-dessus**
+   * (plan `z-50`, contre `z-[45]` pour la boîte).
+   */
+  useEffect(() => {
+    const root = rootRef.current;
+
+    if (root === null) {
       return;
     }
 
-    const anchorRect = anchor.getBoundingClientRect();
-    const content = contentRef.current;
-    const desiredHeight = content === null ? 0 : content.scrollHeight;
-
-    const next = computePopoverPlacement(
-      {
-        top: anchorRect.top,
-        bottom: anchorRect.bottom,
-        left: anchorRect.left,
-        width: anchorRect.width,
-      },
-      { width: window.innerWidth, height: window.innerHeight },
-      Math.min(anchorRect.width, POPOVER_MAX_WIDTH_PX),
-      desiredHeight,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    setPlacement((current) =>
-      current !== null && samePlacement(current, next) ? current : next,
-    );
-  }, [anchorRef]);
-
-  /*
-   * Le placement est mesuré **après chaque rendu** : le popover ne clignote
-   * jamais à un endroit erroné (la mesure précède le premier affichage), et
-   * il suit les changements de contenu (erreur affichée, message ajouté).
-   */
-  useLayoutEffect(() => {
-    updatePlacement();
-  });
-
-  /*
-   * Le popover **suit** la ligne : le recalcul est relancé au défilement
-   * (de la liste du panier comme de la fenêtre) et au redimensionnement. Le
-   * recalcul est **cadencé** sur une frame d'animation : le défilement reste
-   * fluide (`NFR-01`, 60 FPS).
-   */
-  useEffect(() => {
-    let frame = 0;
-
-    const schedule = (): void => {
-      if (frame !== 0) {
-        return;
+    for (const child of Array.from(document.body.children)) {
+      if (!(child instanceof HTMLElement) || child === root) {
+        continue;
       }
 
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        updatePlacement();
-      });
-    };
-
-    window.addEventListener("scroll", schedule, true);
-    window.addEventListener("resize", schedule);
+      child.setAttribute("inert", "");
+      inertedRef.current.push(child);
+    }
 
     return () => {
-      window.removeEventListener("scroll", schedule, true);
-      window.removeEventListener("resize", schedule);
-
-      if (frame !== 0) {
-        window.cancelAnimationFrame(frame);
-      }
+      releaseBackground();
     };
-  }, [updatePlacement]);
-
-  // Clic à l'extérieur : le popover se referme.
-  useEffect(() => {
-    const handlePointerDown = (event: PointerEvent): void => {
-      const target = event.target;
-
-      if (!(target instanceof Element)) {
-        return;
-      }
-
-      /*
-       * Un clic **dans** le popover ne le ferme pas : le popover est rendu
-       * dans un portail, hors de la ligne du panier, il lui faut donc son
-       * propre repère.
-       */
-      if (target.closest("[data-cart-line-popover]") !== null) {
-        return;
-      }
-
-      if (target.closest("[data-cart-line]") !== null) {
-        return;
-      }
-
-      setNote(line.productId, noteTextRef.current);
-      onClose(false);
-    };
-
-    document.addEventListener("pointerdown", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-    };
-  }, [onClose]);
+  }, []);
 
   /**
    * Quantité de départ d'un pas : la **saisie en cours** si elle est
@@ -475,458 +540,511 @@ export function CartLinePopover({
   }
 
   return createPortal(
-    <div
-      data-cart-line-popover
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby={titleId}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          setNote(line.productId, noteTextRef.current);
-          onClose(true);
-
-          return;
-        }
-
-        /*
-         * Raccourcis `+` / `−` : ils agissent sur la quantité quand le focus
-         * n'est pas dans un champ de saisie (le pavé numérique du caissier
-         * n'a pas de touche `+` utile).
-         */
-        const target = event.target;
-
-        if (
-          target instanceof HTMLInputElement ||
-          target instanceof HTMLTextAreaElement
-        ) {
-          return;
-        }
-
-        if (event.key === "+" || event.key === "=") {
-          event.preventDefault();
-          applyQuantityStep(1);
-
-          return;
-        }
-
-        if (event.key === "-") {
-          event.preventDefault();
-          applyQuantityStep(-1);
-        }
-      }}
-      style={{
-        top: placement?.top ?? 0,
-        left: placement?.left ?? 0,
-        width: placement?.width,
-        maxHeight: placement?.maxHeight,
-      }}
-      className={cn(
-        "fixed z-[45] flex flex-col overflow-hidden rounded-dialog border",
-        "border-border-subtle bg-surface-raised shadow-elev-2",
-      )}
-    >
+    /*
+     * La racine est **statique** : elle ne crée **aucun contexte
+     * d'empilement**. Les plans du voile (`z-40`) et de la couche de la boîte
+     * (`z-[45]`) sont donc **réels** — ils sont comparés au PIN Manager
+     * (`z-50`) et aux toasts (`z-60`), et non plafonnés par un plan
+     * intermédiaire. Elle est, en outre, **exclue** du fond inerte : c'est
+     * elle qui porte la modale.
+     */
+    <div ref={rootRef} data-cart-line-modal>
       {/*
-        En-tête : nom du produit (rôle `title`) et sous-titre (quantité ×
-        prix unitaire). Le sous-titre est **décoratif** : il répète une
-        information déjà portée par les blocs de la modale.
-      */}
-      <div className="flex items-start justify-between gap-2 border-b border-border-subtle px-4 py-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p id={titleId} className="type-title truncate font-semibold text-foreground">
-            {line.name}
-          </p>
-          <p className="type-caption text-muted-foreground">
-            {t("cart.linePopover.subtitle", {
-              quantity: formatQuantityMilli(line.quantityMilli, locale),
-              price: formatCartFCFA(line.unitPriceCents),
-              unit: line.unit,
-            })}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("cart.closePopover")}
-          onClick={() => {
-            setNote(line.productId, noteTextRef.current);
-            onClose(true);
-          }}
-        >
-          <X aria-hidden="true" />
-        </Button>
-      </div>
-
-      {/*
-        Corps : le contenu défile **à l'intérieur** du popover quand la
-        hauteur disponible est insuffisante (`F5`) — les champs restent donc
-        toujours atteignables, y compris au clavier.
+        Le **voile** — jeton `--overlay` du design system. Il est le **seul**
+        élément qui ferme la modale au clic : il est le **frère** de la
+        couche de la boîte, jamais son **ancêtre** — un clic **dans** la
+        boîte ne peut donc pas l'atteindre.
       */}
       <div
-        ref={contentRef}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
-      >
+        data-cart-line-overlay
+        aria-hidden="true"
+        className="fixed inset-0 z-40 bg-overlay"
+        onClick={() => {
+          close(true);
+        }}
+      />
+
+      {/*
+        La **couche** de la boîte : elle **centre** la boîte dans la fenêtre
+        et la porte **au-dessus** du voile (`z-[45]`). Elle est **transparente**
+        au pointeur (`pointer-events-none`) : c'est donc le voile — et lui seul
+        — qui reçoit les clics hors de la boîte.
+      */}
+      <div className="pointer-events-none fixed inset-0 z-[45] flex items-center justify-center p-4">
         {/*
-          Quantité (`FCT-305`, `RG-014`, `F3`). Le pas suit l'**unité** de la
-          ligne : 0,1 pour une unité continue (kg), 1 pour une unité
-          décomptable.
-        */}
-        <section className="flex flex-col gap-2">
-          {/*
-            Le titre du bloc est un **titre** (`type-heading`) : il porte le
-            nom accessible du champ (`aria-labelledby`). La primitive `Label`
-            impose le rôle `type-label` (13 px) : elle ne peut donc pas servir
-            de titre de bloc.
-          */}
-          <p
-            id={quantityLabelId}
-            className="type-heading font-semibold text-foreground"
-          >
-            {t("cart.quantity")}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t("cart.quantityDecrease")}
-              aria-keyshortcuts="-"
-              onClick={() => {
-                applyQuantityStep(-1);
-              }}
-            >
-              <Minus aria-hidden="true" />
-            </Button>
-            <Input
-              id={quantityId}
-              ref={quantityInputRef}
-              value={quantityText}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-labelledby={quantityLabelId}
-              aria-describedby={quantityDescribedBy}
-              aria-invalid={quantityError}
-              className="text-amount"
-              onChange={(event) => {
-                setQuantityTextState(event.target.value);
-              }}
-              onBlur={() => {
-                commitQuantity();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  commitQuantity();
-                }
-              }}
-            />
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t("cart.quantityIncrease")}
-              aria-keyshortcuts="+"
-              onClick={() => {
-                applyQuantityStep(1);
-              }}
-            >
-              <Plus aria-hidden="true" />
-            </Button>
-          </div>
-          <p id={quantityHintId} className="type-caption text-muted-foreground">
-            {t("cart.linePopover.quantityHint", {
-              unit: line.unit,
-              step: formatQuantityMilli(stepMilli, locale),
-            })}
-          </p>
-          {quantityError ? (
-            <p
-              id={quantityErrorId}
-              role="alert"
-              className="type-body font-medium text-destructive-text"
-            >
-              {t("cart.linePopover.errors.invalidQuantity")}
-            </p>
-          ) : null}
-        </section>
-
-        {/*
-          Prix de gros appliqué (`RG-008`, `FCT-309`). Le **retour au prix de
-          detail** y est proposé : il est **encadré** par le PIN Manager (portée
-          `DETAIL_PRICE`, liée à la ligne), et le refus s'affiche dans le
-          popover (`role="alert"`) — jamais en silence.
-        */}
-        {line.isWholesale ? (
-          <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
-            <p className="type-body font-semibold text-amount">
-              {t("wholesale.badge", { price: formatCartFCFA(line.unitPriceCents) })}
-            </p>
-
-            <p className="type-caption text-amount text-muted-foreground">
-              {t("wholesale.detailPrice", {
-                price: formatCartFCFA(line.detailUnitPriceCents),
-              })}
-            </p>
-
-            <Button
-              variant="outline"
-              onClick={() => {
-                void requestDetailPrice(line.productId);
-              }}
-            >
-              {t("cart.detailPriceButton")}
-            </Button>
-          </div>
-        ) : null}
-
-        {/*
-          Prix de détail **autorisé** (`RG-008`, dernière clause) : le badge
-          « Prix gros appliqué » est **remplacé** par le badge de la
-          dérogation, et la ligne signale qu'elle a été **dérogée** par un
-          responsable.
-        */}
-        {derogationApplicable ? (
-          <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
-            <p className="type-body font-semibold text-amount">
-              {t("wholesale.detailPriceBadge", {
-                price: formatCartFCFA(line.unitPriceCents),
-              })}
-            </p>
-
-            <p className="type-caption text-muted-foreground">
-              {t("wholesale.detailPriceAuthorized", {
-                manager: derogation?.managerName ?? "",
-              })}
-            </p>
-          </div>
-        ) : null}
-
-        {/*
-          La dérogation a été accordée pour une **autre quantité** : elle est
-          donc **plus valable** (`RG-008`). La ligne est revenue au prix de
-          gros automatique, et l'interface **le signale**.
-        */}
-        {derogation !== null && !derogationApplicable ? (
-          <p
-            role="alert"
-            className="rounded-control border border-warning/40 bg-warning-subtle px-4 py-3 type-body font-medium text-foreground"
-          >
-            {t("wholesale.detailPriceInvalidated")}
-          </p>
-        ) : null}
-
-        {/*
-          Remise de ligne (`FCT-305`, `RG-009`, `F2`). Le mode est **segmenté**
-          (`aria-pressed`), la saisie est **validée localement**, et
-          « Appliquer » est l'**action primaire unique** de la modale.
-        */}
-        <section className="flex flex-col gap-2">
-          <p
-            id={discountModeId}
-            className="type-heading font-semibold text-foreground"
-          >
-            {t("cart.discountMode")}
-          </p>
-          <div
-            role="group"
-            aria-labelledby={discountModeId}
-            className="flex flex-wrap gap-2"
-          >
-            {/*
-              Le mode **sélectionné** porte la variante `default` (la couleur
-              de marque), le mode non sélectionné la variante `outline` : le
-              sélecteur **segmenté** suit ainsi la **convention du POS**
-              (`ticket-discount-dialog`, `cash-movement-panel`,
-              `receipt-panel`, `payment-panel`). L'état est **annoncé** par
-              `aria-pressed` — jamais par la seule couleur. Un sélecteur de
-              mode n'est pas une **action** : « Appliquer » reste la **seule
-              action primaire** de la modale.
-            */}
-            <Button
-              variant={discountMode === "percent" ? "default" : "outline"}
-              aria-pressed={discountMode === "percent"}
-              onClick={() => {
-                setDiscountMode("percent");
-                setDiscountValue("");
-                setDiscountError(null);
-              }}
-            >
-              {t("cart.discountPercent")}
-            </Button>
-            <Button
-              variant={discountMode === "amount" ? "default" : "outline"}
-              aria-pressed={discountMode === "amount"}
-              onClick={() => {
-                setDiscountMode("amount");
-                setDiscountValue("");
-                setDiscountError(null);
-              }}
-            >
-              {t("cart.discountAmount")}
-            </Button>
-          </div>
-          <Label htmlFor={discountValueId}>{t("cart.discountValue")}</Label>
-          <Input
-            id={discountValueId}
-            value={discountValue}
-            inputMode="decimal"
-            autoComplete="off"
-            aria-describedby={discountDescribedBy}
-            aria-invalid={discountError !== null}
-            onChange={(event) => {
-              setDiscountValue(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                commitDiscount();
-              }
-            }}
-          />
-          <p id={discountHintId} className="type-caption text-muted-foreground">
-            {discountMode === "percent"
-              ? t("cart.discountPercentHint")
-              : t("cart.discountAmountHint")}
-          </p>
-          {discountError !== null ? (
-            <p
-              id={discountErrorId}
-              role="alert"
-              className="type-body font-medium text-destructive-text"
-            >
-              {t(DISCOUNT_ERROR_MESSAGE_KEYS[discountError.code], {
-                amount:
-                  discountError.maxCents === null
-                    ? ""
-                    : formatCartFCFA(discountError.maxCents),
-              })}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                commitQuickDiscount(QUICK_DISCOUNT_BASIS_POINTS.five);
-              }}
-            >
-              {t("cart.quickDiscountFive")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                commitQuickDiscount(QUICK_DISCOUNT_BASIS_POINTS.ten);
-              }}
-            >
-              {t("cart.quickDiscountTen")}
-            </Button>
-            <Button
-              onClick={() => {
-                commitDiscount();
-              }}
-            >
-              {t("cart.linePopover.apply")}
-            </Button>
-          </div>
-        </section>
-
-        {/*
-          Note libre (`FCT-305`, `AD-06`) : la saisie n'est validée qu'à la
-          sortie du champ, pour ne pas tronquer la note au premier espace.
-        */}
-        <section className="flex flex-col gap-2">
-          <p
-            id={noteLabelId}
-            className="type-heading font-semibold text-foreground"
-          >
-            {t("cart.note")}
-          </p>
-          <textarea
-            id={noteId}
-            rows={3}
-            value={noteText}
-            aria-labelledby={noteLabelId}
-            aria-describedby={noteHintId}
-            className={cn(
-              "w-full rounded-field border border-input bg-surface-1 px-4 py-3",
-              "type-body text-foreground",
-            )}
-            onChange={(event) => {
-              setNoteText(event.target.value);
-            }}
-            onBlur={() => {
-              setNote(line.productId, noteText);
-            }}
-          />
-          <p id={noteHintId} className="type-caption text-muted-foreground">
-            {t("cart.noteHint")}
-          </p>
-        </section>
-
-        {/*
-          **État appliqué** (`F1`) : ce bloc lit l'état **réellement** en
-          vigueur — et non la saisie en cours. Il est annoncé (`role="status"`)
-          pour que le caissier sache que la modification est **prise en
-          compte**.
+          La **boîte centrée** — elle ne **jamais** dépasse la fenêtre : sa
+          hauteur est bornée par la fenêtre (`100dvh`), le contenu défile à
+          l'intérieur. Elle reçoit à nouveau les événements (`pointer-events
+          -auto`) : les champs y restent atteignables, à la souris comme au
+          clavier.
         */}
         <div
-          role="status"
-          className="flex flex-col gap-1 rounded-card border border-border-subtle bg-surface-2 p-3"
+          ref={dialogRef}
+          data-cart-line-popover
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              /*
+               * `Échap` ferme **la modale**, et rien d'autre : la feuille
+               * basse du panier (mobile) écoute aussi `Échap` au niveau du
+               * document — sans cette coupure, les deux se fermeraient d'un
+               * coup et le caissier perdrait son panier d'un coup d'écran.
+               */
+              event.stopPropagation();
+              event.nativeEvent.stopImmediatePropagation();
+              close(true);
+
+              return;
+            }
+
+            /*
+             * Le **focus est piégé** : `Tab` et `Shift+Tab` bouclent dans la
+             * modale, le focus n'atteint jamais les éléments du fond.
+             */
+            if (event.key === "Tab") {
+              trapFocus(event, dialogRef.current);
+
+              return;
+            }
+
+            /*
+             * Raccourcis `+` / `−` : ils agissent sur la quantité quand le focus
+             * n'est pas dans un champ de saisie (le pavé numérique du caissier
+             * n'a pas de touche `+` utile).
+             */
+            const target = event.target;
+
+            if (
+              target instanceof HTMLInputElement ||
+              target instanceof HTMLTextAreaElement
+            ) {
+              return;
+            }
+
+            if (event.key === "+" || event.key === "=") {
+              event.preventDefault();
+              applyQuantityStep(1);
+
+              return;
+            }
+
+            if (event.key === "-") {
+              event.preventDefault();
+              applyQuantityStep(-1);
+            }
+          }}
+          className={cn(
+            "pointer-events-auto relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col",
+            "overflow-hidden rounded-dialog border border-border-subtle",
+            "bg-surface-raised shadow-elev-3",
+          )}
         >
-          <p className="type-caption text-muted-foreground">
-            {t("cart.linePopover.appliedTitle")}
-          </p>
-          <p className="type-body font-medium text-foreground">
-            {t("cart.linePopover.appliedQuantity", {
-              quantity: formatQuantityMilli(line.quantityMilli, locale),
-              unit: line.unit,
-            })}
-          </p>
-          <p className="type-body font-medium text-foreground">
-            {t("cart.linePopover.appliedDiscount", {
-              discount:
-                line.discount === null
-                  ? t("cart.linePopover.discountNone")
-                  : line.discount.kind === "percent"
-                    ? t("cart.linePopover.discountPercentValue", {
-                        percent: formatQuantityMilli(
-                          line.discount.basisPoints * 10,
-                          locale,
-                        ),
-                        amount: formatCartFCFA(discountCents),
-                      })
-                    : t("cart.linePopover.discountAmountValue", {
-                        amount: formatCartFCFA(discountCents),
-                      }),
-            })}
-          </p>
-        </div>
+          {/*
+            En-tête : nom du produit (rôle `title`) et sous-titre (quantité ×
+            prix unitaire). Le sous-titre est **décoratif** : il répète une
+            information déjà portée par les blocs de la modale.
+          */}
+          <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border-subtle px-4 py-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p id={titleId} className="type-title truncate font-semibold text-foreground">
+                {line.name}
+              </p>
+              <p className="type-caption text-muted-foreground">
+                {t("cart.linePopover.subtitle", {
+                  quantity: formatQuantityMilli(line.quantityMilli, locale),
+                  price: formatCartFCFA(line.unitPriceCents),
+                  unit: line.unit,
+                })}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("cart.closePopover")}
+              onClick={() => {
+                close(true);
+              }}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </div>
 
-        {/*
-          **Total de la ligne** (`F1`) : le total **après** remise est le point
-          de lecture du caissier ; le total **avant** remise n'est affiché que
-          s'il diffère.
-        */}
-        <div className="flex flex-col gap-1 rounded-card border border-border-subtle bg-surface-2 p-3">
-          <p className="type-caption text-muted-foreground">
-            {t("cart.linePopover.totalTitle")}
-          </p>
-          <Amount
-            value={centsToDecimalString(totalCents)}
-            size="title"
-            className="text-foreground"
-          />
-          {subtotalCents !== totalCents ? (
+          {/*
+            Corps : le contenu défile **à l'intérieur** de la modale quand la
+            hauteur disponible est insuffisante (`F5`) — les champs restent donc
+            toujours atteignables, y compris au clavier.
+          */}
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+            {/*
+              Quantité (`FCT-305`, `RG-014`, `F3`). Le pas suit l'**unité** de la
+              ligne : 0,1 pour une unité continue (kg), 1 pour une unité
+              décomptable.
+            */}
+            <section className="flex flex-col gap-2">
+              {/*
+                Le titre du bloc est un **titre** (`type-heading`) : il porte le
+                nom accessible du champ (`aria-labelledby`). La primitive `Label`
+                impose le rôle `type-label` (13 px) : elle ne peut donc pas servir
+                de titre de bloc.
+              */}
+              <p
+                id={quantityLabelId}
+                className="type-heading font-semibold text-foreground"
+              >
+                {t("cart.quantity")}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("cart.quantityDecrease")}
+                  aria-keyshortcuts="-"
+                  onClick={() => {
+                    applyQuantityStep(-1);
+                  }}
+                >
+                  <Minus aria-hidden="true" />
+                </Button>
+                <Input
+                  id={quantityId}
+                  ref={quantityInputRef}
+                  value={quantityText}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-labelledby={quantityLabelId}
+                  aria-describedby={quantityDescribedBy}
+                  aria-invalid={quantityError}
+                  className="text-amount"
+                  onChange={(event) => {
+                    setQuantityTextState(event.target.value);
+                  }}
+                  onBlur={() => {
+                    commitQuantity();
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      commitQuantity();
+                    }
+                  }}
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("cart.quantityIncrease")}
+                  aria-keyshortcuts="+"
+                  onClick={() => {
+                    applyQuantityStep(1);
+                  }}
+                >
+                  <Plus aria-hidden="true" />
+                </Button>
+              </div>
+              <p id={quantityHintId} className="type-caption text-muted-foreground">
+                {t("cart.linePopover.quantityHint", {
+                  unit: line.unit,
+                  step: formatQuantityMilli(stepMilli, locale),
+                })}
+              </p>
+              {quantityError ? (
+                <p
+                  id={quantityErrorId}
+                  role="alert"
+                  className="type-body font-medium text-destructive-text"
+                >
+                  {t("cart.linePopover.errors.invalidQuantity")}
+                </p>
+              ) : null}
+            </section>
+
+            {/*
+              Prix de gros appliqué (`RG-008`, `FCT-309`). Le **retour au prix de
+              detail** y est proposé : il est **encadré** par le PIN Manager (portée
+              `DETAIL_PRICE`, liée à la ligne), et le refus s'affiche dans la
+              modale (`role="alert"`) — jamais en silence.
+            */}
+            {line.isWholesale ? (
+              <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
+                <p className="type-body font-semibold text-amount">
+                  {t("wholesale.badge", { price: formatCartFCFA(line.unitPriceCents) })}
+                </p>
+
+                <p className="type-caption text-amount text-muted-foreground">
+                  {t("wholesale.detailPrice", {
+                    price: formatCartFCFA(line.detailUnitPriceCents),
+                  })}
+                </p>
+
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void requestDetailPrice(line.productId);
+                  }}
+                >
+                  {t("cart.detailPriceButton")}
+                </Button>
+              </div>
+            ) : null}
+
+            {/*
+              Prix de détail **autorisé** (`RG-008`, dernière clause) : le badge
+              « Prix gros appliqué » est **remplacé** par le badge de la
+              dérogation, et la ligne signale qu'elle a été **dérogée** par un
+              responsable.
+            */}
+            {derogationApplicable ? (
+              <div className="flex flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-3">
+                <p className="type-body font-semibold text-amount">
+                  {t("wholesale.detailPriceBadge", {
+                    price: formatCartFCFA(line.unitPriceCents),
+                  })}
+                </p>
+
+                <p className="type-caption text-muted-foreground">
+                  {t("wholesale.detailPriceAuthorized", {
+                    manager: derogation?.managerName ?? "",
+                  })}
+                </p>
+              </div>
+            ) : null}
+
+            {/*
+              La dérogation a été accordée pour une **autre quantité** : elle est
+              donc **plus valable** (`RG-008`). La ligne est revenue au prix de
+              gros automatique, et l'interface **le signale**.
+            */}
+            {derogation !== null && !derogationApplicable ? (
+              <p
+                role="alert"
+                className="rounded-control border border-warning/40 bg-warning-subtle px-4 py-3 type-body font-medium text-foreground"
+              >
+                {t("wholesale.detailPriceInvalidated")}
+              </p>
+            ) : null}
+
+            {/*
+              Remise de ligne (`FCT-305`, `RG-009`, `F2`). Le mode est **segmenté**
+              (`aria-pressed`), la saisie est **validée localement**, et
+              « Appliquer » est l'**action primaire unique** de la modale.
+            */}
+            <section className="flex flex-col gap-2">
+              <p
+                id={discountModeId}
+                className="type-heading font-semibold text-foreground"
+              >
+                {t("cart.discountMode")}
+              </p>
+              <div
+                role="group"
+                aria-labelledby={discountModeId}
+                className="flex flex-wrap gap-2"
+              >
+                {/*
+                  Le mode **sélectionné** porte la variante `default` (la couleur
+                  de marque), le mode non sélectionné la variante `outline` : le
+                  sélecteur **segmenté** suit ainsi la **convention du POS**
+                  (`ticket-discount-dialog`, `cash-movement-panel`,
+                  `receipt-panel`, `payment-panel`). L'état est **annoncé** par
+                  `aria-pressed` — jamais par la seule couleur. Un sélecteur de
+                  mode n'est pas une **action** : « Appliquer » reste la **seule
+                  action primaire** de la modale.
+                */}
+                <Button
+                  variant={discountMode === "percent" ? "default" : "outline"}
+                  aria-pressed={discountMode === "percent"}
+                  onClick={() => {
+                    setDiscountMode("percent");
+                    setDiscountValue("");
+                    setDiscountError(null);
+                  }}
+                >
+                  {t("cart.discountPercent")}
+                </Button>
+                <Button
+                  variant={discountMode === "amount" ? "default" : "outline"}
+                  aria-pressed={discountMode === "amount"}
+                  onClick={() => {
+                    setDiscountMode("amount");
+                    setDiscountValue("");
+                    setDiscountError(null);
+                  }}
+                >
+                  {t("cart.discountAmount")}
+                </Button>
+              </div>
+              <Label htmlFor={discountValueId}>{t("cart.discountValue")}</Label>
+              <Input
+                id={discountValueId}
+                value={discountValue}
+                inputMode="decimal"
+                autoComplete="off"
+                aria-describedby={discountDescribedBy}
+                aria-invalid={discountError !== null}
+                onChange={(event) => {
+                  setDiscountValue(event.target.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitDiscount();
+                  }
+                }}
+              />
+              <p id={discountHintId} className="type-caption text-muted-foreground">
+                {discountMode === "percent"
+                  ? t("cart.discountPercentHint")
+                  : t("cart.discountAmountHint")}
+              </p>
+              {discountError !== null ? (
+                <p
+                  id={discountErrorId}
+                  role="alert"
+                  className="type-body font-medium text-destructive-text"
+                >
+                  {t(DISCOUNT_ERROR_MESSAGE_KEYS[discountError.code], {
+                    amount:
+                      discountError.maxCents === null
+                        ? ""
+                        : formatCartFCFA(discountError.maxCents),
+                  })}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    commitQuickDiscount(QUICK_DISCOUNT_BASIS_POINTS.five);
+                  }}
+                >
+                  {t("cart.quickDiscountFive")}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    commitQuickDiscount(QUICK_DISCOUNT_BASIS_POINTS.ten);
+                  }}
+                >
+                  {t("cart.quickDiscountTen")}
+                </Button>
+                <Button
+                  onClick={() => {
+                    commitDiscount();
+                  }}
+                >
+                  {t("cart.linePopover.apply")}
+                </Button>
+              </div>
+            </section>
+
+            {/*
+              Note libre (`FCT-305`, `AD-06`) : la saisie n'est validée qu'à la
+              sortie du champ, pour ne pas tronquer la note au premier espace.
+            */}
+            <section className="flex flex-col gap-2">
+              <p
+                id={noteLabelId}
+                className="type-heading font-semibold text-foreground"
+              >
+                {t("cart.note")}
+              </p>
+              <textarea
+                id={noteId}
+                rows={3}
+                value={noteText}
+                aria-labelledby={noteLabelId}
+                aria-describedby={noteHintId}
+                className={cn(
+                  "w-full rounded-field border border-input bg-surface-1 px-4 py-3",
+                  "type-body text-foreground",
+                )}
+              onChange={(event) => {
+                setNoteText(event.target.value);
+                // La frappe est mémorisée **immédiatement** : la fermeture
+                // par le voile enregistre la note telle qu'elle a été tapée.
+                noteTextRef.current = event.target.value;
+              }}
+
+                onBlur={() => {
+                  setNote(line.productId, noteText);
+                }}
+              />
+              <p id={noteHintId} className="type-caption text-muted-foreground">
+                {t("cart.noteHint")}
+              </p>
+            </section>
+
+            {/*
+              **État appliqué** (`F1`) : ce bloc lit l'état **réellement** en
+              vigueur — et non la saisie en cours. Il est annoncé (`role="status"`)
+              pour que le caissier sache que la modification est **prise en
+              compte**.
+            */}
+            <div
+              role="status"
+              className="flex flex-col gap-1 rounded-card border border-border-subtle bg-surface-2 p-3"
+            >
+              <p className="type-caption text-muted-foreground">
+                {t("cart.linePopover.appliedTitle")}
+              </p>
+              <p className="type-body font-medium text-foreground">
+                {t("cart.linePopover.appliedQuantity", {
+                  quantity: formatQuantityMilli(line.quantityMilli, locale),
+                  unit: line.unit,
+                })}
+              </p>
+              <p className="type-body font-medium text-foreground">
+                {t("cart.linePopover.appliedDiscount", {
+                  discount:
+                    line.discount === null
+                      ? t("cart.linePopover.discountNone")
+                      : line.discount.kind === "percent"
+                        ? t("cart.linePopover.discountPercentValue", {
+                            percent: formatQuantityMilli(
+                              line.discount.basisPoints * 10,
+                              locale,
+                            ),
+                            amount: formatCartFCFA(discountCents),
+                          })
+                        : t("cart.linePopover.discountAmountValue", {
+                            amount: formatCartFCFA(discountCents),
+                          }),
+                })}
+              </p>
+            </div>
+
+            {/*
+              **Total de la ligne** (`F1`) : le total **après** remise est le point
+              de lecture du caissier ; le total **avant** remise n'est affiché que
+              s'il diffère.
+            */}
+            <div className="flex flex-col gap-1 rounded-card border border-border-subtle bg-surface-2 p-3">
+              <p className="type-caption text-muted-foreground">
+                {t("cart.linePopover.totalTitle")}
+              </p>
+              <Amount
+                value={centsToDecimalString(totalCents)}
+                size="title"
+                className="text-foreground"
+              />
+              {subtotalCents !== totalCents ? (
+                <p className="type-caption text-muted-foreground">
+                  {t("cart.linePopover.totalBeforeDiscount", {
+                    amount: formatCartFCFA(subtotalCents),
+                  })}
+                </p>
+              ) : null}
+            </div>
+
+            {lineError !== null ? <CartErrorAlert id={cartErrorId} error={lineError} /> : null}
+
             <p className="type-caption text-muted-foreground">
-              {t("cart.linePopover.totalBeforeDiscount", {
-                amount: formatCartFCFA(subtotalCents),
-              })}
+              {t("cart.linePopover.shortcuts")}
             </p>
-          ) : null}
+          </div>
         </div>
-
-        {lineError !== null ? <CartErrorAlert id={cartErrorId} error={lineError} /> : null}
-
-        <p className="type-caption text-muted-foreground">
-          {t("cart.linePopover.shortcuts")}
-        </p>
       </div>
     </div>,
     document.body,

@@ -401,19 +401,22 @@ les classe en **dette** à traiter hors fenêtre de migration.
 > remise · note) a été **refondue** et rendue **fonctionnelle** en phase 12
 > (`P12.1`), puis le **domaine** a été **durci** : la remise de ligne ne peut
 > plus produire un **total de ligne négatif**, quelle que soit la voie
-> (`P12.2`). Ce qui suit est **établi** par la machine ; ce qui ne l'est pas
+> (`P12.2`). Elle est enfin devenue une **vraie modale centrée** — voile en
+> fond, fond **inerte**, focus **piégé** (`P12.3`) — et la passe de recette
+> `P12.4` a **recalé** les preuves et **durci** le garde-fou d'accessibilité.
+> Ce qui suit est **établi** par la machine ; ce qui ne l'est pas
 > est **nommé**.
 
 | Point | Ce qui est établi | Ce qui reste |
 | :--- | :--- | :--- |
-| **Les 9 défauts de la modale** | **9** défauts corrigés et **prouvés** — `src/lib/__tests__/p12-line-popover.test.ts` (**20** cas) : confirmation de l'application · validation locale de la remise · pas de quantité **adapté à l'unité** · suivi de la ligne au défilement · **bornure** dans la fenêtre · aides et états **annoncés** · clic dans le popover **ne le ferme plus** · popover **sous** le PIN Manager · **une seule** action primaire | — |
+| **Les 9 défauts de la modale** | **9** défauts corrigés et **prouvés** — `src/lib/__tests__/p12-line-popover.test.ts` (**23** cas) : confirmation de l'application · validation locale de la remise · pas de quantité **adapté à l'unité** · **bornure** dans la fenêtre (hauteur `100dvh`, défilement interne) · aides et états **annoncés** · clic dans la modale **ne la ferme plus** · modale **sous** le PIN Manager · **une seule** action primaire · **centrée** et **modale** (`role="dialog"`, `aria-modal="true"`, voile, fond **inerte**, focus **piégé**) | — |
 | **Le durcissement du domaine** | une **seule** porte de garde décide de la validité d'une remise de ligne (`src/lib/pos-cart.ts:1429-1438`) : aucune voie — modale, swipe, ticket repris — ne produit de total **négatif**. Le seuil de **10 %** et le PIN Manager sont **inchangés** — `src/lib/__tests__/p1-cart-line-discount-cap.test.ts` (**6** cas) | — |
-| **L'accessibilité de la modale** | les **12** cibles (9 `Button` · 2 `Input` · 1 `textarea`) sont **mesurées** et **conformes** (≥ **48 px**, contrastes AA sur les **4** surfaces réelles, focus **non annulé**) ; le clavier (`+` / `−`, `Entrée`, `Échap`) et l'**annonce** du dialogue sont **exigés** par le garde-fou `npm run quality:a11y` | le **rendu réel** (positionnement dans la fenêtre, superposition du PIN Manager, focus visible à l'écran) et le **parcours clavier** se relèvent **sur poste réel** : le projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1`) |
+| **L'accessibilité de la modale** | les **12** cibles (9 `Button` · 2 `Input` · 1 `textarea`) sont **mesurées** et **conformes** (≥ **48 px**, contrastes AA sur les **4** surfaces réelles, focus **non annulé**) ; le clavier (`+` / `−`, `Entrée`, `Échap`) et l'**annonce** du dialogue sont **exigés** par le garde-fou `npm run quality:a11y`, qui exige désormais l'**attribut réel** `aria-modal="true"` **dans la balise** du dialogue (le **faux vert** d'une simple mention de commentaire est éliminé) | le **rendu réel** de la modale **centrée** (voile visible, boîte centrée, superposition du PIN Manager, défilement interne), le **piégeage effectif** du focus et la **restitution** du focus à la ligne se relèvent **sur poste réel** : le projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1`) — réserve `AN-P12.4-1` |
 
 > **Ce n'est pas une réserve de conformité.** Elle porte sur l'**ergonomie**,
 > pas sur les seuils : la revue perceptive de la phase 10 (§ 7.4) couvre déjà
-> le même geste humain. Détail : `docs/RECETTE.md` § 4.16 ·
-> `docs/ACCESSIBILITE.md` § 7.6 · `docs/SIGNOFF.md` § 3.11.
+> le même geste humain. Détail : `docs/RECETTE.md` § 4.17 ·
+> `docs/ACCESSIBILITE.md` § 7.7 · `docs/SIGNOFF.md` § 3.12.
 
 ---
 

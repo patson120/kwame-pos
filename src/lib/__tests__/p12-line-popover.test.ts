@@ -5,10 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
-  computePopoverPlacement,
   PERCENT_MAX_BASIS_POINTS,
-  POPOVER_GAP_PX,
-  POPOVER_MARGIN_PX,
   QUANTITY_STEP_MEASURE_MILLI,
   QUANTITY_STEP_UNIT_MILLI,
   resolveQuantityStepMilli,
@@ -26,25 +23,46 @@ import {
 } from "@/lib/pos-cart";
 
 /**
- * Preuve du sous-lot `P12.1` — **popover de ligne du panier** : quantité,
- * remise de ligne, note libre — `FCT-305`, `RG-014`, `RG-009`, `AD-06`.
+ * Preuve de la **modale de ligne du panier** — quantité, remise de ligne,
+ * note libre — `FCT-305`, `RG-014`, `RG-009`, `AD-06`.
  *
- * ## Les **6** défauts fonctionnels corrigés
+ * ## Les **9** défauts fonctionnels corrigés
  *
  * | Défaut | Preuve |
  * | :--- | :--- |
  * | `F1` — l'application n'est jamais confirmée | (j) — le bloc « état appliqué » et le total après remise sont rendus par le composant livré |
  * | `F2` — la saisie de remise n'est ni validée ni bornée | (c), (d), (e), (k) — bornes, format, séparateur unique, et validation **avant** l'appel |
  * | `F3` — le pas de la quantité est figé à 1 unité | (a), (b), (l) — pas unitaire ou décimal selon l'unité, multiple de la précision de saisie |
- * | `F4` — le popover ne suit pas la ligne | (m) — recalcul au défilement et au redimensionnement |
- * | `F5` — le popover peut sortir de l'écran | (h), (i), (m) — bornure, renversement, défilement interne |
- * | `F6` — aide, erreurs et raccourcis ne sont pas annoncés | (n) — `aria-describedby`, `role="alert"`, `aria-keyshortcuts` |
+ * | `F4` — le popover ne suit pas la ligne | **clos** (`P12.3`) — le popover **ancré** n'existe plus : la modale est **centrée** dans la fenêtre, elle n'a plus de position à suivre — (h), (m) |
+ * | `F5` — le popover peut sortir de l'écran | **clos** (`P12.3`) — la modale est **bornée** par la hauteur disponible (`100dvh`), le contenu **défile à l'intérieur** — (h), (m) |
+ * | `F6` — aide, erreurs et raccourcis ne sont pas annoncés | (n), (v) — `aria-describedby`, `role="alert"`, `aria-keyshortcuts` |
+ * | `F7` — un clic dans le popover le fermait | **clos** (`P12.3`) — le voile est un **frère** de la boîte, jamais son **ancêtre** — (n), (v) |
+ * | `F8` — le popover passait au-dessus du PIN Manager | (m) — la boîte est en `z-[45]`, **sous** le PIN Manager (`z-50`) |
+ * | `F9` — l'action primaire n'était pas lisible comme telle | (n bis) — **une seule** action primaire, le mode de remise est un **sélecteur** (`aria-pressed`) |
+ *
+ * ## La transformation `P12.3` — du popover ancré à la **modale centrée**
+ *
+ * La modale est désormais une **vraie modale** : elle est **centrée** dans
+ * la fenêtre, au-dessus d'un **voile** (`bg-overlay`, `z-40`), et son
+ * comportement **modal** est complet : `role="dialog"`, `aria-modal="true"`,
+ * `aria-labelledby` (le **nom du produit**), `tabIndex={-1}`, fond `inert`,
+ * `overflow` du `body` bloqué **puis restauré**, `Échap` fermant.
+ *
+ * Cette transformation **supprime** deux choses — et la preuve le **constate**
+ * sans jamais les contourner :
+ *
+ * - la **règle de placement** (`computePopoverPlacement`, `POPOVER_GAP_PX`,
+ *   `POPOVER_MARGIN_PX`) : elle est **morte** (cas (p)) ;
+ * - les **cas (h) et (i)** de la version `P12.1` : le cas (h) est **réécrit**
+ *   en cas **modal** (bornure `100dvh`, défilement interne, largeur bornée),
+ *   le cas (i) — **renversement au-dessus de la ligne** — est **supprimé** :
+ *   le renversement n'a **plus de sens**, la modale n'est plus ancrée.
  *
  * ## Les règles testées sont **pures**
  *
  * Le composant est un client React : la preuve ne l'exécute pas, elle teste
- * ce qui est **calculable sans DOM** (le pas, la validation, le placement)
- * et **relit le code livré** pour proves que le composant est bien câblé sur
+ * ce qui est **calculable sans DOM** (le pas, la validation)
+ * et **relit le code livré** pour prouver que le composant est bien câblé sur
  * ces règles. C'est la même méthode que la preuve `p73-tactile-width.test.ts`.
  *
  * ## La modale **ne tranche rien**
@@ -56,9 +74,9 @@ import {
  * (`RG-009`) reste **entièrement** au domaine : une remise de 15 % est
  * acceptée localement et demandée au PIN Manager (cas (e)).
  *
- * ## Les dents de la preuve — **17** régressions injectées → **16** détectées
+ * ## Les dents de la preuve — **21** régressions injectées → **20** détectées
  *
- * Les **17** régressions ont été injectées **une par une** dans le code
+ * Les **21** régressions ont été injectées **une par une** dans le code
  * livré, et la preuve a été **rejouée** à chaque fois :
  *
  * | # | Régression injectée | Cas en échec |
@@ -75,16 +93,25 @@ import {
  * | 10 | remise en FCFA **égale** au total refusée | (d) |
  * | 11 | seuil de **10 %** appliqué **localement** | (e) |
  * | 12 | total après remise **calculé en flottant** (le domaine n'est plus appelé) | (j) |
- * | 13 | popover **non borné** en hauteur | (h) |
- * | 14 | popover **non borné** en largeur | (h) |
- * | 15 | popover **jamais renversé** au-dessus de la ligne | (i) |
- * | 16 | popover **non suivant** la ligne (plus aucun écouteur de défilement) | (m) |
+ * | 13 | modale **non bornée** en hauteur (`max-h-[calc(100dvh-2rem)]` retiré) | (h), (m) |
+ * | 14 | modale **non bornée** en largeur (`max-w-lg` retiré) | (h) |
+ * | 15 | voile **non cliquable** (le `onClick` de fermeture du voile est retiré) | (v) |
+ * | 16 | `aria-modal` repassé à `"false"` (le dialogue redevient **non modal**) | (m), (n), (p), (q), (r), (u) — et le garde-fou `quality:a11y` sort en **1** |
+ * | 17 | `inert` **non levé** à la fermeture (`removeAttribute("inert")` retiré) | (u) |
+ * | 18 | `overflow` **non restauré** (`document.body.style.overflow = previousOverflow` retiré) | (u) |
+ * | 19 | plan de la boîte **remonté** à `z-50` (au-dessus du PIN Manager) | (m), (t) |
+ * | 20 | `pointer-events-auto` **retiré** de la boîte (la boîte devient inatteignable) | (p), (q), (r), (t) |
  *
- * Les **16** régressions de comportement ont été **détectées** (un cas en
- * échec à chaque fois). La **17ᵉ** injection est l'**ajout** d'un attribut
- * `data-*` **inutilisé** sur le popover : ce n'est pas une régression de
+ * Les régressions **13** à **20** ont été injectées par le sous-lot **`P12.4`**
+ * (le popover ancré n'existe plus : ce sont des régressions **modales** qui
+ * les remplacent) ; les régressions **1** à **12** ont été injectées par
+ * `P12.1`.
+ *
+ * Les **20** régressions de comportement ont été **détectées** (un cas en
+ * échec à chaque fois). La **21ᵉ** injection est l'**ajout** d'un attribut
+ * `data-*` **inutilisé** sur la modale : ce n'est pas une régression de
  * comportement (aucun cas ne doit échouer), et c'est **volontairement** le
- * témoin que la preuve ne échoue pas sur n'importe quelle modification.
+ * témoin que la preuve n'échoue pas sur n'importe quelle modification.
  * Les mutations ont été **retirées** : le dépôt ne porte plus aucune trace
  * (constat par `git diff`).
  *
@@ -96,8 +123,27 @@ import {
  * | (r) | le garde-fou **mesure** les **4** paires de contraste des surfaces réelles de la modale (`surface-raised`, `muted-foreground`, `destructive-text`, `warning-subtle`) dans les **deux** thèmes — **48** couples au total |
  * | (s) | le contrôle dédié est **câblé** : la modale est nommée, relevée par écran, et ses **planchers** de composition, ses **exigences de clavier** et son **focus** sont exigés par le garde-fou |
  *
- * Les **17** cas de `P12.1` sont **inchangés** : les **3** cas ci-dessus
- * **s'ajoutent** (20 cas au total). Aucune assertion n'a été affaiblie.
+ * ## Les **4** cas **modaux** ajoutés par `P12.4`
+ *
+ * | Cas | Objet |
+ * | :--- | :--- |
+ * | (t) | la **structure** modale : voile `z-40` (`bg-overlay`, `aria-hidden`, clic-fermeture) **frère** de la couche `z-[45]` (`pointer-events-none`), boîte `pointer-events-auto` |
+ * | (u) | le **comportement** modal : `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, `tabIndex={-1}`, `inert` posé **et** levé, `overflow` bloqué **et** restauré |
+ * | (v) | la **fermeture** : `Échap` ferme, le clic **dans** la boîte ne ferme **pas**, le clic **sur** le voile ferme |
+ * | (w) | l'**entrée** dans la modale : le focus entre par le champ **quantité**, il est **piégé** par le code livré, il **revient** à la ligne à la fermeture |
+ *
+ * ## Ce qui **n'est pas** automatisable
+ *
+ * Le **piégeage effectif** du focus et le **défilement bloqué** constaté au
+ * runtime ne sont **pas** simulés : la preuve exige le **code** qui les met
+ * en œuvre, elle ne prétend pas observer leur **effet**. Ils sont consignés
+ * comme **réserve de recette terrain** (`docs/RECETTE.md` § 4.17,
+ * `docs/SIGNOFF.md` § 3.12), à côté des réserves déjà ouvertes (`AC-01`,
+ * `AC-13`).
+ *
+ * Les **23** cas de la preuve : **19** de `P12.1`/`P12.2` (le cas (i) —
+ * renversement — a été **supprimé** par `P12.4`) **+ 4** cas modaux.
+ * Aucune assertion n'a été affaiblie.
  */
 
 /** Racine du dépôt. */
@@ -106,8 +152,11 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 /** Composant visé — le popover de ligne du panier. */
 const POPOVER_FILE = "src/components/pos/cart-line-popover.tsx";
 
-/** Règles pures du popover — le module testé. */
+/** Règles pures de la modale — le module testé. */
 const RULES_FILE = "src/components/pos/cart-line-popover-rules.ts";
+
+/** Ligne de panier — elle rend le focus à la ligne d'origine. */
+const LINE_ITEM_FILE = "src/components/pos/cart-line-item.tsx";
 
 /** Garde-fou d'accessibilité tactile — dépôt `p6-recette` (lecture seule). */
 const A11Y_GUARD = "scripts/check-a11y.ts";
@@ -185,6 +234,204 @@ function extractButtonTags(source: string): string[] {
   }
 
   return tags;
+}
+
+/**
+ * Extrait la **balise ouvrante** qui commence à l'index donné.
+ *
+ * Le scanner suit les accolades et les littéraux : une flèche `=>` ne doit
+ * pas être prise pour la fin de la balise.
+ *
+ * @param source Code source.
+ * @param anchor Index du caractère qui ancre la recherche.
+ * @returns La balise ouvrante, ou `null` si elle est introuvable.
+ */
+function extractOpeningTag(source: string, anchor: number): string | null {
+  const start = source.lastIndexOf("<", anchor);
+
+  if (start === -1) {
+    return null;
+  }
+
+  let depth = 0;
+  let quote: string | null = null;
+
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index] ?? "";
+
+    if (quote !== null) {
+      if (character === quote) {
+        quote = null;
+      }
+
+      continue;
+    }
+
+    if (character === '"' || character === "'" || character === "`") {
+      quote = character;
+
+      continue;
+    }
+
+    if (character === "{") {
+      depth += 1;
+
+      continue;
+    }
+
+    if (character === "}") {
+      depth -= 1;
+
+      continue;
+    }
+
+    if (character === ">" && depth === 0) {
+      return source.slice(start, index + 1);
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Neutralise les **commentaires** d'un code source, **sans modifier sa
+ * longueur**.
+ *
+ * La preuve porte sur le **code**, jamais sur une **mention** : le
+ * fichier de règles **documente** la règle de placement supprimée, et la
+ * citation de son nom dans un commentaire ne la réimplémente pas.
+ *
+ * @param source Code source.
+ * @returns Le code, commentaires neutralisés.
+ */
+function stripComments(source: string): string {
+  const output = source.split("");
+  let index = 0;
+
+  while (index < source.length) {
+    const character = source[index];
+
+    if (character === '"' || character === "'" || character === "`") {
+      const quote = character;
+      let cursor = index + 1;
+
+      while (cursor < source.length) {
+        if (source[cursor] === "\\") {
+          cursor += 2;
+          continue;
+        }
+
+        if (source[cursor] === quote) {
+          break;
+        }
+
+        cursor += 1;
+      }
+
+      index = cursor + 1;
+      continue;
+    }
+
+    if (character === "/" && source[index + 1] === "/") {
+      let cursor = index;
+
+      while (cursor < source.length && source[cursor] !== "\n") {
+        output[cursor] = " ";
+        cursor += 1;
+      }
+
+      index = cursor;
+      continue;
+    }
+
+    if (character === "/" && source[index + 1] === "*") {
+      let cursor = index + 2;
+
+      while (
+        cursor < source.length &&
+        !(source[cursor] === "*" && source[cursor + 1] === "/")
+      ) {
+        if (source[cursor] !== "\n") {
+          output[cursor] = " ";
+        }
+
+        cursor += 1;
+      }
+
+      index = cursor + 2;
+      continue;
+    }
+
+    index += 1;
+  }
+
+  return output.join("");
+}
+
+/**
+ * Extrait la **balise ouvrante réelle** du dialogue de la modale de ligne.
+ *
+ * La recherche part de `role="dialog"` et **retient** la seule balise qui
+ * porte **aussi** `data-cart-line-popover` : le composant livré **mentionne**
+ * `role="dialog"` dans son **commentaire de documentation** — une simple
+ * recherche de chaîne ne verrait donc qu'une **mention**, jamais
+ * l'**attribut**. C'est ce qui rend le garde-fou `aria-modal` discriminant.
+ *
+ * @param source Code source du composant livré.
+ * @returns La balise ouvrante du dialogue, ou `null` si elle est absente.
+ */
+function extractDialogTag(source: string): string | null {
+  for (const match of source.matchAll(/role="dialog"/g)) {
+    const tag = extractOpeningTag(source, match.index);
+
+    if (tag !== null && tag.includes("data-cart-line-popover")) {
+      return tag;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Extrait la **balise ouvrante réelle** du voile de la modale de ligne.
+ *
+ * Le voile est cherché par sa **classe** (`fixed inset-0 z-40 bg-overlay`),
+ * qui n'existe que dans le **code** : le commentaire de documentation du
+ * composant n'emploie pas cette forme.
+ *
+ * @param source Code source du composant livré.
+ * @returns La balise ouvrante du voile, ou `null` si elle est absente.
+ */
+function extractOverlayTag(source: string): string | null {
+  for (const match of source.matchAll(/fixed inset-0 z-40 bg-overlay/g)) {
+    const tag = extractOpeningTag(source, match.index);
+
+    if (tag !== null && tag.includes("data-cart-line-overlay")) {
+      return tag;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Extrait la **balise ouvrante réelle** de la couche qui porte la boîte.
+ *
+ * @param source Code source du composant livré.
+ * @returns La balise ouvrante de la couche, ou `null` si elle est absente.
+ */
+function extractLayerTag(source: string): string | null {
+  for (const match of source.matchAll(
+    /pointer-events-none fixed inset-0 z-\[45\]/g,
+  )) {
+    const tag = extractOpeningTag(source, match.index);
+
+    if (tag !== null) {
+      return tag;
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -510,132 +757,37 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
     expect(lineTotalCents(amount)).toBe(0);
   });
 
-  it("(h) le popover est borné dans la fenêtre", () => {
-    const viewport = { width: 390, height: 720 };
+  it("(h) la modale centrée reste bornée dans la fenêtre", () => {
+    const source = readProjectFile(POPOVER_FILE);
 
     /*
-     * Cas 1 — ligne **en bas** de la fenêtre : le popover ne doit pas
-     * dépasser le bord inférieur.
+     * `F5` — la modale ne sort **jamais** de l'écran : sa hauteur est
+     * bornée par la hauteur **disponible** de la fenêtre (`100dvh`), et
+     * non par une hauteur figée.
      */
-    const bottom = computePopoverPlacement(
-      { top: 600, bottom: 660, left: 20, width: 350 },
-      viewport,
-      350,
-      400,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    expect(bottom.top).toBeGreaterThanOrEqual(POPOVER_MARGIN_PX);
-    expect(bottom.top + bottom.maxHeight).toBeLessThanOrEqual(
-      viewport.height - POPOVER_MARGIN_PX,
-    );
-    expect(bottom.left).toBeGreaterThanOrEqual(POPOVER_MARGIN_PX);
-    expect(bottom.left + bottom.width).toBeLessThanOrEqual(
-      viewport.width - POPOVER_MARGIN_PX,
-    );
+    expect(source).toContain("max-h-[calc(100dvh-2rem)]");
 
     /*
-     * Cas 2 — ligne **près du bord droit** : le popover est ramené dans la
-     * fenêtre (et sa largeur est bornée par la fenêtre).
+     * Le contenu **défile à l'intérieur** de la boîte : quand la place
+     * manque — un téléphone de 5 pouces en boutique — ce sont les
+     * **champs** qui défilent, jamais la boîte hors de l'écran.
      */
-    const right = computePopoverPlacement(
-      { top: 100, bottom: 160, left: 360, width: 350 },
-      viewport,
-      350,
-      200,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    expect(right.left + right.width).toBeLessThanOrEqual(
-      viewport.width - POPOVER_MARGIN_PX,
-    );
-    expect(right.width).toBeLessThanOrEqual(viewport.width - POPOVER_MARGIN_PX * 2);
+    expect(source).toContain("overflow-y-auto");
 
     /*
-     * Cas 3 — fenêtre **minuscule** : la largeur est bornée, et la hauteur
-     * disponible reste **positive** (le contenu défile à l'intérieur).
+     * La largeur est **bornée** (`max-w-lg`) et **fluide** (`w-full`) :
+     * une largeur **fixe** (`w-[…px]`) déborderait sur un petit écran.
      */
-    const tiny = computePopoverPlacement(
-      { top: 10, bottom: 50, left: 0, width: 300 },
-      { width: 120, height: 100 },
-      300,
-      500,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    expect(tiny.width).toBeLessThanOrEqual(120 - POPOVER_MARGIN_PX * 2);
-    expect(tiny.maxHeight).toBeGreaterThanOrEqual(0);
-    expect(tiny.top).toBeGreaterThanOrEqual(POPOVER_MARGIN_PX);
+    expect(source).toContain("max-w-lg");
+    expect(source).toContain("w-full");
+    expect(source).not.toMatch(/\bw-\[\d+px\]/);
+    expect(source).not.toMatch(/\bmax-w-\[\d+px\]/);
 
     /*
-     * Cas 4 — **fenêtre basse**, ligne **collée au bord inférieur** : le
-     * popover doit être ramené **dans** la fenêtre (et non commencer sous
-     * elle : ses champs seraient hors d'atteinte, y compris au clavier).
+     * La boîte est **centrée** : c'est la couche qui la porte qui centre
+     * verticalement **et** horizontalement.
      */
-    const short = computePopoverPlacement(
-      { top: 250, bottom: 290, left: 20, width: 350 },
-      { width: 390, height: 300 },
-      350,
-      400,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    expect(short.top).toBeLessThanOrEqual(300 - POPOVER_MARGIN_PX);
-    expect(short.top).toBeGreaterThanOrEqual(POPOVER_MARGIN_PX);
-    expect(short.maxHeight).toBeGreaterThan(0);
-  });
-
-  it("(i) le popover se renverse au-dessus de la ligne quand la place manque", () => {
-    const viewport = { width: 390, height: 720 };
-
-    // Assez de place **sous** la ligne : le popover reste **sous**.
-    const below = computePopoverPlacement(
-      { top: 100, bottom: 160, left: 20, width: 350 },
-      viewport,
-      350,
-      300,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    expect(below.side).toBe("below");
-    expect(below.top).toBe(160 + POPOVER_GAP_PX);
-
-    // Pas assez de place **sous** la ligne, mais assez **au-dessus** : le
-    // popover se **renverse**.
-    const above = computePopoverPlacement(
-      { top: 600, bottom: 660, left: 20, width: 350 },
-      viewport,
-      350,
-      250,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    expect(above.side).toBe("above");
-    expect(above.top).toBeLessThan(600);
-    expect(above.top + 250).toBeLessThanOrEqual(viewport.height - POPOVER_MARGIN_PX);
-
-    // **Aucune** place ne suffit : le popover retient le côté qui laisse le
-    // plus de place, et reste borné (le contenu défile à l'intérieur).
-    const cramped = computePopoverPlacement(
-      { top: 600, bottom: 660, left: 20, width: 350 },
-      viewport,
-      350,
-      700,
-      POPOVER_GAP_PX,
-      POPOVER_MARGIN_PX,
-    );
-
-    expect(cramped.top).toBeGreaterThanOrEqual(POPOVER_MARGIN_PX);
-    expect(cramped.maxHeight).toBeGreaterThan(0);
-    expect(cramped.maxHeight).toBeLessThanOrEqual(
-      viewport.height - POPOVER_MARGIN_PX * 2,
-    );
+    expect(source).toContain("flex items-center justify-center");
   });
 
   it("(j) le composant livré confirme l'état appliqué (F1)", () => {
@@ -712,26 +864,48 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
     expect(source).toContain("cart.linePopover.quantityHint");
   });
 
-  it("(m) le composant livré suit la ligne et reste borné (F4, F5)", () => {
+  it("(m) le composant livré est une modale centrée, sous le PIN Manager", () => {
     const source = readProjectFile(POPOVER_FILE);
 
-    // `F4` — le recalcul est relancé au **défilement** (de la liste du
-    // panier comme de la fenêtre) et au **redimensionnement**.
-    expect(source).toContain("addEventListener(\"scroll\"");
-    expect(source).toContain("addEventListener(\"resize\"");
-    expect(source).toContain("getBoundingClientRect()");
-    expect(source).toContain("requestAnimationFrame");
+    /*
+     * Le **voile** est en `z-40` et porte le jeton `--overlay` du design
+     * system : il couvre **toute** la fenêtre (`fixed inset-0`).
+     */
+    expect(source).toContain("data-cart-line-overlay");
+    expect(source).toContain("fixed inset-0 z-40 bg-overlay");
 
-    // `F5` — le placement passe par la règle de **bornure**…
-    expect(source).toContain("computePopoverPlacement(");
-
-    // … et le contenu **défoule à l'intérieur** quand la place manque.
-    expect(source).toContain("overflow-y-auto");
-    expect(source).toContain("maxHeight: placement?.maxHeight");
-
-    // Le popover ne peut pas passer **derrière** le PIN Manager (`SEC-02`) :
-    // le dialogue est en `z-50`, le popover doit rester en dessous.
+    /*
+     * La **couche** de la boîte est en `z-[45]` : elle est **au-dessus** du
+     * voile, mais **sous** le PIN Manager (`z-50`) — le responsable voit
+     * donc ce qu'il valide (`SEC-02`, `F8`).
+     */
     expect(source).toContain("z-[45]");
+
+    /*
+     * La couche est **transparente** au pointeur (`pointer-events-none`) :
+     * c'est donc le voile — et lui seul — qui reçoit les clics hors de la
+     * boîte. La boîte, elle, **reçoit** à nouveau les événements
+     * (`pointer-events-auto`) : ses champs restent atteignables.
+     */
+    expect(source).toContain("pointer-events-none fixed inset-0 z-[45]");
+    expect(source).toContain("pointer-events-auto");
+
+    /*
+     * La boîte reste **bornée** et son contenu **défile à l'intérieur**.
+     */
+    expect(source).toContain("max-h-[calc(100dvh-2rem)]");
+    expect(source).toContain("overflow-y-auto");
+
+    /*
+     * Le dialogue est **modal** — l'**attribut réel**, et non une mention
+     * de commentaire : la balise qui porte `role="dialog"` porte aussi
+     * `aria-modal="true"`.
+     */
+    const tag = extractDialogTag(source) ?? "";
+
+    expect(tag).toContain('role="dialog"');
+    expect(tag).toContain('aria-modal="true"');
+    expect(tag).not.toContain('aria-modal="false"');
   });
 
   it("(n) le composant livré annonce aides, erreurs et raccourcis (F6)", () => {
@@ -750,7 +924,7 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
     expect(source).toContain("aria-keyshortcuts=\"-\"");
     expect(source).toContain("aria-keyshortcuts=\"+\"");
 
-    // … et le popover y répond par le clavier.
+    // … et la modale y répond par le clavier.
     expect(source).toContain("event.key === \"+\"");
     expect(source).toContain("event.key === \"-\"");
 
@@ -758,17 +932,28 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
     expect(source).toContain("event.key === \"Enter\"");
     expect(source).toContain("event.key === \"Escape\"");
 
-    // Le popover reste **non modal** et **annoncé** par son titre.
-    expect(source).toContain("aria-modal=\"false\"");
+    /*
+     * Le dialogue est **modal** — l'**attribut réel**, et non une mention
+     * de commentaire : la balise qui porte `role="dialog"` porte aussi
+     * `aria-modal="true"`.
+     */
+    const tag = extractDialogTag(source) ?? "";
+
+    expect(tag).toContain('aria-modal="true"');
+    expect(tag).not.toContain('aria-modal="false"');
+
+    // Et il est **annoncé** par son titre — le **nom du produit**.
     expect(source).toContain("aria-labelledby={titleId}");
 
     /*
-     * Un clic **dans** le popover ne le ferme pas : le popover est rendu dans
-     * un portail, hors de la ligne du panier — sans son propre repère, le
-     * clic le fermait (défaut trouvé pendant la refonte).
+     * Le voile est un **frère** de la boîte, jamais son **ancêtre** : le
+     * clic **dans** la boîte ne l'atteint pas. Le composant n'a donc plus
+     * besoin de tester l'appartenance du clic à la boîte.
      */
-    expect(source).toContain("data-cart-line-popover");
-    expect(source).toContain("target.closest(\"[data-cart-line-popover]\")");
+    expect(source).toContain("data-cart-line-overlay");
+    expect(source).toContain("aria-hidden=\"true\"");
+    expect(source).toContain("fixed inset-0 z-40 bg-overlay");
+    expect(source).not.toContain("target.closest(");
   });
 
   it("(n bis) la modale porte une seule action primaire", () => {
@@ -864,8 +1049,18 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
     expect(bareButtons).toHaveLength(0);
     expect(bareInputs).toHaveLength(0);
 
-    // Le fichier de règles est bien celui qui est livré.
-    expect(readProjectFile(RULES_FILE)).toContain("computePopoverPlacement");
+    /*
+     * Le fichier de règles est bien celui qui est livré — et la règle de
+     * **placement** est **morte** : la modale est centrée (`P12.3`), elle
+     * n'est plus ancrée à la ligne. L'assertion porte sur le **code** : le
+     * fichier **documente** la règle supprimée, et une mention dans un
+     * commentaire ne la réimplémente pas.
+     */
+    const rules = stripComments(readProjectFile(RULES_FILE));
+
+    expect(rules).not.toContain("computePopoverPlacement");
+    expect(rules).not.toContain("POPOVER_GAP_PX");
+    expect(rules).not.toContain("POPOVER_MARGIN_PX");
   });
 
   /*
@@ -982,7 +1177,7 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
       "validation par « Entrée »",
       "fermeture par « Échap »",
       "rôle de dialogue",
-      "dialogue non modal",
+      "dialogue modal",
       "annonce par le nom du produit",
       "annonce des aides et des erreurs",
       "annonce des refus",
@@ -992,9 +1187,177 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
       );
     }
 
+    /*
+     * Le garde-fou n'exige plus une **mention** de commentaire : il exige
+     * l'**attribut réel** `aria-modal="true"`, et il le cherche dans la
+     * **balise** qui porte `role="dialog"` — pas dans le fichier entier.
+     * C'est ce qui rend le garde-fou **discriminant** (`P12.4`).
+     */
+    expect(guard).toContain('["aria-modal=\\"true\\"", "dialogue modal"]');
+    expect(guard).not.toContain("dialogue non modal");
+    expect(guard).toContain("extractDialogTag");
+    expect(guard).toContain("dialogue modal");
+
     // Le **focus** ne peut pas être annulé dans la modale.
     expect(guard).toContain("modale de ligne — focus annulé");
     expect(guard).toContain("modale de ligne — cible non mesurée");
     expect(guard).toContain("modale de ligne — exigence absente");
+  });
+
+  /*
+   * Les **4** cas suivants sont les **dents modales** du sous-lot
+   * `P12.4` : ils prouvent que la modale de ligne est **centrée**, **modale**
+   * et **fermable** — à la lecture du code livré, sans navigateur, et sans
+   * jamais simuler le comportement.
+   */
+
+  it("(t) la modale est centrée : un voile frère et une couche transparente", () => {
+    const source = readProjectFile(POPOVER_FILE);
+
+    const overlayTag = extractOverlayTag(source) ?? "";
+    const layerTag = extractLayerTag(source) ?? "";
+    const dialogTag = extractDialogTag(source) ?? "";
+
+    /*
+     * Le voile couvre **toute** la fenêtre, porte le jeton `--overlay` du
+     * design system, et il est **fermé** (`/>`) : il ne peut donc **pas**
+     * contenir la couche — ils sont des **frères**, jamais emboîtés.
+     */
+    expect(overlayTag).toContain("data-cart-line-overlay");
+    expect(overlayTag).toContain("fixed inset-0 z-40 bg-overlay");
+    expect(overlayTag).toContain("aria-hidden=\"true\"");
+    expect(overlayTag.trimEnd().endsWith("/>")).toBe(true);
+
+    /*
+     * La couche est **centrée** (verticalement **et** horizontalement) et
+     * **transparente** au pointeur : c'est donc le voile — et lui seul —
+     * qui reçoit les clics hors de la boîte.
+     */
+    expect(layerTag).toContain("pointer-events-none fixed inset-0 z-[45]");
+    expect(layerTag).toContain("flex items-center justify-center");
+
+    /*
+     * La boîte, elle, **reçoit** à nouveau les événements : sans cela,
+     * ses champs seraient inatteignables.
+     */
+    expect(dialogTag).toContain("pointer-events-auto");
+
+    /*
+     * Le popover **ancré** a disparu : plus aucun placement calculé, plus
+     * aucun recalcul au défilement ni au redimensionnement.
+     */
+    expect(source).not.toContain("computePopoverPlacement");
+    expect(source).not.toContain("getBoundingClientRect()");
+    expect(source).not.toContain("addEventListener(\"scroll\"");
+    expect(source).not.toContain("addEventListener(\"resize\"");
+    expect(source).not.toContain("requestAnimationFrame");
+  });
+
+  it("(u) le comportement modal est complet : inert, overflow, aria-modal", () => {
+    const source = readProjectFile(POPOVER_FILE);
+
+    const tag = extractDialogTag(source) ?? "";
+
+    /*
+     * Le dialogue est **modal** : l'**attribut réel** — pas une mention de
+     * commentaire — vaut `aria-modal="true"`, et le dialogue est **annoncé**
+     * par le nom du produit.
+     */
+    expect(tag).toContain('role="dialog"');
+    expect(tag).toContain('aria-modal="true"');
+    expect(tag).not.toContain('aria-modal="false"');
+    expect(tag).toContain("aria-labelledby={titleId}");
+    expect(tag).toContain("tabIndex={-1}");
+
+    /*
+     * Le fond est **inerte** : il n'est plus atteignable, ni au pointeur,
+     * ni au clavier, ni par les technologies d'assistance. L'attribut est
+     * posé sur les **enfants** de `document.body` — la racine de la modale
+     * est exclue, c'est elle qui porte la modale.
+     */
+    expect(source).toContain(
+      "for (const child of Array.from(document.body.children))",
+    );
+    expect(source).toContain("child.setAttribute(\"inert\", \"\")");
+
+    /*
+     * Et l'`inert` est **levé** à la fermeture : un fond resté inerte
+     * rendrait le poste inutilisable — le focus rendu à la ligne tomberait
+     * sur un élément mort.
+     */
+    expect(source).toContain("element.removeAttribute(\"inert\")");
+
+    /*
+     * Le fond de page **ne défile plus** tant que la modale est ouverte…
+     */
+    expect(source).toContain(
+      "const previousOverflow = document.body.style.overflow;",
+    );
+    expect(source).toContain("document.body.style.overflow = \"hidden\";");
+
+    /*
+     * … et l'état **antérieur** est restauré **à l'identique** à la
+     * fermeture.
+     */
+    expect(source).toContain("document.body.style.overflow = previousOverflow;");
+  });
+
+  it("(v) la modale se ferme par Échap ou par le voile, jamais par un clic dans la boîte", () => {
+    const source = readProjectFile(POPOVER_FILE);
+
+    /*
+     * `Échap` ferme la modale — et **rien d'autre** : la feuille basse du
+     * panier écoute aussi `Échap` au niveau du document ; sans cette
+     * coupure, les deux se fermeraient d'un coup.
+     */
+    expect(source).toContain("event.key === \"Escape\"");
+    expect(source).toContain("event.stopPropagation();");
+    expect(source).toContain("event.nativeEvent.stopImmediatePropagation();");
+
+    /*
+     * Le clic **sur le voile** ferme la modale : le voile porte lui-même
+     * son gestionnaire de fermeture.
+     */
+    const overlayTag = extractOverlayTag(source) ?? "";
+
+    expect(overlayTag).toContain("onClick");
+    expect(overlayTag).toContain("close(true)");
+
+    /*
+     * Le clic **dans** la boîte ne la ferme **pas** : le voile est un
+     * **frère** de la couche qui porte la boîte, jamais son **ancêtre**.
+     * Le composant n'a donc plus besoin de tester l'appartenance du clic.
+     */
+    expect(source).not.toContain("target.closest(");
+  });
+
+  it("(w) la modale prend le focus à l'ouverture et le rend à la fermeture", () => {
+    const source = readProjectFile(POPOVER_FILE);
+
+    /*
+     * Le focus **entre** dans la modale par le champ **quantité** : le
+     * caissier saisit sans avoir à cliquer.
+     */
+    expect(source).toContain("quantityInputRef.current?.focus()");
+
+    /*
+     * Le focus est **piégé** : `Tab` et `Shift+Tab` bouclent dans la
+     * boîte. C'est le **code** qui l'établit — l'**effet** du piégeage
+     * n'est pas automatisable (réserve de recette terrain).
+     */
+    expect(source).toContain("if (event.key === \"Tab\") {");
+    expect(source).toContain("trapFocus(event, dialogRef.current);");
+    expect(source).toContain("const FOCUSABLE_SELECTOR = [");
+
+    /*
+     * Le focus **revient** sur la ligne du panier à la fermeture : c'est
+     * la ligne qui le rend, quand la modale le lui demande.
+     */
+    expect(source).toContain("onClose(restoreFocus)");
+
+    const item = readProjectFile(LINE_ITEM_FILE);
+
+    expect(item).toContain("if (restoreFocus) {");
+    expect(item).toContain("triggerRef.current?.focus();");
   });
 });

@@ -40,7 +40,7 @@
 | Cibles **non-cibles / exemptées** (champ caché, classe dynamique, case à cocher dont la cible est le `<label>`) | **4** |
 | **Réserves de largeur** | **0** — une largeur non garantie est une **anomalie bloquante** (sortie **1**), pas une réserve |
 | **Cibles < 48 px** (hauteur ou largeur) | **0** |
-| **Modale de ligne** (rendue dans un **portail**) | **12** cibles · **12** conformes · **0** exemptée · **0** anomalie — composition **9** `Button` · **2** `Input` · **1** `textarea` |
+| **Modale de ligne** (rendue dans un **portail**) | **12** cibles · **12** conformes · **0** exemptée · **0** anomalie — composition **9** `Button` · **2** `Input` · **1** `textarea` — **centrée** et **modale** (`P12.4`) |
 | Couples texte/fond mesurés | **48** (2 thèmes × **24** paires) |
 | Couples sous **AA** | **0** |
 | Régions de **densité compacte** contrôlées | **9** · **0** cible tactile servie par une ligne de 36 px |
@@ -167,8 +167,8 @@ densité compacte).
 | `/pos` — filtre catégorie · `src/components/pos/category-filter.tsx` | **liste vide** (2 cibles) | idem | pastilles `min-h-touch` **et** `min-w-touch` (hauteur **et** largeur garanties à 48 px), défilement horizontal | ✅ |
 | panier — panneau (bureau) · `src/components/pos/cart-panel.tsx` | **liste vide** (3 cibles) | idem | panneau latéral, actions à droite | ✅ |
 | panier — Bottom Sheet (mobile) · `src/components/pos/cart-bottom-sheet.tsx` | **liste vide** (1 cible) | idem | feuille basse `h-[75vh]`, ouverte **sans quitter** `/pos` | ✅ |
-| panier — ligne de panier · `src/components/pos/cart-line-item.tsx` | **liste vide** (2 cibles) | idem | ligne `min-h-touch`, popover de ligne | ✅ |
-| panier — **modale de ligne** (quantité · remise · note) · `src/components/pos/cart-line-popover.tsx` | **liste vide** (**12** cibles — **9** `Button` · **2** `Input` · **1** `textarea` — relevé `P12.2`) | idem — **4** surfaces **mesurées** (`surface-raised` · `muted-foreground` · `destructive-text` · `warning-subtle`) | modale **non modale** rendue dans un **portail** : elle suit la ligne au défilement, reste **bornée** dans la fenêtre et passe **sous** le PIN Manager ; clavier `+` / `−`, `Entrée`, `Échap` | ✅ |
+| panier — ligne de panier · `src/components/pos/cart-line-item.tsx` | **liste vide** (2 cibles) | idem | ligne `min-h-touch`, modale de ligne **centrée** | ✅ |
+| panier — **modale de ligne** (quantité · remise · note) · `src/components/pos/cart-line-popover.tsx` | **liste vide** (**12** cibles — **9** `Button` · **2** `Input` · **1** `textarea` — relevé `P12.2`) | idem — **4** surfaces **mesurées** (`surface-raised` · `muted-foreground` · `destructive-text` · `warning-subtle`) | modale **centrée** et **modale** rendue dans un **portail** : elle est **bornée** par la fenêtre (`100dvh`, défilement interne), son fond est **inerte**, et elle passe **sous** le PIN Manager ; clavier `+` / `−`, `Entrée`, `Échap` | ✅ |
 | `/pos` — barre d'actions ticket · `src/components/pos/ticket-actions-bar.tsx` | **liste vide** (2 cibles) | idem | actions regroupées en bas | ✅ |
 | `/pos` — modale d'encaissement · `src/components/pos/payment-modal.tsx` | **liste vide** (2 cibles) | idem | modale **superposée**, ne quitte pas la caisse | ✅ |
 | `/pos` — modale PIN Manager · `src/components/pos/pin-manager-dialog.tsx` | **liste vide** (4 cibles) | idem | modale **superposée** (`SEC-02`), clavier PIN à **80 px** | ✅ |
@@ -573,7 +573,7 @@ les **3** preuves adaptées) et `npm run quality:a11y` → **0 anomalie**.
 | **8** — *conformité* | **0** anomalie sur le fichier | une cible sous **48 px** ou sans largeur garantie |
 | **8** — *cible nue* | **ni** `<button>`, **ni** `<input>`, **ni** `<select>` | une cible perd la garantie de la primitive |
 | **8** — *focus* | **ni** `outline-none` | l'anneau de focus global est **annulé** |
-| **8** — *clavier et annonce* | `role="dialog"` · `aria-modal="false"` · `aria-labelledby` · `aria-keyshortcuts="+"` / `"-"` · `Entrée` · `Échap` · `aria-describedby` · `role="alert"` | la modale n'est plus **utilisable au clavier** ni **annoncée** |
+| **8** — *clavier et annonce* | `role="dialog"` · `aria-modal="true"` (**dans la balise** du dialogue) · `aria-labelledby` · `aria-keyshortcuts="+"` / `"-"` · `Entrée` · `Échap` · `aria-describedby` · `role="alert"` | la modale n'est plus **utilisable au clavier** ni **annoncée** |
 | **8** — *hauteur du champ de note* | `rows ≥ 2` | la hauteur mesurée retombe sous **48 px** |
 
 | Mutation | Régression introduite | Contrôle qui doit mordre | Exécution constatée |
@@ -594,6 +594,47 @@ initial) ; `npm run quality:a11y` → **0 anomalie**, **292** cibles relevées,
 > focus visible à l'écran) et le **parcours clavier** se relèvent **sur poste
 > réel** — ils **portent sur l'ergonomie**, pas sur la conformité. Cette
 > réserve est **consignée** (`docs/SIGNOFF.md` § 3.11) et **n'est pas**
+> simulée.
+
+### 7.7 La modale **centrée** — le garde-fou durci (2026-12-23, phase 12)
+
+> **Ce que cette extension est.** La transformation `P12.3` (demandée par le
+> chef de projet le 22/12/2026) a fait de la modale de ligne une **vraie
+> modale** : **centrée** dans la fenêtre, au-dessus d'un **voile**, avec un
+> fond **inerte**. Le contrôle dédié du § 7.6 exigeait alors
+> `aria-modal="false"` — l'attribut **réel** de l'ancienne version.
+>
+> **Le faux vert.** L'exigence a été **remplacée** par `aria-modal="true"`,
+> mais une simple recherche de chaîne dans le **fichier entier** l'aurait
+> satisfaite à tort : le composant livré **mentionne**
+> `aria-modal="false"` dans son **commentaire de documentation**
+> (`cart-line-popover.tsx:141-142`). Le garde-fou était donc **vert** même
+> si l'attribut **réel** avait disparu.
+
+| Contrôle | Ce qu'il exige | Conséquence d'un écart |
+| :--- | :--- | :--- |
+| **8** — *modalité, dans la **balise*** | la balise qui porte `role="dialog"` porte `aria-modal="true"` — la balise est localisée dans le code **masqué** (commentaires et littéraux neutralisés), puis **relue dans le code d'origine** | la modale redevient **non modale** sans que le garde-fou s'en aperçoive |
+| **8** — *rôle, dans la **balise*** | `role="dialog"` dans cette même balise | la modale n'est plus annoncée comme un dialogue |
+| **8** — *annonce, dans la **balise*** | `aria-labelledby={titleId}` — le **nom du produit** | la modale n'est plus nommée |
+| **8** — *boîte focusable* | `tabIndex={-1}` | la boîte ne peut plus **recevoir** le focus (donc pas le piéger) |
+| **8** — *boîte atteignable au pointeur* | `pointer-events-auto` | la boîte devient **inatteignable** — la couche qui la porte est `pointer-events-none` |
+
+| Mutation | Régression introduite | Contrôle qui doit mordre | Exécution constatée |
+| :--- | :--- | :--- | :--- |
+| `M-A11Y-19` | L'attribut `aria-modal="true"` de la boîte est repassé à `aria-modal="false"` | Contrôle **8** — *modalité* | `npm run quality:a11y` → **ÉCHEC**, sortie **1**, 1 anomalie : `[modale de ligne — exigence absente] src/components/pos/cart-line-popover.tsx — dialogue modal (« aria-modal="true" ») a disparu de la balise du dialogue` — le **faux vert** est levé |
+| `M-A11Y-20` | `pointer-events-auto` est retiré de la boîte (la couche qui la porte est `pointer-events-none` : la boîte devient **inatteignable**) | Contrôle **8** — *atteignable au pointeur* | `npm run quality:a11y` → **ÉCHEC**, sortie **1**, 1 anomalie : `[modale de ligne — exigence absente] src/components/pos/cart-line-popover.tsx — boîte atteignable au pointeur (« pointer-events-auto ») a disparu de la balise du dialogue` |
+
+**Retour à l'état conforme** : les **2** mutations ont été **retirées** et
+**restaurées octet pour octet** (empreinte `md5sum` du composant :
+`8ed621aaeec60ec7c6fa740fcf1ed493` avant et après la campagne de mutations) ;
+`npm run quality:a11y` → **0 anomalie**, **292** cibles relevées,
+**288** conformes, **12** cibles de la modale **12/12** conformes (§ 9).
+
+> **Ce que ce contrôle ne prouve toujours pas.** Le **piégeage effectif** du
+> focus et le **défilement bloqué** constaté au runtime ne sont **pas**
+> automatisables : le garde-fou exige le **code** qui les met en œuvre, il
+> n'observe pas leur **effet**. La réserve est **consignée**
+> (`docs/SIGNOFF.md` § 3.12 · `docs/RECETTE.md` § 4.17.5) et **n'est pas**
 > simulée.
 
 
@@ -629,10 +670,10 @@ densité compacte.
 | Relevé de l'écran `/debts` | **3** cibles — sélecteur de tri, bouton « Fiche client », bouton « Encaisser un remboursement » (`P7.2`) — **0** sous 48 px, **0** réserve de largeur |
 | Preuve `P7.3` | `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`, serveur de production) |
 | Preuve de contraste | `src/lib/__tests__/design-system-contrast.test.ts` — **36** paires recalculées (**19** clair + **17** OLED) + **12** alias de rôle vérifiés |
-| Preuve de la modale de ligne | `src/lib/__tests__/p12-line-popover.test.ts` — **20** cas (dont **3** de garde-fou : relevé des **12** cibles, contrastes des surfaces, contrôle dédié câblé) |
-| Contrôles structurels « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager + clavier PIN 80 px ✅ · modale d'encaissement superposée ✅ |
-| Mutations contrôlées | **18** introduites, **18** échecs constatés, **18** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4` + **2** extensions du **2026-12-21** · paires de contraste + **3** extensions de la phase 11 + **4** extensions de la phase 12 — § 7.6) |
-| Campagne de preuve | **46/46** itérations vertes · **264** tests joués · `db:verify` **137/137** après **chacune** · **7 min 07 s** (relevé du **2026-12-22**, phase 12) |
+| Preuve de la modale de ligne | `src/lib/__tests__/p12-line-popover.test.ts` — **23** cas (dont **4** de garde-fou : relevé des **12** cibles, contrastes des surfaces, contrôle dédié câblé, **modalité exigeée dans la balise** du dialogue) |
+| Contrôles structurels « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager + clavier PIN 80 px ✅ · modale d'encaissement superposée ✅ · **modale de ligne centrée** (`P12.4`) ✅ |
+| Mutations contrôlées | **20** introduites, **20** échecs constatés, **20** retirées (**4** historiques `P6.2`/`P7.3` + **5** extensions `P10.4` + **2** extensions du **2026-12-21** · paires de contraste + **3** extensions de la phase 11 + **4** extensions de la phase 12 (`P12.2`) + **2** extensions de la phase 12 (`P12.4`) — § 7.6, § 7.7) |
+| Campagne de preuve | **46/46** itérations vertes · **296** tests joués (**264** + **32** décalages d'horloge) · `db:verify` **137/137** après **chacune** · **8 min 39 s** (relevé du **2026-12-23**, phase 12 — `P12.4`) |
 | `git status --porcelain` | aucune mutation résiduelle (voir le rapport de livraison) |
 
 > Les livrables voisins du sous-lot sont dans `docs/DURCISSEMENT.md` (6.3) et

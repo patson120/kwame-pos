@@ -247,21 +247,29 @@ validation du PIN Manager (section 8). Après validation, l'écran affiche
 ### 6.6 Modifier une ligne
 
 Toucher une ligne du panier ouvre sa **modale** : quantité, remise, note.
-C'est le geste le plus fréquent après le scan — la modale suit la ligne au
-défilement et reste **bornée** dans la fenêtre.
+C'est le geste le plus fréquent après le scan — la modale est **centrée à
+l'écran**, avec un **voile** en fond, et elle reste **bornée** dans la
+fenêtre : quand le contenu est plus haut que l'écran (un petit téléphone en
+boutique), c'est le **contenu** qui défile, jamais la modale hors de l'écran.
 
 #### 6.6.1 Ouvrir et fermer la modale
 
 - Toucher la ligne ouvre sa modale ; la ligne porte alors
   `aria-haspopup="dialog"`, et le bouton de suppression de la ligne reste à
   portée.
-- La modale est **non modale** : le reste de l'écran reste utilisable, et elle
-  passe **sous** le PIN Manager — elle ne le recouvre jamais.
+- La modale est **centrée** dans la fenêtre, au-dessus d'un **voile**
+  assombri : elle ne se décale plus de la ligne, et elle reste lisible même
+  si le panier est long.
+- La modale est **modale** : le fond de l'écran est **inerte** — il n'est
+  plus atteignable à la souris ni au clavier tant que la modale est
+  ouverte, et le fond de page ne défile plus. Le PIN Manager, lui, passe
+  **au-dessus** de la modale : il ne la recouvre jamais.
 - Pour la fermer : le bouton « Fermer » (`pos.cart.closePopover`), la touche
-  `Échap`, ou un clic **hors** de la modale. Un clic **dans** la modale ne la
+  `Échap`, ou un clic **sur le voile**. Un clic **dans** la modale ne la
   ferme pas.
-- Le focus **entre** dans la modale (champ quantité) et **revient** sur la
-  ligne à la fermeture.
+- Le focus **entre** dans la modale (champ quantité), il y reste **piégé**
+  (la touche `Tab` boucle dans la modale, sans jamais atteindre le fond),
+  et il **revient** sur la ligne à la fermeture.
 
 #### 6.6.2 La quantité
 

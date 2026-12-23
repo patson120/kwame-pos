@@ -1,17 +1,24 @@
 /**
- * Règles **pures** du popover de ligne du panier — `FCT-305`, `RG-014`,
+ * Règles **pures** de la modale de ligne du panier — `FCT-305`, `RG-014`,
  * `RG-009`.
  *
  * ## Ce que ce module décide — et ce qu'il ne décide pas
  *
- * Le popover **présente** la décision du domaine (`src/lib/pos-cart.ts`) : il
- * ne la tranche jamais par lui-même. Les règles ci-dessous portent donc
+ * La modale **présente** la décision du domaine (`src/lib/pos-cart.ts`) : elle
+ * ne la tranche jamais par elle-même. Les règles ci-dessous portent donc
  * **uniquement** sur ce qui relève de l'**interface** :
  *
  * - le **pas** de la quantité, déduit de l'**unité de vente** de la ligne ;
  * - la **validité de saisie** d'une remise (bornes et format) — le refus
- *   **mathématique** reste celui du domaine ;
- * - le **placement** du popover dans la fenêtre (bornure et renversement).
+ *   **mathématique** reste celui du domaine.
+ *
+ * ## Le **placement** n'est plus une règle (`P12.3`)
+ *
+ * La modale est **centrée à l'écran** : elle n'est plus **ancrée** à la
+ * ligne, elle n'a donc plus besoin d'être **positionnée**. La règle de
+ * bornure et de renversement (`computePopoverPlacement`) a été **supprimée**
+ * avec le popover : la boîte est désormais bornée par la fenêtre (hauteur
+ * disponible, défilement interne) et son centrage est **CSS**.
  *
  * ## Les montants ne transitent jamais par un flottant (`AD-05`)
  *
@@ -23,8 +30,8 @@
  *
  * ## Le module est **testable sans DOM**
  *
- * Aucune fonction ne lit le DOM : le pas, la validation et le placement sont
- * des fonctions pures, ce qui les rend vérifiables par la preuve
+ * Aucune fonction ne lit le DOM : le pas et la validation sont des fonctions
+ * pures, ce qui les rend vérifiables par la preuve
  * `src/lib/__tests__/p12-line-popover.test.ts`.
  */
 
@@ -69,24 +76,6 @@ const MEASURE_UNITS: ReadonlySet<string> = new Set(["kg", "g", "l", "ml"]);
  * explicite (`FCT-305`, `AD-04`).
  */
 export const PERCENT_MAX_BASIS_POINTS = 10_000;
-
-/**
- * Largeur maximale du popover — 26 rem (416 px).
- *
- * Elle borne la largeur **adaptative** : le popover prend la largeur de la
- * ligne ancrée, sans jamais la dépasser.
- */
-export const POPOVER_MAX_WIDTH_PX = 416;
-
-/**
- * Écart entre la ligne ancrée et le popover — 8 px.
- */
-export const POPOVER_GAP_PX = 8;
-
-/**
- * Marge du popover par rapport aux bords de la fenêtre — 8 px.
- */
-export const POPOVER_MARGIN_PX = 8;
 
 /**
  * Séparateurs décimaux acceptés dans une saisie de remise.
@@ -143,58 +132,6 @@ export interface LineDiscountDraft {
    * FCFA (c'est le même total que celui du domaine).
    */
   readonly lineSubtotalCents: number;
-}
-
-/**
- * Rectangle de la ligne ancrée — coordonnées **viewport**.
- */
-export interface PopoverAnchorRect {
-  /** Bord supérieur. */
-  readonly top: number;
-  /** Bord inférieur. */
-  readonly bottom: number;
-  /** Bord gauche. */
-  readonly left: number;
-  /** Largeur. */
-  readonly width: number;
-}
-
-/**
- * Fenêtre visible — dimensions **viewport**.
- */
-export interface PopoverViewport {
-  /** Largeur de la fenêtre. */
-  readonly width: number;
-  /** Hauteur de la fenêtre. */
-  readonly height: number;
-}
-
-/**
- * Placement calculé du popover.
- */
-export interface PopoverPlacement {
-  /** Distance au bord supérieur de la fenêtre, en pixels. */
-  readonly top: number;
-  /** Distance au bord gauche de la fenêtre, en pixels. */
-  readonly left: number;
-  /** Largeur du popover, en pixels. */
-  readonly width: number;
-  /** Hauteur maximale du popover, en pixels (défilement interne). */
-  readonly maxHeight: number;
-  /** Côté d'ancrage : sous la ligne, ou au-dessus. */
-  readonly side: "below" | "above";
-}
-
-/**
- * Borne une valeur dans un intervalle.
- *
- * @param value Valeur à borner.
- * @param minimum Borne basse.
- * @param maximum Borne haute.
- * @returns La valeur bornée.
- */
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(Math.max(value, minimum), maximum);
 }
 
 /**
@@ -331,78 +268,4 @@ export function validateLineDiscountDraft(
   }
 
   return null;
-}
-
-/**
- * Calcule le **placement** du popover dans la fenêtre.
- *
- * ## Les trois guarantees
- *
- * 1. **bornure** — le popover ne sort **jamais** de la fenêtre : il est
- *    borné en haut, en bas, à gauche et à droite ;
- * 2. **renversement** — si la place manque sous la ligne, le popover
- *    s'ancre **au-dessus** d'elle ;
- * 3. **défilement interne** — si aucune place ne suffit, la hauteur
- *    disponible est bornée et le contenu défile à l'intérieur.
- *
- * @param anchor Rectangle de la ligne ancrée.
- * @param viewport Fenêtre visible.
- * @param desiredWidth Largeur souhaitée, en pixels.
- * @param desiredHeight Hauteur souhaitée, en pixels.
- * @param gap Écart entre la ligne et le popover, en pixels.
- * @param margin Marge par rapport aux bords de la fenêtre, en pixels.
- * @returns Le placement calculé.
- */
-export function computePopoverPlacement(
-  anchor: PopoverAnchorRect,
-  viewport: PopoverViewport,
-  desiredWidth: number,
-  desiredHeight: number,
-  gap: number,
-  margin: number,
-): PopoverPlacement {
-  const viewportTop = margin;
-  const viewportBottom = Math.max(viewportTop, viewport.height - margin);
-  const viewportLeft = margin;
-  const viewportRight = Math.max(viewportLeft, viewport.width - margin);
-
-  const width = Math.min(desiredWidth, Math.max(0, viewportRight - viewportLeft));
-
-  const belowTop = anchor.bottom + gap;
-  const aboveTop = anchor.top - gap - desiredHeight;
-
-  const spaceBelow = viewportBottom - belowTop;
-  const spaceAbove = aboveTop - viewportTop;
-
-  let side: "below" | "above";
-
-  if (spaceBelow >= desiredHeight) {
-    side = "below";
-  } else if (spaceAbove >= desiredHeight) {
-    side = "above";
-  } else {
-    // Aucune place ne suffit : on retient le côté qui laisse le plus de place.
-    side = spaceBelow >= spaceAbove ? "below" : "above";
-  }
-
-  const rawTop = side === "below" ? belowTop : aboveTop;
-  const height = Math.min(desiredHeight, Math.max(0, viewportBottom - viewportTop));
-  const top = clamp(
-    rawTop,
-    viewportTop,
-    Math.max(viewportTop, viewportBottom - height),
-  );
-  const left = clamp(
-    anchor.left,
-    viewportLeft,
-    Math.max(viewportLeft, viewportRight - width),
-  );
-
-  return {
-    top,
-    left,
-    width,
-    maxHeight: Math.max(0, viewportBottom - top),
-    side,
-  };
 }

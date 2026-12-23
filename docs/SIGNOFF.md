@@ -372,11 +372,26 @@
 | Élément | Valeur |
 | :--- | :--- |
 | **Nature** | Le garde-fou d'accessibilité est **statique** : il lit le **code livré** et la **feuille de style**, il n'ouvre **aucun** navigateur. La **modale de ligne** est rendue dans un **portail** (`document.body`) : son **positionnement réel**, sa **superposition** vis-à-vis du PIN Manager, le **focus visible** à l'écran et le **clavier** (`+` / `−`, `Entrée`, `Échap`) ne sont donc **pas** vérifiés par l'outillage. Le projet ne comporte **aucun navigateur piloté** (`D17` de `P5.1` interdit d'en ajouter une dépendance) |
-| **Ce qui est établi par la machine** | les **12** cibles de la modale sont **mesurées** et **conformes** (≥ **48 px** en hauteur comme en largeur, contrastes AA sur ses **4** surfaces réelles, focus **non annulé**) · le clavier est **exigé** par le code livré (`aria-keyshortcuts`, `role="dialog"`, `aria-modal="false"`, `aria-describedby`, `role="alert"`) · les **9** défauts fonctionnels sont **prouvés** (`src/lib/__tests__/p12-line-popover.test.ts`, **20** cas) · le **plafond de validité** de la remise de ligne est **prouvé** (`src/lib/__tests__/p1-cart-line-discount-cap.test.ts`, **6** cas) |
+| **Ce qui est établi par la machine** | les **12** cibles de la modale sont **mesurées** et **conformes** (≥ **48 px** en hauteur comme en largeur, contrastes AA sur ses **4** surfaces réelles, focus **non annulé**) · le clavier est **exigé** par le code livré (`aria-keyshortcuts`, `role="dialog"`, `aria-modal="true"` — **attribut réel**, porté par la **balise** du dialogue, `aria-describedby`, `role="alert"`) · les **9** défauts fonctionnels sont **prouvés** (`src/lib/__tests__/p12-line-popover.test.ts`, **23** cas) · le **plafond de validité** de la remise de ligne est **prouvé** (`src/lib/__tests__/p1-cart-line-discount-cap.test.ts`, **6** cas) |
 | **Ce qui reste** | le **rendu réel** (position, défilement, bornure, superposition) et le **parcours clavier** doivent être **relevés à l'écran**, sur poste réel — ils **portent sur l'ergonomie**, pas sur la conformité |
 | **Traitement** | ⚠️ **CONSIGNÉ** — **ce n'est pas une réserve d'exigence** : aucune des **133** exigences ni des **16** `AC` n'est modifiée par ce point. La **revue perceptive** de la phase 10 (§ 3.6) **couvre déjà** ce même geste humain ; elle **reste entière** et n'est **ni simulée ni levée** ici |
 | **Qui** | **Recette terrain** / **chef de projet** — le relevé s'ajoute au protocole existant (`docs/RECETTE_TERRAIN.md`) |
 | **Source** | `docs/RECETTE.md` § 4.16.4 · `docs/ACCESSIBILITE.md` § 9 · `docs/DESIGN_AUDIT.md` § 9 |
+
+> **Cette réserve est complétée par le § 3.12** : depuis la transformation
+> `P12.3`, la modale est **centrée** et **modale** — le **rendu** à vérifier
+> a donc changé de nature (voile, fond inerte, focus piégé).
+
+### 3.12 La réserve de **rendu** et de **clavier** de la modale **centrée** — **consignée** (phase 12)
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | Le chef de projet a demandé (22/12/2026) que la **modale de ligne** (quantité · remise · note) du panier POS soit **centrée à l'écran**, avec un **voile** en fond, au lieu du popover **ancré** à la ligne. Le sous-lot `P12.3` (agent `p3-caisse`) a livré cette transformation : la modale est désormais une **vraie modale** (`role="dialog"`, `aria-modal="true"`, voile `z-40`, boîte `z-[45]`, fond **inerte**, `document.body.style.overflow` bloqué **puis restauré**, `max-h-[calc(100dvh-2rem)]` + défilement interne, focus **piégé**). Le **rendu réel** de ce comportement et son **parcours clavier** **ne sont pas vérifiables par l'outillage** : le garde-fou d'accessibilité est **statique** (il lit le code livré et la feuille de style, il n'ouvre **aucun** navigateur — le projet n'en comporte **aucun** piloté, `D17` de `P5.1`). |
+| **Ce qui est établi par la machine** | la **structure** de la modale est **prouvée** — voile **frère** de la couche (le clic **dans** la boîte ne ferme pas, le clic **sur** le voile ferme), **centrée** en CSS, **bornée** (`max-h-[calc(100dvh-2rem)]` + `overflow-y-auto` + `max-w-lg`), **modale** (`aria-modal="true"` **réel**, dans la **balise** du dialogue), **annoncée** (`aria-labelledby={titleId}`), **fond inerte** (`inert` posé **et** levé), **fond non défilant** (`overflow` bloqué **et** restauré à l'identique), **clavier** (`+` / `−`, `Entrée`, `Échap`) · la **discrimination** du garde-fou est **prouvée** : l'attribut `aria-modal` repassé à `"false"` fait **sortir** `npm run quality:a11y` en **1** (`[modale de ligne — exigence absente] … dialogue modal (« aria-modal="true" ») a disparu de la balise du dialogue`) — le **faux vert** qui satisfait l'exigence par une simple **mention de commentaire** est éliminé · la preuve `src/lib/__tests__/p12-line-popover.test.ts` compte **23** cas, dont **4** de garde-fou · les **12** cibles de la modale sont **mesurées** et **conformes** (≥ **48 px**, contrastes AA sur ses **4** surfaces réelles dans les **2** thèmes) |
+| **Ce qui reste** | **quatre** points **humains**, à relever **sur poste de caisse réel** : (1) le **rendu réel** de la modale centrée — voile visible, boîte centrée, superposition du PIN Manager (`z-50`) **au-dessus** de la modale (`z-[45]`), défilement **interne** sur petit écran ; (2) le **piégeage effectif** du focus (`Tab` / `Shift+Tab` bouclent **dans** la modale) ; (3) le **défilement bloqué** du fond, constaté au runtime ; (4) la **restitution** du focus à la ligne à la fermeture, dans le flux réel du panier (bureau / mobile). Ces points portent sur l'**ergonomie**, pas sur la conformité. |
+| **Traitement** | ⚠️ **CONSIGNÉ** — **pas simulé, pas levé** : aucune des **133** exigences ni des **16** `AC` n'est modifiée par ce point. La preuve automatisée **exige le code** qui met en œuvre le piégeage du focus et le blocage du défilement ; elle n'en observe **pas** l'effet. La réserve s'ajoute aux **deux** réserves de terrain déjà ouvertes (`AC-01`, `AC-13`) et à la **revue perceptive** de la phase 10 (§ 3.6), qui **reste entière**. |
+| **Qui** | **Recette terrain** / **chef de projet** — le relevé s'ajoute au protocole existant (`docs/RECETTE_TERRAIN.md`) |
+| **Source** | `docs/RECETTE.md` § 4.17.5 · `docs/ACCESSIBILITE.md` § 7.7 · `docs/COUVERTURE.md` § 0 — détail du relevé attendu : `docs/RECETTE.md` § 4.17.5 |
 
 ---
 
@@ -500,6 +515,63 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 > de la phase 11 est **consigné** (§ 3.9) et l'écart `AN-P11.2` est **levé**
 > (§ 3.10) ; la **réserve de rendu** de la phase 12 est **consignée**
 > (§ 3.11) ; le **bloc de signature § 7** reste **intact**.
+
+> **Re-mesure du 2026-12-23** — passe *modale de ligne centrée* (`P12.4`,
+> agent `p6-recette`) : `npm run quality:docs` → **0** anomalie (**18**
+> documents analysés, **688** commandes, **788** clés i18n, **67** titres de
+> guide dans le même ordre — **parité FR/EN** — **165** liens) ;
+> `npm run quality:all` → **exit 0**, **0** anomalie sur les **huit**
+> garde-fous ; `npm test` → **1 564** verts / **248** ignorés / **1 812**
+> tests / **0** échec / **107** fichiers passés + **39** ignorés ;
+> `npx tsc --noEmit` → **0** erreur ; `npm run lint` → **0** erreur /
+> **0** avertissement ; `npm run db:verify` → **137/137** ;
+> `npm run quality:a11y` → **0** anomalie (**292** cibles relevées,
+> **288** conformes, **4** exemptées, **0** réserve de largeur, **48/48**
+> couples ≥ AA — **24** par thème — **9** régions compactes, **0** cible
+> tactile en densité compacte — **modale de ligne : 12** cibles, **12**
+> conformes, **0** exemptée, **0** anomalie) ; `npm run quality:coverage` →
+> **133** exigences (**128 ✅ / 5 ⚠️ / 0 ❌**), **198** fichiers de preuve
+> cités, **198** présents, **0** introuvable ; `npm run quality:deadcode` →
+> **603** modules, **2 021** exports, **520** sans consommateur, **126**
+> superflus, **394** types par convention, **code mort : 0** ;
+> `npm run quality:code` → **646** fichiers parcourus, **612** fichiers de
+> code, **7** contrôles ; `npm run quality:security` → **439** modules,
+> **59** Server Actions, **51** sites d'audit, **46** actions d'audit,
+> inventaire **41** lignes, **5** opérations append-only interdites
+> contrôlées ; `npm run quality:actions` → **588** modules analysés,
+> **55** actions exposées, **0** sans re-vérification ;
+> `npm run quality:todos` → **0** occurrence ; `npx prisma validate` →
+> **valide** ; `npm run build` → **exit 0** (**25** entrées de route,
+> `public/sw.js` **43 780 o**) ; campagne de preuve → **46 / 46** verte
+> (**8 min 39 s**, **296** tests), `db:verify` **137/137** après **chacune**.
+>
+> **Ce qui a bougé, et pourquoi.** **Trois** compteurs, tous **expliqués** :
+>
+> | Compteur | Avant (2026-12-22) | Après (2026-12-23) | Δ | Cause |
+> |:---|---:|---:|:---:|:---|
+> | Fichiers de preuve cités | **197** | **198** | **+1** | le **faux vert** de la modalité est éliminé : la preuve `src/lib/__tests__/p12-line-popover.test.ts` (**23** cas) est citée dans les cellules « Preuve » de `FCT-305`, `FCT-304`, `RG-014`, `RG-009`, `SEC-02`, `UI-07`, `UI-09` et `NFR-07` (`docs/COUVERTURE.md`) |
+> | Tests verts | **1 561** | **1 564** | **+3** | le cas (i) (**renversement**) est **supprimé** (sans objet : il n'y a plus d'ancrage) et **4** cas **modaux** s'ajoutent ((t), (u), (v), (w)) — net **+3** |
+> | Commandes vérifiées (`quality:docs`) | **640** | **688** | **+48** | les renvois de la passe `P12.4` (recette, accessibilité, couverture, qualité, sign-off) |
+>
+> **Le garde-fou d'accessibilité est durci, jamais relâché.** L'exigence de
+> modalité exige désormais l'**attribut réel** `aria-modal="true"` **dans la
+> balise** qui porte `role="dialog"` — et non plus une mention de
+> commentaire, qui suffisait à faire **faux vert**. La discrimination est
+> **prouvée** : l'attribut muté en `aria-modal="false"` fait sortir
+> `npm run quality:a11y` en **1** (`[modale de ligne — exigence absente] …
+> dialogue modal (« aria-modal="true" ») a disparu de la balise du
+> dialogue`) ; le composant a été **restauré à l'octet près** (`md5sum`
+> `8ed621aaeec60ec7c6fa740fcf1ed493`, `git diff` identique). Les seuils
+> (**48 px**, AA, focus visible, **133** exigences, **16** `AC`) sont
+> **inchangés**.
+>
+> **Aucun verdict** de critère ni d'exigence n'est modifié : les **16** `AC`
+> restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ /
+> 0 ❌** ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent
+> entières**, la **réserve de validation perceptive** de la phase 10 **reste
+> entière** (§ 3.6), et la **réserve de rendu et de clavier** de la modale
+> **centrée** (`AN-P12.4-1`) est **consignée** (§ 3.12) — **ni simulée ni
+> levée** ; le **bloc de signature § 7** reste **intact**.
 
 > **Re-mesure du 2026-12-21** — passe *parité hors-ligne / en ligne*
 > (`P11.4`, agent `p6-recette`) : `npm run quality:docs` → **0** anomalie
