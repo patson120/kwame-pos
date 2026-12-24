@@ -19,7 +19,7 @@
 | **Processeur** | Intel® Core™ i7-1185G7 @ 3,00 GHz — **8 cœurs** |
 | **Mémoire** | 15,3 Gio |
 | **Node** | v20.19.4 |
-| **Base** | PostgreSQL 16 embarqué (`.pg/`), données du seed §14 (`npm run db:verify` → **137/137** avant et après chaque preuve) |
+| **Base** | PostgreSQL 16 embarqué (`.pg/`), données du seed §14 (`npm run db:verify` → **138/138** avant et après chaque preuve) |
 | **Serveur** | build de production (`npm run build` → succès), `npm run start` (HTTP 200 sur `/login`) |
 | **Catalogue de mesure** | **1 000 produits** (`NFR-01` fixe la taille du catalogue de référence) |
 | **Statistiques** | **médiane** (robuste face à un écart du ramasse-miettes) **et maximum** (pire cas observé) |
@@ -61,7 +61,7 @@ pire cas mesuré **1,078 ms** → marge de **98,922 ms** sur le budget.
 
 **Verdict : TENU.** Médiane **9,45 ms** (pire des quatre chemins) pour un budget
 de **200 ms** → marge de **190,55 ms**. La preuve `M2` supprime le catalogue de
-mesure en fin de test : `npm run db:verify` → **137/137** après la preuve.
+mesure en fin de test : `npm run db:verify` → **138/138** après la preuve.
 
 ### 2.3 Cycle serveur d'une vente complète — 5 itérations, catalogue 1 000 produits
 
@@ -177,12 +177,12 @@ npx tsx scripts/measure-performance.ts
 
 # M2 — recherche sur 1 000 produits (base)
 P31_PERF_PROOF=1 npx vitest run src/lib/__tests__/pos-performance.test.ts
-npm run db:verify        # → 137/137
+npm run db:verify        # → 138/138
 
 # M3 — cycle serveur d'une vente complète (HTTP, application servie)
 #     le serveur de production doit tourner : .opencode/serve.sh
 P38C_TIMING_PROOF=1 npx vitest run src/lib/__tests__/p38c-sale-timing.test.ts
-npm run db:verify        # → 137/137
+npm run db:verify        # → 138/138
 ```
 
 > Les preuves se rejouent **une par une** : la base PostgreSQL est partagée et
@@ -198,6 +198,6 @@ npm run db:verify        # → 137/137
 | `npx tsx scripts/measure-performance.ts` | panier : médiane **0,004 ms**, max **1,078 ms** → budget 100 ms **TENU** |
 | `P31_PERF_PROOF=1` (5 cas) | **5/5** verts · recherche : médiane **9,45 ms**, max **15,42 ms** → budget 200 ms **TENU** |
 | `P38C_TIMING_PROOF=1` (1 cas) | **1/1** vert · cycle serveur : médiane **165,3 ms**, max **413,4 ms** ; recherche HTTP médiane **66,3 ms** → budget 200 ms **TENU** |
-| `npm run db:verify` après chaque preuve | **137/137** |
+| `npm run db:verify` après chaque preuve | **138/138** |
 | `CTX-08` (60 FPS) | **réserve explicite** — non mesurable ici, action de levée nommée (§ 4) |
 | Re-mesure `P6.4` (2026-11-30, 4 exécutions par mesure) | panier **0,003 – 0,005 ms** (pire cas **1,861 ms**) · recherche **4,95 – 14,22 ms** (pire cas **29,81 ms**) · cycle serveur **90,0 – 217,1 ms** (pire cas **475,1 ms**) · recherche HTTP **35,7 – 85,1 ms** (pire cas **169,1 ms**) → **budgets `NFR-01` tenus au pire cas** ; la **mesure de référence reste celle du `P6.2`** (§ 2.4) |

@@ -90,6 +90,12 @@ function mapCashError(error: unknown): ShiftErrorCode {
  * caissier à l'ouverture du tiroir. Elle est le premier terme du montant
  * attendu (`RG-022`).
  *
+ * ## Une caisse désactivée n'ouvre **jamais** de shift (`FCT-207`, `R8`)
+ *
+ * L'état actif de la caisse est **relu dans la transaction d'ouverture** :
+ * le refus `register-disabled` est donc **serveur**, il ne dépend d'aucun
+ * état d'interface.
+ *
  * @param actor Auteur de l'opération (résolu depuis la session).
  * @param input Caisse visée et fond de caisse saisi.
  * @returns Le résultat de l'opération.
@@ -113,7 +119,7 @@ export async function openShift(
       async (tx) => {
         const register = await tx.register.findUnique({
           where: { id: input.registerId },
-          select: { id: true, name: true },
+          select: { id: true, name: true, isActive: true },
         });
 
         if (register === null) {
@@ -125,8 +131,14 @@ export async function openShift(
           select: { id: true },
         });
 
+        /*
+         * L'état actif de la caisse est **relu dans la transaction**
+         * (`FCT-207`, `R8`) : une caisse désactivée n'ouvre **jamais** de
+         * shift, même si l'interface ne propose pas la caisse désactivée.
+         */
         const guard = checkShiftOpening({
           registerExists: true,
+          registerIsActive: register.isActive,
           hasOpenShift: openShift !== null,
         });
 

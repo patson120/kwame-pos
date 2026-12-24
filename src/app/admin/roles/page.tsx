@@ -105,6 +105,7 @@ function buildCapabilityRoutes(): Readonly<
     management: [],
     users: [],
     settings: [],
+    cashRegisters: [],
   };
 
   for (const permission of ROUTE_PERMISSIONS) {

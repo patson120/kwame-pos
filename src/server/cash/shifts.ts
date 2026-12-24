@@ -56,12 +56,40 @@ function toMovementView(movement: {
 }
 
 /**
- * Liste les **caisses** de la boutique — `FCT-201`, `AD-15`.
+ * Convertit une caisse lue en base en vue sérialisable.
+ *
+ * @param register Caisse lue en base.
+ * @returns La vue.
+ */
+function toRegisterView(register: {
+  id: string;
+  name: string;
+  isActive: boolean;
+  shifts: readonly { readonly id: string }[];
+}): RegisterView {
+  return {
+    id: register.id,
+    name: register.name,
+    hasOpenShift: register.shifts.length > 0,
+    isActive: register.isActive,
+  };
+}
+
+/**
+ * Liste **toutes** les **caisses** de la boutique — `FCT-201`, `AD-15`,
+ * `FCT-207`.
  *
  * Chaque caisse indique si un shift y est ouvert : l'interface peut ainsi
  * refuser l'ouverture d'un second shift avant même la transaction.
  *
- * @returns Les caisses, avec leur état d'ouverture.
+ * ## Une caisse désactivée **reste visible** (`FCT-207`, `R5`)
+ *
+ * Cette liste alimente l'**historique des shifts** (`/reports/shifts`) : une
+ * caisse qui a servi ne disparaît jamais de l'historique, elle n'est pas
+ * réécrite. Le **sélecteur** de caisse de l'écran d'ouverture, lui, utilise
+ * {@link listActiveRegisters}.
+ *
+ * @returns Les caisses, avec leur état d'ouverture et leur état actif.
  */
 export async function listRegisters(): Promise<RegisterView[]> {
   const registers = await prisma.register.findMany({
@@ -74,11 +102,32 @@ export async function listRegisters(): Promise<RegisterView[]> {
     },
   });
 
-  return registers.map((register) => ({
-    id: register.id,
-    name: register.name,
-    hasOpenShift: register.shifts.length > 0,
-  }));
+  return registers.map(toRegisterView);
+}
+
+/**
+ * Liste les **caisses actives** de la boutique — `FCT-201`, `FCT-207`, `R8`.
+ *
+ * C'est cette liste qui alimente le **sélecteur de caisse de l'écran
+ * d'ouverture** (`/pos/shift`) : une caisse désactivée n'y est **jamais**
+ * proposée. Le refus reste **serveur** (`register-disabled`) : l'interface
+ * n'est qu'un confort, jamais une garantie.
+ *
+ * @returns Les caisses actives, avec leur état d'ouverture.
+ */
+export async function listActiveRegisters(): Promise<RegisterView[]> {
+  const registers = await prisma.register.findMany({
+    where: { isActive: true },
+    orderBy: { name: "asc" },
+    include: {
+      shifts: {
+        where: { closedAt: null },
+        select: { id: true },
+      },
+    },
+  });
+
+  return registers.map(toRegisterView);
 }
 
 /**

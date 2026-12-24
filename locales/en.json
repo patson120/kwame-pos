@@ -690,7 +690,8 @@
       "reports": "Reports",
       "management": "Administration",
       "users": "User management",
-      "settings": "Shop settings"
+      "settings": "Shop settings",
+      "cashRegisters": "Cash registers"
     },
     "capabilityDescriptions": {
       "checkout": "Cart, checkout of sales and receipt.",
@@ -702,7 +703,8 @@
       "reports": "Reports, Z report and sales history.",
       "management": "Access to the administration and validation of operations.",
       "users": "Creation, modification and deactivation of user accounts.",
-      "settings": "Shop settings and loyalty rule."
+      "settings": "Shop settings and loyalty rule.",
+      "cashRegisters": "Manage cash registers (create, rename, deactivate, reactivate)"
     },
     "cellLabel": "{capability} — {role} role",
     "noRoute": "No dedicated route",
@@ -2125,6 +2127,11 @@
         "access-denied": "Access denied by the access control.",
         "not-found": "Shift not found.",
         "register-not-found": "Till not found.",
+        "register-disabled": "This cash register is disabled: open an active one.",
+        "register-name-required": "The cash register name is required.",
+        "register-name-taken": "This cash register name is already taken.",
+        "register-state-unchanged": "The cash register is already in this state.",
+        "register-has-open-shift": "This cash register has an open shift: close it before deactivating it.",
         "shift-already-open": "This till is already open: a shift is in progress.",
         "shift-already-closed": "This shift is already closed.",
         "invalid-amount": "Invalid amount: enter an amount in FCFA.",

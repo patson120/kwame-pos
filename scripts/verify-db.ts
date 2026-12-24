@@ -77,6 +77,8 @@ async function main(): Promise<void> {
       prisma.auditLog.count(),
     ]);
 
+  const activeRegisters = await prisma.register.count({ where: { isActive: true } });
+
   checkEqual("§14.9 · 20 produits", products, 20);
   checkEqual("§14.3 · 5 catégories", categories, 5);
   checkEqual("§14.10 · 4 fournisseurs", suppliers, 4);
@@ -85,13 +87,21 @@ async function main(): Promise<void> {
   checkEqual("§14.5 · 7 lots de départ", batches, 7);
   checkEqual("§14.7 · 3 dépenses", expenses, 3);
   checkEqual("§14.6 · 4 dettes en cours", debts, 4);
-  checkEqual("§14.2 · 1 caisse", registers, 1);
+  check(
+    "§14.2 · au moins une caisse, dont une active",
+    registers >= 1 && activeRegisters >= 1,
+    `caisses : ${String(registers)} · actives : ${String(activeRegisters)}`,
+  );
   checkEqual("§14.2 · aucun shift ouvert au démarrage", shifts, 0);
   checkEqual("§12 · 1 ShopSettings", settings, 1);
   checkEqual("SEC-01 · AuditLog vide à l'amorçage", logs, 0);
 
-  const register = await prisma.register.findFirstOrThrow();
-  checkEqual("§14.2 · caisse « Caisse 1 » fermée", register.isOpen, false);
+  const register = await prisma.register.findFirstOrThrow({ where: { name: "Caisse 1" } });
+  check(
+    "§14.2 · caisse « Caisse 1 » fermée et active",
+    !register.isOpen && register.isActive,
+    `isOpen : ${String(register.isOpen)} · isActive : ${String(register.isActive)}`,
+  );
 
   const carton = await prisma.product.findUniqueOrThrow({ where: { barcode: "6134001234504" } });
   const nido = await prisma.product.findUniqueOrThrow({ where: { barcode: "6134001234503" } });
@@ -300,6 +310,7 @@ async function main(): Promise<void> {
     { role: Role.ADMIN, capability: "management" },
     { role: Role.ADMIN, capability: "users" },
     { role: Role.ADMIN, capability: "settings" },
+    { role: Role.ADMIN, capability: "cashRegisters" },
     { role: Role.MANAGER, capability: "checkout" },
     { role: Role.MANAGER, capability: "debts" },
     { role: Role.MANAGER, capability: "stock" },

@@ -356,6 +356,15 @@ le CDC** : il est **dérivé**. Voici la chaîne exacte.
 | `quality:security` — lignes d'inventaire | **41** | **41 + 4** | +4 |
 | `quality:actions` — actions exposées | **55** | **55 + N** (actions de caisse) | +N |
 
+> **Note de réalisation — 24/12/2026 (sous-lot `P13.2`).** Le compteur
+> `npm run db:verify` est désormais **138 / 138** (et non **137**) : l'octroi de la
+> permission `cashRegisters` à l'`ADMIN` ajoute **un** contrôle à la matrice des
+> permissions (`§14.4`), vérifiée permission par permission
+> (`scripts/verify-db.ts:313`). La prévision de la ligne « `db:verify` » du tableau
+> ci-dessus (« **137** (ou **138+** si un contrôle est ajouté) ») est donc
+> **confirmée** : c'est bien le cas « **138+** », à **138**. Le runner de campagne
+> `scripts/replay-proofs.sh` a été recalé en conséquence (`EXPECTED_DB_CHECKS=138`).
+
 > **Piège à éviter (mesuré).** `RANGE_PATTERN` (`scripts/check-coverage.ts:82-85`)
 > déplie **toute** plage `X-111`…`X-999` écrite dans le CDC. Il est donc
 > **interdit** d'écrire dans le CDC un identifiant **fictif** (par exemple
@@ -576,6 +585,7 @@ cinq décisions :
 | Entrées de locales | **2 namespaces symétriques** + **4 clés** de permission | `locales/fr.json`, `locales/en.json` |
 | Lignes d'octrois de permission | **2** (seed **+** `verify-db`) | `prisma/seed.ts:137`, `scripts/verify-db.ts:292` |
 | Contrôles `db:verify` à recaler | **3** (`:88`, `:93-94`, `:292-322`) | `scripts/verify-db.ts` |
+| Compteur `db:verify` (constaté) | **137 → 138** | mesuré le **24/12/2026** (`P13.2`) : l'octroi de `cashRegisters` à l'`ADMIN` ajoute **1** contrôle à la matrice `§14.4` — voir la note de réalisation du § 3.4 |
 | Migrations Prisma | **2** (option A) | `prisma/migrations/**` |
 | `AC` | **0** coché · **0** créé | `CRITERES_ACCEPTATION.md` — **hors périmètre de `P13.1`** |
 | Exigences supprimées ou modifiées | **0** | — |

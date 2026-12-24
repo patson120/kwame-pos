@@ -90,11 +90,12 @@ model RolePermission {
 }
 
 model Register {
-  id        String   @id @default(cuid())
-  name      String
-  isOpen    Boolean  @default(false)
-  shifts    Shift[]
-  sales     Sale[]
+  id       String @id @default(cuid())
+  name     String @unique // Nom libre et unique dans la boutique (CDC v2.33, FCT-206)
+  isOpen   Boolean @default(false) // Invariant "une caisse = un shift ouvert" (AD-15), conserve
+  isActive Boolean @default(true) // Une caisse se desactive, elle ne se supprime jamais (CDC v2.33, FCT-207)
+  shifts   Shift[]
+  sales    Sale[]
   createdAt DateTime @default(now())
 }
 
@@ -390,7 +391,7 @@ model AuditLog {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  action    String // Vocabulaire ouvert, convention <DOMAINE>_<ACTION> : USER_*, ROLE_PERMISSION_*, SHIFT_*, CASH_*, STOCK_*, PRICE_*, SUPPLIER_*, TICKET_*, LINE_* (CDC v2.12)
+  action    String // Vocabulaire ouvert, convention <DOMAINE>_<ACTION> : USER_*, ROLE_PERMISSION_*, SHIFT_*, CASH_*, STOCK_*, PRICE_*, SUPPLIER_*, TICKET_*, LINE_*, REGISTER_* (CDC v2.12 ; REGISTER_* ajoute par le CDC v2.33, FCT-209)
   details   String
   createdAt DateTime @default(now())
 }

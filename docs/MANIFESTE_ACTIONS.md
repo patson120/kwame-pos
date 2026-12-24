@@ -11,7 +11,7 @@
 | **Outil de mesure** | `scripts/audit-action-manifest.ts` — statique, reproductible (`--markdown` pour le tableau de décision) |
 | **Preuve d'exécution** | `tests/p83-action-manifest-http.test.ts` (`P83_HTTP_PROOF=1`) — **6/6** |
 | **Décision** | **Issue B — clôture du sujet** — **adossée à un garde-fou désormais câblé** par l'architecte (`npm run quality:actions`, dans `quality:all`) |
-| **Mise à jour** | **2026-12-12** — passe de **mise en cohérence documentaire** du sous-lot `P8.4` (*traçabilité de la décomposition de carton*) : le tableau « avant / après » du § 7 est **recalé** sur la répartition **du jour** (**41 ✅ · 0 ⚠️ · 0 ❌**) ; **la distinction est explicite** : le sujet **Clos** par ce lot est **`E6`** (le manifeste d'actions partagé), **pas** l'inventaire — l'inventaire n'a été recalé que par le sous-lot `P8.4`, qui a livré l'action d'audit `STOCK_PACK_BREAKDOWN` (réserve `AN-P6.2-1b` **clôturée**). § 10 (commandes) **rejoué et re-mesuré**. **Aucun verdict** (ni `AC`, ni exigence, ni ligne d'inventaire **ajoutée par cet audit**) n'est modifié : les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**. Mise à jour antérieure : **2026-12-11** — passe de **mise en cohérence documentaire** : `V-1` **tranché** par l'architecte (garde-fou **câblé**), `V-4` et `V-6` **clos** ; § 10 (commandes) **rejoué et re-mesuré** ; § 7, § 8 et § 9 **mis à jour**. **Aucun verdict** (ni `AC`, ni exigence, ni ligne d'inventaire) n'est modifié : l'inventaire était alors à **41 lignes · 40 ✅ · 1 ⚠️ · 0 ❌** |
+| **Mise à jour** | **2026-12-24** — passe de **mise en cohérence documentaire** du sous-lot `P13.2` (*inventaire anti-fraude du référentiel des caisses*) : les **4** Server Actions de gestion des caisses (`src/server/cash/register-actions.ts`) sont **inventoriées** dans `docs/DURCISSEMENT.md` § 3 avec leurs **4** actions d'audit `REGISTER_*` — inventaire **41 → 45** lignes, actions d'audit **46 → 50**, sites d'écriture **51 → 55**, Server Actions **59 → 63** ; le compteur `db:verify` passe de **137** à **138** et le runner de campagne (`scripts/replay-proofs.sh`) est **recalé** sur **138**. Le tableau « avant / après » du § 7 est **conservé tel quel** — il mesure le relevé de l'audit `P8.3` (**2026-12-10** → **2026-12-12**) ; les valeurs **courantes** sont celles de `docs/DURCISSEMENT.md` § 2 et § 8. Mise à jour antérieure : **2026-12-12** — passe de **mise en cohérence documentaire** du sous-lot `P8.4` (*traçabilité de la décomposition de carton*) : le tableau « avant / après » du § 7 est **recalé** sur la répartition **du jour** (**41 ✅ · 0 ⚠️ · 0 ❌**) ; **la distinction est explicite** : le sujet **Clos** par ce lot est **`E6`** (le manifeste d'actions partagé), **pas** l'inventaire — l'inventaire n'a été recalé que par le sous-lot `P8.4`, qui a livré l'action d'audit `STOCK_PACK_BREAKDOWN` (réserve `AN-P6.2-1b` **clôturée**). § 10 (commandes) **rejoué et re-mesuré**. **Aucun verdict** (ni `AC`, ni exigence, ni ligne d'inventaire **ajoutée par cet audit**) n'est modifié : les **16** `AC` restent **14 ✅ / 2 ⚠️ / 0 ❌** et les **133** exigences **128 ✅ / 5 ⚠️ / 0 ❌**. Mise à jour antérieure : **2026-12-11** — passe de **mise en cohérence documentaire** : `V-1` **tranché** par l'architecte (garde-fou **câblé**), `V-4` et `V-6` **clos** ; § 10 (commandes) **rejoué et re-mesuré** ; § 7, § 8 et § 9 **mis à jour**. **Aucun verdict** (ni `AC`, ni exigence, ni ligne d'inventaire) n'est modifié : l'inventaire était alors à **41 lignes · 40 ✅ · 1 ⚠️ · 0 ❌** |
 
 ---
 
@@ -593,6 +593,32 @@ La clôture porte sur le **risque**, pas sur l'**hygiène**. Restent **mesurés*
 - `docs/QUALITE.md` — compteurs **re-mesurés** ;
 - `docs/MANIFESTE_ACTIONS.md` — § 7 **recalé** et **distinction explicitée**
   (le sujet clos est **`E6`**, pas l'inventaire).
+
+**Passe de mise en cohérence documentaire — 2026-12-24 (sous-lot `P13.2`)** :
+
+- `docs/DURCISSEMENT.md` — § 1, § 2, § 3, § 5 et § 8 **re-mesurés** et
+  **recalés** : les **4** Server Actions du référentiel des caisses
+  (`src/server/cash/register-actions.ts` — `createRegisterAction` ·
+  `renameRegisterAction` · `deactivateRegisterAction` · `reactivateRegisterAction`)
+  sont **inventoriées** (§ 3) avec leurs **4** actions d'audit `REGISTER_*` et
+  la preuve `src/lib/__tests__/p132-register-service.test.ts` — inventaire
+  **41 → 45** lignes, **46 → 50** actions d'audit, **51 → 55** sites
+  d'écriture d'audit, **59 → 63** Server Actions ; répartition
+  **45 ✅ · 0 ⚠️ · 0 ❌** ;
+- `docs/MANIFESTE_ACTIONS.md` — § 7 : le tableau « avant / après » **n'est pas
+  recalé** — il mesure l'écart entre l'état du **2026-12-10** (avant l'audit
+  `P8.3`) et l'état du **2026-12-12** (après `P8.4`) ; le recalibrer
+  effacerait le **relevé** de cet audit. Les valeurs **courantes** sont celles
+  de `docs/DURCISSEMENT.md` § 2 et § 8 (**45** lignes · **50** actions
+  d'audit · **55** sites · **63** Server Actions) ;
+- `docs/RECETTE.md` · `docs/QUALITE.md` · `docs/SIGNOFF.md` ·
+  `docs/PERFORMANCE.md` · `README.md` — compteur `db:verify` **recalé** sur
+  **138** (les mentions **historiques** des campagnes et des re-mesures
+  datées sont **conservées telles quelles**) ;
+- `scripts/replay-proofs.sh` — `EXPECTED_DB_CHECKS` **137 → 138** (point
+  **bloquant** de la campagne) ;
+- **Aucun** verdict de critère ni d'exigence n'est modifié — le **bloc de
+  signature** de `docs/SIGNOFF.md` reste **intact**.
 
 **Ce qui change dans `scripts/check-security.ts` (dépôt `p6-recette`)** : une
 **ligne de restitution** dans le résumé printed — le garde-fou y annonce

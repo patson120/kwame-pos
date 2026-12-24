@@ -146,6 +146,7 @@ const defaultRolePermissions: ReadonlyArray<{ role: Role; capability: string }> 
   { role: Role.ADMIN, capability: "management" },
   { role: Role.ADMIN, capability: "users" },
   { role: Role.ADMIN, capability: "settings" },
+  { role: Role.ADMIN, capability: "cashRegisters" },
   // `MANAGER` — validations + rapports, caisse et dettes (FCT-104) ;
   // `users` volontairement absent : lecture seule de `/admin/users` (FCT-112).
   { role: Role.MANAGER, capability: "checkout" },
@@ -503,7 +504,9 @@ async function main(): Promise<void> {
 
   const existingRegister = await prisma.register.findFirst({ where: { name: "Caisse 1" } });
   if (!existingRegister) {
-    await prisma.register.create({ data: { name: "Caisse 1", isOpen: false } });
+    await prisma.register.create({
+      data: { name: "Caisse 1", isOpen: false, isActive: true },
+    });
   }
 
   for (const customer of customers) {

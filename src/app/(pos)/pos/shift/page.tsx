@@ -8,7 +8,7 @@ import { auth } from "@/server/auth/config";
 import {
   getLastStartingCash,
   getOpenShiftForRegister,
-  listRegisters,
+  listActiveRegisters,
 } from "@/server/cash/shifts";
 
 /**
@@ -30,6 +30,13 @@ import {
  * d'ouverture (fond de caisse obligatoire), soit le shift ouvert avec ses
  * mouvements et la clôture à l'aveugle. Une caisse ne portant qu'**un** shift
  * ouvert, l'ouverture d'un second shift est refusée par le serveur.
+ *
+ * ## Seules les caisses **actives** sont proposées (`FCT-207`)
+ *
+ * Le sélecteur de caisse est alimenté par les caisses actives : une caisse
+ * désactivée n'y est jamais proposée. La garantie, elle, est **serveur** :
+ * l'ouverture relit l'état actif de la caisse dans sa transaction et refuse
+ * un code `register-disabled`.
  *
  * ## Le Blind Close ne transparaît pas ici (`RG-021`, `AD-10`)
  *
@@ -96,7 +103,13 @@ export default async function ShiftPage({ searchParams }: ShiftPageProps) {
   }
 
   const t = await getTranslations("pos.shift");
-  const registers = await listRegisters();
+  /*
+   * Le sélecteur de caisse n'alimente que des caisses **actives** : une
+   * caisse désactivée n'est **jamais** proposée à l'ouverture (`FCT-207`,
+   * `R8`). Le refus reste **serveur** : `openShift` relit l'état actif de la
+   * caisse dans sa transaction et refuse un code `register-disabled`.
+   */
+  const registers = await listActiveRegisters();
   const resolvedSearchParams = await searchParams;
   const requested = readParam(resolvedSearchParams["register"]);
   const selected =

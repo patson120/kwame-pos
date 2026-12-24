@@ -130,13 +130,13 @@ afterAll(async () => {
 });
 
 describe("permissions — catalogue et matrice de référence (FCT-114, FCT-115)", () => {
-  it("expose les dix permissions métier du catalogue", () => {
-    expect(CAPABILITIES).toHaveLength(10);
-    expect(new Set(CAPABILITIES).size).toBe(10);
+  it("expose les onze permissions métier du catalogue", () => {
+    expect(CAPABILITIES).toHaveLength(11);
+    expect(new Set(CAPABILITIES).size).toBe(11);
   });
 
   it("reproduit la matrice de référence du CDC §14.4", () => {
-    expect(DEFAULT_ROLE_CAPABILITIES.ADMIN).toHaveLength(10);
+    expect(DEFAULT_ROLE_CAPABILITIES.ADMIN).toHaveLength(11);
     expect(DEFAULT_ROLE_CAPABILITIES.MANAGER).toHaveLength(8);
     expect(DEFAULT_ROLE_CAPABILITIES.CASHIER).toEqual(["checkout", "debts"]);
   });
@@ -253,7 +253,7 @@ describe("permissions — application effective en base (FCT-115, FCT-117, FCT-1
   it("lit la matrice amorcée par le seed §14.4", async () => {
     const matrix = await listRoleCapabilityMatrix();
 
-    expect(matrix.ADMIN).toHaveLength(10);
+    expect(matrix.ADMIN).toHaveLength(11);
     expect(matrix.MANAGER).toHaveLength(8);
     expect(matrix.CASHIER).toEqual(
       expect.arrayContaining(["checkout", "debts"]),

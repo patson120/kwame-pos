@@ -145,7 +145,7 @@ de contact avec le serveur de base.
 ### 3.6 Vérifier que tout est en place
 
 ```bash
-npm run db:verify      # 137 contrôles sur la base, face au CDC §14
+npm run db:verify      # 138 contrôles sur la base, face au CDC §14
 npm test                # suite de tests
 npm run quality:all    # garde-fous de recette
 ```
@@ -199,7 +199,7 @@ Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
 | `npm run db:reset` | Réinitialise la base (migrations + seed) |
 | `npm run db:studio` | Explorateur de données Prisma Studio |
 | `npm run db:validate` | Valide le schéma Prisma |
-| `npm run db:verify` | Contrôle la base face au CDC §14 — **137 contrôles** |
+| `npm run db:verify` | Contrôle la base face au CDC §14 — **138 contrôles** |
 
 ### 5.3 Tests
 

@@ -43,7 +43,7 @@ describe("auth — rôles (FCT-104)", () => {
 });
 
 describe("auth — catalogue des permissions (FCT-114)", () => {
-  it("déclare les dix permissions métier du CDC", () => {
+  it("déclare les onze permissions métier du CDC", () => {
     expect([...CAPABILITIES]).toEqual([
       "checkout",
       "debts",
@@ -55,6 +55,7 @@ describe("auth — catalogue des permissions (FCT-114)", () => {
       "management",
       "users",
       "settings",
+      "cashRegisters",
     ]);
   });
 
@@ -80,6 +81,7 @@ describe("auth — catalogue des permissions (FCT-114)", () => {
       "management",
       "users",
       "settings",
+      "cashRegisters",
     ]);
     expect(defaultCapabilitiesFor("MANAGER")).toEqual([
       "checkout",
@@ -272,6 +274,7 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
       | "management"
       | "users"
       | "settings"
+      | "cashRegisters"
     )[] = [...defaultCapabilitiesFor("CASHIER"), "stock"];
 
     expect(resolveAccess("/inventory", cashierWithStock)).toBe("allowed");

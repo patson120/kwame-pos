@@ -145,6 +145,7 @@ describe("caisse — ouverture (RG-020, AD-15)", () => {
   it("refuse l'ouverture sur une caisse inexistante", () => {
     const guard = checkShiftOpening({
       registerExists: false,
+      registerIsActive: true,
       hasOpenShift: false,
     });
 
@@ -155,6 +156,7 @@ describe("caisse — ouverture (RG-020, AD-15)", () => {
   it("refuse l'ouverture d'un second shift sur la même caisse", () => {
     const guard = checkShiftOpening({
       registerExists: true,
+      registerIsActive: true,
       hasOpenShift: true,
     });
 
@@ -165,6 +167,7 @@ describe("caisse — ouverture (RG-020, AD-15)", () => {
   it("autorise l'ouverture quand la caisse ne porte aucun shift", () => {
     const guard = checkShiftOpening({
       registerExists: true,
+      registerIsActive: true,
       hasOpenShift: false,
     });
 

@@ -66,6 +66,32 @@ export type ShiftAuditAction =
   (typeof SHIFT_AUDIT_ACTIONS)[keyof typeof SHIFT_AUDIT_ACTIONS];
 
 /**
+ * Actions de journalisation du **référentiel des caisses** — `FCT-209`,
+ * `SEC-01`.
+ *
+ * ## Vocabulaire ouvert `<DOMAINE>_<ACTION>` (CDC v2.12)
+ *
+ * La famille `REGISTER_*` est **distincte** de la famille `SHIFT_*` : une
+ * action de gestion d'une caisse (création, renommage, activation) n'est
+ * pas un mouvement de caisse. Le vocabulaire est **figé** : ces chaînes
+ * constituent le journal d'audit et ne sont jamais construites dynamiquement.
+ */
+export const REGISTER_AUDIT_ACTIONS = {
+  /** Création d'une caisse (`FCT-209`, CDC v2.33). */
+  REGISTER_CREATED: "REGISTER_CREATED",
+  /** Renommage d'une caisse (`FCT-209`, CDC v2.33). */
+  REGISTER_RENAMED: "REGISTER_RENAMED",
+  /** Désactivation d'une caisse (`FCT-207`, `FCT-209`). */
+  REGISTER_DEACTIVATED: "REGISTER_DEACTIVATED",
+  /** Réactivation d'une caisse (`FCT-207`, `FCT-209`). */
+  REGISTER_REACTIVATED: "REGISTER_REACTIVATED",
+} as const;
+
+/** Action de journalisation du référentiel des caisses. */
+export type RegisterAuditAction =
+  (typeof REGISTER_AUDIT_ACTIONS)[keyof typeof REGISTER_AUDIT_ACTIONS];
+
+/**
  * Codes d'erreur du module caisse.
  *
  * Aucun de ces codes ne divulgue d'information sensible : les refus sont
@@ -84,6 +110,16 @@ export type ShiftErrorCode =
   | "not-found"
   /** La caisse visée n'existe pas. */
   | "register-not-found"
+  /** La caisse visée est désactivée : ni ouverture de shift, ni écriture. */
+  | "register-disabled"
+  /** Le nom de la caisse est vide. */
+  | "register-name-required"
+  /** Le nom de la caisse est déjà pris (unicité du nom). */
+  | "register-name-taken"
+  /** L'état demandé est déjà celui de la caisse. */
+  | "register-state-unchanged"
+  /** La caisse porte un shift ouvert : elle ne peut pas être désactivée. */
+  | "register-has-open-shift"
   /** Un shift est déjà ouvert sur cette caisse (`AD-15`). */
   | "shift-already-open"
   /** Le shift visé est déjà clôturé (`AD-15`). */
@@ -380,6 +416,8 @@ export interface RegisterView {
   readonly name: string;
   /** `true` si un shift est ouvert sur cette caisse (`AD-15`). */
   readonly hasOpenShift: boolean;
+  /** `true` si la caisse est active (désactivable, jamais supprimable — CDC v2.33, FCT-207). */
+  readonly isActive: boolean;
 }
 
 /**

@@ -32,21 +32,42 @@ export type GuardResult =
   | { readonly ok: false; readonly code: ShiftErrorCode };
 
 /**
- * Contrôle l'**ouverture** d'un shift — `RG-020`, `AD-15`.
+ * Contrôle l'**ouverture** d'un shift — `RG-020`, `AD-15`, `FCT-207`.
  *
  * Une caisse ne peut porter qu'**un** shift ouvert (`Register.isOpen`) :
  * ouvrir un second shift sur la même caisse est refusé, avec un message
  * explicite.
+ *
+ * ## Une caisse désactivée n'ouvre **jamais** de shift (`FCT-207`, `R8`)
+ *
+ * Le refus est **serveur** : il ne dépend d'aucun état d'interface. Il est
+ * placé **après** `register-not-found` (une caisse inexistante n'est pas
+ * « désactivée ») et **avant** `shift-already-open` (l'état de la caisse
+ * prime sur l'historique de ses shifts).
  *
  * @param input État de la caisse au moment de l'ouverture.
  * @returns Le verdict du garde-fou.
  */
 export function checkShiftOpening(input: {
   readonly registerExists: boolean;
+  /**
+   * État actif de la caisse, relu **en base** dans la transaction
+   * d'ouverture.
+   *
+   * Le champ est **obligatoire** : un appelant qui l'omitait ne compilerait
+   * pas — le garde-fou ne peut pas être contourné par un oubli. Un garde-fou
+   * de sécurité ne s'ouvre **jamais** silencieusement (`fail-closed`) :
+   * toute valeur fausse est un refus.
+   */
+  readonly registerIsActive: boolean;
   readonly hasOpenShift: boolean;
 }): GuardResult {
   if (!input.registerExists) {
     return { ok: false, code: "register-not-found" };
+  }
+
+  if (!input.registerIsActive) {
+    return { ok: false, code: "register-disabled" };
   }
 
   if (input.hasOpenShift) {

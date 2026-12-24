@@ -14,7 +14,7 @@
 # **41** preuves opt-in `*_PROOF` (plus la preuve de recette `P61_RECETTE_HTTP`
 # et les **4** décalages d'horloge), en **restaurant la base avant chaque
 # preuve** et en **contrôlant la base après chacune** (`npm run db:verify`,
-# **137/137** attendu).
+# **138/138** attendu).
 #
 # ## Protocole — une itération
 #
@@ -28,7 +28,7 @@
 #    le script suppose que `npm run build` a déjà réussi — cf. `PREBUILD=1`) ;
 # 4. exécution de la preuve, **seule**, avec sa variable d'environnement ;
 # 5. `npm run db:verify` — l'état de la base doit rester conforme au CDC §14
-#    (**137/137**) ;
+#    (**138/138**) ;
 # 6. en fin de campagne : **restauration** de la base (reset + seed) et
 #    redémarrage du serveur.
 #
@@ -94,7 +94,7 @@
 #
 # | Code | Signification |
 # | :---: | :--- |
-# | `0` | Toutes les preuves jouées sont vertes **et** `db:verify` est resté à **137/137** après chacune |
+# | `0` | Toutes les preuves jouées sont vertes **et** `db:verify` est resté à **138/138** après chacune |
 # | `1` | Au moins une preuve rouge, ou un `db:verify` non conforme, ou aucune preuve jouée |
 # | `2` | **Contrôle préalable** en échec (base injoignable, build absent, inventaire incohérent) |
 #
@@ -210,7 +210,7 @@ CLOCKSHIFT_FILES="$P/batch-scenario-proof.test.ts"
 CLOCKSHIFT_VAR="P23_SCENARIO_PROOF"
 
 # Nombre de contrôles `db:verify` attendus (CDC §14).
-EXPECTED_DB_CHECKS=137
+EXPECTED_DB_CHECKS=138
 
 # ---------------------------------------------------------------------------
 # Propagation de `BASE_URL` vers les variables d'URL des preuves
@@ -492,7 +492,7 @@ preflight() {
   done
 
   # 4. Le nombre de contrôles `db:verify` attendu est celui du CDC §14.
-  if [ "${EXPECTED_DB_CHECKS}" -ne 137 ]; then
+  if [ "${EXPECTED_DB_CHECKS}" -ne 138 ]; then
     echo "CONTRÔLE PRÉALABLE — nombre de contrôles db:verify inattendu." >&2
     problems=$((problems + 1))
   fi

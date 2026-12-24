@@ -38,6 +38,7 @@ export const CAPABILITIES = [
   "management",
   "users",
   "settings",
+  "cashRegisters",
 ] as const;
 
 /** Permission métier — union de types littéraux, jamais `string`. */
@@ -83,6 +84,13 @@ export function isCapability(value: unknown): value is Capability {
  * | `management` | ✔ | ✔ | — |
  * | `users` | ✔ | — | — |
  * | `settings` | ✔ | — | — |
+ * | `cashRegisters` | ✔ | — | — |
+ *
+ * La permission `cashRegisters` est **dédiée** — Gestion des caisses
+ * (création, renommage, désactivation, réactivation) : elle est distincte de
+ * `cashClose` (ouvrir **sa** caisse) et de `management` (administrer la
+ * boutique), et la matrice de référence l'accorde à l'`ADMIN` **seul** par
+ * défaut (`FCT-210`, `FCT-115`).
  */
 export const DEFAULT_ROLE_CAPABILITIES: Readonly<
   Record<AppRole, readonly Capability[]>
@@ -98,6 +106,7 @@ export const DEFAULT_ROLE_CAPABILITIES: Readonly<
     "management",
     "users",
     "settings",
+    "cashRegisters",
   ],
   MANAGER: [
     "checkout",

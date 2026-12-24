@@ -690,7 +690,8 @@
       "reports": "Rapports",
       "management": "Administration",
       "users": "Gestion des utilisateurs",
-      "settings": "Paramètres de la boutique"
+      "settings": "Paramètres de la boutique",
+      "cashRegisters": "Caisses"
     },
     "capabilityDescriptions": {
       "checkout": "Panier, encaissement des ventes et reçu.",
@@ -702,7 +703,8 @@
       "reports": "Rapports, rapport Z et historique des ventes.",
       "management": "Accès à l'administration et validation des opérations.",
       "users": "Création, modification et désactivation des comptes utilisateurs.",
-      "settings": "Paramètres de la boutique et règle de fidélité."
+      "settings": "Paramètres de la boutique et règle de fidélité.",
+      "cashRegisters": "Gérer les caisses (création, renommage, désactivation, réactivation)"
     },
     "cellLabel": "{capability} — rôle {role}",
     "noRoute": "Aucune route dédiée",
@@ -2125,6 +2127,11 @@
         "access-denied": "Accès refusé par le contrôle d'accès.",
         "not-found": "Shift introuvable.",
         "register-not-found": "Caisse introuvable.",
+        "register-disabled": "Cette caisse est désactivée : ouvrez une caisse active.",
+        "register-name-required": "Le nom de la caisse est obligatoire.",
+        "register-name-taken": "Ce nom de caisse est déjà utilisé.",
+        "register-state-unchanged": "La caisse est déjà dans cet état.",
+        "register-has-open-shift": "Cette caisse porte un shift ouvert : clôturez-le avant de la désactiver.",
         "shift-already-open": "Cette caisse est déjà ouverte : un shift est en cours.",
         "shift-already-closed": "Ce shift est déjà clôturé.",
         "invalid-amount": "Montant invalide : saisissez un montant en FCFA.",

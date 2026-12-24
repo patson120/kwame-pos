@@ -113,6 +113,7 @@ export const ROLE_CAPABILITY_LABEL_KEYS = {
   management: "capabilities.management",
   users: "capabilities.users",
   settings: "capabilities.settings",
+  cashRegisters: "capabilities.cashRegisters",
 } as const satisfies Record<Capability, string>;
 
 /**
@@ -130,6 +131,7 @@ export const ROLE_CAPABILITY_DESCRIPTION_KEYS = {
   management: "capabilityDescriptions.management",
   users: "capabilityDescriptions.users",
   settings: "capabilityDescriptions.settings",
+  cashRegisters: "capabilityDescriptions.cashRegisters",
 } as const satisfies Record<Capability, string>;
 
 /**

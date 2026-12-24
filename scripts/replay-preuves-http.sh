@@ -18,7 +18,7 @@
 # Le résultat de chaque preuve est affiché sur une ligne :
 #
 # ```text
-# ### <VAR> -> Tests  <n> passed (<n>) | Contrôles réussis : 137
+# ### <VAR> -> Tests  <n> passed (<n>) | Contrôles réussis : 138
 # ```
 #
 # ## Usage
