@@ -308,6 +308,7 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
 | `/debts` | Vue dettes + encaissement d'un remboursement | `debts` |
 | `/admin/users` | Comptes et employés | `management` (écriture : `users`) |
 | `/admin/roles` | Matrice des permissions | `users` |
+| `/admin/registers` | Caisses — création, renommage, désactivation, réactivation | `cashRegisters` |
 | `/admin/expenses` | Dépenses et contre-passation | `management` |
 | `/admin/audit` | Journal d'audit (lecture seule) | `management` |
 | `/admin/settings` | Paramètres de la boutique | `settings` |
@@ -440,7 +441,7 @@ les classe en **dette** à traiter hors fenêtre de migration.
 | [Durcissement](docs/DURCISSEMENT.md) | L'inventaire des **actions sensibles** et de leurs traces d'audit, et le garde-fou `quality:security` |
 | [Manifeste d'actions](docs/MANIFESTE_ACTIONS.md) | L'audit du **manifeste d'actions partagé** : les **34** composants clients qui exposent un module `"use server"`, les **55** actions concernées, et la preuve que chacune relit session et permission côté serveur |
 | [Performance](docs/PERFORMANCE.md) | Les **mesures** de performance : ajout au panier, recherche sur 1 000 produits, cycle serveur d'une vente — et ce qui n'est pas mesurable ici |
-| [Accessibilité](docs/ACCESSIBILITE.md) | Les **281** cibles tactiles relevées (**277** conformes), les **40** couples de contraste mesurés (**20** par thème), et ce qui relève de l'ergonomie humaine |
+| [Accessibilité](docs/ACCESSIBILITE.md) | Les **334** cibles tactiles relevées (**327** conformes), les **48** couples de contraste mesurés (**24** par thème), et ce qui relève de l'ergonomie humaine |
 | [Qualité](docs/QUALITE.md) | Les sept contrôles du garde-fou `quality:code`, l'audit du code mort, l'hygiène des dépendances et l'analyse du risque résiduel |
 | [Dossier de design](docs/DESIGN_AUDIT.md) | L'**audit de design** de la phase 10 : les **3** directions arbitrées, la spécification cible, et — au § 13 — la **passe finale** : la spécification **telle qu'elle a été implémentée**, l'inventaire des **5** patterns livrés et le **delta réel** |
 | [Dossier de sign-off](docs/SIGNOFF.md) | L'état des **16** critères, les **2** réserves et les **5** réserves terrain, le risque résiduel accepté et le **bloc de signature vide** |

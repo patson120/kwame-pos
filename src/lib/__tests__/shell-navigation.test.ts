@@ -31,6 +31,7 @@ import { findRoutePermission } from "@/server/auth/permissions";
  * | Rapports de caisse (`/reports/shifts`) | `reports` |
  * | Utilisateurs (`/admin/users`) | `management` |
  * | Permissions des rôles (`/admin/roles`) | `users` |
+ * | Caisses (`/admin/registers`) | `cashRegisters` |
  * | Tableau de bord (`/analytics`) | `reports` |
  * | Dépenses (`/admin/expenses`) | `management` |
  */
@@ -47,6 +48,7 @@ const ALL_CAPABILITIES: readonly Capability[] = [
   "management",
   "users",
   "settings",
+  "cashRegisters",
 ];
 
 describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
@@ -66,6 +68,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/pos/refunds",
       "/admin/users",
       "/admin/roles",
+      "/admin/registers",
       "/analytics",
       "/admin/expenses",
       "/admin/audit",
@@ -105,6 +108,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/reports/shifts",
       "/admin/users",
       "/admin/roles",
+      "/admin/registers",
       "/admin/settings",
       "/analytics",
       "/admin/expenses",
@@ -124,6 +128,42 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "expenses",
       "auditLog",
     ]);
+  });
+
+  it("expose « Caisses » aux porteurs de la permission « cashRegisters »", () => {
+    // La console des caisses (`FCT-206`, `FCT-207`, sous-lot `P13.3`) est
+    // protégée par la permission `cashRegisters` — le même rattachement que
+    // la route `/admin/registers` (§16.11). La permission est **dédiée** :
+    // elle ne vaut ni `management` (administrer la boutique) ni `cashClose`
+    // (ouvrir **sa** caisse) — `FCT-210`.
+    const navigation = resolveShellNavigation(["cashRegisters"]);
+
+    expect(navigation.admin.map((entry) => entry.id)).toEqual([
+      "adminRegisters",
+    ]);
+    expect(navigation.admin.map((entry) => entry.href)).toEqual([
+      "/admin/registers",
+    ]);
+    expect(navigation.primary).toEqual([]);
+  });
+
+  it("masque « Caisses » aux sessions sans la permission « cashRegisters »", () => {
+    // Un `MANAGER` porte `management` et `cashClose`, mais **pas**
+    // `cashRegisters` : la console des caisses lui reste inaccessible, comme
+    // la route elle-même.
+    const navigation = resolveShellNavigation([
+      "management",
+      "cashClose",
+      "checkout",
+      "debts",
+      "stock",
+      "purchases",
+      "reports",
+    ]);
+
+    expect(
+      navigation.admin.some((entry) => entry.href === "/admin/registers"),
+    ).toBe(false);
   });
 
   it("expose « Fournisseurs » aux porteurs de la permission « purchases »", () => {
@@ -335,6 +375,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/pos/refunds", "checkout"],
       ["/admin/users", "management"],
       ["/admin/roles", "users"],
+      ["/admin/registers", "cashRegisters"],
       ["/analytics", "reports"],
       ["/admin/expenses", "management"],
       ["/admin/audit", "management"],
@@ -379,6 +420,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/suppliers", "suppliers"],
       ["/admin/users", "adminUsers"],
       ["/admin/roles", "adminRoles"],
+      ["/admin/registers", "adminRegisters"],
       ["/analytics", "dashboard"],
       ["/admin/expenses", "expenses"],
       ["/admin/settings", "settings"],

@@ -46,6 +46,7 @@ import type { Capability } from "./capabilities";
  * | `/pos/refunds` | `checkout` | `FCT-408` (CDC v2.19) |
  * | `/customers` | `debts` | `FCT-701`, `FCT-703` (CDC v2.20) |
  * | `/admin/settings` | `settings` | `FCT-702` (CDC v2.20) |
+ * | `/admin/registers` | `cashRegisters` | `FCT-206`, `FCT-210` (CDC v2.33) |
  *
  * Ce tableau est le **miroir exact** du §16.11 du CDC (v2.20) : route →
  * permission → exigence d'origine. Il est reproduit ici, dans l'ordre du
@@ -60,11 +61,13 @@ import type { Capability } from "./capabilities";
  * seul pour `users` et `settings`. Dès que l'`ADMIN` modifie la matrice, c'est
  * elle qui fait foi.
  *
- * `/admin/roles` est la seule route `/admin/*` dont la permission requise
- * n'est pas `management` : `FCT-119` réserve cet écran à l'`ADMIN` porteur de
- * la permission `users`. Elle est donc rafraîchie par une règle plus
- * spécifique dans `ROUTE_PERMISSIONS`, évaluée **en premier** (elle précède
- * `/admin` dans la liste ci-dessous).
+ * `/admin/roles` n'est pas la seule route `/admin/*` dont la permission requise
+ * n'est pas `management` : `/admin/settings` exige `settings` et
+ * `/admin/registers` exige `cashRegisters`. Chacune d'elles est donc rafraîchie
+ * par une règle plus spécifique dans `ROUTE_PERMISSIONS`, évaluée **en
+ * premier** (elle précède `/admin` dans la liste ci-dessous). La permission
+ * `cashRegisters` est **dédiée** : elle ne vaut ni `management` (administrer
+ * la boutique) ni `cashClose` (ouvrir **sa** caisse) — `FCT-210`.
  */
 
 /** Rôles applicatifs — `FCT-104`. */
@@ -91,7 +94,8 @@ export interface RoutePermission {
  *
  * L'ordre est significatif : la première règle satisfaite l'emporte. La
  * règle `/admin/roles` (permission `users`) précède donc la règle `/admin`
- * (permission `management`).
+ * (permission `management`), et il en va de même de `/admin/settings`
+ * (`settings`) et de `/admin/registers` (`cashRegisters`).
  */
 export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   // La règle `/pos/shift` (permission `cashClose`) précède la règle `/pos`
@@ -112,6 +116,11 @@ export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   // valeur du point de fidélité) exigent `settings` — jamais `management`
   // (§16.11, CDC v2.20, `FCT-702`).
   { prefix: "/admin/settings", capability: "settings" },
+  // La règle `/admin/registers` (permission `cashRegisters`) précède la règle
+  // `/admin` (permission `management`) : la première règle satisfaite l'emporte,
+  // et la console des caisses exige `cashRegisters` — jamais `management`
+  // (`FCT-206`, `FCT-210`, §16.11, CDC v2.33).
+  { prefix: "/admin/registers", capability: "cashRegisters" },
   { prefix: "/admin", capability: "management" },
   { prefix: "/analytics", capability: "reports" },
   { prefix: "/reports/shifts", capability: "reports" },

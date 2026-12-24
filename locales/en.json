@@ -139,6 +139,7 @@
     "logout": "Sign out",
     "adminUsers": "Users / employees",
     "adminRoles": "Role permissions",
+    "adminRegisters": "Cash registers",
     "admin": "Administration",
     "refunds": "Refunds",
     "expenses": "Expenses",
@@ -727,6 +728,61 @@
       "revoked": "Removed",
       "empty": "No change recorded.",
       "rejected": "Refused"
+    }
+  },
+  "registers": {
+    "title": "Cash registers",
+    "intro": "Workstations of the shop: one register per counter, one per phone. A register is deactivated, it is never deleted.",
+    "listTitle": "Shop registers",
+    "listDescription": "Each workstation: its state, its open shift and its cashed sales volume.",
+    "emptyList": "No register recorded yet: create the shop's first workstation.",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "openShift": "Open shift",
+      "sales": "Cashed sales",
+      "actions": "Actions"
+    },
+    "statuses": {
+      "active": "Active",
+      "inactive": "Deactivated"
+    },
+    "shift": {
+      "open": "Yes",
+      "closed": "No"
+    },
+    "fields": {
+      "name": "Register name",
+      "nameHint": "The name is free — « Counter A », « Fruit counter » — and it must be unique in the shop.",
+      "reason": "Reason for deactivation",
+      "reasonHint": "Required: the reason is kept in the audit log, with its author and its timestamp."
+    },
+    "actions": {
+      "create": "Create register",
+      "rename": "Rename",
+      "save": "Save",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "cancel": "Cancel"
+    },
+    "dialogs": {
+      "createTitle": "Create a register",
+      "createDescription": "The register is created active and closed: it will carry its first shift when it is opened.",
+      "renameTitle": "Rename the register",
+      "renameDescription": "The new name replaces the old one in the opening selector and in the Z report. The old name stays in the audit log.",
+      "deactivateTitle": "Deactivate the register",
+      "deactivateDescription": "The register disappears from the opening selector; its shift history and its sales volume stay available.",
+      "deactivateWarning": "A register carrying an open shift cannot be deactivated: close its shift first."
+    },
+    "feedback": {
+      "created": "The register has been created.",
+      "renamed": "The register has been renamed.",
+      "deactivated": "The register has been deactivated.",
+      "reactivated": "The register has been reactivated."
+    },
+    "errors": {
+      "forbidden": "Action reserved for profiles allowed to manage cash registers.",
+      "deactivationReasonRequired": "The reason for deactivation is required."
     }
   },
   "products": {

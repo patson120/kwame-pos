@@ -5,9 +5,9 @@
 | **Document** | Guide d'exploitation du **gérant / administrateur** : comptes, permissions, stock, fournisseurs, clients, dépenses, rapports, audit, exploitation |
 | **Version** | 1.0 — Version 1 du cahier des charges |
 | **Langues** | Français (le poste de caisse et l'interface sont bilingues FR/EN — voir le [guide du caissier](GUIDE_CAISSIER_FR.md)) |
-| **Écrans couverts** | les **22** pages servies par `src/app/**/page.tsx` ; ce guide en documente les **16** écrans d'administration et de gestion |
+| **Écrans couverts** | les **23** pages servies par `src/app/**/page.tsx` ; ce guide en documente les **16** écrans d'administration et de gestion |
 | **Source des libellés** | `locales/fr.json` (interface française) |
-| **Mise à jour** | sous-lot **`P10.5`** — *documentation & clôture de la phase 10* (**2026-12-20**) : les **§ 1.5** (structure livrée des écrans : en-têtes collants, grappes, tuiles KPI, tables à en-tête collant, densité, pastilles de tri), **§ 1.6** (hiérarchie des actions : primaire / secondaire / tertiaire) et **§ 1.7** (réserves propres à l'écran d'administration : navigation hétérogène **pré-existante**, validation perceptive) sont **ajoutés**. **Aucun** verdict de critère ni d'exigence n'est modifié ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières** |
+| **Mise à jour** | sous-lot **`P13.3`** — *écran « Gérer les caisses »* (**2026-12-24**) : le **§ 12** est **ajouté** (ce qu'est une caisse, création, renommage, désactivation, réactivation, effet sur le poste de caisse, permission `cashRegisters`, traçabilité) et les **§ 13**, **§ 14** et **§ 15** sont **renumérotés** en conséquence. Les **§ 1.2** (onze permissions) et **§ 1.3** (rattachement des routes) sont **recalés** : la permission `cashRegisters` et la route `/admin/registers` sont **documentées**. **Aucun** verdict de critère ni d'exigence n'est modifié ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières**. Mise à jour antérieure : sous-lot **`P10.5`** — *documentation & clôture de la phase 10* (**2026-12-20**) : les **§ 1.5** (structure livrée des écrans : en-têtes collants, grappes, tuiles KPI, tables à en-tête collant, densité, pastilles de tri), **§ 1.6** (hiérarchie des actions : primaire / secondaire / tertiaire) et **§ 1.7** (réserves propres à l'écran d'administration : navigation hétérogène **pré-existante**, validation perceptive) sont **ajoutés**. **Aucun** verdict de critère ni d'exigence n'est modifié ; les **deux** réserves de terrain (`AC-01`, `AC-13`) **restent entières** |
 
 > **Ce guide décrit l'application telle qu'elle est livrée.** Les points
 > signalés « **réserve** » sont des limites **nommées et assumées** : ils sont
@@ -25,9 +25,9 @@
 | `MANAGER` | « Manager » (`users.roles.MANAGER`) | Validations, rapports, stock, achats ; **lecture seule** sur les comptes |
 | `CASHIER` | « Caissier » (`users.roles.CASHIER`) | Caisse et lecture du carnet de dettes |
 
-### 1.2 Les dix permissions
+### 1.2 Les onze permissions
 
-La matrice **rôle × permissions** est pilotée par dix permissions nommées
+La matrice **rôle × permissions** est pilotée par onze permissions nommées
 (`roles.capabilities.*`) :
 
 | Permission | Libellé affiché | Ce qu'elle ouvre |
@@ -42,6 +42,7 @@ La matrice **rôle × permissions** est pilotée par dix permissions nommées
 | `management` | « Administration » | Accès à l'administration et validation des opérations — routes `/admin/*` |
 | `users` | « Gestion des utilisateurs » | Création, modification et désactivation des comptes |
 | `settings` | « Paramètres de la boutique » | Paramètres de la boutique et règle de fidélité — route `/admin/settings` |
+| `cashRegisters` | « Caisses » | Création, renommage, désactivation et réactivation des caisses — route `/admin/registers` |
 
 > **La permission est le seul critère d'accès.** Aucune liste de rôles n'entre
 > en ligne de compte : c'est la **matrice** qui décide. Retirer `debts` au
@@ -65,9 +66,12 @@ La matrice **rôle × permissions** est pilotée par dix permissions nommées
 | `/admin/*` | `management` |
 | `/admin/settings` | `settings` |
 | `/admin/roles` | `users` |
+| `/admin/registers` | `cashRegisters` |
 
 > `/admin/roles` est la seule route `/admin/*` qui exige `users` et non
-> `management` : elle est réservée à l'administrateur.
+> `management` : elle est réservée à l'administrateur. `/admin/registers`
+> suit la même règle : elle exige `cashRegisters` — voir le
+> [§ 12](#12-gérer-les-caisses).
 
 ### 1.4 Les pages publiques
 
@@ -89,7 +93,7 @@ rôle ({role}) ne permet pas d'accéder à cette page. »
 | **En-tête collant** | La barre supérieure du shell (`src/components/shell/app-shell.tsx`) est `sticky top-0`, sur fond `surface-1` translucide | Le nom de l'application, l'**indicateur réseau permanent**, le bouton **Mode ENEO**, le sélecteur de langue et « Changer de caissier » restent **visibles** pendant le défilement |
 | **Grappes** (`cluster`) | Un écran est une suite de **cartes** (plan 1, bordure 1 px, `elev-1`) : une carte par **sujet** (comptes, catalogue, dettes, dépenses, journal) | Les blocs sont **séparés par un plan**, plus par une ombre « clay » : la lecture est plus nette |
 | **Tuiles KPI** | Une rangée de **tuiles** en tête d'écran : chiffre clé, libellé, **sparkline** et précision. La couleur **redouble** l'information, elle ne la porte jamais seule | Ex. le nombre de **comptes actifs** sur `/admin/users`, les **indicateurs** du tableau de bord `/analytics` |
-| **Tables à en-tête collant** | Dans une zone de défilement **bornée** (`max-h-[36rem] overflow-auto`), le `<thead>` est `sticky top-0` sur fond `surface-1` | Les **colonnes** restent lisibles en bas de tableau : journal d'audit, journal d'audit des comptes, rapport d'anomalies, matrice des rôles, comptes, mouvements de stock, bons de commande, dépenses, remboursements, shifts, Rapport Z — **11** tables |
+| **Tables à en-tête collant** | Dans une zone de défilement **bornée** (`max-h-[36rem] overflow-auto`), le `<thead>` est `sticky top-0` sur fond `surface-1` | Les **colonnes** restent lisibles en bas de tableau : journal d'audit, journal d'audit des comptes, rapport d'anomalies, matrice des rôles, comptes, caisses, mouvements de stock, bons de commande, dépenses, remboursements, shifts, Rapport Z — **12** tables |
 | **Densité** | Deux densités : `comfortable` (**48 px**) par défaut, `compact` (**36 px**) pour les **lignes de consultation** (journal d'audit, mouvements, shifts, dettes) | Les tableaux de consultation sont **denses**, mais **aucune** cible tactile n'y est servie : les **48 px** sont garantis par le garde-fou |
 | **Pastilles de tri** | Les listes triables ne passent **plus** par une liste déroulante mais par des **pastilles** (`aria-pressed`) | Le tri actif est **visible** sans ouvrir un menu — c'est le tri des dettes (`/debts`, `/customers`) et le filtre d'état du stock (`/inventory`) |
 
@@ -681,9 +685,133 @@ Quatre familles d'alertes : « Écart de caisse », « Remise supérieure à 10 
 
 ---
 
-## 12. Exploitation de l'application
+## 12. Gérer les caisses
 
-### 12.1 Installer la PWA
+**Écran** : `/admin/registers` — permission `cashRegisters`.
+
+### 12.1 Ce qu'est une caisse
+
+Une **caisse** est un **poste de travail** de la boutique : « Comptoir A »,
+« Comptoir fruits », « Téléphone du fond de salle ». Ce n'est **ni** un
+terminal, **ni** un appareil : une caisse n'est rattachée à aucune machine et
+à aucune session. Le lien entre une caisse et le poste physique qui l'utilise
+est porté par le **shift** — la session d'ouverture et de fermeture.
+
+| Ce que la caisse **est** | Ce qu'elle **n'est pas** |
+| :--- | :--- |
+| Un **poste de travail** nommé, unique dans la boutique | Un **terminal** ou un appareil, câblé à une machine |
+| L'objet **choisi** à l'ouverture d'un shift (`/pos/shift`) | Un tiroir, un lecteur, une imprimante |
+| Une **entrée de l'historique** : Rapport Z et historique des shifts la nomment | Un élément **effaçable** : elle se désactive, elle ne se supprime pas |
+
+> **Une caisse par comptoir, une par téléphone.** L'écran d'ouverture propose
+> **toutes** les caisses actives : c'est le caissier qui choisit son poste à
+> chaque ouverture.
+
+### 12.2 Créer une caisse
+
+Bouton « Créer la caisse » (`registers.actions.create`), dialogue « Créer une
+caisse » (`registers.dialogs.createTitle`).
+
+| Champ | Libellé affiché | Clé i18n |
+| :--- | :--- | :--- |
+| Nom | « Nom de la caisse » | `registers.fields.name` |
+
+Règles :
+
+- Le **nom est libre** : « Comptoir A », « Comptoir fruits » — il n'est ni
+  traduit ni normalisé (« Le nom est libre — « Comptoir A », « Comptoir
+  fruits » — et il doit être unique dans la boutique. »,
+  `registers.fields.nameHint`).
+- Le nom est **obligatoire** : un nom vide est refusé (« Le nom de la caisse
+  est obligatoire. », `pos.shift.errors.register-name-required`).
+- Le nom est **unique** dans la boutique : un nom déjà pris est refusé (« Ce
+  nom de caisse est déjà utilisé. », `pos.shift.errors.register-name-taken`).
+- La caisse est créée **active et fermée** : « La caisse est créée active et
+  fermée : elle portera son premier shift dès son ouverture. »
+  (`registers.dialogs.createDescription`). Confirmation : « La caisse a été
+  créée. » (`registers.feedback.created`).
+
+### 12.3 Renommer une caisse
+
+Action « Renommer » (`registers.actions.rename`), dialogue « Renommer la
+caisse » (`registers.dialogs.renameTitle`).
+
+- Le nouveau nom remplace l'ancien **dans le sélecteur d'ouverture** et
+  **dans le Rapport Z** : « Le nouveau nom remplace l'ancien dans le
+  sélecteur d'ouverture et dans le Rapport Z. L'ancien nom reste dans le
+  journal d'audit. » (`registers.dialogs.renameDescription`).
+- Confirmation : « La caisse a été renommée. » (`registers.feedback.renamed`).
+
+### 12.4 Désactiver une caisse
+
+Action « Désactiver » (`registers.actions.deactivate`), dialogue « Désactiver
+la caisse » (`registers.dialogs.deactivateTitle`).
+
+- **Une caisse se désactive, elle ne se supprime jamais.** L'écran ne propose
+  **aucune** action de suppression : une caisse qui a servi reste visible dans
+  l'historique des shifts et dans le Rapport Z. « La caisse disparaît du
+  sélecteur d'ouverture ; son historique de shifts et son volume de ventes
+  restent consultables. » (`registers.dialogs.deactivateDescription`).
+- Le **motif est obligatoire** : « Motif de la désactivation »
+  (`registers.fields.reason`), « Obligatoire : le motif est conservé dans le
+  journal d'audit, avec son auteur et son horodatage. »
+  (`registers.fields.reasonHint`). Un motif vide est refusé (« Le motif de la
+  désactivation est obligatoire. », `registers.errors.deactivationReasonRequired`).
+- Une caisse qui porte un **shift ouvert** ne peut pas être désactivée :
+  « Une caisse portant un shift ouvert ne peut pas être désactivée :
+  clôturez d'abord son shift. » (`registers.dialogs.deactivateWarning`) ; le
+  refus serveur est « Cette caisse porte un shift ouvert : clôturez-le avant
+  de la désactiver. » (`pos.shift.errors.register-has-open-shift`).
+- Confirmation : « La caisse a été désactivée. »
+  (`registers.feedback.deactivated`).
+
+### 12.5 Réactiver une caisse
+
+Action « Réactiver » (`registers.actions.reactivate`), proposée sur la ligne
+d'une caisse désactivée — son état passe de « Désactivée »
+(`registers.statuses.inactive`) à « Active » (`registers.statuses.active`).
+Confirmation : « La caisse a été réactivée. »
+(`registers.feedback.reactivated`).
+
+### 12.6 L'effet sur le poste de caisse
+
+| Situation | Ce qui se passe |
+| :--- | :--- |
+| La caisse est désactivée | Elle **disparaît** du sélecteur de caisse de l'écran d'ouverture (`/pos/shift`) |
+| Tentative d'ouverture d'un shift sur une caisse désactivée | L'ouverture est **refusée côté serveur** : « Cette caisse est désactivée : ouvrez une caisse active. » (`pos.shift.errors.register-disabled`) — le refus ne dépend d'aucun état d'interface |
+| Le caissier passe par l'URL plutôt que par le sélecteur | La caisse est relue **dans la transaction** d'ouverture : le refus est le même |
+
+> **La désactivation n'efface rien.** Le volume de ventes encaissées et
+> l'historique des shifts de la caisse restent consultables ; ils ne sont
+> simplement plus proposés à l'ouverture.
+
+### 12.7 Qui peut gérer les caisses
+
+- L'écran exige la permission **`cashRegisters`** (« Caisses »,
+  `roles.capabilities.cashRegisters`) : « Gérer les caisses (création,
+  renommage, désactivation, réactivation) »
+  (`roles.capabilityDescriptions.cashRegisters`).
+- Par défaut, elle est accordée à l'**`ADMIN` seul** — comme `users` et
+  `settings`. Un `MANAGER` qui la porte obtient alors l'accès à
+  `/admin/registers` ; un `MANAGER` qui ne la porte pas reçoit une **403**.
+- L'`ADMIN` peut l'**accorder ou la retirer** à n'importe quel rôle depuis
+  `/admin/roles` (matrice rôle × permissions, voir le [§ 3](#3-matrice-des-permissions)).
+- Une **modification de la matrice ne s'applique qu'à la prochaine connexion**
+  : une session déjà ouverte conserve ses permissions.
+
+### 12.8 La traçabilité
+
+Les quatre opérations sont inscrites au journal d'audit — consultable dans
+`/admin/audit` : `REGISTER_CREATED`, `REGISTER_RENAMED`,
+`REGISTER_DEACTIVATED`, `REGISTER_REACTIVATED`. Chaque écriture porte
+l'auteur, l'horodatage et le détail (ancien nom, motif) ; le journal est
+**append-only** : aucune entrée ne peut être modifiée ni supprimée.
+
+---
+
+## 13. Exploitation de l'application
+
+### 13.1 Installer la PWA
 
 L'application est une **PWA installable** :
 
@@ -699,7 +827,7 @@ L'application est une **PWA installable** :
 > requête HTTP — l'outillage du projet ne comporte aucun navigateur piloté.
 > Ils sont à confirmer sur un **poste Android réel** (recette terrain).
 
-### 12.2 Le mode hors-ligne
+### 13.2 Le mode hors-ligne
 
 - Le Service Worker est enregistré automatiquement (`/sw.js`) ; il ne sert que
   la **coquille** de l'application. Les **données métier** ne passent jamais
@@ -720,7 +848,7 @@ L'application est une **PWA installable** :
   connu**, consigné dans
   [l'audit de parité](PARITE_HORS_LIGNE.md) § 0.4.
 
-### 12.3 La sauvegarde de la base
+### 13.3 La sauvegarde de la base
 
 La base est un **PostgreSQL 16 embarqué** dans le dépôt (binaires dans `.pg/`,
 cluster dans `.pgdata/`). Sauvegarder la boutique, c'est sauvegarder le
@@ -741,7 +869,7 @@ scripts/db.sh start
 > dépôt. Une sauvegarde du dépôt **ne suffit pas** : le cluster PostgreSQL
 > doit être sauvegardé **séparément**.
 
-### 12.4 Redémarrer les services
+### 13.4 Redémarrer les services
 
 ```bash
 scripts/db.sh status   # état du serveur PostgreSQL
@@ -752,7 +880,7 @@ npm run start          # démarrer l'application (build de production)
 
 En développement : `npm run dev`.
 
-### 12.5 Mettre à jour l'application
+### 13.5 Mettre à jour l'application
 
 ```bash
 npm install
@@ -767,7 +895,7 @@ npm run start
 
 ---
 
-## 13. Ce qu'il ne faut **pas** faire
+## 14. Ce qu'il ne faut **pas** faire
 
 | Interdit | Pourquoi |
 | :--- | :--- |
@@ -783,7 +911,7 @@ npm run start
 
 ---
 
-## 14. Limites connues et réserves
+## 15. Limites connues et réserves
 
 | Réserve | Ce qui reste | Où | Qui |
 | :--- | :--- | :--- | :--- |

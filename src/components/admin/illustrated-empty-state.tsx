@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
  * | :--- | :--- |
  * | `employees` | la liste des employés est vide (`/admin/users`) |
  * | `permissions` | la matrice ou son journal ne portent aucune ligne (`/admin/roles`) |
+ * | `registers` | la console des caisses ne porte aucune caisse (`/admin/registers`) |
  *
  * ## L'illustration est **décorative**
  *
@@ -37,7 +38,10 @@ import { cn } from "@/lib/utils";
  */
 
 /** Variante de l'illustration d'état vide. */
-export type AdminEmptyStateVariant = "employees" | "permissions";
+export type AdminEmptyStateVariant =
+  | "employees"
+  | "permissions"
+  | "registers";
 
 /** Propriétés du {@link AdminEmptyState}. */
 export interface AdminEmptyStateProps {
@@ -122,6 +126,37 @@ export function AdminEmptyState({
             <rect x="56" y="70" width="48" height="8" rx="4" fill="#94A3B8" />
             <rect x="68" y="84" width="24" height="7" rx="3.5" fill="#CBD5E1" />
             <circle cx="108" cy="34" r="11" fill={`url(#${accentId})`} />
+          </>
+        ) : null}
+
+        {variant === "registers" ? (
+          <>
+            {/* Caisse — tiroir, affiche et clavier */}
+            <rect x="46" y="30" width="68" height="70" rx="10" fill="#FFFFFF" />
+            <rect
+              x="46"
+              y="30"
+              width="68"
+              height="70"
+              rx="10"
+              fill={`url(#${gradientId})`}
+              opacity={0.12}
+            />
+            <rect x="58" y="20" width="44" height="24" rx="6" fill="#94A3B8" />
+            <rect
+              x="58"
+              y="20"
+              width="44"
+              height="24"
+              rx="6"
+              fill={`url(#${accentId})`}
+              opacity={0.35}
+            />
+            <rect x="58" y="54" width="20" height="14" rx="4" fill="#CBD5E1" />
+            <rect x="82" y="54" width="20" height="14" rx="4" fill="#CBD5E1" />
+            <rect x="58" y="74" width="20" height="14" rx="4" fill="#CBD5E1" />
+            <rect x="82" y="74" width="20" height="14" rx="4" fill="#CBD5E1" />
+            <circle cx="112" cy="34" r="12" fill={`url(#${accentId})`} />
           </>
         ) : null}
 

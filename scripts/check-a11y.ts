@@ -197,6 +197,13 @@ const AA_COMPONENT_RATIO = 3;
  * hors-ligne (`FCT-902`), et ses **7** cibles n'étaient **pas** mesurées
  * (audit `docs/PARITE_HORS_LIGNE.md` § 8 n° 13). Le périmètre est donc
  * **étendu**, jamais **relâché** : les seuils restent identiques.
+ *
+ * `src/components/admin` est entré dans le périmètre le **24/12/2026**
+ * (phase 13 — `P13.3`) : l'écran `/admin/registers` (console des caisses)
+ * était livré, mais ses cibles n'étaient **pas** mesurées — le garde-fou
+ * passait **au vert sans voir** le nouvel écran. Le périmètre est donc
+ * **étendu**, jamais **relâché** : les seuils (**48 px**, contrastes **AA**)
+ * sont **inchangés**.
  */
 const CRITICAL_DIRECTORIES = [
   "src/components/pos",
@@ -205,6 +212,7 @@ const CRITICAL_DIRECTORIES = [
   "src/components/shell",
   "src/components/ui",
   "src/components/offline",
+  "src/components/admin",
 ];
 
 /**
@@ -245,6 +253,13 @@ const CRITICAL_SCREENS: readonly (readonly [string, string])[] = [
   ["src/components/offline/eneo-mode-toggle.tsx", "en-tête — bascule ENEO Outage"],
   ["src/components/offline/network-indicator.tsx", "en-tête — indicateur réseau"],
   ["src/components/offline/offline-network-banner.tsx", "/pos — bandeau réseau"],
+  ["src/components/admin/register-admin.tsx", "/admin/registers — console des caisses"],
+  ["src/components/admin/roles/role-matrix.tsx", "/admin/roles — matrice des permissions"],
+  ["src/components/admin/users/users-manager.tsx", "/admin/users — comptes"],
+  ["src/components/admin/users/user-form-dialog.tsx", "/admin/users — formulaire de compte"],
+  ["src/components/admin/users/deactivate-dialog.tsx", "/admin/users — désactivation d'un compte"],
+  ["src/components/admin/users/password-reset-dialog.tsx", "/admin/users — mot de passe"],
+  ["src/components/admin/users/pin-reset-dialog.tsx", "/admin/users — code PIN"],
 ];
 
 /**
@@ -257,10 +272,16 @@ const CRITICAL_SCREENS: readonly (readonly [string, string])[] = [
  * Le dépôt `src/components/offline` est entré le **21/12/2026** (`P11.4`) :
  * l'audit `docs/PARITE_HORS_LIGNE.md` § 8 n° 13 relevait **7** cibles
  * **non mesurées** — la couche hors-ligne est le **chemin de vente**
- * hors-ligne (`FCT-902`), elle ne peut pas rester hors du garde-fou.
+ * hors-ligne, elle ne peut pas rester hors du garde-fou.
+ *
+ * Le dépôt `src/components/admin` est entré le **24/12/2026** (`P13.3`) :
+ * l'écran `/admin/registers` est livré, et ses cibles étaient **mesurées
+ * mais invisibles** — c'est le faux vert que le contrôle de couverture
+ * élimine (mutation `M-A11Y-21`, `docs/ACCESSIBILITE.md` § 7.8).
  */
 const COVERAGE_DEPOSITS: readonly (readonly [string, string])[] = [
   ["src/components/offline", "couche hors-ligne (chemin de vente hors-ligne)"],
+  ["src/components/admin", "console d'administration des caisses"],
 ];
 
 /**

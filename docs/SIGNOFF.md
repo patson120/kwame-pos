@@ -395,6 +395,19 @@
 
 ---
 
+### 3.13 La livraison de la console des caisses (`P13.3`) — **consignée**, aucune réserve nouvelle
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | La phase 13 (« Gestion des caisses — postes mobiles ») livre l'**écran** d'administration du référentiel des caisses : la route **`/admin/registers`** (`src/app/admin/registers/page.tsx`) sert la console client `src/components/admin/register-admin.tsx` (liste des caisses, création, renommage, désactivation, réactivation). Le domaine, la permission `cashRegisters` et le module d'audit ont été livrés en `P13.2` ; `P13.3` livre l'**écran** et ses **preuves**. |
+| **Ce qui est établi par la machine** | la route est **servie** : `GET /admin/registers` répond **200** à un `ADMIN` porteur de `cashRegisters` et **403** à un `MANAGER` sans la permission ; le rendu est **bilingue** (FR et EN) · les **4** Server Actions du référentiel sont **exposées au navigateur** et le garde-fou `npm run quality:actions` les classe **« sûr »** (session **et** permission relues côté serveur, garde-fou cité en `fichier:ligne`) · le garde-fou d'accessibilité **mesure désormais** l'écran : ses **11** cibles sont **relevées** et **conformes** (≥ **48 × 48 px**, contrastes **AA**, densité **confortable** — jamais compacte), et le compteur global du garde-fou passe de **292** à **334** cibles relevées (**288 → 327** conformes) · la **documentation** de la route est **livrée** (`docs/GUIDE_ADMIN.md` § 12) : le garde-fou `npm run quality:docs` recale à **0** anomalie (**27** routes servies, **27** documentées) · les **4** lignes d'inventaire anti-fraude sont **ré-ancrées** sur l'écran livré (`docs/DURCISSEMENT.md` § 3) |
+| **Ce qui reste** | **une** réserve de **documentation** à trancher par l'architecte : le CDC en vigueur (**v2.32**) ne contient **pas** encore les **5** exigences `FCT-206`…`FCT-210` de la phase 13 — le projet d'amendement `v2.33` (`.opencode/p131-cdc-v233-draft.md`) reste **non ratifié**. Tant que l'amendement n'est pas appliqué, `docs/COUVERTURE.md` ne peut pas porter les **5** lignes correspondantes (`quality:coverage` échouerait sur des exigences absentes du CDC) : le compteur reste donc à **133** exigences (**128 ✅** · **5 ⚠️** · **0 ❌**). **Aucune** réserve de **terrain** nouvelle n'est ouverte : l'écran est un écran de **gestion**, hors du geste de vente. |
+| **Traitement** | ✅ **CONSIGNÉ** — aucune des **133** exigences ni des **16** `AC` n'est modifiée par ce point. Le **bloc de signature § 7** reste **INTACT** (aucune case cochée, aucun nom, aucune date, aucune signature). |
+| **Qui** | **Architecte** (application de l'amendement `v2.33` et de la matrice de couverture — sous-lot `P13.6`) · **Recetteur** (relevé) |
+| **Source** | `docs/RECETTE.md` § 4.18 · `docs/DURCISSEMENT.md` § 2 et § 3 · `docs/GUIDE_ADMIN.md` § 12 · `docs/QUALITE.md` § 3.1 — détail du relevé : `docs/RECETTE.md` § 4.18 |
+
+---
+
 ## 4. Couverture des exigences
 
 > **Renvoi — sans recopier la matrice.**
@@ -405,7 +418,7 @@
 | **Exigences couvertes** | **133 / 133** — **aucun angle mort** | `docs/COUVERTURE.md` § 4 |
 | **Répartition** | ✅ **128** · ⚠️ **5** · ❌ **0** | `docs/COUVERTURE.md` § 4 |
 | **Répartition par phase** | P1 **32** · P2 **19** · P3 **50** · P4 **22** · P5 **10** | `docs/COUVERTURE.md` § 4 |
-| **Preuves citées** | **195** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
+| **Preuves citées** | **198** fichiers de preuve vérifiés comme existants | `npm run quality:coverage` |
 | **Anomalies de couverture** | **0** | `npm run quality:coverage` |
 
 Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
@@ -811,7 +824,36 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 | Sites d'écriture du journal d'audit | **55** — **50** actions d'audit distinctes |
 | Entrées de journal écrites **hors transaction** | **0** |
 | Opérations de mutation du journal (`update` / `delete` / `upsert`) | **0** |
-| Surface d'actions exposée au navigateur (manifeste partagé) | **34** composants clients · **22** modules `"use server"` · **55** actions exposées · **0** sans re-vérification de session **et** de permission |
+| Surface d'actions exposée au navigateur (manifeste partagé) | **35** composants clients · **23** modules `"use server"` · **59** actions exposées · **0** sans re-vérification de session **et** de permission |
+
+> **Re-mesure `P13.3` (2026-12-24)** — `npm run quality:security` → **0**
+> anomalie : **63** Server Actions (**42** en écriture · **21** en lecture
+> seule), **55** sites d'écriture d'audit, **50** actions d'audit distinctes,
+> inventaire **45** lignes (**45 ✅** · **0 ⚠️** · **0 ❌** — **50** actions
+> d'audit déclarées, **sans reste**), **5** opérations de mutation du journal
+> contrôlées, **444** modules analysés ; le garde-fou restitue toujours la
+> **surface exposée**, désormais **35 / 23 / 59** — les **4** Server Actions
+> de gestion des caisses sont **exposées au navigateur** (l'écran
+> `/admin/registers` est livré) et le garde-fou `npm run quality:actions` les
+> classe **« sûr »** : session **et** permission relues côté serveur,
+> garde-fou cité en `fichier:ligne` (**54** actions re-vérifient les deux,
+> **5** sont hors modèle, **0** n'en re-vérifie pas).
+> **Ce qui a bougé** — la **surface d'actions exposée** (**34 → 35**
+> composants clients · **22 → 23** modules `"use server"` · **55 → 59**
+> actions exposées) : c'est la **conséquence de l'écran livré** en `P13.3`
+> (`src/components/admin/register-admin.tsx` est le **35ᵉ** composant client
+> exposé) ; les **4** lignes d'inventaire du référentiel des caisses sont
+> **ré-ancrées** sur cet écran (`docs/DURCISSEMENT.md` § 3 : colonne « Écran »
+> = `src/components/admin/register-admin.tsx` · `/admin/registers`), la preuve
+> `src/lib/__tests__/p132-register-service.test.ts` **reste valable**.
+> **Le journal d'audit reste `append-only`** et **aucune** route d'écriture
+> ou de suppression sur ce journal n'a été ajoutée. Le compteur `db:verify`
+> reste à **138** contrôles. **Aucun verdict** de critère ni d'exigence n'est
+> modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences :
+> **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain
+> (`AC-01`, `AC-13`) **restent entières**, et le **bloc de signature § 7**
+> reste **INTACT** (aucune case cochée, aucun nom, aucune date, aucune
+> signature).
 
 > **Re-mesure `P13.2` (2026-12-24)** — `npm run quality:security` → **0**
 > anomalie : **63** Server Actions (**42** en écriture · **21** en lecture
@@ -947,14 +989,26 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 
 | Mesure | Valeur |
 | :--- | :---: |
-| Cibles interactives relevées | **281** — **277** conformes, **4** exemptées, **0** réserve de largeur — l'écart de compteur **284 → 281** est **localisé fichier par fichier** dans `docs/ACCESSIBILITE.md` § 2.1 (sélecteur d'état de stock **4 → 3** pastilles · tri des dettes **5** options de `<Select>` → **5** pastilles · restructuration du carnet clients) ; **garantie 48 px intacte, 0 anomalie** |
+| Cibles interactives relevées | **334** — **327** conformes, **7** exemptées, **0** réserve de largeur — l'écart de compteur **284 → 281** est **localisé fichier par fichier** dans `docs/ACCESSIBILITE.md` § 2.1 (sélecteur d'état de stock **4 → 3** pastilles · tri des dettes **5** options de `<Select>` → **5** pastilles · restructuration du carnet clients) ; le passage de **292** à **334** est l'**extension de périmètre** du **2026-12-24** (sous-lot `P13.3` : la **console d'administration des caisses** — **42** cibles, dont **11** pour `/admin/registers`, **relevées par écran**) ; **garantie 48 px intacte, 0 anomalie** |
 | **Cibles < 48 px** | **0** — en hauteur comme en largeur |
-| Couples texte/fond mesurés (2 thèmes) | **40** (**20** par thème) — **0** sous AA ; les **11** paires historiques sont **inchangées** ; les **2** couples corrigés le **2026-12-21** (`destructive-text`/`destructive-subtle` · `border`/`surface-2`) y sont **mesurés** |
+| Couples texte/fond mesurés (2 thèmes) | **48** (**24** par thème) — **0** sous AA ; les **11** paires historiques sont **inchangées** ; les **2** couples corrigés le **2026-12-21** (`destructive-text`/`destructive-subtle` · `border`/`surface-2`) y sont **mesurés** |
 | Structure « une main » | barre basse ✅ · Bottom Sheet du panier ✅ · modale PIN Manager superposée ✅ · clavier PIN 80 px ✅ |
 | Réserves de largeur | **0** — les **3** réserves de l'ancienne `AN-P6.2-8` sont **levées** par le sous-lot `P7.3` |
 | **Règle applicable** | La **largeur** d'une cible tactile est garantie **au même titre** que sa **hauteur** (≥ 48 px) : une largeur non garantie est une **anomalie bloquante** du garde-fou (`npm run quality:a11y`, sortie **1**) — et non plus une simple **réserve** |
 | **Origine de la règle** | Sous-lot **`P7.3`** — *ergonomie tactile : la largeur garantie comme la hauteur* — qui **lève** la réserve `AN-P6.2-8` ; **preuve** : `src/lib/__tests__/p73-tactile-width.test.ts` (**8/8**, `P73_HTTP_PROOF=1`) |
 
+> **Re-mesuré le 2026-12-24 (sous-lot `P13.3`)** — le garde-fou
+> `npm run quality:a11y` est **étendu** à la **console d'administration des
+> caisses** (`src/components/admin/**`) : les **42** cibles de ce dépôt sont
+> **mesurées** et **conformes**, le dépôt est placé sous **contrôle de
+> couverture** (chaque fichier interactif doit être **relevé par écran**)
+> et l'écran **`/admin/registers`** est **relevé par écran** (**11** cibles,
+> **0** anomalie) ; le compteur passe de **292** à **334** cibles relevées
+> (**288 → 327** conformes). **2** mutations contrôlées (`M-A11Y-21` ·
+> `M-A11Y-22`) prouvent la **strictesse** de l'extension : le détail est dans
+> `docs/ACCESSIBILITE.md` § 7.8. **Aucun seuil n'est relâché** (**48 px**,
+> contrastes **AA**) et **aucun verdict** n'est modifié.
+>
 > **Re-mesuré le 2026-12-20 (sous-lot `P10.4`, puis `P10.5`)** — le
 > garde-fou `npm run quality:a11y` a été **étendu**, jamais relâché : **36**
 > couples de contraste (**18** par thème, contre **22** au total), résolution

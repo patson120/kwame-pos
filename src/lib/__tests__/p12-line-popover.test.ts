@@ -119,7 +119,7 @@ import {
  *
  * | Cas | Objet |
  * | :--- | :--- |
- * | (q) | le garde-fou **releve** les **12** cibles de la modale et les **contrôle** (0 exemptée, 0 anomalie, composition **9 Button · 2 Input · 1 textarea**) |
+ * | (q) | le garde-fou **relève** les **12** cibles de la modale et les **contrôle** (0 exemptée, 0 anomalie, composition **9 Button · 2 Input · 1 textarea**) — le **compteur global** n'est **pas** figé : il **dérive** à chaque extension du périmètre de `quality:a11y` (`scripts/check-a11y.ts`), et seule la **ligne de la modale** est figée (le total global n'est exigé que par une **borne inférieure**) |
  * | (r) | le garde-fou **mesure** les **4** paires de contraste des surfaces réelles de la modale (`surface-raised`, `muted-foreground`, `destructive-text`, `warning-subtle`) dans les **deux** thèmes — **48** couples au total |
  * | (s) | le contrôle dédié est **câblé** : la modale est nommée, relevée par écran, et ses **planchers** de composition, ses **exigences de clavier** et son **focus** sont exigés par le garde-fou |
  *
@@ -1092,15 +1092,47 @@ describe("P12.1 — popover de ligne du panier (FCT-305, RG-014, RG-009)", () =>
      * Le relevé **détaillé** de la modale est complet : **12** cibles
      * mesurées, **12** conformes, **0** exemptée (donc **0** cible échappant
      * à la mesure), **0** anomalie — et la **composition** attendue.
+     *
+     * C'est **cette** ligne — et elle seule — qui est **figée** : c'est
+     * **elle** qui prouve que le garde-fou **relève** la modale de ligne.
+     * Si le garde-fou cessait de la relever, l'assertion ci-dessus
+     * tomberait **rouge** : le critère de discrimination établi par la
+     * preuve `P12.4` est **préservé**.
      */
     expect(output).toMatch(
       /Modale de ligne\s+: 12 cible\(s\) · 12 conforme\(s\) · 0 exemptée\(s\) · 0 anomalie\(s\) · composition 9 Button · 2 Input · 1 textarea/,
     );
 
-    // Le total global n'a pas bougé : les **12** cibles étaient déjà
-    // mesurées — c'est leur **visibilité** qui a changé.
-    expect(output).toContain("292 cibles interactives relevées");
-    expect(output).toContain("288");
+    /*
+     * Le **compteur global**, lui, **n'est pas** figé : il **dérive** à
+     * chaque extension du périmètre de mesure de `quality:a11y`
+     * (`scripts/check-a11y.ts`). La phase `P11.4` y a ajouté la couche
+     * hors-ligne (+10 cibles), la phase `P12.2` la modale de ligne, et la
+     * phase `P13.3` la console des caisses `/admin/registers` (+42) : le
+     * total est **légitimement** passé de **292** à **334** cibles relevées.
+     *
+     * Une valeur globale **figée** serait un **faux rouge** dès
+     * l'extension suivante, sans rien prouver du **cœur** du cas (q) —
+     * c'est donc une **borne inférieure** qui est exigée : le relevé global
+     * ne doit pas **avoir rétréci** depuis la passe `P12.2`.
+     */
+    const globalTargets = /· (\d+) cibles interactives relevées/.exec(output);
+
+    expect(globalTargets, "le garde-fou doit rapporter un total de cibles").not.toBeNull();
+
+    const totalTargets = Number(globalTargets?.[1]);
+
+    expect(totalTargets).toBeGreaterThanOrEqual(292);
+
+    // Les conformes suivent le même mouvement : la borne est celle de `P12.2`.
+    const globalCompliant = /Cibles conformes\s+: (\d+)/.exec(output);
+
+    expect(
+      globalCompliant,
+      "le garde-fou doit rapporter un total de cibles conformes",
+    ).not.toBeNull();
+
+    expect(Number(globalCompliant?.[1])).toBeGreaterThanOrEqual(288);
   });
 
   it("(r) le garde-fou mesure les contrastes des surfaces de la modale", () => {

@@ -5,6 +5,31 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 15** — établie le **2026-12-24** par la passe **écran « Gérer les
+> caisses »** (sous-lot **`P13.3`**, agent `p6-recette`) : le **périmètre**
+> du garde-fou `quality:a11y` est **étendu** à `src/components/admin` — le
+> compteur de cibles relevées passe de **292** à **334** (**288 → 327**
+> conformes), le dépôt est placé sous **contrôle de couverture** (chaque
+> fichier interactif doit être **relevé par écran**) et l'écran
+> **`/admin/registers`** est **relevé par écran** (**11** cibles, **0**
+> anomalie) : le **faux vert** — le garde-fou passait **sans mesurer** le
+> nouvel écran — est **éliminé**. Les **compteurs de volume** des garde-fous
+> sont **recalés** sur le relevé du jour (§ 3.1) : `quality:code` **654**
+> fichiers parcourus et **618** fichiers de code · `quality:deadcode` **609**
+> modules, **2 048** exports, **525** sans consommateur (**0** code mort) ·
+> `quality:security` **444** modules · `quality:actions` **594** modules,
+> **35** fichiers clients, **23** modules `"use server"`, **59** actions
+> exposées · `quality:docs` **27** routes servies (**27** documentées),
+> **25** routes citées, **748** commandes, **816** clés i18n, **167** liens.
+> **Aucun** verdict n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** /
+> **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) : les
+> **deux** réserves de terrain (`AC-01`, `AC-13`) et la **revue perceptive**
+> de la phase 10 **restent entières**. Un **écart** est **consigné** :
+> `AN-P13.3-1` — une assertion **datée** du compteur du garde-fou
+> (`src/lib/__tests__/p12-line-popover.test.ts`, dépôt `p1-socle`) est rendue
+> fausse par l'extension **légitime** du périmètre ; elle est **signalée**,
+> **non contournée** (`docs/RECETTE.md` § 4.18.2 et § 6).
+>
 > **Révision 14** — établie le **2026-12-23** par la passe **modale de ligne
 > centrée** (sous-lot **`P12.4`**, agent `p6-recette`) : les **compteurs de
 > volume** des garde-fous sont **recalés** sur le relevé du jour (§ 3.5) :
@@ -463,13 +488,13 @@ alors imprimée, avec le contrôle, le fichier, la ligne et l'extrait).
 
 ```bash
 npm run quality:todos      # 3 marqueurs de chantier — délégué par quality:code
-npm run quality:coverage   # 133 exigences, 192 preuves
+npm run quality:coverage   # 133 exigences, 198 preuves
 npm run quality:security   # journal append-only, inventaire d'audit
 npm run quality:a11y       # cibles tactiles, contrastes AA
 npm run quality:code       # garde-fou élargi (7 contrôles)
-npm run quality:deadcode   # audit du code mort (570 modules, 1 927 exports)
+npm run quality:deadcode   # audit du code mort (609 modules, 2 048 exports)
 npm run quality:docs       # cohérence documentation ↔ code (6 contrôles)
-npm run quality:actions    # manifeste d'actions partagé (34 clients, 22 modules, 55 actions)
+npm run quality:actions    # manifeste d'actions partagé (35 clients, 23 modules, 59 actions)
 npm run quality:all        # enchaîne les huit ci-dessus — sort en 0 si tous sont à 0
 npm run test:quality       # preuves unitaires des règles de quality:code
 ```
@@ -512,12 +537,12 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
 | Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **198** preuves vérifiées | **0** |
-| Sécurité | `quality:security` | **442** modules · **63** Server Actions (**42** en écriture · **21** en lecture) · **55** sites d'écriture d'audit · **50** actions d'audit distinctes · inventaire **45** lignes (**45 ✅ · 0 ⚠️ · 0 ❌**) — **re-mesuré le 2026-12-24** (sous-lot `P13.2`, référentiel des caisses) | **0** |
-| Accessibilité | `quality:a11y` | **292** cibles interactives relevées · **288** conformes · **48/48** couples de couleur ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **0** anomalie | **0** |
-| Qualité élargie | `quality:code` | **646** fichiers parcourus · **612** fichiers de code · **7** contrôles | **0** |
-| Code mort | `quality:deadcode` | **603** modules · **2 021** exports · **520** exports sans consommateur · **126** exports superflus · **394** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **19** documents analysés · **26** routes servies · **24** routes citées · **717** commandes vérifiées · **788** clés i18n · **67** titres par guide · **165** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-24** (sous-lot `P13.2` : le compteur des **commandes** citées est le **seul** compteur de ce tableau qui bouge avec la documentation — la passe précédente (**2026-12-21**, *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) puis à **640** (**+49**, phase 12) puis à **688** (**+48**, phase 12 — `P12.4`) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** passent de **18** à **19** (**+1**, phase 13) et les **routes** (**24** citées · **26** documentées) sont **inchangées** ; les **clés i18n** passent de **678** à **788** (**+110**, phase 12 — la section « Modifier une ligne » cite les clés de la modale) ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) puis à **67** (**+9**, phase 12 — § 6.6 et ses **8** sous-sections, dans les **deux** guides) | **0** |
-| Manifeste d'actions partagé | `quality:actions` | **588** modules analysés · **24** modules `"use server"` · **129** modules `"use client"` · **34** fichiers clients exposés (**36** couples) · **22** modules `"use server"` atteints · **55** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
+| Sécurité | `quality:security` | **444** modules · **63** Server Actions (**42** en écriture · **21** en lecture) · **55** sites d'écriture d'audit · **50** actions d'audit distinctes · inventaire **45** lignes (**45 ✅ · 0 ⚠️ · 0 ❌**) — **re-mesuré le 2026-12-24** (sous-lot `P13.2`, référentiel des caisses ; **444** modules analysés au relevé `P13.3`) | **0** |
+| Accessibilité | `quality:a11y` | **7** répertoires · **334** cibles interactives relevées (**292 → 334**) · **327** conformes (**288 → 327**) · **48/48** couples de couleur ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **`/admin/registers` : 11** cibles · **0** anomalie — **re-mesuré le 2026-12-24** (sous-lot `P13.3` : le périmètre est étendu à `src/components/admin`, l'écran est **relevé par écran** et le dépôt est sous **contrôle de couverture**) | **0** |
+| Qualité élargie | `quality:code` | **654** fichiers parcourus · **618** fichiers de code · **7** contrôles | **0** |
+| Code mort | `quality:deadcode` | **609** modules · **2 048** exports · **525** exports sans consommateur · **127** exports superflus · **398** types par convention | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **19** documents analysés · **27** routes servies · **25** routes citées · **748** commandes vérifiées · **816** clés i18n · **67** titres par guide · **167** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-24** (sous-lot `P13.3` : la route **`/admin/registers`** est désormais **documentée** (`docs/GUIDE_ADMIN.md` § 12) — les **routes** passent de **26** à **27** servies (**27** documentées : `D5` à **0** anomalie) et de **24** à **25** citées ; les **commandes** passent de **717** à **748** (**+31**) ; les **clés i18n** passent de **788** à **816** (**+28**, le § 12 du guide cite les clés du namespace `registers`) ; les **liens** passent de **165** à **167** (**+2**) ; les **documents analysés** (**19**) et les **titres** (**67**) sont **inchangés**. Le relevé précédent (**2026-12-24**, sous-lot `P13.2`) : le compteur des **commandes** citées est le **seul** compteur de ce tableau qui bouge avec la documentation — la passe précédente (**2026-12-21**, *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) puis à **640** (**+49**, phase 12) puis à **688** (**+48**, phase 12 — `P12.4`) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** passent de **18** à **19** (**+1**, phase 13) et les **routes** (**24** citées · **26** documentées) sont **inchangées** ; les **clés i18n** passent de **678** à **788** (**+110**, phase 12 — la section « Modifier une ligne » cite les clés de la modale) ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) puis à **67** (**+9**, phase 12 — § 6.6 et ses **8** sous-sections, dans les **deux** guides) | **0** |
+| Manifeste d'actions partagé | `quality:actions` | **594** modules analysés · **25** modules `"use server"` · **130** modules `"use client"` · **35** fichiers clients exposés (**37** couples) · **23** modules `"use server"` atteints · **59** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
 

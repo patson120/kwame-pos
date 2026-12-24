@@ -131,6 +131,107 @@ export async function listActiveRegisters(): Promise<RegisterView[]> {
 }
 
 /**
+ * Caisse affichée dans la **console d'administration des caisses**.
+ *
+ * Elle est **distincte** de {@link RegisterView} : la vue d'écran de caisse ne
+ * porte que l'état d'ouverture, la vue d'administration porte en plus les
+ * **compteurs** d'activité du poste de travail.
+ */
+export interface AdminRegisterView {
+  /** Identifiant de la caisse. */
+  readonly id: string;
+  /** Nom de la caisse. */
+  readonly name: string;
+  /** `false` si la caisse est désactivée (elle reste affichée : `FCT-207`). */
+  readonly isActive: boolean;
+  /** `true` si un shift est ouvert sur cette caisse. */
+  readonly hasOpenShift: boolean;
+  /** Nombre de shifts portés par la caisse (historique). */
+  readonly shiftCount: number;
+  /** **Volume de ventes** de la caisse. */
+  readonly salesCount: number;
+}
+
+/**
+ * Liste les caisses pour la **console d'administration** — `FCT-206`,
+ * `FCT-207`.
+ *
+ * ## Une caisse désactivée **reste visible** (`FCT-207`, `R5`)
+ *
+ * La console liste **toutes** les caisses de la boutique, désactivées
+ * comprises : une caisse qui a servi reste consultable — son historique de
+ * shifts et son volume de ventes ne disparaissent jamais. La désactivation
+ * retire la caisse du **sélecteur** d'ouverture (cf. {@link listActiveRegisters}),
+ * elle ne l'efface pas.
+ *
+ * ## Les compteurs sont **calculés en base** (`NFR-01`)
+ *
+ * `shiftCount` et `salesCount` proviennent d'un **comptage en base**
+ * (`_count`, agrégation SQL) : le serveur ne charge **jamais** les ventes en
+ * mémoire pour les compter. La console reste donc peu coûteuse, quel que
+ * soit le nombre de tickets passés par la caisse.
+ *
+ * ## La fonction est **lectrice** (`NFR-03`)
+ *
+ * Aucune écriture : ni caisse, ni shift, ni journal d'audit n'est touché. La
+ * console se contente de lire l'état du référentiel.
+ *
+ * @returns Les caisses, triées par nom croissant.
+ */
+export async function listRegistersForAdmin(): Promise<AdminRegisterView[]> {
+  const [registers, openShifts] = await Promise.all([
+    /*
+     * Compteurs de la caisse : nombre de shifts portés (historique complet) et
+     * volume de ventes **encaissées** (`PAID`). Le ticket suspendu (`OPEN`)
+     * et la vente annulée (`CANCELLED`) ne sont pas des ventes : ils n'y
+     * entrent pas. La vente remboursée (`REFUNDED`) est un **retour** de
+     * marchandise : elle est comptée par le Rapport Z au titre des mouvements
+     * de caisse (`REFUND`), pas au titre du volume de ventes — d'où la même
+     * convention que le Rapport Z (`FCT-204`) et que l'historique des shifts
+     * (`FCT-205`).
+     */
+    prisma.register.findMany({
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        isActive: true,
+        _count: {
+          select: {
+            shifts: true,
+            sales: { where: { status: TicketStatus.PAID } },
+          },
+        },
+      },
+    }),
+    /*
+     * Shifts **ouverts**, agrégés par caisse : l'état d'ouverture est lu sur
+     * les shifts eux-mêmes (source de vérité), et non sur le champ dénormalisé
+     * `Register.isOpen`. L'agrégat est calculé **en base** : le serveur ne
+     * charge pas les shifts en mémoire.
+     */
+    prisma.shift.groupBy({
+      by: ["registerId"],
+      where: { closedAt: null },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const openShiftCounts = new Map(
+    openShifts.map((group) => [group.registerId, group._count._all]),
+  );
+
+  return registers.map((register) => ({
+    id: register.id,
+    name: register.name,
+    isActive: register.isActive,
+    hasOpenShift: (openShiftCounts.get(register.id) ?? 0) > 0,
+    shiftCount: register._count.shifts,
+    salesCount: register._count.sales,
+  }));
+}
+
+/**
  * Lit le **dernier fond de caisse déclaré** sur une caisse — `FCT-201`.
  *
  * Ce montant est proposé par défaut à l'ouverture : le caissier retrouve la

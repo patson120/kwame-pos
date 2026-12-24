@@ -139,6 +139,7 @@
     "logout": "Se déconnecter",
     "adminUsers": "Utilisateurs / employés",
     "adminRoles": "Permissions des rôles",
+    "adminRegisters": "Caisses",
     "admin": "Administration",
     "refunds": "Remboursements",
     "expenses": "Dépenses",
@@ -727,6 +728,61 @@
       "revoked": "Retirée",
       "empty": "Aucune modification enregistrée.",
       "rejected": "Refusée"
+    }
+  },
+  "registers": {
+    "title": "Caisses",
+    "intro": "Postes de travail de la boutique : une caisse par comptoir, une par téléphone. Une caisse se désactive, elle ne se supprime jamais.",
+    "listTitle": "Caisses de la boutique",
+    "listDescription": "Chaque poste : son état, son shift ouvert et son volume de ventes encaissées.",
+    "emptyList": "Aucune caisse enregistrée : créez le premier poste de travail de la boutique.",
+    "columns": {
+      "name": "Nom",
+      "status": "État",
+      "openShift": "Shift ouvert",
+      "sales": "Ventes encaissées",
+      "actions": "Actions"
+    },
+    "statuses": {
+      "active": "Active",
+      "inactive": "Désactivée"
+    },
+    "shift": {
+      "open": "Oui",
+      "closed": "Non"
+    },
+    "fields": {
+      "name": "Nom de la caisse",
+      "nameHint": "Le nom est libre — « Comptoir A », « Comptoir fruits » — et il doit être unique dans la boutique.",
+      "reason": "Motif de la désactivation",
+      "reasonHint": "Obligatoire : le motif est conservé dans le journal d'audit, avec son auteur et son horodatage."
+    },
+    "actions": {
+      "create": "Créer la caisse",
+      "rename": "Renommer",
+      "save": "Enregistrer",
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver",
+      "cancel": "Annuler"
+    },
+    "dialogs": {
+      "createTitle": "Créer une caisse",
+      "createDescription": "La caisse est créée active et fermée : elle portera son premier shift dès son ouverture.",
+      "renameTitle": "Renommer la caisse",
+      "renameDescription": "Le nouveau nom remplace l'ancien dans le sélecteur d'ouverture et dans le Rapport Z. L'ancien nom reste dans le journal d'audit.",
+      "deactivateTitle": "Désactiver la caisse",
+      "deactivateDescription": "La caisse disparaît du sélecteur d'ouverture ; son historique de shifts et son volume de ventes restent consultables.",
+      "deactivateWarning": "Une caisse portant un shift ouvert ne peut pas être désactivée : clôturez d'abord son shift."
+    },
+    "feedback": {
+      "created": "La caisse a été créée.",
+      "renamed": "La caisse a été renommée.",
+      "deactivated": "La caisse a été désactivée.",
+      "reactivated": "La caisse a été réactivée."
+    },
+    "errors": {
+      "forbidden": "Action réservée aux profils autorisés à gérer les caisses.",
+      "deactivationReasonRequired": "Le motif de la désactivation est obligatoire."
     }
   },
   "products": {

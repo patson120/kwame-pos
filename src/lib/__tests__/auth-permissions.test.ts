@@ -103,6 +103,7 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
       ROUTE_PERMISSIONS.map((permission) => permission.prefix).sort(),
     ).toEqual([
       "/admin",
+      "/admin/registers",
       "/admin/roles",
       "/admin/settings",
       "/analytics",
@@ -206,6 +207,45 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
     expect(findRoutePermission("/inventory")?.capability).toBe("stock");
     expect(findRoutePermission("/suppliers")?.capability).toBe("purchases");
     expect(findRoutePermission("/admin/roles")?.capability).toBe("users");
+    expect(findRoutePermission("/admin/registers")?.capability).toBe(
+      "cashRegisters",
+    );
+  });
+
+  it("rattache la console des caisses à `cashRegisters` (FCT-210)", () => {
+    // La règle la plus spécifique l'emporte : `/admin/registers` n'est pas
+    // résolu en `management` (la règle générique `/admin`), et l'ordre de
+    // `ROUTE_PERMISSIONS` est significatif.
+    expect(findRoutePermission("/admin/registers")?.capability).not.toBe(
+      "management",
+    );
+
+    // Les sous-routes suivent le préfixe de leur écran.
+    expect(findRoutePermission("/admin/registers/abc")?.capability).toBe(
+      "cashRegisters",
+    );
+
+    const cashier = defaultCapabilitiesFor("CASHIER");
+    const manager = defaultCapabilitiesFor("MANAGER");
+    const admin = defaultCapabilitiesFor("ADMIN");
+
+    // La permission est **dédiée** : le `MANAGER` porte `management` et
+    // `cashClose`, mais pas `cashRegisters` (§14.4) : la console lui reste
+    // fermée.
+    expect(resolveAccess("/admin/registers", cashier)).toBe("forbidden");
+    expect(resolveAccess("/admin/registers", manager)).toBe("forbidden");
+    expect(resolveAccess("/admin/registers", admin)).toBe("allowed");
+
+    // L'ADMIN peut être privé de `cashRegisters` : la route se ferme sans
+    // redéploiement (matrice configurable, `FCT-115`).
+    const adminWithoutCashRegisters = defaultCapabilitiesFor("ADMIN").filter(
+      (capability) => capability !== "cashRegisters",
+    );
+
+    expect(resolveAccess("/admin/registers", adminWithoutCashRegisters)).toBe(
+      "forbidden",
+    );
+    expect(resolveAccess("/admin", adminWithoutCashRegisters)).toBe("allowed");
   });
 
   it("applique la frontière de segment (le préfixe ne capture pas un homonyme)", () => {

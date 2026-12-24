@@ -29,6 +29,7 @@ import type { Capability } from "@/server/auth/capabilities";
  * | Rapports de caisse | `/reports/shifts` | `reports` | `P3.5` ✅ |
  * | Utilisateurs / employés | `/admin/users` | `management` | `P1.6` ✅ |
  * | Permissions des rôles | `/admin/roles` | `users` | `P1.7` ✅ |
+ * | Caisses (console d'administration) | `/admin/registers` | `cashRegisters` | `P13.3` ✅ |
  * | Tableau de bord | `/analytics` | `reports` | `P4.3` ✅ |
  * | Dépenses | `/admin/expenses` | `management` | `P4.3` ✅ |
  *
@@ -116,6 +117,7 @@ export type ShellNavLabelKey =
   | "refunds"
   | "adminUsers"
   | "adminRoles"
+  | "adminRegisters"
   | "dashboard"
   | "expenses"
   | "auditLog"
@@ -242,6 +244,28 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     labelKey: "adminRoles",
     icon: "adminRoles",
     capability: "users",
+    group: "admin",
+  },
+  {
+    /*
+     * La **console des caisses** (`FCT-206`, `FCT-207`, sous-lot `P13.3`) :
+     * elle permet de créer, renommer, désactiver et réactiver les postes de
+     * travail de la boutique. Elle est protégée par la permission
+     * `cashRegisters` — le même rattachement que la route `/admin/registers`
+     * (§16.11). Elle rejoint le groupe `admin` : la barre de navigation basse
+     * (mobile) reste limitée à « Caisse / Stock / Dettes / Plus » (`UI-07`,
+     * `UI-08`).
+     *
+     * L'icône reprise est celle de la **session de caisse** (`cashSession`) :
+     * la table des icônes du shell (`src/components/shell/nav-icons.tsx`) est
+     * hors du dépôt de ce sous-lot, l'entrée ne peut donc pas réclamer une
+     * icône dédiée sans arbitrage de l'architecte.
+     */
+    id: "adminRegisters",
+    href: "/admin/registers",
+    labelKey: "adminRegisters",
+    icon: "cashSession",
+    capability: "cashRegisters",
     group: "admin",
   },
   {

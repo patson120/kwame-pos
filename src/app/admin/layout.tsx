@@ -15,9 +15,11 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
  *
  * La protection des routes `/admin/*` est assurée par le middleware
  * (`src/middleware.ts`, `FCT-105`, `FCT-116`, `SEC-05`) : le segment
- * `/admin` exige la permission « management » et `/admin/roles` la permission
- * « Gestion des utilisateurs » (`FCT-119`). Le `MANAGER` n'obtient de surcroît
- * **aucune** action de modification des comptes (`FCT-112`).
+ * `/admin` exige la permission « management », `/admin/roles` la permission
+ * « Gestion des utilisateurs » (`FCT-119`) et `/admin/registers` la
+ * permission « Gestion des caisses » (`cashRegisters`, `FCT-210`). Le
+ * `MANAGER` n'obtient de surcroît **aucune** action de modification des
+ * comptes (`FCT-112`).
  *
  * ## La restructuration (`P10.3`)
  *
@@ -60,6 +62,12 @@ export default async function AdminLayout({
           className="inline-flex min-h-touch items-center rounded-control border border-border-subtle bg-surface-1 px-4 py-2 type-label text-foreground transition-colors duration-fast ease-clay hover:bg-surface-2"
         >
           {tNav("adminRoles")}
+        </Link>
+        <Link
+          href="/admin/registers"
+          className="inline-flex min-h-touch items-center rounded-control border border-border-subtle bg-surface-1 px-4 py-2 type-label text-foreground transition-colors duration-fast ease-clay hover:bg-surface-2"
+        >
+          {tNav("adminRegisters")}
         </Link>
       </nav>
 
