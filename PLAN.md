@@ -1,7 +1,7 @@
 # PLAN.md — Plan de réalisation KWAMÉ POS Super-App
 
-> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **75 sous-lots** répartis
-> sur 12 phases, chacun validé explicitement avant de passer au suivant.
+> Plan d'exécution derived du CDC v2.32 (`CAHIER_DES_CHARGES.md` §16). **82 sous-lots** répartis
+> sur 13 phases, chacun validé explicitement avant de passer au suivant.
 > **Phase 12 prolongée le 22/12/2026** sur demande du chef de projet (« *je veux que cette modale
 > pour la remise et quantité soit centrée à l'écran avec un overlay en background* ») : **2**
 > sous-lots supplémentaires (`P12.3` · `P12.4`) — la modale de ligne cesse d'être un **popover
@@ -36,13 +36,13 @@
 | Agent | Rôle | Sous-lots | dont phase 7 | Exigences |
 | :--- | :--- | :---: | :---: | :---: |
 | `architecte` | Orchestration, arbitrage, contrôle conformité, gates, commits | **0** (les **48** sont livrés par les agents de phase ; `P8.5` est **co-piloté**) | — | 133 (transverse) |
-| `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | **8** | `P7.4` | 32 |
+| `p1-socle` | Socle technique, base de données, i18n, auth, PWA, gestion des utilisateurs, permissions de rôle | **9** | `P7.4` | 32 |
 | `p2-stock` | Inventaire, stock, lots FEFO, fournisseurs | **7** | `P7.1` · `P8.2` `P8.4` | 19 |
-| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | **14** | `P7.3` `P7.5` | 50 |
+| `p3-caisse` | Terminal POS, caisse, encaissement, shifts, rapports | **17** | `P7.3` `P7.5` | 50 |
 | `p4-client` | Clients, dettes, fidélité, dépenses, analytics | **9** | `P7.2` | 22 |
 | `p5-offline` | Offline, synchronisation, PWA runtime, Mode ENEO | **3** | — | 10 |
-| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **9** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
-| **Total** | — | **75** (48 + 10 en phase 9 + 7 en phase 10 + 4 en phase 11 + 6 en phase 12) | **10** | **133** |
+| `p6-recette` | Couverture, recette, durcissement, qualité, livraison | **10** | `P8.1` `P8.3` `P8.5` · `P9.7` `P9.8` | 120 (revue) |
+| **Total** | — | **82** (48 + 10 en phase 9 + 7 en phase 10 + 4 en phase 11 + 6 en phase 12 + 7 en phase 13) | **10** | **133** |
 
 > La **propriété des répertoires** (anti-conflit d'écriture) est définie dans `AGENTS.md` §5.
 
@@ -493,6 +493,54 @@ sur les **133** exigences et les **16** `AC` · [ ] **matrice de parité** compl
 la modale couvertes) · [ ] les **8** garde-fous à **0** · [ ] `npm test` verts / **0** échec ·
 [ ] campagne **46/46** verte · [ ] **0** régression · [ ] **6** défauts fonctionnels (`F1`→`F6`) corrigés
 et prouvés
+
+---
+
+### Phase 13 — Gestion des caisses (postes mobiles) · ouverte le 23/12/2026
+
+> **Ouverte le 23/12/2026** sur mandat du chef de projet : « *oui il faut ouvrir la gestion de la
+> caisse* », précisions : « *les caisses peuvent être des postes mobiles* ».
+>
+> **État mesuré par l'architecte** : le **modèle** sait déjà faire — `Register` (§12) porte
+> `name`, `isOpen`, `shifts`, `sales` ; une caisse ne peut porter qu'**un** shift ouvert
+> (`Register.isOpen`) ; `listRegisters()` existe ; `/pos/shift?register=<id>` **sélectionne** déjà
+> une caisse ; le **formulaire d'ouverture** porte déjà un **sélecteur** ; le **Rapport Z** affiche
+> déjà le **nom de la caisse**. Ce qui **manque** : **aucun écran d'administration** des caisses
+> (ni route, ni Server Action) — le seul moyen d'avoir une 2ᵉ caisse est une **insertion directe en
+> base** ; le **seed** ne crée que « Caisse 1 ». Aucune exigence du CDC ne le demande : c'est une
+> **fonctionnalité à créer**, pas un défaut de livraison.
+>
+> **Décisions de l'architecte** (à confirmer au point de validation de `P13.1`) :
+> ① **caisse = poste de travail, pas terminal** — une caisse **mobile** n'est **pas** attachée à un
+> appareil : la liaison est le **shift** (caisse × caissier × période) ; le choix de caisse est donc
+> **explicite** à l'ouverture, le **dernier choix** est mémorisé comme **simple commodité**
+> (jamais contraignante) ;
+> ② **désactivation, pas suppression** — une caisse portant un shift ouvert **ou** des ventes ne peut
+> **pas** être supprimée : elle est **désactivée** (elle reste visible dans l'historique et les
+> rapports, la traçabilité comptable ne peut pas être réécrite) ;
+> ③ **caisse désactivée = shift impossible** — garde-fou serveur, pas seulement d'interface ;
+> ④ **invariant existant conservé** — une caisse = un shift ouvert ; le **nom** est libre
+> (« Comptoir A », « Comptoir fruits »), l'unicité du nom est **exigée** ;
+> ⑤ **permission dédiée** `cashRegisters` dans la matrice rôle → permission (`FCT-115`) — gérer les
+> caisses n'est ni `cashClose` (ouvrir sa caisse) ni `management` (tout l'admin).
+>
+> **Aucun changement de schéma** : `Register` existe déjà (`prisma/schema.prisma:92`) — la phase est
+> **documentaire + applicative**, pas un changement de modèle.
+
+| ID | Intitulé | Agent | Dépendances | Statut |
+| :--- | :--- | :--- | :--- | :--- |
+| `P13.1` | **Cadrage & audit** : état réel chiffré (ce qui existe déjà, ce qui manque) · règle de nommage et d'unicité · règles de **désactivation** et de **suppression protégée** · impact **permission** (`cashRegisters`) et **matrice §14.4** · **projet d'amendement CDC `v2.33`** (nouvelles exigences `FCT-xxx`, **documentation seule**, **aucun** changement de schéma, **aucun** compteur d'exigences modifié) → `docs/GESTION_CAISSES.md` (**652** l.) + `.opencode/p131-cdc-v233-draft.md` (**359** l., **non appliqué**) | `p6-recette` (audit) + **architecte** (décisions) | `P12.4` ✅ | ✅ |
+| `P13.2` | **Schéma + domaine des caisses** (⚠️ *séquence corrigée par l'audit `P13.1`* : le code **précède** l'amendement CDC, sinon `quality:coverage` passe en erreur — l'univers des exigences est **dérivé du texte du CDC**) : `Register.isActive Boolean @default(true)` + `Register.name` **`@unique`** (**2** migrations, Prisma **v2.14 → v2.15**, **1 seule table** touchée — dépôt `prisma/**` : **architecte**) · Server Actions **créer / renommer / activer / désactiver** (`src/server/cash/registers.ts`) · **unicité** du nom · **suppression refusée** si shift ouvert **ou** ventes · **tracé `AuditLog`** (**4** actions : `REGISTER_CREATED` · `REGISTER_RENAMED` · `REGISTER_ACTIVATED` · `REGISTER_DEACTIVATED`) écrit **dans la transaction** (`SEC-01`) · garde-fou **serveur** « caisse désactivée ⇒ shift impossible » (code d'erreur **nouveau**) | `p3-caisse` (code) + **architecte** (schéma) | `P13.1` ✅ | ☐ |
+| `P13.3` | **Permission `cashRegisters` + écran `/admin/registers`** : nouvelle capacité dans le catalogue (⚠️ **2** tables `Record<Capability,…>` **exhaustives** ⇒ erreur TypeScript si on l'oublie) · **seed** (`prisma/seed.ts`) + **3** contrôles de `db:verify` (`scripts/verify-db.ts`) recalés — le `findFirstOrThrow` **non déterministe** dès 2 caisses · **route → permission** : `/admin/registers` **insérée avant** `/admin` (sinon `management` la rend inopérante) · **écran** : liste (nom · état · shift ouvert · volume de ventes) · création · renommage · activation / désactivation · **suppression non offerte** (règle = absence d'action, pas bouton gris) · entrée de navigation · locales (namespace `registers`, **parité striche** FR/EN) | `p1-socle` (+ **architecte** : `prisma/seed.ts` · `scripts/verify-db.ts`) | `P13.2` | ☐ | : liste des caisses (nom · état · shift ouvert · volume de ventes) · création · renommage · activation / désactivation · **suppression non offerte** (la règle est une **absence d'action**, pas un bouton gris) · permission `cashRegisters` (**matrice + middleware + contrôle serveur**) · entrée de navigation | `p1-socle` | `P13.3` | ☐ |
+| `P13.4` | **Caisse mobile côté POS** : choix **explicite** de la caisse à l'ouverture (**libellé** : « poste de travail », pas « terminal ») · **affichage permanent** de la caisse courante dans le shell (le caissier sait où il encaisse) · **mémorisation** du dernier choix (commodité, non contraignante) · **refus** d'ouvrir un shift sur une caisse désactivée (message explicite) · bascule de caisse possible **entre** deux shifts | `p3-caisse` | `P13.4` | ☐ |
+| `P13.5` | **Consolidation par caisse** : état des caisses pour l'admin (ouvert / fermé / désactivé · **CA encaissé** · nombre de shifts · dernier fond déclaré) · filtre **par caisse** dans l'historique des shifts · **aucune caisse masquée** dans l'historique (masquer une caisse qui a servi réécrirait l'historique à l'affichage) · **Rapport Z** inchangé (déjà nominatif) | `p3-caisse` | `P13.4` | ☐ |
+| `P13.6` | **Amendement CDC `v2.33` + couverture + recalage des compteurs** — **appliqué par l'architecte en même temps** que les **5** lignes de `docs/COUVERTURE.md` (**contrainte mesurée** : `quality:coverage` dérive l'univers du **texte** du CDC et exige **une ligne par exigence + des preuves existantes** ⇒ le CDC seul fait sortir le garde-fou en erreur) : **5** exigences nouvelles (`FCT-206`→`FCT-210`) · règle normative (désactivation vs suppression · unicité · trace · permission `cashRegisters` · garde-fou « désactivée ») · **1** ligne §14.4 (matrice de référence) · **1** ligne §16.11 (route → permission) · **1** colonne `P13` + **1** ligne `FCT` + **1** ligne `Total` dans la matrice §16.9 · **compteur global 133 → 138** (famille `FCT` **68 → 73**) · **version** (en-tête + historique + renvois) · **0** `AC` créé ou coché · **0** exigence supprimée ou modifiée | **architecte** (CDC) + `p6-recette` (couverture + compteurs) | `P13.5` | ☐ | : état des caisses pour l'admin (ouvert / fermé / désactivé · CA encaissé · nombre de shifts · último fond déclaré) · filtre **par caisse** dans l'historique des shifts · **Rapport Z** inchangé (déjà nominatif) | `p3-caisse` | `P13.5` | ☐ |
+| `P13.7` | **Preuves, garde-fous & documentation** : preuve dédiée (CRUD · unicité · suppression protégée · traçabilité · garde-fou « désactivée ») · garde-fou d'**inventaire d'actions** (les nouvelles actions d'audit doivent y être déclarées) · campagne **46/46** · guide caissier + guide admin (FR/EN) | `p6-recette` | `P13.6` | ☐ |
+
+**Gate P13** — ▶ **1/7 lots livrés** (`P13.1` ✅) — [ ] `tsc` **0** · `lint` **0** · build **OK** · [ ] `quality:a11y` **0** anomalie ·
+[ ] les **8** garde-fous à **0** · [ ] `npm test` verts / **0** échec · [ ] campagne **46/46** verte · [ ] `db:verify` **137/137** ·
+[ ] **0** régression sur les **133** exigences et les **16** `AC` (les **nouvelles** exigences sont **additionnelles** et dûment tracées) ·
+[ ] CDC **`v2.33`** ratifié et appliqué · [ ] **manipulation réelle** de 2 caisses en parallèle — **humain** (recette terrain)
 
 ---
 
