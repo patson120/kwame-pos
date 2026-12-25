@@ -4,11 +4,12 @@
 | :--- | :--- |
 | **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
 | **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.32 — §16.9 (matrice de couverture) |
-| **Périmètre** | **133 exigences** (univers extrait du CDC) |
-| **Date de recette** | 2026-11-26 |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.33 — §16.9 (matrice de couverture) |
+| **Périmètre** | **138 exigences** (univers extrait du CDC) |
+| **Date de recette** | 2026-11-26 — dernière mise à jour : **2026-12-25** (sous-lot `P13.6`) |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
+| **Mise à jour (phase 13 — `P13.6`)** | **2026-12-25 — couplage de la phase 13 (gestion des caisses — postes de travail)**, sous-lot **`P13.6`** (*couverture, garde-fou et compteurs*, agent `p6-recette`) : l'amendement **CDC `v2.33`** (« gestion des caisses — postes de travail », **appliqué et ratifié le 25/12/2026** par l'architecte) porte **5** exigences nouvelles (`FCT-206` → `FCT-210`) et fait passer le compteur global de **133** à **138** exigences (famille `FCT` **68 → 73**). Le **garde-fou** `npm run quality:coverage` (`scripts/check-coverage.ts`) est **durci** : la reconnaissance de la phase dans le tableau « Détail des exigences livrées par phase » du §16.9 passe de `P\d` à **`P\d{1,2}`** — une phase peut porter **deux** chiffres, et `P13` était **invisible** pour le garde-fou ; **preuve de discrimination mesurée** — *avant* : « §16.9 détail : **133** exigences énumérées par phase » et anomalie « **5** exigences du CDC ne sont pas énumérées dans le détail du §16.9 : `FCT-206` `FCT-207` `FCT-208` `FCT-209` `FCT-210` » ; *après* : « §16.9 détail : **138** exigences énumérées par phase » et **anomalie disparue**. Les **5** lignes de la matrice correspondant aux exigences nouvelles sont **ajoutées** (§ 18 — phase `P13`, statut `✅`, réserve `—`) ; chaque ligne cite des **fichiers existants** — le garde-fou échoue sur un chemin introuvable. La matrice passe à **138 exigences · 133 ✅ · 5 ⚠️ · 0 ❌** ; le compteur de **fichiers de preuve** cités passe de **198** à **204** (**204** présents, **0** introuvable). **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** restent **entières** ; les **re-mesures datées** des phases antérieures sont **conservées telles quelles** |
 | **Mise à jour (phase 12 — `P12.4`)** | **2026-12-23 — modale de ligne centrée**, sous-lot **`P12.4`** (*recalage des preuves & durcissement du garde-fou*, agent `p6-recette`) : la transformation `P12.3` (**modale centrée avec voile**, demandée par le chef de projet le 22/12/2026) avait **désaligné** les preuves — la règle de placement (`computePopoverPlacement`) est **morte**, le popover **ancré** n'existe plus. La preuve `src/lib/__tests__/p12-line-popover.test.ts` passe de **20** à **23** cas : le cas (i) — **renversement** — est **supprimé** (sans objet), le cas (h) est **réécrit** en cas **modal** (bornure `100dvh`, défilement interne, largeur bornée `max-w-lg`), les cas (m), (n), (p), (s) sont **recalés**, et **4** cas **modaux** s'ajoutent — (t) structure **frère** voile / couche / boîte · (u) `aria-modal="true"` **réel**, fond **inerte**, `overflow` bloqué **et** restauré · (v) `Échap` fermant, clic **dans** la boîte ≠ fermer, clic **sur** le voile = fermer · (w) focus entrant, piégé, rendu à la ligne. Le garde-fou `npm run quality:a11y` est **durci** : l'exigence `aria-modal` passe de `["aria-modal=\"false\"", "dialogue non modal"]` — satisfaite par une **mention de commentaire**, donc **faux vert** — à `["aria-modal=\"true\"", "dialogue modal"]`, **exigée dans la balise** qui porte `role="dialog"` (et non dans le fichier entier) ; **5** attributs sont désormais exigés dans cette balise. Les renvois de preuve sont recalés pour **`FCT-304`**, **`FCT-305`**, **`RG-009`**, **`RG-014`**, **`SEC-02`**, **`UI-07`**, **`UI-09`** et **`NFR-07`** : le compteur du garde-fou passe de **197** à **198** fichiers de preuve cités, **198** présents, **0** introuvable. **Aucun** seuil n'est relâché et **aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** restent **entières** ; une **réserve nouvelle** (`AN-P12.4-1` — rendu, clavier et piégeage effectif du focus de la modale centrée) est **consignée** dans `docs/RECETTE.md` § 4.17.5 et `docs/SIGNOFF.md` § 3.12 — elle est **humaine**, et **n'est pas simulée** |
 | **Mise à jour (phase 12)** | **2026-12-22 — passe finale de la phase 12**, sous-lot **`P12.2`** (*preuves & documentation de la modale de ligne*, agent `p6-recette`) : les **deux** preuves nouvelles `src/lib/__tests__/p12-line-popover.test.ts` (**20** cas — modale de ligne **fonctionnelle** : confirmation de l'application · validation locale de la remise · pas de quantité **adapté à l'unité** · suivi de la ligne au défilement · **bornure** dans la fenêtre · aides et états **annoncés** · **une seule** action primaire · **3** cas de garde-fou : relevé des **12** cibles, contrastes des surfaces, contrôle dédié câblé) et `src/lib/__tests__/p1-cart-line-discount-cap.test.ts` (**6** cas — **plafond de validité** de la remise de ligne : aucune voie — modale, swipe, ticket repris — ne produit de total de ligne **négatif**, **une seule** porte de garde dans le domaine, seuil de **10 %** et PIN Manager **inchangés**) sont désormais **citées** dans les colonnes « Preuve » des exigences **`FCT-305`**, **`RG-009`**, **`RG-014`** et **`NFR-07`** : le compteur du garde-fou passe de **195** à **197** fichiers de preuve cités, **197** présents, **0** introuvable. Le garde-fou `npm run quality:a11y` est **étendu** à la **modale de ligne** (`src/components/pos/cart-line-popover.tsx` — rendue dans un **portail**, hors du gabarit de l'écran) : elle est désormais **relevée par écran** (**12** cibles — **9** `Button` · **2** `Input` · **1** `textarea` — **12/12** conformes, **0** exemptée, **0** anomalie) et un **contrôle dédié** s'ajoute (cible **48 px**, contraste, clavier `+`/`−`, focus, bornure) ; les **4** paires de contraste des **surfaces réelles** de la modale sont **mesurées** dans les **deux** thèmes (**40** → **48** couples) ; **aucun** seuil n'est relâché. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** restent **entières** ; la **réserve de rendu** de la modale (portail, position, clavier — **non automatisable sans navigateur**) est **consignée** dans `docs/SIGNOFF.md` § 3.11 |
 | **Mise à jour** | **2026-12-21 — passe finale de la phase 11**, sous-lot **`P11.4`** (*preuves & documentation de la parité hors-ligne / en ligne*, agent `p6-recette`) : les **deux** preuves nouvelles `src/lib/__tests__/p11-parity-domain.test.ts` (**27** cas — domaine de la parité : indicateur à **trois** états, sonde de joignabilité, annonce de fin de synchronisation, historique local des refus, motifs de refus traduits, table des modes de correspondance) et `src/lib/__tests__/p11-parity-guard.test.ts` (**32** cas — code livré : repli de l'encaissement, onglets de paiement désactivés hors-ligne, message exact du PIN Manager, trois signaux exacts du catalogue local, squelette et état vide hors-ligne, tuile KPI alignée, toast de fin de synchronisation, indicateur honnête, dégradation des écrans de gestion, parité FR / EN) sont désormais **citées** dans les colonnes « Preuve » des exigences **`FCT-302`**, **`FCT-902`**, **`FCT-903`**, **`FCT-904`** et **`NFR-07`** : le compteur du garde-fou passe de **193** à **195** fichiers de preuve cités, **195** présents, **0** introuvable — *une preuve qui existe doit être citée : c'est la raison d'être de `npm run quality:coverage`*. Le garde-fou `npm run quality:a11y` est **étendu** à `src/components/offline/**` (**+10** cibles mesurées, **288** conformes sur **292**, **0** anomalie) et **2** contrôles **s'ajoutent** (couverture par dépôt · focus visible global) ; **aucun** seuil n'est relâché. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** restent **entières** ; le **risque résiduel d'idempotence** de la vente en ligne et l'écart `/analytics` (frontière d'erreur absente) sont **consigné** dans `docs/PARITE_HORS_LIGNE.md` § 0.4 et `docs/SIGNOFF.md` § 3.9 ; l'écart `AN-P11.2` (`/analytics` sans frontière d'erreur) a été **levé** dans la soirée du **2026-12-21** — la dégradation explicite porte désormais sur les **11 / 11** écrans de gestion. Mise à jour antérieure : **2026-12-20 — passe documentaire `p6-recette`**, sous-lot **`P10.5`** (*documentation & clôture de la phase 10*) : la preuve `src/lib/__tests__/design-system-contrast.test.ts` (**36** paires de contraste recalculées — **19** clair + **17** OLED — plus **12** alias de rôle et **5** surfaces OLED vérifiées inchangées) est désormais **citée** dans les colonnes « Preuve » des exigences **`UI-01`**, **`NFR-07`** et **`UI-09`** (§ 17) : le compteur du garde-fou passe de **192** à **193** fichiers de preuve cités, **193** présents, **0** introuvable — *une preuve qui existe doit être citée : c'est la raison d'être de `npm run quality:coverage`*. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`, `AC-13`) et la **réserve de validation perceptive** de la phase 10 restent **entières**. Mise à jour antérieure : **2026-12-20 — passe documentaire `p6-recette`** (*recalage des renvois de version du CDC*) : le CDC est passé en **`v2.32`** (« design system — claymorphic modernisé », § 4.3 — **ratifié et appliqué le 20/12/2026**) ; les **renvois de version** qui désignaient la **version courante** du CDC sont **recalés** sur `v2.32` ; les **mentions historiques** (`v2.29`, `v2.30`, `v2.31` — ratification des **12/12/2026** et **18/12/2026**, relevés datés du **12/12/2026**) sont **conservées telles quelles** ; une **note de ratification** est ajoutée à `docs/DESIGN_AUDIT.md` § 9. **Aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **133** exigences : **128 ✅** / **5 ⚠️** / **0 ❌**) — les **deux réserves de terrain restent entières**. Mise à jour antérieure : sous-lot **`P8.4`** — *traçabilité de la décomposition de carton* : les cellules « Preuve » des exigences **`SEC-01`**, **`FCT-503`** et **`RG-002`** citent désormais la preuve `src/lib/__tests__/p84-pack-breakdown-proof.test.ts` (**6/6**, `P84_HTTP_PROOF=1`) et l'action d'audit **`STOCK_PACK_BREAKDOWN`** (§ 16) ; la **répartition** de l'inventaire anti-fraude passe de **40 ✅ · 1 ⚠️ · 0 ❌** à **41 ✅ · 0 ⚠️ · 0 ❌** (`docs/DURCISSEMENT.md` § 2). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **190** à **192**. Mise à jour antérieure : sous-lot **`P8.3`** — *audit du manifeste d'actions partagé* : **index** du nouvel audit (§ 15) et **cellules de preuve** complétées pour **`SEC-01`**, **`SEC-04`** et **`NFR-05`** (`scripts/audit-action-manifest.ts`, `tests/p83-action-manifest-http.test.ts` — **6/6**, `docs/MANIFESTE_ACTIONS.md`). **Aucun verdict n'est modifié** : la matrice reste à **133 exigences · 128 ✅ · 5 ⚠️ · 0 ❌** ; seul le compteur de **fichiers de preuve** cités passe de **187** à **190**. |
@@ -22,7 +23,7 @@
 
 ## 1. Méthode de recette
 
-1. **Univers des exigences** — les 133 identifiants sont extraits du CDC par
+1. **Univers des exigences** — les 138 identifiants sont extraits du CDC par
    `scripts/check-coverage.ts`, **plages déplieries** : `FCT-101`…`FCT-106`
    (poubelle U+2026) et `FCT-107`→`FCT-113` (flèche U+2192).
 2. **Preuves rejouées** — **36 fichiers de preuve** ont été rejoués **une par
@@ -38,6 +39,22 @@
    ignorés).
 4. **Statut binaire** — `✅` couvert · `⚠️` couvert **avec réserve nommée** ·
    `❌` non couvert (**0 attendu**).
+
+> **Relevé du jour — 2026-12-25** (couverture, garde-fou et compteurs de la
+> phase 13, sous-lot `P13.6`) : `npm test` → **1 592** verts · **0** échec ·
+> **249** ignorés · **1 841** tests · **109** fichiers passés + **39** fichiers
+> de preuve volontairement ignorés (preuves HTTP et mesures opt-in — faute de
+> variable d'environnement). `npm run db:verify` → **138/138**. `npm run
+> quality:coverage` → **0** anomalie — **138** exigences (**133 ✅ / 5 ⚠️ /
+> 0 ❌**), **§16.9 détail : 138**, **138** lignes, **138** exigences
+> distinctes, **204** fichiers de preuve cités, **204** présents, **0**
+> introuvable. `npm run quality:all` → **exit 0** sur les **huit** garde-fous
+> (`quality:todos` **0** occurrence · `quality:coverage` **0** anomalie ·
+> `quality:security` **0** anomalie · `quality:a11y` **0** anomalie — **334**
+> cibles relevées, **327** conformes · `quality:code` **0** anomalie ·
+> `quality:deadcode` **0** code mort · `quality:docs` **0** anomalie — **27**
+> routes servies / **27** documentées · `quality:actions` **0** anomalie).
+> Les **16** `AC` (**14 ✅ / 2 ⚠️ / 0 ❌**) sont **inchangés**.
 
 > **Relevé du jour — 2026-12-23** (modale de ligne centrée, sous-lot
 > `P12.4`) : `npm test` → **1 564** verts · **0** échec · **248** ignorés ·
@@ -97,8 +114,8 @@
 | **§16.9 « Détail des exigences livrées par phase »** | La ligne **P1** énumérait `FCT-101`…`FCT-106` **seulement** : les **13** exigences `FCT-107` → `FCT-119` (gestion des utilisateurs `FCT-107`→`FCT-113`, permissions de rôle `FCT-114`→`FCT-119`) **n'y figuraient pas**. |
 | **Corollaire** | Le tableau de synthèse du §16.9 affichait `FCT` = **55** (au lieu de **68**) et `P1` = **37** (au lieu de **32**) : ses totaux de famille et de phase ne correspondaient pas à son propre total général de **133**. |
 | **Référence exacte** | Les 13 exigences sont bien des exigences de la **phase 1** : CDC **§16.3**, livrables **1.11** (`FCT-107`→`FCT-113`) et **1.12** (`FCT-114`→`FCT-119`). |
-| **Décision de recette** | L'univers retenu est l'**ensemble des identifiants présents dans le CDC** : **133**. Les 13 exigences absentes du détail du §16.9 sont **quand même couvertes** ci-dessous (phase **P1**, §16.3). |
-| **Suite donnée** | **CDC v2.27** (amendement documentaire appliqué par l'architecte, **26/11/2026**) : famille `FCT` **55 → 68**, `P1` **6 → 19**, total par phase `P1` **37 → 32** (32 + 19 + 50 + 22 + 10 = **133**), détail de la phase `P1` complété par `FCT-107`…`FCT-119`, **note de comptage** explicite. Le garde-fou `npm run quality:coverage` vérifie désormais cette cohérence à chaque exécution : « §16.9 détail : 133 exigences énumérées par phase » et **0 anomalie**. |
+| **Décision de recette** | L'univers retenu est l'**ensemble des identifiants présents dans le CDC** : **133** à la date du constat, **138** aujourd'hui (amendement `v2.33`). Les 13 exigences absentes du détail du §16.9 sont **quand même couvertes** ci-dessous (phase **P1**, §16.3). |
+| **Suite donnée** | **CDC v2.27** (amendement documentaire appliqué par l'architecte, **26/11/2026**) : famille `FCT` **55 → 68**, `P1` **6 → 19**, total par phase `P1` **37 → 32** (32 + 19 + 50 + 22 + 10 = **133**), détail de la phase `P1` complété par `FCT-107`…`FCT-119`, **note de comptage** explicite. Le garde-fou `npm run quality:coverage` vérifie désormais cette cohérence à chaque exécution : « §16.9 détail : **138** exigences énumérées par phase » et **0 anomalie** (à la date du constat `v2.27` : « §16.9 détail : 133 » ; l'écart de **5** exigences vient de l'amendement **`v2.33`** — phase **`P13`** — dont la ligne de détail était **invisible** pour le garde-fou, dont la reconnaissance de phase a été **durcie** : `P\d` → **`P\d{1,2}`** — voir § 18). |
 
 ## 3. Format de la matrice (lu par le garde-fou)
 
@@ -129,7 +146,8 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | **P3** — Caisse, encaissement, tickets, reçus, remboursements | 50 | 48 | 2 | 0 |
 | **P4** — Clients, dettes, fidélité, dépenses, dashboard | 22 | 22 | 0 | 0 |
 | **P5** — Hors-ligne, PWA, Mode ENEO | 10 | 7 | 3 | 0 |
-| **Total** | **133** | **128** | **5** | **0** |
+| **P13** — Référentiel des caisses (postes de travail) | 5 | 5 | 0 | 0 |
+| **Total** | **138** | **133** | **5** | **0** |
 
 > **5 exigences avec réserve** : `NFR-01` · `CTX-08` (P3 — mesure des 60 FPS
 > sur smartphone réel) · `FCT-901` · `FCT-902` · `NFR-02` (P5 — installation
@@ -324,11 +342,11 @@ Sortie attendue :
 
 ```text
 quality:coverage — matrice de couverture des exigences
-  CDC (§16.9)          : 133 exigences
-  §16.9 détail         : 133 exigences énumérées par phase
-  docs/COUVERTURE.md    : 133 lignes, 133 exigences distinctes
-  Statuts              : ✅ 128 · ⚠️ 5 · ❌ 0
-  Fichiers de preuve   : 193 cités, 193 présents, 0 introuvables
+  CDC (§16.9)          : 138 exigences
+  §16.9 détail         : 138 exigences énumérées par phase
+  docs/COUVERTURE.md    : 138 lignes, 138 exigences distinctes
+  Statuts              : ✅ 133 · ⚠️ 5 · ❌ 0
+  Fichiers de preuve   : 204 cités, 204 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.
 ```
 
@@ -558,3 +576,37 @@ npm run quality:a11y
 > **mesure désormais** dans les **deux** thèmes — **20** paires par thème,
 > **40** mesures, **0** anomalie. L'écart `AN-P10.4-1` est **levé**
 > (`docs/ACCESSIBILITE.md` § 8, `docs/RECETTE.md` § 4.14).
+
+---
+
+## 18. Phase 13 — Référentiel des caisses (postes de travail) (5)
+
+> **Ce que ce § consigne.** L'amendement **CDC `v2.33`** (« gestion des
+> caisses — postes de travail », § 6.4 · § 12 · § 14.2 · § 14.4 · § 16.9 ·
+> § 16.11 — **appliqué et ratifié le 25/12/2026** par l'architecte) crée
+> **5** exigences : `FCT-206` → `FCT-210`. Elles sont livrées par les
+> sous-lots `P13.1` → `P13.5` et **routées** ci-dessous vers une preuve
+> existante et un écran livré.
+>
+> **Le garde-fou ne les voyait pas.** Le tableau « Détail des exigences
+> livrées par phase » du § 16.9 identifie les phases par `**P<n>**` : la
+> reconnaissance limitée à **un** chiffre (`P\d`) rendait la ligne **`P13`**
+> — **deux** chiffres — **invisible**. Les **5** exigences étaient donc
+> signalées « *ne sont pas énumérées dans le détail du §16.9* », et le
+> compteur « §16.9 détail » restait à **133**. La reconnaissance passe à
+> **`P\d{1,2}`** (`scripts/check-coverage.ts` — fonction `extractPhaseMap`) :
+> le compteur « §16.9 détail » passe à **138** et l'anomalie **disparaît**.
+> *Preuve de discrimination — avant / après : voir l'en-tête de ce document.*
+>
+> **Aucun statut de réserve n'est ouvert** : les **5** exigences sont `✅`.
+> La matrice passe à **138 exigences · 133 ✅ · 5 ⚠️ · 0 ❌** ; les **16**
+> `AC` restent à **14 ✅ / 2 ⚠️ / 0 ❌** et les **deux** réserves de terrain
+> (`AC-01`, `AC-13`) **restent entières**.
+
+| ID | Phase | Preuve | Écran | Statut | Réserve |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `FCT-206` | P13 | `src/lib/__tests__/p135-register-consolidation.test.ts` — cas (a) : la console renvoie **toutes** les caisses, désactivées comprises ; cas (h) : la vue de console est **complète** et **typée** (contrat de l'écran) ; `src/lib/__tests__/p132-register-service.test.ts` — cas (a) : crée une caisse **active** et **fermée**, et la trace ; cas (b) : refuse un nom **vide**, sans créer ni caisse ni trace ; cas (c) : refuse un nom **déjà pris** (unicité vérifiée en transaction) | `src/components/admin/register-admin.tsx` | ✅ | — |
+| `FCT-207` | P13 | `src/lib/__tests__/p132-register-service.test.ts` — cas (f) : désactive une caisse (motif **obligatoire**, trace motivée) ; cas (g) : la caisse désactivée **reste visible** mais **quitte le sélecteur** ; cas (j) : la réactivation est **tracée** et la réactivation superflue est refusée ; cas (l) : **n'expose aucune suppression de caisse** | `src/components/admin/register-admin.tsx` | ✅ | — |
+| `FCT-208` | P13 | `src/lib/__tests__/p132-register-service.test.ts` — cas (k) : refuse l'ouverture d'un shift sur une caisse **désactivée**, dans la **transaction d'ouverture** (le libellé du cas renvoie à `FCT-207` — même comportement, exigence voisine) ; `src/lib/__tests__/p35-scenario-proof.test.ts` — cas (b) : refuse une seconde ouverture sur la même caisse (garde de la transaction d'ouverture) | `src/app/(pos)/pos/shift/page.tsx` | ✅ | — |
+| `FCT-209` | P13 | `src/lib/__tests__/p132-register-service.test.ts` — cas (a) création, (d) renommage (ancien nom tracé), (f) désactivation (motif), (j) réactivation : chaque opération écrit **une** trace `AuditLog` ; `src/server/cash/audit.ts` — actions `REGISTER_CREATED` · `REGISTER_RENAMED` · `REGISTER_DEACTIVATED` · `REGISTER_REACTIVATED`, détail en **liste blanche** | `src/app/admin/registers/page.tsx` | ✅ | — |
+| `FCT-210` | P13 | `src/lib/__tests__/auth-permissions.test.ts` — « rattache la console des caisses à `cashRegisters` » et reproduit la **matrice de référence** du CDC § 14.4 (l'`ADMIN` seul par défaut) ; `src/server/auth/permissions.ts` — permission **dédiée** `cashRegisters`, règle de routage `/admin/registers` → `cashRegisters` (§ 16.11) | `src/app/admin/registers/page.tsx` | ✅ | — |

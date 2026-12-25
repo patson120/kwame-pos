@@ -9,6 +9,7 @@
 | **Re-mesure** | 2026-11-30 (`P6.4`) — 4 exécutions par mesure, **§ 2.4** ; la mesure de référence reste celle du `P6.2` |
 | **Recetteur** | Agent `p6-recette` |
 | **Règle appliquée** | **Mesuré, pas estimé** (`D2`) : un chiffre non mesuré est un chiffre inventé |
+| **État courant de la couverture** | **138** exigences (**133 ✅** · **5 ⚠️** · **0 ❌**) — amendement **CDC `v2.33`** (« gestion des caisses — postes de travail », **appliqué et ratifié le 25/12/2026**) ; garde-fou `npm run quality:coverage` → **0** anomalie, **§16.9 détail : 138** |
 
 ---
 

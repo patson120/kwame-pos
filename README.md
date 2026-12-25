@@ -9,10 +9,10 @@
 | :--- | :--- |
 | **Projet** | Kwamé POS Super-App |
 | **Version applicative** | 1.0.0 (`package.json`) |
-| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.32** consolidée |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.33** consolidée |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
-| **Couverture des exigences** | **133 / 133** exigences routées vers une preuve — **128** ✅ · **5** ⚠️ · **0** ❌ |
+| **Couverture des exigences** | **138 / 138** exigences routées vers une preuve — **133** ✅ · **5** ⚠️ · **0** ❌ |
 | **Pile** | Next.js 16.4.6 (App Router) · React 19.3.1 · TypeScript strict · Prisma 5 · PostgreSQL 16 embarqué · Dexie · Serwist · next-intl |
 | **Design system** | « claymorphic modernisé » (`CDC v2.32` § 4.3) — **6** plans de surfaces · **3** élévations · **6** rôles typographiques · **5** rayons · **3** durées · **2** densités · **5** patterns — voir [§ 7](#7-le-design-system--claymorphic-modernisé) |
 
@@ -216,7 +216,7 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | Commande | Ce qu'il contrôle |
 | :--- | :--- |
 | `npm run quality:todos` | **Zéro** marqueur de chantier dans le code livré (`NFR-05`, `AC-14`) |
-| `npm run quality:coverage` | Les **133** exigences du CDC sont routées vers une preuve, et chaque fichier cité existe |
+| `npm run quality:coverage` | Les **138** exigences du CDC sont routées vers une preuve, et chaque fichier cité existe |
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
@@ -437,7 +437,7 @@ les classe en **dette** à traiter hors fenêtre de migration.
 | :--- | :--- |
 | [Journal de recette](docs/RECETTE.md) | L'état des **16** critères `AC-01` → `AC-16`, la preuve rejouée pour chacun, les anomalies constatées et les réserves à lever |
 | [Protocole de recette terrain](docs/RECETTE_TERRAIN.md) | La grille **exécutable** à faire remplir sur un poste réel pour produire la preuve des **2** réserves de terrain (`AC-01` geste humain d'une vente · `AC-13` installation PWA et lancement hors-ligne sur Android) |
-| [Matrice de couverture](docs/COUVERTURE.md) | Les **133** exigences du CDC, chacune routée vers un fichier de test, une preuve HTTP ou une démonstration de phase |
+| [Matrice de couverture](docs/COUVERTURE.md) | Les **138** exigences du CDC, chacune routée vers un fichier de test, une preuve HTTP ou une démonstration de phase |
 | [Durcissement](docs/DURCISSEMENT.md) | L'inventaire des **actions sensibles** et de leurs traces d'audit, et le garde-fou `quality:security` |
 | [Manifeste d'actions](docs/MANIFESTE_ACTIONS.md) | L'audit du **manifeste d'actions partagé** : les **35** composants clients qui exposent un module `"use server"`, les **59** actions concernées, et la preuve que chacune relit session et permission côté serveur |
 | [Performance](docs/PERFORMANCE.md) | Les **mesures** de performance : ajout au panier, recherche sur 1 000 produits, cycle serveur d'une vente — et ce qui n'est pas mesurable ici |

@@ -146,7 +146,7 @@ réparties sur **12** fichiers de `src/**` (2 tests inclus) — la production en
 > **favorable** : la gestion des shifts est **incluse**, et l'exclusion «
 > multi-boutiques » ne dit rien des multi-postes. **Point à trancher** : si le
 > chef de projet a en tête un § 3.3 → § 3.14 dans une version antérieure du CDC,
-> il n'est pas dans le document en vigueur (**v2.32**).
+> il n'est pas dans le document en vigueur (**v2.33**).
 
 ### 1.5 La question « le CDC exige-t-il déjà cela ? » — réponse mesurée
 
@@ -314,7 +314,7 @@ le CDC** : il est **dérivé**. Voici la chaîne exacte.
 | :---: | :--- | :--- |
 | 1 | `collectIds(cdc)` — `scripts/check-coverage.ts:128-145` | le **CDC entier** est lu ; les plages `FCT-101`…`FCT-106` (poubelle `…`) et `FCT-107`→`FCT-119` (flèche `→`) sont **dépliées** (`RANGE_PATTERN`, `:82-85`) ; le reste est capturé par `ID_PATTERN` (`:76`) |
 | 2 | `collectIds` | **tout identifiant** `RG-`/`FCT-`/`NFR-`/`UI-`/`I18N-`/`SEC-`/`CTX-` rencontré **n'importe où** dans le CDC — y compris dans l'**historique des révisions** — entre dans l'univers |
-| 3 | `extractPhaseMap(cdc)` — `:153-176` | le tableau « Détail des exigences livrées par phase » du `§16.9` est parsé (regex `^\|\s*\*\*(P\d)\*\*\s*\|`) pour associer chaque exigence à une phase |
+| 3 | `extractPhaseMap(cdc)` — `:153-186` | le tableau « Détail des exigences livrées par phase » du `§16.9` est parsé (regex `^\|\s*\*\*(P\d{1,2})\*\*\s*\|` — **une phase peut porter deux chiffres** : `P13`) pour associer chaque exigence à une phase |
 | 4 | `parseMatrix(matrix)` — `:185-238` | les lignes `| \`ID\` | …` de `docs/COUVERTURE.md` sont lues (colonnes : ID, Phase, Preuve, Écran, Statut, Réserve) |
 | 5 | contrôle de couverture — `:327-334` | **toute** exigence de l'univers CDC doit avoir **une** ligne dans `docs/COUVERTURE.md` → sinon **échec** (`exit 1`) |
 | 6 | contrôle de doublon — `:316-322` | deux lignes pour la même ID → **échec** |
@@ -364,6 +364,25 @@ le CDC** : il est **dérivé**. Voici la chaîne exacte.
 > ci-dessus (« **137** (ou **138+** si un contrôle est ajouté) ») est donc
 > **confirmée** : c'est bien le cas « **138+** », à **138**. Le runner de campagne
 > `scripts/replay-proofs.sh` a été recalé en conséquence (`EXPECTED_DB_CHECKS=138`).
+
+> **Note de réalisation — 25/12/2026 (sous-lot `P13.6`, agent `p6-recette`).**
+> L'amendement **`v2.33`** est **appliqué et ratifié** (25/12/2026) : le
+> tableau « Le delta exact » ci-dessus est **vérifié par la mesure**. Le
+> garde-fou `npm run quality:coverage` est **durci** au passage — la
+> reconnaissance de la phase dans le détail du § 16.9 passe de `P\d` à
+> **`P\d{1,2}`** (`scripts/check-coverage.ts`, fonction `extractPhaseMap`) :
+> **une phase peut porter deux chiffres**, et `P13` était **invisible** pour
+> le garde-fou. **Preuve de discrimination (avant → après)** :
+> « §16.9 détail : **133** » + anomalie « *5 exigences du CDC ne sont pas
+> énumérées dans le détail du §16.9 : `FCT-206` `FCT-207` `FCT-208`
+> `FCT-209` `FCT-210`* » → « §16.9 détail : **138** », anomalie **disparue**.
+> Mesures du jour : « CDC (§16.9) : **138** », « §16.9 détail : **138** »,
+> « docs/COUVERTURE.md : **138** lignes, **138** exigences distinctes »,
+> « Statuts : ✅ **133** · ⚠️ **5** · ❌ **0** », « Fichiers de preuve : **204**
+> cités, **204** présents, **0** introuvables », **0 anomalie**. Les **5**
+> lignes sont dans `docs/COUVERTURE.md` § 18 (phase `P13`, `✅`, réserve `—`).
+> `db:verify` : **138/138**. `npm run quality:all` : **exit 0** sur les
+> **huit** garde-fous.
 
 > **Piège à éviter (mesuré).** `RANGE_PATTERN` (`scripts/check-coverage.ts:82-85`)
 > déplie **toute** plage `X-111`…`X-999` écrite dans le CDC. Il est donc
@@ -688,8 +707,18 @@ cinq décisions :
 > sont dans `docs/RECETTE.md` (§ 4.19 et § 5.7) ; le dossier de sign-off porte
 > la même re-mesure dans `docs/SIGNOFF.md` (§ 3.14 et § 5.1).
 >
-> **Ce qui reste en réserve.** Les **5** exigences `FCT-206`…`FCT-210` ne
+> **Ce qui reste en réserve.** ~~Les **5** exigences `FCT-206`…`FCT-210` ne
 > sont **pas encore** dans le CDC en vigueur : le projet d'amendement `v2.33`
 > reste **non ratifié** (ratification humaine requise). Le compteur global des
 > exigences reste donc à **133** tant que l'amendement n'est pas appliqué —
-> aucune exigence ni aucun critère n'est modifié par cette note.
+> aucune exigence ni aucun critère n'est modifié par cette note.~~
+> → **CLOS le 25/12/2026** (sous-lot **`P13.6`**, agent `p6-recette`) : l'amendement
+> **`v2.33`** (« gestion des caisses — postes de travail ») est **appliqué et
+> ratifié** par l'architecte ; les **5** exigences `FCT-206`…`FCT-210` sont
+> **dans** le CDC en vigueur et **routées** dans `docs/COUVERTURE.md` (§ 18,
+> phase `P13`, statut `✅`) ; le compteur global passe à **138** exigences
+> (**133 ✅ / 5 ⚠️ / 0 ❌**) ; `db:verify` est à **138/138** et
+> `npm run quality:coverage` à **0 anomalie** (**138** exigences, **§16.9
+> détail : 138**). La **réserve documentaire** qui portait ici est **levée** ;
+> les **deux** réserves de **terrain** (`AC-01`, `AC-13`) restent **entières**
+> et **aucun** verdict d'exigence ni de critère n'est modifié.

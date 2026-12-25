@@ -1027,7 +1027,7 @@ dans le [dossier de sign-off](SIGNOFF.md).
 | :--- | :--- |
 | Gestes du caissier | [Guide du caissier (FR)](GUIDE_CAISSIER_FR.md) · [Guide du caissier (EN)](GUIDE_CAISSIER_EN.md) |
 | État de la recette et preuves | [Journal de recette](RECETTE.md) |
-| Couverture des 133 exigences | [Matrice de couverture](COUVERTURE.md) |
+| Couverture des 138 exigences | [Matrice de couverture](COUVERTURE.md) |
 | Actions sensibles et journal append-only | [Durcissement](DURCISSEMENT.md) |
 | Mesures de performance | [Performance](PERFORMANCE.md) |
 | Cibles tactiles et contrastes | [Accessibilité](ACCESSIBILITE.md) |

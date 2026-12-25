@@ -5,6 +5,31 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 18** — établie le **2026-12-25** par le sous-lot **`P13.6`**
+> (*couverture, garde-fou et compteurs*, agent `p6-recette`) : l'amendement **CDC
+> `v2.33`** (« gestion des caisses — postes de travail », **appliqué et ratifié le
+> 25/12/2026** par l'architecte) crée **5** exigences (`FCT-206` → `FCT-210`) et
+> fait passer le compteur global de **133** à **138** exigences (famille `FCT`
+> **68 → 73**). Le **garde-fou** `npm run quality:coverage`
+> (`scripts/check-coverage.ts`) est **durci** : la reconnaissance de la phase dans
+> le tableau « Détail des exigences livrées par phase » du § 16.9 passe de `P\d`
+> à **`P\d{1,2}`** — **une phase peut porter deux chiffres** (`P13`), qui était
+> **invisible** pour le garde-fou ; **preuve de discrimination mesurée** — *avant* :
+> « §16.9 détail : **133** exigences énumérées par phase » + anomalie « **5**
+> exigences du CDC ne sont pas énumérées dans le détail du §16.9 : `FCT-206`
+> `FCT-207` `FCT-208` `FCT-209` `FCT-210` » ; *après* : « §16.9 détail : **138** »,
+> anomalie **disparue**. Les **5** lignes de la matrice sont **ajoutées**
+> (`docs/COUVERTURE.md` § 18 — phase `P13`, `✅`, réserve `—`) : la couverture
+> passe à **138 exigences · 133 ✅ · 5 ⚠️ · 0 ❌** et le compteur de **fichiers de
+> preuve** cités passe de **198** à **204** (**204** présents, **0** introuvable) ;
+> `npm run db:verify` → **138/138** ; `npm run quality:all` → **exit 0** sur les
+> **huit** garde-fous ; `npm run quality:docs` → **0** anomalie ; `npm test` →
+> **1 592** verts / **0** échec. **Aucun** verdict n'est modifié (**16** `AC` :
+> **14 ✅** / **2 ⚠️** / **0 ❌**) — les **deux** réserves de terrain (`AC-01`,
+> `AC-13`) et la **revue perceptive** de la phase 10 **restent entières** ; les
+> **re-mesures datées** des révisions antérieures sont **conservées telles
+> quelles**.
+>
 > **Révision 17** — établie le **2026-12-25** par la passe de **clôture de
 > réserve** (agent `p6-recette`) : la réserve **`AN-P13.3-1`** est
 > **clôturée** (`docs/RECETTE.md` § 6). **Cause** : la preuve
@@ -540,7 +565,7 @@ alors imprimée, avec le contrôle, le fichier, la ligne et l'extrait).
 
 ```bash
 npm run quality:todos      # 3 marqueurs de chantier — délégué par quality:code
-npm run quality:coverage   # 133 exigences, 198 preuves
+npm run quality:coverage   # 138 exigences, 204 preuves
 npm run quality:security   # journal append-only, inventaire d'audit
 npm run quality:a11y       # cibles tactiles, contrastes AA
 npm run quality:code       # garde-fou élargi (7 contrôles)
@@ -588,12 +613,12 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **133** exigences · ✅ **128** · ⚠️ **5** · ❌ **0** · **198** preuves vérifiées | **0** |
+| Couverture des exigences | `quality:coverage` | **138** exigences · ✅ **133** · ⚠️ **5** · ❌ **0** · **204** preuves vérifiées | **0** |
 | Sécurité | `quality:security` | **446** modules · **63** Server Actions (**42** en écriture · **21** en lecture) · **55** sites d'écriture d'audit · **50** actions d'audit distinctes · inventaire **45** lignes (**45 ✅ · 0 ⚠️ · 0 ❌**) — **re-mesuré le 2026-12-25** (sous-lot `P13.5` : **444 → 446** modules analysés, l'écart portant sur la consolidation livrée ; **444** modules au relevé `P13.3`) | **0** |
 | Accessibilité | `quality:a11y` | **7** répertoires · **334** cibles interactives relevées (**292 → 334**) · **327** conformes (**288 → 327**) · **48/48** couples de couleur ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **`/admin/registers` : 11** cibles · **0** anomalie — **re-mesuré le 2026-12-24** (sous-lot `P13.3` : le périmètre est étendu à `src/components/admin`, l'écran est **relevé par écran** et le dépôt est sous **contrôle de couverture**) | **0** |
 | Qualité élargie | `quality:code` | **657** fichiers parcourus · **621** fichiers de code · **7** contrôles | **0** |
 | Code mort | `quality:deadcode` | **612** modules · **2 054** exports · **525** exports sans consommateur · **127** exports superflus · **398** types par convention | **0** |
-| Documentation | `quality:docs` | **5** documents de livraison · **19** documents analysés · **27** routes servies · **25** routes citées · **783** commandes vérifiées · **845** clés i18n · **67** titres par guide · **168** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-25** (sous-lot `P13.5` : le § 12 du guide admin est **recalé** sur la console de consolidation — les **commandes** passent de **748** à **783** (**+35**, renvois de la passe), les **clés i18n** de **816** à **845** (**+29** : le § 12 cite désormais les clés réelles `registers.state.*` et les quatre informations de la consolidation), les **liens** de **167** à **168** (**+1**, ancre du nouveau § 12.2) ; les **routes** (**27** servies · **27** documentées · **25** citées), les **documents analysés** (**19**) et les **titres** (**67**) sont **inchangés**) ; relevé précédent (**2026-12-24**, sous-lot `P13.3` : la route **`/admin/registers`** est désormais **documentée** (`docs/GUIDE_ADMIN.md` § 12) — les **routes** passent de **26** à **27** servies (**27** documentées : `D5` à **0** anomalie) et de **24** à **25** citées ; les **commandes** passent de **717** à **748** (**+31**) ; les **clés i18n** passent de **788** à **816** (**+28**, le § 12 du guide cite les clés du namespace `registers`) ; les **liens** passent de **165** à **167** (**+2**) ; les **documents analysés** (**19**) et les **titres** (**67**) sont **inchangés**. Le relevé précédent (**2026-12-24**, sous-lot `P13.2`) : le compteur des **commandes** citées est le **seul** compteur de ce tableau qui bouge avec la documentation — la passe précédente (**2026-12-21**, *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) puis à **640** (**+49**, phase 12) puis à **688** (**+48**, phase 12 — `P12.4`) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** passent de **18** à **19** (**+1**, phase 13) et les **routes** (**24** citées · **26** documentées) sont **inchangées** ; les **clés i18n** passent de **678** à **788** (**+110**, phase 12 — la section « Modifier une ligne » cite les clés de la modale) ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) puis à **67** (**+9**, phase 12 — § 6.6 et ses **8** sous-sections, dans les **deux** guides) | **0** |
+| Documentation | `quality:docs` | **5** documents de livraison · **19** documents analysés · **27** routes servies · **25** routes citées · **834** commandes vérifiées · **845** clés i18n · **67** titres par guide · **168** liens vérifiés · **6** contrôles — **re-mesuré le 2026-12-25** (sous-lot `P13.5` : le § 12 du guide admin est **recalé** sur la console de consolidation — les **commandes** passent de **748** à **783** (**+35**, renvois de la passe), les **clés i18n** de **816** à **845** (**+29** : le § 12 cite désormais les clés réelles `registers.state.*` et les quatre informations de la consolidation), les **liens** de **167** à **168** (**+1**, ancre du nouveau § 12.2) ; les **routes** (**27** servies · **27** documentées · **25** citées), les **documents analysés** (**19**) et les **titres** (**67**) sont **inchangés**) ; relevé précédent (**2026-12-24**, sous-lot `P13.3` : la route **`/admin/registers`** est désormais **documentée** (`docs/GUIDE_ADMIN.md` § 12) — les **routes** passent de **26** à **27** servies (**27** documentées : `D5` à **0** anomalie) et de **24** à **25** citées ; les **commandes** passent de **717** à **748** (**+31**) ; les **clés i18n** passent de **788** à **816** (**+28**, le § 12 du guide cite les clés du namespace `registers`) ; les **liens** passent de **165** à **167** (**+2**) ; les **documents analysés** (**19**) et les **titres** (**67**) sont **inchangés**. Le relevé précédent (**2026-12-24**, sous-lot `P13.2`) : le compteur des **commandes** citées est le **seul** compteur de ce tableau qui bouge avec la documentation — la passe précédente (**2026-12-21**, *correction des **deux** paires de contraste*) : les **commandes** passent de **435** à **453** (**+18**, relevé `P10.4`) puis à **476** (**+41**, relevé `P10.5`) puis à **519** (**+43**, même date) puis à **591** (**+72**, phase 11) puis à **640** (**+49**, phase 12) puis à **688** (**+48**, phase 12 — `P12.4`) ; les **liens** passent de **147** à **153** (**+6**) puis à **165** (**+12**, phase 11) ; les **documents analysés** passent de **18** à **19** (**+1**, phase 13) et les **routes** (**24** citées · **26** documentées) sont **inchangées** ; les **clés i18n** passent de **678** à **788** (**+110**, phase 12 — la section « Modifier une ligne » cite les clés de la modale) ; les **titres** passent de **57** à **58** (nouvelle section « 14.4 » dans les **deux** guides caissier) puis à **67** (**+9**, phase 12 — § 6.6 et ses **8** sous-sections, dans les **deux** guides) | **0** |
 | Manifeste d'actions partagé | `quality:actions` | **597** modules analysés · **25** modules `"use server"` · **130** modules `"use client"` · **35** fichiers clients exposés (**37** couples) · **23** modules `"use server"` atteints · **59** actions exposées · **0** action sans re-vérification de session **et** de permission | **0** |
 
 ### 3.2 Vérification des quatre anomalies connues du brief
@@ -1421,7 +1446,7 @@ cas (a) à (g) : **7/7**), soit **17/17**. Les **dents** sont prouvées par
 retiré ⇒ **3** tests rouges ; `M-P75-M2` : restriction de méthode
 neutralisée ⇒ **4** tests rouges), **toutes retirées**.
 
-**La pile imposée par le CDC (`v2.32`, § 4) EST la pile livrée** :
+**La pile imposée par le CDC (`v2.33`, § 4) EST la pile livrée** :
 `next@16.4.6` + React 19.3.1, build **webpack explicite**. La montée a été
 **exécutée** par la phase 9 (`P9.3` → `P9.8`) : elle a repris les **26**
 routes, les **1 423** tests, le **middleware** et les **RSC**, et la

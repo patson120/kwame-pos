@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.32 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.33 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.32** — Consolidée, Complète & Valide |
+| **Version** | **2.33** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -51,6 +51,7 @@
 | **2.30** | 18/12/2026 | **Migration de la pile imposée — `next@16.4.6` + React 19** | Le CDC imposait « Next.js 14+ » au § 4 et « Next.js 14 App Router » au § 17 — une pile **définitivement non corrigeable** : `14.2.35` est la **dernière** version `14.x` jamais publiée, et les **26** avis de la série couvrent une plage (`<= 16.3.0-preview.10`) qu'aucune `14.x` ne franchit. Le **chef de projet** a tranché le **12/12/2026** : « je choisis la migration planifiée vers une version plus stable de `next` », cible gelée **`next@16.4.6`** + **React 19**. Le relevé des points de contact réels, les **deux** arbitrages ouverts (`webpack` vs Turbopack · `middleware` vs `proxy`) et les **invariants gelés** de revalidation sont consignés dans [docs/MIGRATION_CADRAGE.md](MIGRATION_CADRAGE.md) ; le dossier de décision est [docs/MIGRATION_NEXT_16.md](MIGRATION_NEXT_16.md) | `NFR-01` `NFR-05` `SEC-01` `SEC-05` §4 §4.1 §16.1 §17 | **Documentation seule** — **aucun** changement de schéma (Prisma reste **v2.14** ; `AuditLog` reste append-only) ; **aucune** exigence nouvelle (`NFR-01`, `NFR-05`, `SEC-01`, `SEC-05` sont **invoquées**, pas modifiées) ; **aucun** compteur global modifié (**133** exigences · **16** `AC`) ; **aucun** changement de comportement métier (`RG-001` → `RG-030` intacts) ; **aucun** changement du format de reçu (§ 13.1), du seed (§ 14) ni de la matrice de couverture (§ 16.9). **Conséquences normatives consignées** : ① **API de requête asynchrones** — `params`, `searchParams`, `cookies()`, `headers()` ne sont plus accessibles **synchrone** (la compatibilité temporaire de la 15 est retirée) ; la correction est **obligatoire** à la compilation ; ② **middleware conservé, `proxy` écarté** — `next@16` **déprécie** le nom `middleware` et l'export `middleware` sans les **supprimer**, et son guide prescrit de **conserver `middleware`** pour rester en runtime **`edge`** : le projet conserve `src/middleware.ts` en **Edge**, et la **contrainte d'imports** (« ni Prisma, ni `bcryptjs`, ni la configuration Auth.js ») est **préservée** — la garantie de sécurité de `SEC-01`/`SEC-05` n'est pas affaiblie ; le renommage en `proxy` (runtime `nodejs` **non configurable**) est **écarté** et **consigné** ; ③ **dépréciations React 19** — `forwardRef` (**9** fichiers, **19** sites) et `<Context.Provider>` (**7** éléments dans **7** fichiers) restent **supportés** : leur traitement est une **dette**, pas un blocage ; le **seul** changement de **comportement** est celui de `startTransition(async …)` (**3** emplacements), dont l'indicateur d'« en cours » doit être **re-mesuré** ; ④ **Serwist — pipeline inchangé** — `@serwist/next` + `injectManifest` **au build**, `swDest: "public/sw.js"`, `swUrl: "/sw.js"` : les **8** garde-fous du § 4.1 sont **préservés** tels quels, le garde-fou n° 8 étant désormais garanti par le drapeau explicite `--webpack` ; ⑤ **`experimental.serverActions.bodySizeLimit`** (borne de traitement **256 Kio**) et **`generateBuildId`** (versionnage des caches du Service Worker, garde-fou n° 5) sont **conservés** en 16 ; ⑥ les **suppressions dures** de React 19 (`ReactDOM.render`, `propTypes`, `defaultProps`, `useRef()` sans argument, `element.ref`, `createFactory`, `useFormState`, `string refs`, `react-dom/test-utils`) sont **absentes** du code livré (**0** occurrence mesurée) | La pile imposée devient **corrigeable** et **reproductible** ; la migration est **une opération rejouable et comparable** : les invariants gelés (les **8** garde-fous, la suite, les **42** entrées de campagne re-mesurées une par une, `db:verify` **137/137** après chacune) fournissent la **base de comparaison** de la revalidation, et **aucun** comportement métier n'a bougé |
 | **2.31** | 18/12/2026 | **Correction des compteurs, de la numérotation et de la feuille de route** | Le CDC portait **10** anomalies **préexistantes**, révélées par la vérification exhaustive de l'amendement `v2.30` (`P9.2`) : ① **compteurs périmés** — « Rappel des **14** critères de recette » (§ 15) et « Sign-off de la recette … **14/14** » (livrable `6.9`) alors qu'il existe **16** critères (`AC-01` → `AC-16`) ; « la matrice de couverture des **120** exigences » alors que le § 16.9 en énumère **133** ; et, dans la vue d'ensemble § 16.2, la phase 1 à **37** exigences au lieu de **32** (déjà rectifié au § 16.9 par l'amendement `v2.27`) ; ② **doublon** de ligne `AC-15` dans le tableau du § 15 ; ③ **versions de schéma périmées** — « Prisma **v2.5** » (sommaire) et « Schéma Prisma **v2.2** » (livrable `1.2`) alors que le § 12 est en **Prisma v2.14** ; ④ **feuille de route arrêtée aux phases 1 → 6** alors que le projet est en **phase 9** — les phases **7**, **8** et **9** (ouvertes sur mandat du chef de projet) étaient **absentes** du § 16 ; ⑤ **numérotation** — le § 16.11 était **placé avant** le § 16.9 et le **§ 16.10 était vacant** ; ⑥ **doublon de numérotation** dans le § 14 — `14.4` désignait **deux** contenus (matrice de permissions / fournisseurs) ; ⑦ **version de fichier** fausse dans l'annexe (`CRITERES_ACCEPTATION.md` annoncé en `v1.2`, le fichier se déclarant `v1.0`) ; ⑧ **en-tête** de l'historique des révisions à **4 colonnes** pour des lignes à **6** colonnes | `§12` `§14.4` `§16.2` `§16.9` `§16.10` `§16.11` `§4.1` `AC-15` `AC-16` | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (les **133** exigences et les **16** `AC` sont **inchangés**, aucun verdict touché) ; **aucun** changement de schéma (§ 12 intact, Prisma **v2.14**, `AuditLog` append-only) ; **aucun** renvoi cassé — `§ 16.9` (**36** renvois), `§ 16.11` (**116**), `§ 14.4` (**74**), `§ 4.1` (**93**), `§ 12` (**155**) sont **tous préservés** : **aucune section existante n'est renumérotée** (le `16.10`, vacant, est comblé ; le `14.4` est conservé pour la matrice de permissions, seul `14.10` — cité **0** fois — est ajouté) ; la numérotation du § 16 devient **strictement croissante** (`16.1` → `16.11`) et celle du § 14 **dérenkée d'un doublon** (`14.10` pour les fournisseurs) | Le CDC ne se contredit plus : ses **compteurs**, ses **versions de schéma** et sa **feuille de route** disent la même chose que le code livré et que le plan d'exécution ; les renvois internes restent **valides** |
 | **2.32** | 20/12/2026 | **Modernisation du design system — surfaces hiérarchisées, élévation 3D en accent** | Le design system livré reposait sur un langage **neumorphique** daté : **6** ombres à double diffusion avec **liseré blanc interne**, **3** niveaux de surface seulement (la séparation se faisait **par l'ombre**), **aucune** échelle typographique (`font-medium` uniforme, `text-sm` et `text-xs` représentant **87 %** des **725** occurrences de taille), **171** occurrences de deux rayons seulement, **33** états interactionnels dispersionnés et **un seul** `focus-visible`, des **mouvements** sans durées nommées, et **aucun** des **5** patterns d'interface attendus sur un produit de caisse (tuile KPI, squelette, état vide illustré, toast, en-tête collant). Le reproche du chef de projet — « *les designs n'ont pas été rendus plus moderne et attrayant* » — était fondé. L'amendement **modernise le mécanisme sans dissoudre l'identité** : l'identité **claymorphic 3D** (`UI-01`, `UI-02`) et la **palette de marque** (`UI-03`) sont **conservées à l'identique** ; c'est le **mécanisme** qui change — **6** plans de surfaces et **3** rôles de bordure (la séparation passe de l'ombre à la **surface**), **3** élévations **sans** liseré interne (l'ombré 3D devient un **accent**, non la séparation), **5** rayons **par rôle**, une **échelle typographique** de **6** rôles avec `tabular-nums` **généralisés**, des **états** systématiques avec un **focus visible** à anneau **2 px** + halo **4 px**, un **mouvement** borné à **3** durées (120 / 180 / 240 ms) annulé sous `prefers-reduced-motion`, **2** densités dont la compacte (**36 px**) **exclue** des cibles tactiles, et les **5** patterns d'interface créés. Les **36** paires de contraste (**19** clair + **17** OLED) ont été **recalculées** : toutes **≥ AA**, le Mode ENEO restant un **OLED pur** (`UI-09`) | `UI-01` `UI-03` `UI-04` `UI-07` `UI-09` `NFR-07` `CTX-08` §4 §4.1 | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (les **133** exigences et les **16** `AC` sont **inchangés**) ; **aucun** changement de schéma ; **aucun** changement de comportement métier ; les contraintes **inchangées** : cibles **≥ 48 px**, contrastes **AA**, OLED **pur**, WebP/PNG, **60 FPS**, i18n FR/EN | Le POS gagne en **modernité** et en **lisibilité** sans perdre son identité : la hiérarchie des surfaces se lit sur un écran **bas de gamme** en plein soleil là où une ombre douce ne suffisait pas, et les **5** patterns d'interface manquants font enfin de la caisse un produit « de classe mondiale » |
+| **2.33** | 25/12/2026 | **Gestion des caisses — postes de travail (postes mobiles)** | Le chef de projet a demandé (23/12/2026) « *oui il faut ouvrir la gestion de la caisse* » et « *les caisses peuvent être des postes mobiles* ». L'état mesuré est clair : le **modèle** `Register` existe (`§12`) et il est **déjà** branché — sélection à l'ouverture (`FCT-201`), nom dans le Rapport Z (`FCT-204`), filtre de l'historique (`FCT-205`), invariant « une caisse = un shift ouvert » (`Register.isOpen`) ; mais il n'existe **aucun** écran ni **aucune** Server Action d'administration des caisses : la seule façon d'obtenir une 2ᵉ caisse est une **insertion directe en base**, et **aucune** exigence du CDC ne demande à un administrateur de gérer plusieurs caisses. C'est donc une **fonctionnalité à créer**, non un défaut de livraison. L'amendement fixe **5** exigences (`FCT-206` → `FCT-210`) — référentiel des caisses, désactivation **jamais** suppression, refus d'ouverture sur caisse désactivée, traçabilité `AuditLog`, permission dédiée `cashRegisters` — et **1** règle normative (§ 6.4) : la caisse est un **poste de travail**, non un terminal ; la liaison est le **shift** ; le **dernier choix** est une commodité, jamais une contrainte ; le nom est **libre** et **unique** ; la caisse se **désactive** et ne se supprime **jamais** (la traçabilité comptable ne se réécrit pas) ; l'ouverture sur une caisse désactivée est refusée **côté serveur** ; un caissier ne porte qu'**un** shift ouvert ; l'invariant « une caisse = un shift ouvert » est **conservé**. **Changement de schéma limité à `Register`** : `isActive Boolean @default(true)` et `name` en `@unique` — sans ces **deux** ajustements, la désactivation et l'unicité du nom ne seraient **pas** exprimables en base (mesure : `prisma/schema.prisma`, modèle `Register`) ; **2** migrations ; Prisma **v2.14 → v2.15** ; **aucune autre table** touchée (`AuditLog` reste **append-only**, `Shift` et `Sale` inchangés). Le **seed** continue de créer **exactement 1** caisse « Caisse 1 » (`§14.2`) : aucune caisse fantôme. La permission `cashRegisters` est **dédiée** — ni `cashClose` (ouvrir **sa** caisse) ni `management` (administrer la boutique) — accordée à l'`ADMIN` **seul** par défaut (`§14.4`), applicable par le **middleware** (`/admin/registers` → `cashRegisters`, `§16.11`) et **revérifiée côté serveur** par chaque Server Action de gestion des caisses. **Documentation et code** : **0** exigence supprimée ou modifiée, **0** `AC` créé ou coché ; le compteur global passe de **133** à **138** exigences (famille `FCT` **68 → 73**). | `FCT-206` `FCT-207` `FCT-208` `FCT-209` `FCT-210` `FCT-201` `FCT-204` `FCT-205` `FCT-114` `FCT-115` `FCT-116` `SEC-01` `SEC-05` `NFR-03` `RG-014` `RG-020` `RG-029` §4 §6.4 §12 §14.4 §16.9 §16.11 | **Le référentiel des caisses devient gérable** : le gérant crée ses postes de travail (« Comptoir A », « Comptoir fruits »), les renomme, les **désactive** quand un poste ferme — sans jamais effacer son historique — et le caissier sait **en permanence** sur quel poste il encaisse |
 
 ### 🔧 Corrections appliquées en v2.1
 
@@ -132,7 +133,7 @@
 9. Exigences UI/UX & 3D (UI)
 10. Exigences multilingues (I18N)
 11. Exigences de sécurité & anti-fraude (SEC)
-12. Schéma de base de données complet (Prisma v2.14)
+12. Schéma de base de données complet (Prisma v2.15)
 13. Modèles de documents (reçu, relance WhatsApp, rapport Z)
 14. Données d'amorçage (Seed)
 15. Critères d'acceptation & recette → `CRITERES_ACCEPTATION.md`
@@ -196,6 +197,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 ### ✅ 3.1. INCLUS (Version 1)
 - Caisse POS complète (style Loyverse) : ventes, tickets ouverts, remises, remboursements.
 - Gestion des shifts avec fermeture à l'aveugle et rapport Z.
+- **Gestion du référentiel des caisses** (postes de travail, y compris **mobiles**) : création, renommage, **désactivation** (jamais suppression), réactivation, traçabilité `AuditLog`, permission dédiée `cashRegisters` — écran `/admin/registers` (`FCT-206` → `FCT-210`, CDC v2.33).
 - Stock : multi-unités, décomposition carton→détail, lots & péremption (FEFO), alertes.
 - Prix gros/détail automatique.
 - Clients : fidélité, carnet de dettes, relances WhatsApp.
@@ -261,7 +263,7 @@ Une **boutique d'alimentation de quartier au Cameroun** vendant des produits de 
 
 > Ces quatre règles **précisent** le comportement de la pile imposée du § 4 et du
 > § 4.1. Elles ne portent **aucun identifiant d'exigence** (`RG-`, `FCT-`, `NFR-`,
-> `UI-`, `I18N-`, `SEC-`, `CTX-`) : le compteur global reste à **133** exigences et
+> `UI-`, `I18N-`, `SEC-`, `CTX-`) : le compteur global reste à **138** exigences et
 > **16** `AC` — **aucune** exigence n'est créée, étendue ou reformulée.
 
 **Règle 1 — API de requête asynchrones.** L'accès aux données de requête (`params`,
@@ -401,6 +403,19 @@ Les **cibles tactiles** restent **≥ 48 px** (`UI-07`, `NFR-07`) et les **contr
 - **RG-024** : Tout Pay-Out exige un motif (ration, transport, glace…) et est déduit de la trésorerie du shift, **pas** des dépenses comptables (double comptage interdit).
 - **RG-025** : Les espèces boutique et le **Float MoMo/OM** sont suivis dans des **soldes séparés** — jamais fusionnés.
 
+> **Règle — gestion des caisses (CDC v2.33).** Une **caisse** est un **poste de travail** de la boutique, et non un terminal :
+> elle **n'est liée à aucun appareil ni à aucune session**, et la liaison entre une caisse et un caissier est **portée par le shift**
+> (caisse × caissier × période). Le choix de la caisse à l'ouverture est **explicite** ; le **dernier choix** peut être
+> **mémorisé** comme **commodité**, mais il ne **contraint jamais** l'ouverture. Un caissier ne porte qu'**un** shift ouvert :
+> « basculer de caisse » consiste à **clôturer** le shift courant, puis à en ouvrir un autre. Le **nom** d'une caisse est **libre**
+> et **unique** dans la boutique. Une caisse est **désactivée**, jamais **supprimée** : la désactivation préserve la traçabilité
+> comptable (historique des shifts, Rapport Z) et la réactivation est toujours possible. L'ouverture d'un shift sur une caisse
+> **désactivée** est **refusée côté serveur** (`FCT-208`), dans la transaction d'ouverture, après relecture de l'état de la
+> caisse en base. L'invariant « une caisse = **un** shift ouvert » (`Register.isOpen`) est **conservé**. La **clôture à
+> l'aveugle** porte sur le **tiroir** : un shift laissé ouvert par un autre caissier reste **clôturable**. Toute création,
+> renommage, désactivation ou réactivation de caisse exige la permission **`cashRegisters`** (`FCT-210`), est **revérifiée
+> côté serveur** à chaque écriture (`FCT-116`, `SEC-05`) et est **tracée** dans `AuditLog` (`FCT-209`, `SEC-01`).
+
 ### 6.5. Règles financières & rentabilité
 - **RG-026** : La **marge brute** se calcule au niveau de chaque ligne vendue : `(unitPrice − unitCost) × quantity`. Le `unitCost` est **figé au moment de la vente**. La **remise de ticket** (`Sale.discountAmount`) est répartie **au prorata** des montants de ligne ; la **marge nette** vaut alors `Σ (unitPrice × quantity) − remises − Σ (unitCost × quantity)`, soit **total encaissé − coût de revient**. Sans ce prorata, la marge du dashboard ne serait pas réconciliable avec le total encaissé.
 - **RG-027** : Le seuil de rentabilité mensuel = `charges fixes / taux de marge brute`. Affiché en temps réel.
@@ -439,6 +454,11 @@ Les **cibles tactiles** restent **≥ 48 px** (`UI-07`, `NFR-07`) et les **contr
 - **FCT-203** : Fermeture à l'aveugle conforme à `RG-021`/`RG-023`.
 - **FCT-204** : Génération du **Rapport Z** : CA du shift, ventes par mode de paiement, fond initial, attendu, compté, écart, liste des Pay-In/Out. Exportable/imprimable.
 - **FCT-205** : Historique des shifts consultable par l'Admin.
+- **FCT-206** : **Gestion du référentiel des caisses** : l'`ADMIN` porteur de la permission `cashRegisters` dispose d'un écran **`/admin/registers`** qui liste les caisses de la boutique (nom, état actif/désactivé, shift ouvert, nombre de shifts, CA encaissé, dernier fond déclaré) et permet d'**en créer** une nouvelle par un **nom libre** — « Comptoir A », « Comptoir fruits » — **non vide** et **unique** dans la boutique ; un nom déjà pris, ou vide, est **refusé** avec un message explicite. La caisse créée est **fermée** (`isOpen = false`) et n'ouvre aucun shift.
+- **FCT-207** : **Désactivation, jamais suppression** : une caisse qui porte au moins un **shift** (ouvert ou clos) ou au moins une **vente** ne peut **jamais** être supprimée : elle est **désactivée**. Une caisse désactivée **reste visible** dans l'historique des shifts et dans le Rapport Z — la traçabilité comptable ne se réécrit pas — mais **disparaît** du sélecteur de caisse de l'écran d'ouverture. Une caisse désactivée peut être **réactivée** ; la réactivation est **tracée** comme la désactivation. Aucune caisse n'est supprimée par l'application.
+- **FCT-208** : **Refus d'ouverture sur une caisse désactivée** : l'ouverture d'un shift sur une caisse désactivée est **refusée côté serveur**, avec un **code d'erreur explicite** ; le refus est appliqué **dans la transaction d'ouverture**, après relecture de l'état de la caisse en base, et ne dépend d'aucun état d'interface.
+- **FCT-209** : **Traçabilité de la gestion des caisses** : chaque **création**, **renommage**, **désactivation** et **réactivation** de caisse est **tracée** dans `AuditLog` — journal **append-only** (`SEC-01`) — actions `REGISTER_CREATED`, `REGISTER_RENAMED`, `REGISTER_DEACTIVATED`, `REGISTER_REACTIVATED`, détail en **liste blanche** (identifiant de la caisse, nom, ancien nom le cas échéant, motif de désactivation, auteur). Les traces sont **consultables** dans le journal d'audit (`FCT-805`).
+- **FCT-210** : **Permission dédiée `cashRegisters`** : la gestion des caisses exige la permission **`cashRegisters`** — distincte de `cashClose` (ouvrir sa **propre** caisse) et de `management` (administrer la boutique). La matrice de référence `§14.4` l'accorde à l'`ADMIN` **seul** par défaut ; l'`ADMIN` peut l'**accorder** ou la **retirer** à tout rôle depuis `/admin/roles` (`FCT-115`). Elle est appliquée par le **middleware** (routage `/admin/registers` → `cashRegisters`, `§16.11`) **et** revérifiée **côté serveur** par chaque Server Action de gestion des caisses (`FCT-116`, `SEC-05`).
 
 ### 🧩 MODULE 3 — Terminal POS (Cœur de l'application)
 - **FCT-301** : Layout adaptatif : Desktop/Tablette = grille produits (65 %) + panier fixe (35 %) ; Mobile = grille plein écran + **panier en Bottom Sheet** coulissant avec badge du total.
@@ -646,11 +666,12 @@ model RolePermission {
 }
 
 model Register {
-  id        String   @id @default(cuid())
-  name      String
-  isOpen    Boolean  @default(false)
-  shifts    Shift[]
-  sales     Sale[]
+  id       String @id @default(cuid())
+  name     String @unique // Nom libre et unique dans la boutique (CDC v2.33, FCT-206)
+  isOpen   Boolean @default(false) // Invariant "une caisse = un shift ouvert" (AD-15), conserve
+  isActive Boolean @default(true) // Une caisse se desactive, elle ne se supprime jamais (CDC v2.33, FCT-207)
+  shifts   Shift[]
+  sales    Sale[]
   createdAt DateTime @default(now())
 }
 
@@ -1025,6 +1046,8 @@ model ShopSettings {
 | `FCT-403` | `Shift` + `PaymentDetail` | `momoFloat`, `orangeFloat`, `reference` |
 | `FCT-602` | `ProductBatch` | `purchaseOrderId` (lot ⇄ bon de commande) |
 | `§1.3` / `§13.1` | `ShopSettings` | `shopName`, `shopArea`, `shopPhone` |
+| `FCT-206` / `FCT-207` | `Register` | `name` (unique), `isActive` (désactivation, jamais suppression) |
+| `FCT-208` | `Register` + `Shift` | `isActive` relu dans la transaction d'ouverture |
 
 ---
 
@@ -1409,7 +1432,7 @@ Solde restant dû .............. 5 500 FCFA
 > `User.passwordHash` (amendement v2.4) ; le tableau ci-dessus ne montre que la valeur en clair,
 > à titre de documentation. ⚠️ **À changer avant toute mise en production** (comme les PIN).
 
-`register` : une caisse `Caisse 1` — **aucun shift ouvert** au démarrage (le caissier ouvre son shift avec son fond de caisse, `RG-020`).
+`register` : une caisse `Caisse 1` — **active**, **aucun shift ouvert** au démarrage (le caissier ouvre son shift avec son fond de caisse, `RG-020`). Le seed ne crée **aucune** caisse supplémentaire : une caisse fantôme polluerait l'historique et le Rapport Z (`FCT-206`).
 
 ### 14.3. Catégories (5)
 
@@ -1443,6 +1466,7 @@ Solde restant dû .............. 5 500 FCFA
 | `management` | ✔ | ✔ | — | Accès à l'administration (`/admin/*`), validations |
 | `users` | ✔ | — | — | Gestion des utilisateurs / employés (écriture) |
 | `settings` | ✔ | — | — | Paramètres de la boutique |
+| `cashRegisters` | ✔ | — | — | Gestion des caisses (création, renommage, désactivation, réactivation) |
 
 > Lecture de `FCT-104` : `ADMIN` = tout · `MANAGER` = validations + rapports (et caisse/dettes) ·
 > `CASHIER` = caisse + dettes. Le `MANAGER` **voit** `/admin/users` (permission `management`) mais n'y
@@ -1607,7 +1631,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 > ⚠️ **Règle de couverture** : ces 16 critères sont le **noyau bloquant** de la recette
 > (voir `CRITERES_ACCEPTATION.md` §1). Ils sont complétés par la **matrice de couverture des
-> 133 exigences** ci-dessous : une exigence non couverte par `AC-xx` doit être vérifiée
+> 138 exigences** ci-dessous : une exigence non couverte par `AC-xx` doit être vérifiée
 > par le test unitaire ou la démonstration de phase correspondante.
 
 ---
@@ -1788,7 +1812,7 @@ npx prisma db seed        # ou : npm run db:seed
 
 | # | Livrable | Exigences | Détail |
 | :--- | :--- | :--- | :--- |
-| 6.1 | Revue de couverture : les **133 exigences** sont routées vers un test, une démo de phase ou une preuve | §16.9 | Aucun angle mort |
+| 6.1 | Revue de couverture : les **138 exigences** sont routées vers un test, une démo de phase ou une preuve | §16.9 | Aucun angle mort |
 | 6.2 | Recette des **16 critères `AC-01` → `AC-16`** | `CRITERES_ACCEPTATION.md` | Journal de recette rempli |
 | 6.3 | Durcissement anti-fraude : aucune action sensible sans PIN Manager, AuditLog complet | `SEC-01`…`SEC-05` `NFR-06` | — |
 | 6.4 | Performance : ajout panier < 100 ms, recherche < 200 ms sur 1 000 produits, 60 FPS | `NFR-01` `CTX-08` | Mesuré, pas estimé |
@@ -1806,18 +1830,18 @@ npx prisma db seed        # ou : npm run db:seed
 - [ ] Performances mesurées conformes à `NFR-01`
 - [ ] Sign-off signé (Développeur / Recetteur / Administrateur)
 
-### 16.9. Matrice de couverture des 133 exigences par phase
+### 16.9. Matrice de couverture des 138 exigences par phase
 
-| Famille | Total | P1 | P2 | P3 | P4 | P5 | P6 |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `RG` — Règles de gestion | 30 | 1 | 7 | 13 | 9 | — | revue |
-| `FCT` — Exigences fonctionnelles | 68 | 19 | 10 | 23 | 11 | 5 | revue |
-| `NFR` — Non fonctionnelles | 7 | 3 | — | 3 | — | 1 | revue |
-| `UI` — UI/UX & 3D | 9 | 4 | — | 4 | — | 1 | revue |
-| `I18N` — Multilingue | 4 | 3 | — | — | — | 1 | revue |
-| `SEC` — Sécurité & anti-fraude | 5 | 1 | — | 3 | 1 | — | revue |
-| `CTX` — Contexte Cameroun | 10 | 1 | 2 | 4 | 1 | 2 | revue |
-| **Total** | **133** | **32** | **19** | **50** | **22** | **10** | **133 revus** |
+| Famille | Total | P1 | P2 | P3 | P4 | P5 | P6 | P13 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `RG` — Règles de gestion | 30 | 1 | 7 | 13 | 9 | — | revue | — |
+| `FCT` — Exigences fonctionnelles | 73 | 19 | 10 | 23 | 11 | 5 | revue | 5 |
+| `NFR` — Non fonctionnelles | 7 | 3 | — | 3 | — | 1 | revue | — |
+| `UI` — UI/UX & 3D | 9 | 4 | — | 4 | — | 1 | revue | — |
+| `I18N` — Multilingue | 4 | 3 | — | — | — | 1 | revue | — |
+| `SEC` — Sécurité & anti-fraude | 5 | 1 | — | 3 | 1 | — | revue | — |
+| `CTX` — Contexte Cameroun | 10 | 1 | 2 | 4 | 1 | 2 | revue | — |
+| **Total** | **138** | **32** | **19** | **50** | **22** | **10** | **133 revus** | **5** |
 
 **Détail des exigences livrées par phase**
 
@@ -1829,8 +1853,9 @@ npx prisma db seed        # ou : npm run db:seed
 | **P4** | `FCT-701`…`FCT-706` `FCT-801`…`FCT-805` · `RG-015`…`RG-019` `RG-026`…`RG-028` `RG-030` · `SEC-04` · `CTX-04` |
 | **P5** | `FCT-901`…`FCT-905` · `NFR-02` · `UI-09` · `I18N-03` · `CTX-01` `CTX-03` |
 | **P6** | Revue transversale : les 133 exigences, avec preuve pour chacune |
+| **P13** | `FCT-206`…`FCT-210` |
 
-> **Note de comptage (CDC v2.27).** Les **5** identifiants du lot `P1.5` — `UI-07`, `UI-08`, `UI-09`, `FCT-901`, `CTX-07` — figurent dans **deux** lignes de détail (celle de `P1`, qui les livre, et celle de `P5`, qui les recycle) : ils sont donc comptés **une seule fois**, en `P1`. C'est pourquoi le total par phase (32 + 19 + 50 + 22 + 10 = **133**) ne se lit pas directement comme la somme des lignes de détail, qui énumèrent **133** identifiants **distincts**.
+> **Note de comptage (CDC v2.27, complétée par v2.33).** Les **5** identifiants du lot `P1.5` — `UI-07`, `UI-08`, `UI-09`, `FCT-901`, `CTX-07` — figurent dans **deux** lignes de détail (celle de `P1`, qui les livre, et celle de `P5`, qui les recycle) : ils sont donc comptés **une seule fois**, en `P1`. C'est pourquoi le total par phase (32 + 19 + 50 + 22 + 10 + **5** = **138**) ne se lit pas directement comme la somme des lignes de détail, qui énumèrent **138** identifiants **distincts**. Les **5** exigences `FCT-206`…`FCT-210` sont livrées par la phase **13** et sont donc comptées en `P13` — la ligne `P6` conserve son libellé historique (« les 133 exigences »), la revue transverse de la phase 6 ayant été close à ce jour.
 
 ### 16.10. PHASES 7 → 9 — correction, fiabilisation et migration (ouvertes sur mandat)
 
@@ -1879,6 +1904,7 @@ phase n'est engagée sans validation humaine explicite (§ 16.1, règle 1).
 | `/pos/refunds` | `checkout` | `FCT-408` (CDC v2.19) |
 | `/customers` | `debts` | `FCT-701`, `FCT-703` (CDC v2.20) |
 | `/admin/settings` | `settings` | `FCT-702` (CDC v2.20) |
+| `/admin/registers` | `cashRegisters` | `FCT-206`, `FCT-210` (CDC v2.33) |
 
 ---
 
@@ -1899,7 +1925,7 @@ phase n'est engagée sans validation humaine explicite (§ 16.1, règle 1).
 | 6 | **ZÉRO placeholder, ZÉRO `// TODO`. Code de production complet uniquement** |
 
 **Règle de sources**
-> Le Cahier des Charges de Référence v2.32 fait FOI. Chaque exigence y est identifiée
+> Le Cahier des Charges de Référence v2.33 fait FOI. Chaque exigence y est identifiée
 > (`RG-xxx`, `FCT-xxx`, `NFR-xx`, `UI-xx`, `I18N-xx`, `SEC-xx`, `CTX-xx`).
 > En cas de doute, applique **la règle citée**, jamais une interprétation personnelle.
 
@@ -1916,7 +1942,7 @@ phase n'est engagée sans validation humaine explicite (§ 16.1, règle 1).
 
 | Fichier | Contenu | Statut |
 | :--- | :--- | :--- |
-| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.32 |
+| `CAHIER_DES_CHARGES.md` | Le présent CDC — source de vérité contractuelle | v2.33 |
 | `CRITERES_ACCEPTATION.md` | 16 critères de recette, journal, sign-off | v1.0 — ☐ non validé |
 | `MASTER_PROMPT.md` | Contrat d'exécution de l'agent IA | v1.0 |
 | `TEMPLATE_RECU.md` | Format de référence du reçu ESC/POS | v1.0 |

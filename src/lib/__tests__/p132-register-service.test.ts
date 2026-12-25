@@ -444,7 +444,7 @@ describe("domaine des caisses — référentiel (P13.2)", () => {
     ).toBe(1);
   });
 
-  it("(k) refuse l'ouverture d'un shift sur une caisse désactivée (FCT-207)", async () => {
+  it("(k) refuse l'ouverture d'un shift sur une caisse désactivée (FCT-208)", async () => {
     const deactivated = await deactivateRegister(actor, {
       registerId: registerBId,
       reason: REASON,

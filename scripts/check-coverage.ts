@@ -16,7 +16,9 @@
  *    énumérations complètes.
  * 2. **Énumération de phase** — le tableau « Détail des exigences livrées par
  *    phase » du **§16.9** est parsé pour associer chaque exigence à sa phase
- *    de livraison (`P1`…`P5`).
+ *    de livraison (`P1`…`P5`, puis `P13`). Une phase peut porter **deux**
+ *    chiffres (`P13`) : la reconnaissance couvre donc `P` suivi d'**un ou
+ *    deux** chiffres.
  * 3. **Couverture** — chaque exigence du CDC doit figurer dans
  *    `docs/COUVERTURE.md` ; une exigence citée qui n'existe pas dans le CDC
  *    (faute de frappe) est une erreur.
@@ -147,6 +149,15 @@ function collectIds(text: string): Set<string> {
 /**
  * Extrait le tableau « Détail des exigences livrées par phase » du §16.9.
  *
+ * L'identifiant de phase reconnu est `P` suivi d'**un ou deux** chiffres :
+ * une phase peut porter **deux** chiffres (`P13` — gestion des caisses,
+ * postes de travail). La reconnaissance limitée à un seul chiffre (`P\d`)
+ * rendait la ligne de phase **`P13`** invisible au garde-fou : les
+ * exigences qu'elle énumère (`FCT-206`…`FCT-210`) étaient signalées
+ * « *ne sont pas énumérées dans le détail du §16.9* » alors qu'elles
+ * l'étaient. La borne `\d{1,2}` est bornée à **deux** chiffres : au-delà,
+ * l'identifiant n'est plus un identifiant de phase du CDC.
+ *
  * @param cdc Contenu complet du CDC.
  * @returns Association exigence → phase de livraison.
  */
@@ -160,7 +171,7 @@ function extractPhaseMap(cdc: string): Map<string, string> {
 
   const end = cdc.indexOf("\n## ", start);
   const section = cdc.slice(start, end < 0 ? cdc.length : end);
-  const rowPattern = /^\|\s*\*\*(P\d)\*\*\s*\|\s*(.+?)\s*\|$/gm;
+  const rowPattern = /^\|\s*\*\*(P\d{1,2})\*\*\s*\|\s*(.+?)\s*\|$/gm;
 
   for (const match of section.matchAll(rowPattern)) {
     const phase = match[1] ?? "";
