@@ -38,6 +38,7 @@
     "time": "Time",
     "datetime": "Date and time",
     "cashier": "Cashier",
+    "currentRegister": "Register: {name}",
     "quantity": "Quantity",
     "unitPrice": "Unit price",
     "total": "Total",
@@ -2133,12 +2134,14 @@
         "openedAt": "Opened on {date}",
         "cashier": "Cashier: {name}",
         "register": "Till",
-        "manage": "Manage the till"
+        "manage": "Manage the till",
+        "pendingClose": "Drawer pending closure: this register's shift was opened by {name}. Close it to reconcile the cash drawer."
       },
       "opening": {
         "title": "Till opening",
         "description": "Enter the opening float: the amount of cash in the drawer when the shift starts. This amount is the reference used when the shift is closed.",
-        "register": "Till to open",
+        "register": "Cash register (workstation)",
+        "registerPlaceholder": "— Choose a register —",
         "amount": "Opening float",
         "amountHint": "Compose the amount with the touch keypad and the quick denominations.",
         "submit": "Open the till"
@@ -2189,6 +2192,7 @@
         "register-state-unchanged": "The cash register is already in this state.",
         "register-has-open-shift": "This cash register has an open shift: close it before deactivating it.",
         "shift-already-open": "This till is already open: a shift is in progress.",
+        "cashier-shift-already-open": "You already have an open shift: close it before opening another one.",
         "shift-already-closed": "This shift is already closed.",
         "invalid-amount": "Invalid amount: enter an amount in FCFA.",
         "reason-required": "The reason of the movement is mandatory.",

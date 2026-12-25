@@ -96,6 +96,13 @@ function mapCashError(error: unknown): ShiftErrorCode {
  * le refus `register-disabled` est donc **serveur**, il ne dépend d'aucun
  * état d'interface.
  *
+ * ## Un caissier n'encaisse que sur **un** poste à la fois
+ *
+ * Le nombre de shifts ouverts **du caissier** est **compté dans la même
+ * transaction** : le refus `cashier-shift-already-open` est donc, lui
+ * aussi, **serveur**. Il ne dépend d'aucun état d'interface : un client
+ * qui n'afficherait pas l'avertissement serait refusé malgré tout.
+ *
  * @param actor Auteur de l'opération (résolu depuis la session).
  * @param input Caisse visée et fond de caisse saisi.
  * @returns Le résultat de l'opération.
@@ -132,6 +139,16 @@ export async function openShift(
         });
 
         /*
+         * Shifts ouverts **du caissier** : le décompte est fait **dans la
+         * transaction d'ouverture**, donc sous le même niveau d'isolation que
+         * la création du shift. Le refus est ainsi **serveur** : il ne
+         * dépend d'aucun état d'interface (`FCT-208`, `NFR-03`).
+         */
+        const cashierOpenShiftCount = await tx.shift.count({
+          where: { cashierId: actor.id, closedAt: null },
+        });
+
+        /*
          * L'état actif de la caisse est **relu dans la transaction**
          * (`FCT-207`, `R8`) : une caisse désactivée n'ouvre **jamais** de
          * shift, même si l'interface ne propose pas la caisse désactivée.
@@ -140,6 +157,7 @@ export async function openShift(
           registerExists: true,
           registerIsActive: register.isActive,
           hasOpenShift: openShift !== null,
+          cashierHasOpenShift: cashierOpenShiftCount > 0,
         });
 
         if (!guard.ok) {

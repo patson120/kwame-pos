@@ -3,6 +3,7 @@
 import type { CashMovementType, ShiftActionResult } from "@/lib/pos-shift";
 
 import { resolveCashActor } from "./actor";
+import { writeLastRegisterCookie } from "./register-preference";
 import {
   closeShiftBlind,
   openShift,
@@ -48,6 +49,12 @@ function readField(formData: FormData, name: string): string {
 /**
  * Ouvre un **shift** — `FCT-201`, `RG-020`.
  *
+ * Après une ouverture **réussie**, le **dernier choix de caisse** est
+ * mémorisé sur le poste (cookie `KWAME_LAST_REGISTER`) : il **pré-sélectionne**
+ * le sélecteur de caisse au prochain écran d'ouverture. Cette mémorisation
+ * est une **commodité** : elle ne conditionne **jamais** l'ouverture, et le
+ * refus serveur ne dépend d'aucun état d'interface (`NFR-03`).
+ *
  * @param formData Données du formulaire d'ouverture (caisse + fond de caisse).
  * @returns Le résultat de l'opération.
  */
@@ -60,10 +67,17 @@ export async function openShiftAction(
     return { ok: false, code: resolution.code, shiftId: null };
   }
 
-  return openShift(resolution.actor, {
-    registerId: readField(formData, "registerId"),
+  const registerId = readField(formData, "registerId");
+  const result = await openShift(resolution.actor, {
+    registerId,
     startingCash: readField(formData, "startingCash"),
   });
+
+  if (result.ok) {
+    await writeLastRegisterCookie(registerId);
+  }
+
+  return result;
 }
 
 /**

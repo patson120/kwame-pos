@@ -147,6 +147,7 @@ describe("caisse — ouverture (RG-020, AD-15)", () => {
       registerExists: false,
       registerIsActive: true,
       hasOpenShift: false,
+      cashierHasOpenShift: false,
     });
 
     expect(guard.ok).toBe(false);
@@ -158,6 +159,7 @@ describe("caisse — ouverture (RG-020, AD-15)", () => {
       registerExists: true,
       registerIsActive: true,
       hasOpenShift: true,
+      cashierHasOpenShift: false,
     });
 
     expect(guard.ok).toBe(false);
@@ -169,6 +171,7 @@ describe("caisse — ouverture (RG-020, AD-15)", () => {
       registerExists: true,
       registerIsActive: true,
       hasOpenShift: false,
+      cashierHasOpenShift: false,
     });
 
     expect(guard.ok).toBe(true);
@@ -186,6 +189,72 @@ describe("caisse — ouverture (RG-020, AD-15)", () => {
       ok: true,
       value: "15000.50",
     });
+  });
+});
+
+describe("caisse — poste de travail mobile (FCT-208, RG-020)", () => {
+  /*
+   * Le poste de travail mobile est « **un caissier qui change de caisse** »
+   * (`P13.4`) : un caissier n'encaisse que sur **un** poste à la fois. Il doit
+   * donc **clôturer** son shift courant avant d'en ouvrir un autre sur une
+   * autre caisse.
+   *
+   * L'ordre des refus est **normatif** :
+   *
+   * ```
+   * register-not-found → register-disabled → shift-already-open → cashier-shift-already-open
+   * ```
+   *
+   * Le refus le plus **spécifique** passe d'abord : l'état de la caisse prime
+   * sur l'historique de ses shifts, qui prime sur l'état du caissier.
+   */
+
+  it("refuse l'ouverture quand le caissier porte déjà un shift ouvert", () => {
+    const guard = checkShiftOpening({
+      registerExists: true,
+      registerIsActive: true,
+      hasOpenShift: false,
+      cashierHasOpenShift: true,
+    });
+
+    expect(guard.ok).toBe(false);
+    expect(!guard.ok && guard.code).toBe("cashier-shift-already-open");
+  });
+
+  it("priorise le shift déjà ouvert sur la caisse", () => {
+    const guard = checkShiftOpening({
+      registerExists: true,
+      registerIsActive: true,
+      hasOpenShift: true,
+      cashierHasOpenShift: true,
+    });
+
+    expect(guard.ok).toBe(false);
+    expect(!guard.ok && guard.code).toBe("shift-already-open");
+  });
+
+  it("priorise la caisse désactivée sur les deux autres refus", () => {
+    const guard = checkShiftOpening({
+      registerExists: true,
+      registerIsActive: false,
+      hasOpenShift: true,
+      cashierHasOpenShift: true,
+    });
+
+    expect(guard.ok).toBe(false);
+    expect(!guard.ok && guard.code).toBe("register-disabled");
+  });
+
+  it("priorise la caisse inexistante sur tous les autres refus", () => {
+    const guard = checkShiftOpening({
+      registerExists: false,
+      registerIsActive: false,
+      hasOpenShift: true,
+      cashierHasOpenShift: true,
+    });
+
+    expect(guard.ok).toBe(false);
+    expect(!guard.ok && guard.code).toBe("register-not-found");
   });
 });
 

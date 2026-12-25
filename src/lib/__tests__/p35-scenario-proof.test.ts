@@ -27,6 +27,7 @@ import {
  * | (e) | **Blind Close** : la réponse de la clôture ne contient **ni** `expectedCash` **ni** `cashDifference** (`AD-10`, `RG-021`) |
  * | (f) | **Écart** : un écart est calculé, tracé (`CASH_DIFFERENCE`) et la clôture **sans note** est **refusée** (`RG-023`) |
  * | (g) | **Clôture unique** : un shift déjà clôturé ne peut être rejoué (`AD-15`) |
+ * | (h) | **Poste mobile** : un caissier qui porte **déjà** un shift ouvert ne peut pas en ouvrir un second sur une autre caisse (`cashier-shift-already-open`) |
  *
  * ## Condition d'exécution
  *
@@ -34,12 +35,18 @@ import {
  * positionnée. Il modifie les données du seed : il doit donc être exécuté
  * **seul** (`npx vitest run src/lib/__tests__/p35-scenario-proof.test.ts`).
  *
+ * ## Le caissier de la preuve est **dédié**
+ *
+ * Le poste de travail est **mobile** : un caissier ne peut porter qu'**un**
+ * shift ouvert. La preuve crée donc **son propre** caissier, et non
+ * réutilise un compte du seed : aucun autre test ne peut, par son seul
+ * fonctionnement, faire échouer la preuve (ni en être affecté).
+ *
  * ## Restauration
  *
  * La preuve crée sa **propre caisse** et restaure exactement l'état initial :
- * shifts, mouvements, ventes et entrées de journal créées par la preuve sont
- * supprimés, la caisse de preuve est supprimée. L'état final est vérifié par
- * `npm run db:verify`.
+ * shifts, mouvements, ventes, entrées de journal et caissier créés par la
+ * preuve sont supprimés. L'état final est vérifié par `npm run db:verify`.
  *
  * ## Vente de preuve
  *
@@ -54,7 +61,14 @@ const enabled = process.env["P35_SCENARIO_PROOF"] === "1";
 /** Nom de la caisse créée par la preuve. */
 const PROOF_REGISTER_NAME = "Caisse de preuve P3.5";
 
-/** Auteur des écritures de la preuve (ADMIN du seed). */
+/** Nom du caissier créé par la preuve. */
+const PROOF_CASHIER_NAME = "Caissier de preuve P3.5";
+
+/** Empreinte bcrypt du code PIN du caissier de preuve (jamais utilisé). */
+const PROOF_CASHIER_PIN_HASH =
+  "$2b$10$C6UzMDM.H6dfI/f/IKcEe.7XyD3Jm5r5v9l1sJd0O2Kq8m2wS3zO";
+
+/** Auteur des écritures de la preuve (caissier **dédié**). */
 let actor: {
   id: string;
   name: string;
@@ -74,6 +88,9 @@ let actor: {
 
 /** Identifiant de la caisse de preuve. */
 let registerId = "";
+
+/** Identifiant du caissier de preuve. */
+let cashierId = "";
 
 /** Identifiants des shifts créés par la preuve. */
 const shiftIds: string[] = [];
@@ -97,22 +114,30 @@ async function cleanup(): Promise<void> {
   if (registerId.length > 0) {
     await prisma.register.deleteMany({ where: { id: registerId } });
   }
+
+  if (cashierId.length > 0) {
+    await prisma.auditLog.deleteMany({ where: { userId: cashierId } });
+    await prisma.user.deleteMany({ where: { id: cashierId } });
+  }
 }
 
 describe.skipIf(!enabled)("preuve d'exécution P3.5 — caisse et Blind Close", () => {
   beforeAll(async () => {
-    const admin = await prisma.user.findFirst({
-      where: { role: "ADMIN" },
+    const cashier = await prisma.user.create({
+      data: {
+        name: PROOF_CASHIER_NAME,
+        email: `preuve-p35-${String(Date.now())}@kwame.local`,
+        pinCode: PROOF_CASHIER_PIN_HASH,
+        role: "CASHIER",
+      },
       select: { id: true, name: true },
     });
 
-    if (admin === null) {
-      throw new Error("ADMIN du seed introuvable");
-    }
+    cashierId = cashier.id;
 
     actor = {
-      id: admin.id,
-      name: admin.name,
+      id: cashier.id,
+      name: cashier.name,
       capabilities: [
         "checkout",
         "debts",
@@ -314,6 +339,18 @@ describe.skipIf(!enabled)("preuve d'exécution P3.5 — caisse et Blind Close", 
     const secondRegisterId = register.id;
 
     try {
+      /*
+       * Le caissier **n'a plus** de shift ouvert : le premier shift a été
+       * clôturé au cas (d). Le poste de travail est mobile, mais un caissier
+       * n'encaisse que sur **un** poste à la fois : c'est la raison pour
+       * laquelle le second shift peut être ouvert.
+       */
+      const openShifts = await prisma.shift.count({
+        where: { cashierId: actor.id, closedAt: null },
+      });
+
+      expect(openShifts).toBe(0);
+
       const opened = await openShift(actor, {
         registerId: secondRegisterId,
         startingCash: "10000",
@@ -388,5 +425,93 @@ describe.skipIf(!enabled)("preuve d'exécution P3.5 — caisse et Blind Close", 
 
     expect(result.ok).toBe(false);
     expect(result.code).toBe("shift-already-closed");
+  });
+
+  it("(h) refuse un second shift pour le même caissier (poste mobile)", async () => {
+    /*
+     * Le caissier ouvre un shift sur la caisse de preuve : son poste de
+     * travail est désormais occupé.
+     */
+    const opened = await openShift(actor, {
+      registerId,
+      startingCash: "10000",
+    });
+
+    expect(opened.ok).toBe(true);
+
+    const shiftId = opened.shiftId ?? "";
+    shiftIds.push(shiftId);
+
+    /*
+     * Il tente d'en ouvrir un second sur **une autre** caisse active : le
+     * refus est **serveur** (`cashier-shift-already-open`). « Basculer de
+     * caisse » consiste à **clôturer** le shift courant, puis à en ouvrir un
+     * autre.
+     */
+    const otherRegister = await prisma.register.create({
+      data: { name: `${PROOF_REGISTER_NAME} (poste mobile)`, isOpen: false },
+      select: { id: true },
+    });
+
+    const otherRegisterId = otherRegister.id;
+
+    try {
+      const refused = await openShift(actor, {
+        registerId: otherRegisterId,
+        startingCash: "10000",
+      });
+
+      expect(refused.ok).toBe(false);
+      expect(refused.code).toBe("cashier-shift-already-open");
+
+      // Atomicité : **aucun** shift n'a été créé sur la seconde caisse.
+      expect(
+        await prisma.shift.count({ where: { registerId: otherRegisterId } }),
+      ).toBe(0);
+
+      // La seconde caisse n'a pas été marquée ouverte.
+      const other = await prisma.register.findUnique({
+        where: { id: otherRegisterId },
+        select: { isOpen: true },
+      });
+
+      expect(other?.isOpen).toBe(false);
+
+      // Le refus n'a écrit **aucune** trace d'ouverture.
+      const traces = await prisma.auditLog.findMany({
+        where: {
+          action: SHIFT_AUDIT_ACTIONS.SHIFT_OPEN,
+          details: { contains: otherRegisterId },
+        },
+        select: { id: true },
+      });
+
+      expect(traces).toHaveLength(0);
+
+      // Le shift du caissier est **intact** : le refus ne l'a pas touché.
+      const untouched = await prisma.shift.findUnique({
+        where: { id: shiftId },
+        select: { closedAt: true },
+      });
+
+      expect(untouched?.closedAt).toBeNull();
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: { details: { contains: otherRegisterId } },
+      });
+      await prisma.shift.deleteMany({
+        where: { registerId: otherRegisterId },
+      });
+      await prisma.register.deleteMany({ where: { id: otherRegisterId } });
+    }
+
+    // Le caissier clôt son poste : le tiroir est rendu.
+    const closed = await closeShiftBlind(actor, {
+      shiftId,
+      counted: "10000",
+      note: "Clôture du poste de preuve P13.4",
+    });
+
+    expect(closed.ok).toBe(true);
   });
 });

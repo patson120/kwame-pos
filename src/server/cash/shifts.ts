@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import {
   toCashMovementType,
   type CashMovementView,
+  type CurrentRegisterView,
   type OpenShiftView,
   type RegisterView,
   type ShiftHistoryFilters,
@@ -309,16 +310,29 @@ export async function getOpenShiftForRegister(
 }
 
 /**
- * Lit le shift **ouvert** de la boutique, toutes caisses confondues.
+ * Lit le shift **ouvert du caissier** — `FCT-201`, `AD-15`, `AD-16`.
  *
- * C'est la lecture utilisée par l'écran `/pos` (`AD-16`) : elle n'expose que
- * l'**état** du shift (ouvert ou non), jamais un montant.
+ * ## C'est le shift **du caissier connecté**
  *
- * @returns Le shift ouvert, ou `null`.
+ * Le poste de travail est **mobile** : un caissier encaisse sur une caisse
+ * et peut en changer. Le terminal `/pos` doit donc porter **le shift du
+ * caissier connecté** — et non « le premier shift ouvert de la boutique ».
+ * Sans cette distinction, deux caisses et deux caissiers suffiraient à
+ * afficher à l'un le poste, le fond de caisse et le volume de ventes de
+ * l'autre.
+ *
+ * Le shift retourné est le **plus récent** du caissier : il ne peut y en
+ * avoir qu'un d'ouvert (le serveur refuse d'en ouvrir un second, cf.
+ * `checkShiftOpening`).
+ *
+ * @param cashierId Identifiant du caissier connecté.
+ * @returns Le shift ouvert du caissier, ou `null` s'il n'en porte aucun.
  */
-export async function getCurrentOpenShift(): Promise<OpenShiftView | null> {
+export async function getOpenShiftForCashier(
+  cashierId: string,
+): Promise<OpenShiftView | null> {
   const shift = await prisma.shift.findFirst({
-    where: { closedAt: null },
+    where: { cashierId, closedAt: null },
     orderBy: { openedAt: "desc" },
     include: {
       register: { select: { name: true } },
@@ -340,6 +354,43 @@ export async function getCurrentOpenShift(): Promise<OpenShiftView | null> {
     openedAt: shift.openedAt.toISOString(),
     startingCash: shift.startingCash.toString(),
     movements: shift.cashMovements.map(toMovementView),
+  };
+}
+
+/**
+ * Lit la **caisse courante** du caissier — `FCT-201`, `AD-16`.
+ *
+ * ## C'est une lecture **légère**
+ *
+ * L'en-tête de l'application affiche en permanence la caisse sur laquelle le
+ * caissier encaisse. Cette lecture est donc faite **à chaque rendu** : elle
+ * ne charge que **deux champs** — l'identifiant et le nom de la caisse —
+ * **aucun** montant, **aucun** mouvement, **aucune** vente. Le fond de
+ * caisse, le solde et le volume de ventes ne sont jamais lus ici.
+ *
+ * @param cashierId Identifiant du caissier connecté.
+ * @returns La caisse courante, ou `null` si le caissier n'a aucun shift
+ *          ouvert.
+ */
+export async function getCurrentRegisterForCashier(
+  cashierId: string,
+): Promise<CurrentRegisterView | null> {
+  const shift = await prisma.shift.findFirst({
+    where: { cashierId, closedAt: null },
+    orderBy: { openedAt: "desc" },
+    select: {
+      registerId: true,
+      register: { select: { name: true } },
+    },
+  });
+
+  if (shift === null) {
+    return null;
+  }
+
+  return {
+    registerId: shift.registerId,
+    registerName: shift.register.name,
   };
 }
 

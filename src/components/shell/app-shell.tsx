@@ -6,6 +6,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { EneoModeToggle } from "@/components/offline/eneo-mode-toggle";
 import { NetworkIndicator } from "@/components/offline/network-indicator";
 import { BottomNav } from "@/components/shell/bottom-nav";
+import { CurrentRegisterBadge } from "@/components/shell/current-register-badge";
 import { DualPanel } from "@/components/shell/dual-panel";
 import { SessionPanel } from "@/components/shell/session-panel";
 import { SidebarNav } from "@/components/shell/sidebar-nav";
@@ -73,6 +74,13 @@ export interface AppShellProps {
  * Outage** (bascule OLED en **1 clic**). Les deux sont donc présents en
  * permanence, sur **tous** les écrans (`D1`, `D5`, `D7`).
  *
+ * ## La **caisse courante** du caissier (`FCT-201`, `AD-16`)
+ *
+ * L'en-tête porte en outre la caisse sur laquelle le caissier encaisse :
+ * le poste de travail est **mobile**, et le caissier doit savoir en
+ * permanence **où** il encaisse. Rien n'est affiché s'il n'a aucun shift
+ * ouvert.
+ *
  * ## Le **toast** est monté **une seule fois** — `CDC v2.32` § 4.3
  *
  * Le shell est la seule charpente commune à tous les écrans : c'est donc
@@ -107,6 +115,13 @@ export async function AppShell({ user, children }: AppShellProps) {
               (`D1`, `D5`, `D7`).
             */}
             <div className="flex flex-wrap items-center gap-2">
+              {/*
+                La **caisse courante** du caissier (`FCT-201`, `AD-16`) : le
+                poste de travail est mobile, et le caissier doit savoir en
+                permanence **où** il encaisse. Rien n'est affiché s'il n'a
+                aucun shift ouvert — le silence est le bon état.
+              */}
+              <CurrentRegisterBadge cashierId={user.id} />
               <NetworkIndicator />
               <EneoModeToggle />
               <LanguageSwitcher compact />

@@ -23,7 +23,7 @@ import { defaultLocale, isLocale } from "@/i18n/config";
 import { POS_PAGE_SIZE, parsePosQuery } from "@/lib/pos-query";
 import type { StockLevel } from "@/lib/stock-level";
 import { auth } from "@/server/auth/config";
-import { getCurrentOpenShift } from "@/server/cash/shifts";
+import { getOpenShiftForCashier } from "@/server/cash/shifts";
 import { listPosCategories, listPosProducts } from "@/server/sales/catalog";
 
 /**
@@ -61,6 +61,15 @@ import { listPosCategories, listPosProducts } from "@/server/sales/catalog";
  * Le serveur ne fournit au panier que l'**état de stock** de la page
  * affichée (`RG-003`) : le stock des autres produits est renseigné au fil de
  * l'eau (produit scanné, produit ajouté depuis une autre page).
+ *
+ * ## Le terminal porte **le shift du caissier connecté** (`AD-16`)
+ *
+ * Le poste de travail est **mobile** : un caissier encaisse sur une caisse
+ * et peut en changer. L'écran lit donc le shift ouvert **du caissier
+ * connecté** (`getOpenShiftForCashier`) — et non « le premier shift ouvert
+ * de la boutique ». Avec deux caisses et deux caissiers, l'autre lecture
+ * afficherait à l'un le poste, le fond de caisse et le volume de ventes de
+ * l'autre : les ventes seraient rattachées au mauvais poste.
  */
 
 /**
@@ -116,7 +125,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
       locale,
     }),
     listPosCategories(locale),
-    getCurrentOpenShift(),
+    getOpenShiftForCashier(user.id),
   ]);
 
   const t = await getTranslations("pos");

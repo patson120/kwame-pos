@@ -34,6 +34,15 @@ import { QuickDenominations } from "./quick-denominations";
  * Le sélecteur de caisse navigue vers `/pos/shift?register=…` : l'état
  * affiché (caisse déjà ouverte ou non) correspond donc toujours à la caisse
  * réellement visée — le serveur reste la source de vérité (`AD-15`).
+ *
+ * ## Le choix est **explicite** (`R2`, `P13.1`)
+ *
+ * Tant qu'aucune caisse n'est choisie, le sélecteur affiche une **option
+ * vide** qui l'annonce, et l'action primaire « Ouvrir » reste
+ * **désactivée** : le système ne choisit jamais une caisse à la place du
+ * caissier quand plusieurs caisses sont actives. Le dernier choix mémorisé
+ * sur le poste pré-sélectionne le sélecteur, mais il ne **contraint** jamais
+ * l'ouverture (`R3`).
  */
 
 /** Propriétés du {@link ShiftOpeningForm}. */
@@ -118,6 +127,13 @@ export function ShiftOpeningForm({
       <CardContent className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="shift-register">{t("opening.register")}</Label>
+          {/*
+            Le sélecteur ne propose que des caisses **actives** (`FCT-207`).
+            L'option vide porte le **libellé d'invite** : elle dit
+            explicitement qu'aucune caisse n'est encore choisie — l'action
+            primaire reste désactivée tant que le caissier n'a pas fait son
+            choix.
+          */}
           <select
             id="shift-register"
             className="min-h-touch w-full rounded-control border border-input bg-surface-1 px-4 py-3 type-body"
@@ -129,6 +145,8 @@ export function ShiftOpeningForm({
               );
             }}
           >
+            <option value="">{t("opening.registerPlaceholder")}</option>
+
             {registers.map((register) => (
               <option key={register.id} value={register.id}>
                 {register.name}
@@ -199,10 +217,14 @@ export function ShiftOpeningForm({
           L'action **primaire** de l'état « aucune caisse ouverte » : ouvrir
           la caisse. Elle est la seule action principale de cet état
           (`RG-020`).
+          *
+          * Elle reste **désactivée** tant qu'aucune caisse n'est choisie :
+          * l'ouverture exige un choix **explicite** de la caisse (`R2`),
+          * et le serveur refuserait de toute façon un identifiant vide.
         */}
         <Button
           className="min-h-touch"
-          disabled={pending}
+          disabled={pending || selectedRegisterId === null}
           onClick={() => {
             void submit();
           }}

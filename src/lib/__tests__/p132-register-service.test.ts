@@ -41,6 +41,7 @@ import { openShift } from "@/server/cash/shift-service";
  * | réactivation | trace `REGISTER_REACTIVATED`, refus si déjà active |
  * | aucune suppression | le module de service n'exporte **aucune** suppression |
  * | garde-fou serveur | l'ouverture d'un shift sur une caisse désactivée est refusée `register-disabled` |
+ * | poste mobile | l'ouverture d'un **second** shift pour le même caissier est refusée `cashier-shift-already-open` — l'état de la caisse reste prioritaire |
  */
 
 /** Suffixe unique de la preuve : les noms de caisse sont uniques en base. */
@@ -51,6 +52,9 @@ const NAME_A = `Caisse de preuve P13.2 A ${RUN}`;
 
 /** Nom de la deuxième caisse de la preuve. */
 const NAME_B = `Caisse de preuve P13.2 B ${RUN}`;
+
+/** Nom de la troisième caisse de la preuve (poste mobile). */
+const NAME_C = `Caisse de preuve P13.2 C ${RUN}`;
 
 /** Nom renommé de la première caisse. */
 const NAME_A_RENAMED = `Caisse de preuve P13.2 A renommee ${RUN}`;
@@ -448,6 +452,19 @@ describe("domaine des caisses — référentiel (P13.2)", () => {
 
     expect(deactivated.ok).toBe(true);
 
+    /*
+     * Le caissier de la preuve porte **déjà** un shift ouvert (cas (i)) :
+     * l'ordre des refus est donc réellement exercé — l'état de la caisse
+     * prime sur l'état du caissier, et `register-disabled` l'emporte sur
+     * `cashier-shift-already-open`.
+     */
+    const ownShift = await prisma.shift.findFirst({
+      where: { cashierId: actor.id, closedAt: null },
+      select: { id: true },
+    });
+
+    expect(ownShift).not.toBeNull();
+
     const result = await openShift(actor, {
       registerId: registerBId,
       startingCash: "10000.00",
@@ -478,5 +495,71 @@ describe("domaine des caisses — référentiel (P13.2)", () => {
     // service ne comporte **aucun** appel `delete` / `deleteMany`.
     expect(source).not.toMatch(/\.\s*delete(Many)?\s*\(/);
     expect(source).not.toMatch(/\.\s*updateMany\s*\(/);
+  });
+
+  it("(m) refuse un second shift pour le même caissier (poste mobile)", async () => {
+    /*
+     * Le caissier de la preuve porte **déjà** un shift ouvert sur la
+     * première caisse (cas (i)) : il n'en ouvre pas un second sur une autre
+     * caisse active. « Basculer de caisse » consiste à **clôturer** le shift
+     * courant, puis à en ouvrir un autre.
+     */
+    const ownShift = await prisma.shift.findFirst({
+      where: { cashierId: actor.id, closedAt: null },
+      select: { id: true, registerId: true },
+    });
+
+    expect(ownShift).not.toBeNull();
+    expect(ownShift?.registerId).toBe(registerAId);
+
+    const third = await createRegister(actor, { name: NAME_C });
+
+    expect(third.ok).toBe(true);
+
+    if (!third.ok) {
+      throw new Error("création de la troisième caisse impossible");
+    }
+
+    const thirdId = third.registerId;
+
+    try {
+      const result = await openShift(actor, {
+        registerId: thirdId,
+        startingCash: "10000.00",
+      });
+
+      expect(result.ok).toBe(false);
+
+      if (!result.ok) {
+        expect(result.code).toBe("cashier-shift-already-open");
+      }
+
+      // Atomicité : **aucun** shift n'a été créé sur la troisième caisse.
+      expect(
+        await prisma.shift.count({ where: { registerId: thirdId } }),
+      ).toBe(0);
+
+      // La caisse n'a pas été marquée ouverte.
+      const register = await prisma.register.findUnique({
+        where: { id: thirdId },
+        select: { isOpen: true },
+      });
+
+      expect(register?.isOpen).toBe(false);
+
+      // Le refus n'a écrit **aucune** trace d'ouverture.
+      const traces = await prisma.auditLog.findMany({
+        where: { action: "SHIFT_OPEN", details: { contains: thirdId } },
+        select: { id: true },
+      });
+
+      expect(traces).toHaveLength(0);
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: { details: { contains: thirdId } },
+      });
+      await prisma.shift.deleteMany({ where: { registerId: thirdId } });
+      await prisma.register.deleteMany({ where: { id: thirdId } });
+    }
   });
 });

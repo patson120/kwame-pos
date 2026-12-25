@@ -220,6 +220,7 @@ export default async function RootLayout({
 
   const user: ShellUser | null = sessionUser
     ? {
+        id: sessionUser.id,
         name: sessionUser.name,
         role: sessionUser.role,
         capabilities: sessionUser.capabilities,

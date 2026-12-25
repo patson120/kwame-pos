@@ -38,6 +38,7 @@
     "time": "Heure",
     "datetime": "Date et heure",
     "cashier": "Caissier",
+    "currentRegister": "Caisse : {name}",
     "quantity": "Quantité",
     "unitPrice": "Prix unitaire",
     "total": "Total",
@@ -2133,12 +2134,14 @@
         "openedAt": "Ouverte le {date}",
         "cashier": "Caissier : {name}",
         "register": "Caisse",
-        "manage": "Gérer la caisse"
+        "manage": "Gérer la caisse",
+        "pendingClose": "Tiroir en attente de clôture : le shift de cette caisse a été ouvert par {name}. Clôturez-le pour réconcilier le tiroir."
       },
       "opening": {
         "title": "Ouverture de caisse",
         "description": "Saisissez le fond de caisse : c'est le montant d'espèces présent dans le tiroir à l'ouverture. Ce montant sert de référence au contrôle de la clôture.",
-        "register": "Caisse à ouvrir",
+        "register": "Caisse (poste de travail)",
+        "registerPlaceholder": "— Choisir la caisse —",
         "amount": "Fond de caisse",
         "amountHint": "Composez le montant avec le pavé tactile et les coupures rapides.",
         "submit": "Ouvrir la caisse"
@@ -2189,6 +2192,7 @@
         "register-state-unchanged": "La caisse est déjà dans cet état.",
         "register-has-open-shift": "Cette caisse porte un shift ouvert : clôturez-le avant de la désactiver.",
         "shift-already-open": "Cette caisse est déjà ouverte : un shift est en cours.",
+        "cashier-shift-already-open": "Vous avez déjà un shift ouvert : clôturez-le avant d'en ouvrir un autre.",
         "shift-already-closed": "Ce shift est déjà clôturé.",
         "invalid-amount": "Montant invalide : saisissez un montant en FCFA.",
         "reason-required": "Le motif du mouvement est obligatoire.",

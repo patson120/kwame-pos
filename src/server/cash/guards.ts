@@ -45,7 +45,29 @@ export type GuardResult =
  * « désactivée ») et **avant** `shift-already-open` (l'état de la caisse
  * prime sur l'historique de ses shifts).
  *
- * @param input État de la caisse au moment de l'ouverture.
+ * ## Un caissier n'encaisse que sur **un** poste à la fois (poste mobile)
+ *
+ * Le shift est la « session de caisse d'un caissier, de l'ouverture à la
+ * fermeture » (`CDC §1.2`) : un caissier qui porte **déjà** un shift ouvert
+ * sur une autre caisse n'en ouvre pas un second. Sans cette règle, le poste
+ * courant du caissier serait **ambigu** — et le terminal pourrait rattacher
+ * une vente au mauvais poste. « Basculer de caisse » consiste donc à
+ * **clôturer** le shift courant, puis à en ouvrir un autre.
+ *
+ * ## L'**ordre** des refus est normatif
+ *
+ * ```
+ * register-not-found → register-disabled → shift-already-open → cashier-shift-already-open
+ * ```
+ *
+ * L'ordre est **volontaire** : le refus le plus **spécifique** passe
+ * d'abord — l'état de la caisse prime sur l'historique de ses shifts, et
+ * l'historique de la caisse prime sur l'état du caissier. `shift-already-open`
+ * reste ainsi prioritaire sur `cashier-shift-already-open` : un caissier qui
+ * rouvre sa **propre** caisse reçoit le refus de caisse, pas le refus de
+ * caissier.
+ *
+ * @param input État de la caisse et du caissier au moment de l'ouverture.
  * @returns Le verdict du garde-fou.
  */
 export function checkShiftOpening(input: {
@@ -61,6 +83,14 @@ export function checkShiftOpening(input: {
    */
   readonly registerIsActive: boolean;
   readonly hasOpenShift: boolean;
+  /**
+   * Le caissier porte-t-il **déjà** un shift ouvert ?
+   *
+   * Le champ est **obligatoire**, pour la même raison que
+   * `registerIsActive` : l'omission serait un contournement du garde-fou.
+   * La valeur est **comptée en base**, dans la transaction d'ouverture.
+   */
+  readonly cashierHasOpenShift: boolean;
 }): GuardResult {
   if (!input.registerExists) {
     return { ok: false, code: "register-not-found" };
@@ -72,6 +102,10 @@ export function checkShiftOpening(input: {
 
   if (input.hasOpenShift) {
     return { ok: false, code: "shift-already-open" };
+  }
+
+  if (input.cashierHasOpenShift) {
+    return { ok: false, code: "cashier-shift-already-open" };
   }
 
   return { ok: true };

@@ -122,6 +122,12 @@ export type ShiftErrorCode =
   | "register-has-open-shift"
   /** Un shift est déjà ouvert sur cette caisse (`AD-15`). */
   | "shift-already-open"
+  /**
+   * Le caissier porte **déjà** un shift ouvert sur une autre caisse :
+   * il doit le clôturer avant d'en ouvrir un autre — un caissier
+   * n'encaisse que sur **un** poste à la fois (poste de travail mobile).
+   */
+  | "cashier-shift-already-open"
   /** Le shift visé est déjà clôturé (`AD-15`). */
   | "shift-already-closed"
   /** Le montant saisi est invalide (vide, négatif, illisible). */
@@ -418,6 +424,17 @@ export interface RegisterView {
   readonly hasOpenShift: boolean;
   /** `true` si la caisse est active (désactivable, jamais supprimable — CDC v2.33, FCT-207). */
   readonly isActive: boolean;
+}
+
+/**
+ * Caisse courante du caissier — affichée dans l'en-tête de l'application
+ * (`FCT-201`, CDC v2.33) : le caissier sait **où** il encaisse.
+ */
+export interface CurrentRegisterView {
+  /** Identifiant de la caisse. */
+  readonly registerId: string;
+  /** Nom de la caisse. */
+  readonly registerName: string;
 }
 
 /**
