@@ -48,6 +48,15 @@ import { usePosToast } from "./pos-toast";
  * 2. les **filtres** — l'action primaire de l'écran ;
  * 3. le **tableau**, à en-tête collant, montants alignés à droite en chiffres
  *    tabulaires, première colonne collante.
+ *
+ * ## Le filtre ne **masque** aucune caisse (`FCT-205`, `FCT-207`, `R5`)
+ *
+ * La liste des caisses du filtre vient de `listRegisters()` : elle porte
+ * **toutes** les caisses de la boutique, **désactivées comprises** — une
+ * caisse qui a servi ne disparaît jamais de l'historique, elle n'est pas
+ * réécrite. Le marqueur « désactivée » est **ajouté au libellé** de l'option
+ * (clé **réutilisée** `registers.state.disabled`) : il informe le
+ * auditeur, il ne le prive d'aucun filtre.
  */
 
 /** Nombre de lignes de squelette rendues pendant le filtrage. */
@@ -78,6 +87,12 @@ export function ShiftHistoryTable({
   filters,
 }: ShiftHistoryTableProps) {
   const t = useTranslations("pos.report");
+  /*
+   * L'état **actif / désactivé** d'une caisse est déjà traduit dans le
+   * namespace `registers` (`registers.state.disabled`) : la clé est
+   * **réutilisée**, jamais recopiée (parité stricte FR/EN).
+   */
+  const tRegisters = useTranslations("registers");
   const locale = useLocale();
   const router = useRouter();
   const { notify } = usePosToast();
@@ -213,7 +228,9 @@ export function ShiftHistoryTable({
                 <option value="">{t("history.allRegisters")}</option>
                 {registers.map((register) => (
                   <option key={register.id} value={register.id}>
-                    {register.name}
+                    {register.isActive
+                      ? register.name
+                      : `${register.name} — ${tRegisters("state.disabled")}`}
                   </option>
                 ))}
               </select>

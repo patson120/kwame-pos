@@ -735,22 +735,30 @@
     "title": "Caisses",
     "intro": "Postes de travail de la boutique : une caisse par comptoir, une par téléphone. Une caisse se désactive, elle ne se supprime jamais.",
     "listTitle": "Caisses de la boutique",
-    "listDescription": "Chaque poste : son état, son shift ouvert et son volume de ventes encaissées.",
+    "listDescription": "Chaque poste : son état, son CA encaissé, son nombre de shifts et son dernier fond déclaré.",
     "emptyList": "Aucune caisse enregistrée : créez le premier poste de travail de la boutique.",
     "columns": {
       "name": "Nom",
-      "status": "État",
-      "openShift": "Shift ouvert",
-      "sales": "Ventes encaissées",
+      "state": "État",
+      "salesTotal": "CA encaissé",
+      "shiftCount": "Shifts",
+      "lastFloat": "Dernier fond déclaré",
       "actions": "Actions"
     },
-    "statuses": {
-      "active": "Active",
-      "inactive": "Désactivée"
+    "state": {
+      "open": "Ouverte",
+      "closed": "Fermée",
+      "disabled": "Désactivée"
     },
-    "shift": {
-      "open": "Oui",
-      "closed": "Non"
+    "hints": {
+      "salesTotal": "Cumul total, hors période",
+      "salesTotalNote": "Le CA encaissé cumule les ventes encaissées depuis l'origine : hors période et hors remboursements.",
+      "salesCount": "{count, plural, =0 {Aucune vente encaissée} one {# vente encaissée} other {# ventes encaissées}}",
+      "shiftCount": "Shifts portés par la caisse",
+      "lastFloat": "Fond déclaré par le caissier au dernier shift"
+    },
+    "value": {
+      "none": "—"
     },
     "fields": {
       "name": "Nom de la caisse",

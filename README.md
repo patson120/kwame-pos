@@ -220,7 +220,7 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
-| `npm run quality:deadcode` | Audit du code mort : **587** modules, **1 971** exports, **508** sans consommateur, **0** code mort |
+| `npm run quality:deadcode` | Audit du code mort : **612** modules, **2 054** exports, **525** sans consommateur, **0** code mort |
 | `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
 | `npm run quality:actions` | **Manifeste d'actions partagé** : tout composant client exposant un module `"use server"` est audité, et toute action exposée qui n'écrit pas sans relire session et permission **côté serveur** est signalée (`SEC-01`, `SEC-04`) |
 
@@ -264,7 +264,7 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
                 │ Server Actions (écritures) / RSC (lectures)
 ┌───────────────▼──────────────────────────────────────────────┐
 │  Next.js 16.4.6 — App Router                                 │
-│  ├─ 22 pages servies (src/app/**/page.tsx)                   │
+│  ├─ 23 pages servies (src/app/**/page.tsx)                   │
 │  ├─ Middleware : route → permission (src/middleware.ts)      │
 │  ├─ Journal d'audit append-only (tx.auditLog.create)         │
 │  └─ Reçu ESC/POS, relance WhatsApp, exports CSV/PDF          │
@@ -308,7 +308,7 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
 | `/debts` | Vue dettes + encaissement d'un remboursement | `debts` |
 | `/admin/users` | Comptes et employés | `management` (écriture : `users`) |
 | `/admin/roles` | Matrice des permissions | `users` |
-| `/admin/registers` | Caisses — création, renommage, désactivation, réactivation | `cashRegisters` |
+| `/admin/registers` | Caisses — console de consolidation (état, CA encaissé, shifts, dernier fond déclaré) et création, renommage, désactivation, réactivation | `cashRegisters` |
 | `/admin/expenses` | Dépenses et contre-passation | `management` |
 | `/admin/audit` | Journal d'audit (lecture seule) | `management` |
 | `/admin/settings` | Paramètres de la boutique | `settings` |
@@ -439,7 +439,7 @@ les classe en **dette** à traiter hors fenêtre de migration.
 | [Protocole de recette terrain](docs/RECETTE_TERRAIN.md) | La grille **exécutable** à faire remplir sur un poste réel pour produire la preuve des **2** réserves de terrain (`AC-01` geste humain d'une vente · `AC-13` installation PWA et lancement hors-ligne sur Android) |
 | [Matrice de couverture](docs/COUVERTURE.md) | Les **133** exigences du CDC, chacune routée vers un fichier de test, une preuve HTTP ou une démonstration de phase |
 | [Durcissement](docs/DURCISSEMENT.md) | L'inventaire des **actions sensibles** et de leurs traces d'audit, et le garde-fou `quality:security` |
-| [Manifeste d'actions](docs/MANIFESTE_ACTIONS.md) | L'audit du **manifeste d'actions partagé** : les **34** composants clients qui exposent un module `"use server"`, les **55** actions concernées, et la preuve que chacune relit session et permission côté serveur |
+| [Manifeste d'actions](docs/MANIFESTE_ACTIONS.md) | L'audit du **manifeste d'actions partagé** : les **35** composants clients qui exposent un module `"use server"`, les **59** actions concernées, et la preuve que chacune relit session et permission côté serveur |
 | [Performance](docs/PERFORMANCE.md) | Les **mesures** de performance : ajout au panier, recherche sur 1 000 produits, cycle serveur d'une vente — et ce qui n'est pas mesurable ici |
 | [Accessibilité](docs/ACCESSIBILITE.md) | Les **334** cibles tactiles relevées (**327** conformes), les **48** couples de contraste mesurés (**24** par thème), et ce qui relève de l'ergonomie humaine |
 | [Qualité](docs/QUALITE.md) | Les sept contrôles du garde-fou `quality:code`, l'audit du code mort, l'hygiène des dépendances et l'analyse du risque résiduel |

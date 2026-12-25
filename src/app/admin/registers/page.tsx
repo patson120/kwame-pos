@@ -18,10 +18,13 @@ import { listRegistersForAdmin } from "@/server/cash/shifts";
  *
  * ## Contenu
  *
- * La liste des caisses — nom, état, shift ouvert, volume de ventes
- * encaissées — est lue en base par `listRegistersForAdmin()`. Une caisse
+ * La liste des caisses — nom, état, CA encaissé, nombre de shifts, dernier
+ * fond déclaré — est lue en base par `listRegistersForAdmin()`. Une caisse
  * **désactivée** reste visible : elle a servi, son historique ne disparaît
  * pas (`FCT-207`).
+ *
+ * La page ne **calcule** rien : elle transmet la vue serveur à l'écran, qui
+ * l'affiche telle quelle (`NFR-03`).
  *
  * ## Rendu dynamique
  *

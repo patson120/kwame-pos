@@ -735,22 +735,30 @@
     "title": "Cash registers",
     "intro": "Workstations of the shop: one register per counter, one per phone. A register is deactivated, it is never deleted.",
     "listTitle": "Shop registers",
-    "listDescription": "Each workstation: its state, its open shift and its cashed sales volume.",
+    "listDescription": "Each workstation: its state, its cash received, its number of shifts and its last declared float.",
     "emptyList": "No register recorded yet: create the shop's first workstation.",
     "columns": {
       "name": "Name",
-      "status": "Status",
-      "openShift": "Open shift",
-      "sales": "Cashed sales",
+      "state": "Status",
+      "salesTotal": "Cash received",
+      "shiftCount": "Shifts",
+      "lastFloat": "Last declared float",
       "actions": "Actions"
     },
-    "statuses": {
-      "active": "Active",
-      "inactive": "Deactivated"
+    "state": {
+      "open": "Open",
+      "closed": "Closed",
+      "disabled": "Deactivated"
     },
-    "shift": {
-      "open": "Yes",
-      "closed": "No"
+    "hints": {
+      "salesTotal": "Total, outside any period",
+      "salesTotalNote": "Cash received totals the sales cashed since the register was created: outside any period and excluding refunds.",
+      "salesCount": "{count, plural, =0 {No cashed sale} one {# cashed sale} other {# cashed sales}}",
+      "shiftCount": "Shifts carried by the register",
+      "lastFloat": "Float declared by the cashier at the last shift"
+    },
+    "value": {
+      "none": "—"
     },
     "fields": {
       "name": "Register name",

@@ -136,7 +136,8 @@ export async function listActiveRegisters(): Promise<RegisterView[]> {
  *
  * Elle est **distincte** de {@link RegisterView} : la vue d'écran de caisse ne
  * porte que l'état d'ouverture, la vue d'administration porte en plus les
- * **compteurs** d'activité du poste de travail.
+ * **compteurs** d'activité du poste de travail et sa **consolidation
+ * financière** (`P13.5`).
  */
 export interface AdminRegisterView {
   /** Identifiant de la caisse. */
@@ -147,15 +148,67 @@ export interface AdminRegisterView {
   readonly isActive: boolean;
   /** `true` si un shift est ouvert sur cette caisse. */
   readonly hasOpenShift: boolean;
+  /**
+   * `true` si la caisse est **ouverte** — elle porte un shift ouvert
+   * (`AD-15`), `false` si elle est **fermée**.
+   */
+  readonly isOpen: boolean;
   /** Nombre de shifts portés par la caisse (historique). */
   readonly shiftCount: number;
   /** **Volume de ventes** de la caisse. */
   readonly salesCount: number;
+  /**
+   * **CA encaissé** de la caisse — cumul des ventes **encaissées** (`PAID`),
+   * en **chaîne décimale exacte** à deux décimales (`RG-014`).
+   */
+  readonly salesTotal: string;
+  /**
+   * **Dernier fond déclaré** par la caisse — `startingCash` du shift le plus
+   * récent, `null` si la caisse n'a **jamais** porté de shift.
+   */
+  readonly lastDeclaredFloat: string | null;
+}
+
+/**
+ * Lit le **dernier fond déclaré** de chaque caisse — `FCT-201`, `RG-020`.
+ *
+ * ## Pourquoi une requête SQL
+ *
+ * Le fond déclaré est le `startingCash` du shift **le plus récent** de la
+ * caisse : c'est un « dernier par groupe », qu'aucun agrégat (`_count`,
+ * `_sum`, `groupBy`) n'exprime. La lecture est donc confiée à PostgreSQL,
+ * qui la rend en **un seul aller-retour** par `DISTINCT ON` — sans
+ * N+1 (`NFR-01`) et sans charger les shifts en mémoire.
+ *
+ * La requête est **paramétrée** (`Prisma.sql`) : aucune valeur n'y est
+ * concaténée. Elle est **en lecture** : elle n'écrit rien (`NFR-03`).
+ *
+ * Le montant est rendu par `.toString()` — **exactement** comme
+ * {@link getLastStartingCash} : les deux lectures produisent la **même**
+ * chaîne pour une même caisse (`RG-014`).
+ *
+ * @returns Les montants, par identifiant de caisse.
+ */
+async function readLastDeclaredFloats(): Promise<Map<string, string>> {
+  const rows = await prisma.$queryRaw<
+    ReadonlyArray<{
+      readonly registerId: string;
+      readonly startingCash: Prisma.Decimal;
+    }>
+  >(Prisma.sql`
+    SELECT DISTINCT ON ("registerId")
+      "registerId",
+      "startingCash"
+    FROM "Shift"
+    ORDER BY "registerId" ASC, "openedAt" DESC, "id" ASC
+  `);
+
+  return new Map(rows.map((row) => [row.registerId, row.startingCash.toString()]));
 }
 
 /**
  * Liste les caisses pour la **console d'administration** — `FCT-206`,
- * `FCT-207`.
+ * `FCT-207`, `FCT-205`.
  *
  * ## Une caisse désactivée **reste visible** (`FCT-207`, `R5`)
  *
@@ -172,6 +225,26 @@ export interface AdminRegisterView {
  * mémoire pour les compter. La console reste donc peu coûteuse, quel que
  * soit le nombre de tickets passés par la caisse.
  *
+ * ## La consolidation est **exacte** (`RG-014`)
+ *
+ * - `salesTotal` est le **CA encaissé** de la caisse : le cumul des ventes
+ *   **encaissées** (`PAID`), tel que le tableau de bord le calcule
+ *   (`src/server/analytics/sales.ts`). La vente **remboursée** (`REFUNDED`)
+ *   et le ticket **suspendu** (`OPEN`) sont **exclus** : ce ne sont pas des
+ *   ventes encaissées. La somme est faite **en base** (`_sum`) et rendue en
+ *   **chaîne décimale exacte** à **deux décimales** — jamais en `Float`.
+ * - `lastDeclaredFloat` est le `startingCash` du shift **le plus récent** de
+ *   la caisse : c'est une **déclaration** du caissier, jamais un montant
+ *   calculé (`RG-020`). `null` si la caisse n'a jamais porté de shift.
+ * - `isOpen` dit si la caisse est **ouverte** (elle porte un shift ouvert) ou
+ *   **fermée** : l'état est lu sur les **shifts** — la source de vérité — et
+ *   non sur le champ dénormalisé `Register.isOpen`, que le domaine maintient
+ *   dans la **même transaction** que l'ouverture et la clôture
+ *   (`src/server/cash/shift-service.ts`).
+ *
+ * La période du cumul est **totale** (depuis l'origine) : l'écran de la
+ * console n'ouvre pas de filtre de période à ce lot.
+ *
  * ## La fonction est **lectrice** (`NFR-03`)
  *
  * Aucune écriture : ni caisse, ni shift, ni journal d'audit n'est touché. La
@@ -180,7 +253,7 @@ export interface AdminRegisterView {
  * @returns Les caisses, triées par nom croissant.
  */
 export async function listRegistersForAdmin(): Promise<AdminRegisterView[]> {
-  const [registers, openShifts] = await Promise.all([
+  const [registers, openShifts, paidSales, lastFloats] = await Promise.all([
     /*
      * Compteurs de la caisse : nombre de shifts portés (historique complet) et
      * volume de ventes **encaissées** (`PAID`). Le ticket suspendu (`OPEN`)
@@ -216,20 +289,47 @@ export async function listRegistersForAdmin(): Promise<AdminRegisterView[]> {
       where: { closedAt: null },
       _count: { _all: true },
     }),
+    /*
+     * **CA encaissé** par caisse : la somme est faite **en base** (`_sum`),
+     * sur les seules ventes **encaissées** (`PAID`). Le résultat est un
+     * `Decimal` : il n'a jamais transité par un `Float` (`RG-014`).
+     */
+    prisma.sale.groupBy({
+      by: ["registerId"],
+      where: { status: TicketStatus.PAID },
+      _sum: { totalAmount: true },
+    }),
+    /*
+     * **Dernier fond déclaré** par caisse : un aller-retour unique
+     * (`DISTINCT ON`), sans N+1 (`NFR-01`).
+     */
+    readLastDeclaredFloats(),
   ]);
 
   const openShiftCounts = new Map(
     openShifts.map((group) => [group.registerId, group._count._all]),
   );
 
-  return registers.map((register) => ({
-    id: register.id,
-    name: register.name,
-    isActive: register.isActive,
-    hasOpenShift: (openShiftCounts.get(register.id) ?? 0) > 0,
-    shiftCount: register._count.shifts,
-    salesCount: register._count.sales,
-  }));
+  const salesTotals = new Map(
+    paidSales.map((group) => [group.registerId, group._sum.totalAmount]),
+  );
+
+  return registers.map((register) => {
+    const isOpen = (openShiftCounts.get(register.id) ?? 0) > 0;
+    const total = salesTotals.get(register.id) ?? null;
+
+    return {
+      id: register.id,
+      name: register.name,
+      isActive: register.isActive,
+      hasOpenShift: isOpen,
+      isOpen,
+      shiftCount: register._count.shifts,
+      salesCount: register._count.sales,
+      salesTotal: (total ?? new Prisma.Decimal(0)).toFixed(2),
+      lastDeclaredFloat: lastFloats.get(register.id) ?? null,
+    };
+  });
 }
 
 /**

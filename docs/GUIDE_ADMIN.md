@@ -689,6 +689,12 @@ Quatre familles d'alertes : « Écart de caisse », « Remise supérieure à 10 
 
 **Écran** : `/admin/registers` — permission `cashRegisters`.
 
+**Ce que l'écran montre** : la **console de consolidation** des caisses — pour
+chaque poste de travail, son **état**, son **CA encaissé**, son **nombre de
+shifts** et son **dernier fond déclaré** ([§ 12.2](#122-la-console-de-consolidation)) —
+et les quatre actions de gestion : **créer**, **renommer**, **désactiver**,
+**réactiver**.
+
 ### 12.1 Ce qu'est une caisse
 
 Une **caisse** est un **poste de travail** de la boutique : « Comptoir A »,
@@ -707,7 +713,69 @@ est porté par le **shift** — la session d'ouverture et de fermeture.
 > **toutes** les caisses actives : c'est le caissier qui choisit son poste à
 > chaque ouverture.
 
-### 12.2 Créer une caisse
+### 12.2 La console de consolidation
+
+L'écran liste les **postes de travail** de la boutique et affiche, **pour
+chaque caisse**, **quatre** informations de consolidation :
+
+| Information | Ce qu'elle dit | Clés i18n |
+| :--- | :--- | :--- |
+| **L'état** | « Ouverte », « Fermée » ou « Désactivée » | `registers.state.open` · `registers.state.closed` · `registers.state.disabled` |
+| **Le CA encaissé** | Le **cumul total** des ventes encaissées de la caisse | `registers.columns.salesTotal` (`registers.hints.salesTotal`) |
+| **Le nombre de shifts** | Le nombre de shifts portés par la caisse, tout l'historique | `registers.columns.shiftCount` (`registers.hints.shiftCount`) |
+| **Le dernier fond déclaré** | Le fond de caisse déclaré par le caissier à son dernier shift | `registers.columns.lastFloat` (`registers.hints.lastFloat`) |
+
+La ligne de la caisse porte en outre le **volume de ventes encaissées** —
+« 12 ventes encaissées » (`registers.hints.salesCount`).
+
+**Les trois états sont exclusifs** :
+
+| État | Quand | Ce que l'écran affiche |
+| :--- | :--- | :--- |
+| **Désactivée** | la caisse n'est plus active | badge « Désactivée » (`registers.state.disabled`) — la caisse **reste listée** : elle a servi, son historique ne disparaît pas |
+| **Ouverte** | la caisse est active **et** porte un shift ouvert | badge « Ouverte » (`registers.state.open`) |
+| **Fermée** | la caisse est active **et** ne porte aucun shift ouvert | badge « Fermée » (`registers.state.closed`) |
+
+**La convention du CA encaissé.** Le chiffre est un **cumul total**, **hors
+période** et **hors remboursements** : « Cumul total, hors période »
+(`registers.hints.salesTotal`), « Le CA encaissé cumule les ventes encaissées
+depuis l'origine : hors période et hors remboursements. »
+(`registers.hints.salesTotalNote`). Concrètement :
+
+- il ne se lit **pas** comme un total du jour : l'écran n'ouvre **aucun**
+  filtre de période, et le libellé le dit ;
+- la vente **remboursée** n'y entre pas : c'est un retour de marchandise, compté
+  par le Rapport Z au titre des mouvements de caisse — pas au titre des ventes
+  encaissées ;
+- le ticket **suspendu** n'y entre pas non plus : ce n'est pas une vente
+  encaissée.
+
+**Le dernier fond déclaré** est une **déclaration** du caissier, pas un
+montant calculé : c'est le fond de caisse qu'il a saisi à l'ouverture de son
+dernier shift (« Fond déclaré par le caissier au dernier shift »,
+`registers.hints.lastFloat`). Une caisse qui **n'a jamais** porté de shift
+n'a **aucun** fond déclaré : elle affiche le tiret « — »
+(`registers.value.none`), **jamais** « 0 FCFA », qui serait un chiffre faux.
+
+**Deux dispositions, une seule liste.** Sur **grand écran**, la console est un
+tableau à six colonnes (Nom · État · CA encaissé · Shifts · Dernier fond
+déclaré · Actions) ; sur **téléphone**, elle devient une **fiche** par caisse,
+lisible **à une main**, sans défilement horizontal. Les deux portent **la
+même** liste : aucune caisse n'y est filtrée, masquée ni triée.
+
+> **La consolidation est lue, jamais recalculée.** La somme du CA est faite
+> **en base** et rendue en **chaîne décimale exacte** (jamais en `Float`) ; le
+> fond déclaré est lu sur le shift le plus récent ; l'état d'ouverture est lu
+> sur les shifts, qui en sont la source de vérité. L'écran **n'affiche que ce
+> que le serveur a constaté** — il ne recalcule ni un cumul, ni un fond, ni un
+> état.
+
+> **Où lire le détail de cette console.** L'**audit** de la gestion des
+> caisses et la **note de réalisation** du 25/12/2026 sont dans
+> `docs/GESTION_CAISSES.md` (§ 7) ; le **relevé de recette** — preuves,
+> compteurs et limites — est dans `docs/RECETTE.md` (§ 4.19 et § 5.7).
+
+### 12.3 Créer une caisse
 
 Bouton « Créer la caisse » (`registers.actions.create`), dialogue « Créer une
 caisse » (`registers.dialogs.createTitle`).
@@ -731,7 +799,7 @@ Règles :
   (`registers.dialogs.createDescription`). Confirmation : « La caisse a été
   créée. » (`registers.feedback.created`).
 
-### 12.3 Renommer une caisse
+### 12.4 Renommer une caisse
 
 Action « Renommer » (`registers.actions.rename`), dialogue « Renommer la
 caisse » (`registers.dialogs.renameTitle`).
@@ -742,7 +810,7 @@ caisse » (`registers.dialogs.renameTitle`).
   journal d'audit. » (`registers.dialogs.renameDescription`).
 - Confirmation : « La caisse a été renommée. » (`registers.feedback.renamed`).
 
-### 12.4 Désactiver une caisse
+### 12.5 Désactiver une caisse
 
 Action « Désactiver » (`registers.actions.deactivate`), dialogue « Désactiver
 la caisse » (`registers.dialogs.deactivateTitle`).
@@ -764,16 +832,36 @@ la caisse » (`registers.dialogs.deactivateTitle`).
   de la désactiver. » (`pos.shift.errors.register-has-open-shift`).
 - Confirmation : « La caisse a été désactivée. »
   (`registers.feedback.deactivated`).
+- Le **badge d'état** de la caisse passe alors à « Désactivée »
+  (`registers.state.disabled`) : la caisse reste **listée** dans la console, et
+  sa consolidation — CA encaissé, nombre de shifts, dernier fond déclaré —
+  reste **consultable**.
 
-### 12.5 Réactiver une caisse
+### 12.6 Réactiver une caisse
 
 Action « Réactiver » (`registers.actions.reactivate`), proposée sur la ligne
-d'une caisse désactivée — son état passe de « Désactivée »
-(`registers.statuses.inactive`) à « Active » (`registers.statuses.active`).
+d'une caisse désactivée. La caisse redevient **active** et **retourne dans le
+sélecteur d'ouverture** du poste de caisse.
+
+> **Le badge n'affiche plus « Active ».** L'écran affiche désormais l'**état
+> consolidé** de la caisse, qui est l'une des **trois** valeurs de
+> `registers.state.*` :
+>
+> | État après réactivation | Badge affiché | Clé i18n |
+> | :--- | :--- | :--- |
+> | la caisse ne porte **aucun** shift ouvert | « **Fermée** » | `registers.state.closed` |
+> | la caisse porte un **shift ouvert** | « **Ouverte** » | `registers.state.open` |
+>
+> En pratique, une caisse **réactivée** est **toujours** affichée « **Fermée** » :
+> une caisse qui porte un shift ouvert **ne peut pas** être désactivée (§ 12.5),
+> et la réactivation ne modifie que l'activation de la caisse — elle ne touche
+> à aucun shift. La caisse redevient « **Ouverte** » au moment où un caissier
+> lui ouvre un shift.
+
 Confirmation : « La caisse a été réactivée. »
 (`registers.feedback.reactivated`).
 
-### 12.6 L'effet sur le poste de caisse
+### 12.7 L'effet sur le poste de caisse
 
 | Situation | Ce qui se passe |
 | :--- | :--- |
@@ -785,7 +873,7 @@ Confirmation : « La caisse a été réactivée. »
 > l'historique des shifts de la caisse restent consultables ; ils ne sont
 > simplement plus proposés à l'ouverture.
 
-### 12.7 Qui peut gérer les caisses
+### 12.8 Qui peut gérer les caisses
 
 - L'écran exige la permission **`cashRegisters`** (« Caisses »,
   `roles.capabilities.cashRegisters`) : « Gérer les caisses (création,
@@ -799,7 +887,7 @@ Confirmation : « La caisse a été réactivée. »
 - Une **modification de la matrice ne s'applique qu'à la prochaine connexion**
   : une session déjà ouverte conserve ses permissions.
 
-### 12.8 La traçabilité
+### 12.9 La traçabilité
 
 Les quatre opérations sont inscrites au journal d'audit — consultable dans
 `/admin/audit` : `REGISTER_CREATED`, `REGISTER_RENAMED`,

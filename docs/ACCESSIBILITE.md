@@ -677,15 +677,27 @@ des mutations.
 > **48 px**) — jamais compacte. Le composant, qui est le dépôt de
 > `p1-socle`, **n'a pas** eu à être modifié.
 
-> **Une assertion datée devient fausse.** La preuve
+> **Une assertion datée devenait fausse — puis a été durcie.** La preuve
 > `src/lib/__tests__/p12-line-popover.test.ts` (cas **(q)**, dépôt
-> `p1-socle`) asserte encore les compteurs de la passe `P12.2` (« *Le total
-> global n'a pas bougé* ») : elle est **rendue fausse** par cette
+> `p1-socle`) asserte les compteurs de la passe `P12.2` (« *Le total
+> global n'a pas bougé* ») : elle a été **rendue fausse** par cette
 > extension **légitime** du périmètre. L'agent recette **ne la contourne
-> pas** : l'écart est **consigné** (`AN-P13.3-1` —
-> `docs/RECETTE.md` § 6 · `docs/SIGNOFF.md` § 3.13) et le **correctif
-> minimal** (recaler les **deux** assertions sur **334** et **327**) est
-> fourni.
+> pas** : l'écart a été **consigné** (`AN-P13.3-1` — `docs/RECETTE.md` § 6 ·
+> `docs/SIGNOFF.md` § 3.13) et le **correctif minimal** fourni.
+>
+> **Résolu le 2026-12-25 — la réserve est *clôturée*.** Les **compteurs
+> globaux figés** (« 292 », « 288 ») ont été **remplacés par des bornes
+> inférieures** (relevés **≥ 292**, conformes **≥ 288**) et l'**assertion
+> spécifique** à la modale de ligne a été **conservée** (relevé **détaillé**
+> : **12** cibles, **12** conformes, **0** exemptée) : l'intention de la
+> preuve et son **critère de discrimination** sont **intacts** — si le
+> garde-fou cessait de relever la modale, le cas reste **rouge**. **Cause** :
+> l'extension **voulue** du périmètre de ce garde-fou (l'écran
+> `/admin/registers` est désormais **réellement mesuré** : **292 → 334**
+> cibles relevées, **288 → 327** conformes) — ce n'est **pas** une
+> régression du produit. **Preuve** : `npm test` → **1 592** verts /
+> **0** échec ; garde-fou `quality:a11y` → **334** cibles relevées /
+> **327** conformes. Détail : `docs/RECETTE.md` § 6.
 
 ## 8. Anomalies et points à valider
 

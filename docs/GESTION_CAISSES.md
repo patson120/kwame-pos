@@ -660,3 +660,36 @@ cinq décisions :
 > `TEMPLATE_RECU.md`, `PLAN.md` et `SUIVI.md` sont **intacts**. Aucun code de
 > production n'a été écrit (`src/**`, `prisma/**`, `locales/**`, `scripts/**`,
 > `tests/**` **inchangés**).
+
+---
+
+## 7. Note de réalisation — état atteint au **25/12/2026**
+
+> **Ce que ce paragraphe est.** Le présent document a été écrit le
+> **23/12/2026**, **avant** les sous-lots `P13.2` (schéma et domaine des
+> caisses) et `P13.5` (console de consolidation). Il **décrit l'état
+> d'avant** et il **n'est pas réécrit** : les mesures, questions et coûts
+> qu'il contient restent **des relevés datés**. Cette note consigne
+> **l'état réalisé** au **25/12/2026**.
+
+| Élément | État réalisé |
+| :--- | :--- |
+| **Lecture de la console** | `listRegistersForAdmin()` (`src/server/cash/shifts.ts`) expose désormais, **par caisse** : l'**état** ouvert/fermé, le **CA encaissé**, le **nombre de shifts** et le **dernier fond déclaré**. |
+| **État** | lu sur les **shifts** — leur source de vérité — et **jamais** sur le champ dénormalisé `Register.isOpen`. |
+| **CA encaissé** | **cumul total** des ventes **`PAID`** de la caisse — **hors remboursements** (`REFUNDED`), hors tickets suspendus (`OPEN`) et hors ventes annulées (`CANCELLED`) ; **hors période**, l'écran n'ouvrant **aucun** filtre de dates. La somme est faite **en base**, rendue en **chaîne décimale** à deux décimales — **jamais** en `Float`. |
+| **Nombre de shifts** | agrégat **en base**, sur l'**historique complet** de la caisse. |
+| **Dernier fond déclaré** | `startingCash` du shift **le plus récent** de la caisse (`DISTINCT ON` — **un seul** aller-retour, sans N+1) ; **aucun** fond déclaré — affiché « — », **jamais** « 0 » — si la caisse n'a **jamais** porté de shift. |
+| **Nature de la lecture** | **lectrice** : ni caisse, ni shift, ni journal d'audit n'est écrit par la console. |
+| **Badge d'état** | l'écran affiche l'**état consolidé** — « Ouverte » · « Fermée » · « Désactivée » — et **plus** « Active ». |
+| **Preuve** | `src/lib/__tests__/p135-register-consolidation.test.ts` — **8/8** verts. |
+
+> **Où lire le détail.** Le comportement de l'écran est décrit dans
+> `docs/GUIDE_ADMIN.md` § 12 ; le relevé de recette du jour et ses preuves
+> sont dans `docs/RECETTE.md` (§ 4.19 et § 5.7) ; le dossier de sign-off porte
+> la même re-mesure dans `docs/SIGNOFF.md` (§ 3.14 et § 5.1).
+>
+> **Ce qui reste en réserve.** Les **5** exigences `FCT-206`…`FCT-210` ne
+> sont **pas encore** dans le CDC en vigueur : le projet d'amendement `v2.33`
+> reste **non ratifié** (ratification humaine requise). Le compteur global des
+> exigences reste donc à **133** tant que l'amendement n'est pas appliqué —
+> aucune exigence ni aucun critère n'est modifié par cette note.
