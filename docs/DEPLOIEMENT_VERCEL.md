@@ -36,6 +36,12 @@ Pourquoi : le **Service Worker** est compilé **au build** par `@serwist/next` (
 
 > ⚠️ **Piège n° 1** — Vercel, sur un projet Next.js, utilise **par défaut** la commande `next build` (donc Turbopack). **Il faut remplacer ce réglage** (étape 4).
 
+### 1.1 bis Le dépôt Git doit porter **le code livré**
+
+Vercel déploie **le commit que GitHub lui donne**. Si le dépôt Git est en retard sur la version livrée, Vercel construira **l'ancienne version** — et le build échouera avec une pile incohérente.
+
+> 🔴 **Piège n° 0 — vérifiez toujours le commit affiché dans le log Vercel** : la ligne `Cloning github.com/<votre-repo> (Branch: main, Commit: <sha>)` doit correspondre au **dernier commit livré**. Comparez-la à la sortie de `git log --oneline -1` sur votre poste.
+
 ### 1.2 Node **≥ 20.11**
 
 `package.json` → `"engines": { "node": ">=20.11" }`. Sur Vercel, **épinglez** la version (étape 4) : `22.x` est le choix sûr.
@@ -43,6 +49,36 @@ Pourquoi : le **Service Worker** est compilé **au build** par `@serwist/next` (
 ### 1.3 Une base **PostgreSQL** — et les migrations doivent passer **avant** la mise en service
 
 Le projet utilise **PostgreSQL** (le `datasource` de `prisma/schema.prisma` est `postgresql`) et **17 migrations** versionnées dans `prisma/migrations/`. Le schéma est **appliqué par migration** (`prisma migrate deploy`), jamais par `db push` : c'est ce qui garantit qu'une **base existante** reste cohérente à chaque mise en production.
+
+### 1.4 bis Le client Prisma doit être généré **pendant** le build
+
+`@prisma/client` **refuse** de s'initialiser sur Vercel si son client n'a pas été généré pendant le build — Vercel **met en cache** `node_modules`, la génération automatique n'est donc pas rejouée. L'erreur est explicite :
+
+```
+PrismaClientInitializationError: Prisma has detected that this project was built on Vercel,
+which caches dependencies. This leads to an outdated Prisma Client because Prisma's
+auto-generation isn't triggered. To fix this, make sure to run the `prisma generate`
+command during the build process.
+```
+
+**Correction** : le **Build Command** commence par `npx prisma generate` (§ 5). C'est le message exact que Vercel affiche dans le cas le plus fréquent d'échec de déploiement.
+
+### 1.4 ter Les scripts d'installation sont **explicitement approuvés**
+
+Les npm récents (**11.x**, celui de Vercel) n'exécutent plus les scripts d'installation d'un paquet sans **approbation explicite**. Le dépôt livré porte donc un champ `allowScripts` dans `package.json` :
+
+```json
+"allowScripts": {
+  "@parcel/watcher": true,
+  "@prisma/client": true,
+  "@prisma/engines": true,
+  "@swc/core": true,
+  "esbuild": true,
+  "prisma": true
+}
+```
+
+Il autorise le `postinstall` de `@prisma/engines` (téléchargement du moteur de requêtes) et de `@prisma/client` — **indispensable** : sans lui, `prisma generate` échoue à son tour avec « *Cannot find the query engine* ».
 
 ### 1.4 **3** variables d'environnement, dont **1** secret
 
@@ -63,6 +99,8 @@ Le projet utilise **PostgreSQL** (le `datasource` de `prisma/schema.prisma` est 
 3. **Import Git Repository** → choisissez le dépôt qui contient ce projet.
    - Si le projet est encore sur votre machine : poussez-le d'abord sur GitHub (`git push`), Vercel n'importe que des dépôts Git.
 4. Vercel détecte **Next.js** automatiquement et affiche un écran de réglages → **passez à l'étape 2** (base de données) **avant** de cliquer sur *Deploy*.
+
+> ⚠️ Avant le premier déploiement, vérifiez que le **dépôt Git est à jour** : Vercel clone `main` au moment du build. Si votre poste local est en avance, poussez d'abord (`git push origin main`) — sinon Vercel construira **une version ancienne** du projet, et le log affichera un `Commit:` différent de `git log --oneline -1`.
 
 ---
 
@@ -120,8 +158,8 @@ Dans **Project → Settings → General → Build & Development Settings** :
 | Réglage | Valeur | Pourquoi |
 | :--- | :--- | :--- |
 | **Framework Preset** | `Next.js` | détecté automatiquement |
-| **Build Command** | `npm run build` | 🔴 **indispensable** — c'est ce qui produit `public/sw.js` (§ 1.1). Remplacez `next build`. |
-| **Install Command** | `npm ci` *(valeur par défaut)* | les scripts d'installation s'exécutent : `@prisma/client` génère son client au `postinstall`. Si votre installation **échoue** sur la génération Prisma, remplacez par `npm ci && npx prisma generate`. |
+| **Build Command** | `npx prisma generate && npm run build` | 🔴 **indispensable, et à ne pas raccourcir** — les deux moitiés sont nécessaires : `npm run build` = `next build --webpack` (c'est ce qui produit `public/sw.js`, § 1.1) ; `npx prisma generate` génère le client Prisma **pendant** le build (§ 1.5). Remplacez `next build`. |
+| **Install Command** | `npm ci` *(valeur par défaut)* | l'installation est faite ; la génération du client Prisma est **assurée par le build** (voir ci-dessus). |
 | **Output Directory** | *(laisser vide / `.next`)* | App Router : Vercel le déduit |
 | **Node.js Version** | `22.x` | satisfy `engines >= 20.11` |
 
@@ -265,7 +303,9 @@ npx tsx scripts/verify-db.ts     # attendu : "Contrôles réussis : 138"
 
 | Symptôme (dans les logs Vercel ou sur le poste) | Cause probable | Correction |
 | :--- | :--- | :--- |
-| `Module not found: Can't find '@prisma/client'` ou erreur Prisma au build | client Prisma non généré | Build Command = `npx prisma generate && npm run build`, ou Install Command = `npm ci && npx prisma generate` |
+| `PrismaClientInitializationError: Prisma has detected that this project was built on Vercel…` | client Prisma **non généré** pendant le build (Vercel met `node_modules` en cache) | **Build Command** = `npx prisma generate && npm run build` — c'est le correctif exact |
+| `Cannot find the query engine` pendant `prisma generate` | le `postinstall` de `@prisma/engines` n'a pas été exécuté | le dépôt livré porte `allowScripts` (§ 1.4 ter) : vérifiez le champ dans `package.json`, puis `npm ci` |
+| `Module not found: Can't find '@prisma/client'` | génération jamais faite | `npx prisma generate`, puis vérifiez que `node_modules/.prisma/client` existe |
 | `P3009` / `Can't reach database server` | `DATABASE_URL` absente ou fausse, ou **région** de la base injoignable | vérifiez la variable et la région (§ 5) |
 | `P3018` / `A migration failed to apply` | migration refusée (souvent : URL **poolée**, ou base déjà migrée à moitié) | reprenez l'étape 5 avec l'URL **directe** ; lisez le nom de la migration fautive |
 | `error: P3002` / table absente | migrations non appliquées | étape 5 |
@@ -302,14 +342,15 @@ git push
 
 ## 12. Récapitulatif — la checklist de mise en production
 
-- [x] Dépôt **Git** contenant ce projet, poussé sur GitHub/GitLab/Bitbucket
+- [x] Dépôt **Git** contenant ce projet, poussé sur GitHub/GitLab/Bitbucket — **et à jour** : le `Commit:` affiché par Vercel doit être celui de `git log --oneline -1`
 - [x] Projet **Vercel** importé
 - [ ] Base **PostgreSQL** créée (Neon ou Vercel Postgres) — URLs **directe** et **poolée** notées
 - [ ] `DATABASE_URL` = URL **poolée** (Production + Preview + Development)
 - [ ] `AUTH_SECRET` = secret **aléatoire** de 32 octets (`openssl rand -base64 32`)
 - [ ] `NEXT_PUBLIC_APP_URL` = URL publique *(optionnel)*
-- [ ] **Build Command** = `npm run build` ← 🔴 indispensable
+- [ ] **Build Command** = `npx prisma generate && npm run build` ← 🔴 indispensable
 - [ ] **Node.js Version** = `22.x`
+- [ ] `package.json` porte le champ **`allowScripts`** (livré) — sans lui, le moteur Prisma n'est pas téléchargé
 - [ ] **Région** de la fonction = région de la base
 - [ ] Migrations appliquées (`prisma migrate deploy`) → `db:verify` **138/138**
 - [ ] Base amorcée (`npm run db:seed`) **ou** administrateur créé à la main
