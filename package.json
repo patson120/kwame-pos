@@ -36,6 +36,14 @@
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
+  "allowScripts": {
+    "@parcel/watcher": true,
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "@swc/core": true,
+    "esbuild": true,
+    "prisma": true
+  },
   "dependencies": {
     "@prisma/client": "5.22.0",
     "@radix-ui/react-dialog": "1.3.1",
