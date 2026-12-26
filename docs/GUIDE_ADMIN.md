@@ -773,7 +773,8 @@ même** liste : aucune caisse n'y est filtrée, masquée ni triée.
 > **Où lire le détail de cette console.** L'**audit** de la gestion des
 > caisses et la **note de réalisation** du 25/12/2026 sont dans
 > `docs/GESTION_CAISSES.md` (§ 7) ; le **relevé de recette** — preuves,
-> compteurs et limites — est dans `docs/RECETTE.md` (§ 4.19 et § 5.7).
+> compteurs et limites — est dans `docs/RECETTE.md` (§ 4.19 et § 5.7 pour la
+> consolidation, § 4.21 et § 5.9 pour la **preuve HTTP** de la phase 13).
 
 ### 12.3 Créer une caisse
 
@@ -894,6 +895,34 @@ Les quatre opérations sont inscrites au journal d'audit — consultable dans
 `REGISTER_DEACTIVATED`, `REGISTER_REACTIVATED`. Chaque écriture porte
 l'auteur, l'horodatage et le détail (ancien nom, motif) ; le journal est
 **append-only** : aucune entrée ne peut être modifiée ni supprimée.
+
+### 12.10 Ce que le poste de travail impose aux caissiers
+
+La gestion des caisses ne se résume pas à la console : elle encadre le
+**travail** des caissiers. Trois règles sont **serveur** — elles ne dépendent
+d'aucun état d'interface.
+
+| Règle | Ce que l'administrateur doit savoir |
+| :--- | :--- |
+| **Un caissier = un shift ouvert** | Un caissier n'encaisse que sur **un** poste à la fois : « Vous avez déjà un shift ouvert : clôturez-le avant d'en ouvrir un autre. » (`pos.shift.errors.cashier-shift-already-open`). Pour changer de caisse, le caissier **clôture** son shift, puis en ouvre un autre. La règle **gouverne l'ouverture**, pas la clôture. |
+| **Le tiroir laissé ouvert par un collègue** | La **clôture à l'aveugle** est une opération **sur le tiroir** : un caissier (ou un gérant) qui arrive sur un poste laissé ouvert par quelqu'un d'autre **peut le clôturer**. L'écran l'annonce : « Tiroir en attente de clôture : le shift de cette caisse a été ouvert par {name}. Clôturez-le pour réconcilier le tiroir. » (`pos.shift.state.pendingClose`). Le panneau de clôture est **proposé**, et non refusé. |
+| **La caisse désactivée n'ouvre aucun shift** | « Cette caisse est désactivée : ouvrez une caisse active. » (`pos.shift.errors.register-disabled`) — le refus est **serveur** : il est relu dans la transaction d'ouverture, jamais déduit de l'interface (§ 12.7). |
+
+> **Le dernier choix de caisse est une commodité, pas une règle.** Le poste
+> mémorise la dernière caisse choisie et la **pré-sélectionne** au prochain
+> écran d'ouverture ; le caissier reste **libre** de choisir une autre caisse
+> (`/pos/shift`). La caisse **courante** — celle sur laquelle le caissier
+> encaisse — est affichée en permanence dans l'en-tête
+> (`common.currentRegister`).
+
+> **Ce que la preuve HTTP établit.** La preuve
+> `src/lib/__tests__/p137-register-http-proof.test.ts` rejoue, sur
+> l'application servie, les **six** cas de la phase 13 : la console servie à
+> un porteur de `cashRegisters`, le refus **403** d'un `MANAGER` sans la
+> permission, le refus d'un **appel direct** à une Server Action de caisse
+> sans permission (sans création ni trace), le refus `register-name-taken`,
+> la **clôture à l'aveugle** proposée sur le tiroir d'un autre caissier, et le
+> refus `cashier-shift-already-open`. Détail : `docs/RECETTE.md` § 4.21.
 
 ---
 

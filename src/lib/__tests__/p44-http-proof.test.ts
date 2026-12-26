@@ -26,7 +26,9 @@ import { formatFCFA } from "@/lib/format";
  *   `update`/`delete` sur `AuditLog` (`D5`, `SEC-01`) ;
  * - (e) les **3 graphiques** sont présents dans le HTML rendu et leurs
  *   **données** sont correctes (`D3`, `D11`) ;
- * - (f) `/analytics/print` répond **200** et propose l'impression (`D10`).
+ * - (f) `/analytics/print` répond **200** et propose l'impression (`D10`) ;
+ * - (g) la **fixture** elle-même est saine : le nom de la caisse de fixture
+ *   ne contient **pas** le marqueur (auto-vérification anti-contamination).
  *
  * ## Condition d'exécution
  *
@@ -52,8 +54,40 @@ const MANAGER_PIN = "1111";
 /** Code PIN du CASHIER du seed. */
 const CASHIER_PIN = "2222";
 
-/** Préfixe des fixtures. */
+/**
+ * Marqueur de l'**entrée de journal** de fixture.
+ *
+ * ## Le marqueur n'apparaît que dans l'entrée de journal
+ *
+ * Depuis `P13.4`, l'en-tête de l'application affiche en permanence le nom
+ * de la **caisse courante** (badge « Caisse : … ») : ce nom figure donc dans
+ * le **texte de toute page**, y compris hors de la liste du journal.
+ *
+ * Le marqueur est ainsi **strictement réservé** à l'entrée de journal
+ * (`details: { marker: MARKER }`) : le **nom de la caisse de fixture** ne
+ * doit **pas** le contenir (voir {@link FIXTURE_REGISTER_NAME}), sinon le
+ * cas (b) — qui vérifie que la liste **filtrée** ne contient plus le
+ * marqueur — porterait sur le **texte de la page** et non sur la liste.
+ */
 const MARKER = "Preuve HTTP P4.4";
+
+/**
+ * Nom de la **caisse de fixture**.
+ *
+ * ## Ce nom ne contient **volontairement pas** le {@link MARKER}
+ *
+ * Le nom de la caisse est affiché dans l'**en-tête** de l'application
+ * (badge « Caisse : … », `P13.4`) : il est donc présent dans le texte de
+ * **toutes** les pages. S'il contenait le marqueur, l'assertion
+ * `not.toContain(MARKER)` du cas (b) échouerait **à tort** — le filtre
+ * restreignant bien la liste, mais le marqueur restant lisible dans la
+ * chrome de la page.
+ *
+ * Ce nom n'est utilisé **que** comme libellé : le nettoyage passe par
+ * l'**identifiant** (`registerId`), la vente et le shift par le même
+ * identifiant. Aucune assertion de la preuve ne porte sur ce libellé.
+ */
+const FIXTURE_REGISTER_NAME = "Caisse fixture audit P4.4";
 
 /** Action d'annulation des fixtures. */
 const FIXTURE_ACTION = "TICKET_ITEM_CANCELLED";
@@ -298,7 +332,7 @@ describe.skipIf(!enabled)(
       }
 
       const register = await prisma.register.create({
-        data: { name: `Caisse ${MARKER}`, isOpen: false },
+        data: { name: FIXTURE_REGISTER_NAME, isOpen: false },
         select: { id: true },
       });
 
@@ -711,6 +745,37 @@ describe.skipIf(!enabled)(
       const cashierResponse = await cashier.fetch(`${BASE_URL}/analytics/print`);
 
       expect(cashierResponse.status).toBe(403);
+    });
+
+    it("(g) garde-fou de fixture : le nom de la caisse ne contient pas le marqueur", async () => {
+      /*
+       * **Auto-vérification de la fixture** (et non un relâchement) :
+       * depuis `P13.4`, l'en-tête affiche en permanence le nom de la
+       * **caisse courante** (badge « Caisse : … »). Ce nom est donc présent
+       * dans le texte de **toutes** les pages.
+       *
+       * Si le nom de la caisse de fixture contenait le marqueur, le cas
+       * (b) — qui vérifie que la liste **filtrée** ne contient plus le
+       * marqueur — porterait sur le **texte de la page** et non sur la
+       * liste : la preuve serait **faussement rouge**, alors que le filtre
+       * restreint bien la liste.
+       *
+       * Le nom **persisté** est vérifié (c'est lui que l'en-tête rend) ;
+       * la constante de fixture l'est aussi, afin que la régression soit
+       * détectée à la source.
+       */
+      const register = await prisma.register.findUnique({
+        where: { id: registerId },
+        select: { name: true },
+      });
+
+      const persistedName = register?.name ?? "";
+
+      expect(
+        persistedName.includes(MARKER) ||
+          FIXTURE_REGISTER_NAME.includes(MARKER),
+        "le nom de la caisse de fixture ne doit pas contenir le marqueur : le badge de l'en-tête rendrait la preuve faussement rouge",
+      ).toBe(false);
     });
   },
 );

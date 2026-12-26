@@ -11,7 +11,7 @@
 # n'existait que dans l'historique d'un poste de travail.
 #
 # Ce script est l'**outil de la migration** : il rejoue **une par une** les
-# **41** preuves opt-in `*_PROOF` (plus la preuve de recette `P61_RECETTE_HTTP`
+# **42** preuves opt-in `*_PROOF` (plus la preuve de recette `P61_RECETTE_HTTP`
 # et les **4** décalages d'horloge), en **restaurant la base avant chaque
 # preuve** et en **contrôlant la base après chacune** (`npm run db:verify`,
 # **138/138** attendu).
@@ -46,7 +46,7 @@
 # ## Usage
 #
 # ```bash
-# scripts/replay-proofs.sh                      # campagne complète (46 itérations)
+# scripts/replay-proofs.sh                      # campagne complète (47 itérations)
 # scripts/replay-proofs.sh P35                  # filtre : toutes les preuves "P35…"
 # scripts/replay-proofs.sh --list               # liste les preuves, n'exécute rien
 # scripts/replay-proofs.sh --no-clockshift      # sans les 4 décalages d'horloge
@@ -199,6 +199,7 @@ PROOFS=(
   "P75_HTTP_PROOF|$P/p75-local-surface.test.ts|"
   "P83_HTTP_PROOF|tests/p83-action-manifest-http.test.ts|tests/vitest.config.ts"
   "P84_HTTP_PROOF|$P/p84-pack-breakdown-proof.test.ts|"
+  "P137_HTTP_PROOF|$P/p137-register-http-proof.test.ts|"
   "P61_RECETTE_HTTP|tests/p61-recette-http.test.ts|tests/vitest.config.ts"
 )
 

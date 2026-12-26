@@ -9,7 +9,8 @@
 | **Re-mesure** | 2026-11-30 (`P6.4`) — 4 exécutions par mesure, **§ 2.4** ; la mesure de référence reste celle du `P6.2` |
 | **Recetteur** | Agent `p6-recette` |
 | **Règle appliquée** | **Mesuré, pas estimé** (`D2`) : un chiffre non mesuré est un chiffre inventé |
-| **État courant de la couverture** | **138** exigences (**133 ✅** · **5 ⚠️** · **0 ❌**) — amendement **CDC `v2.33`** (« gestion des caisses — postes de travail », **appliqué et ratifié le 25/12/2026**) ; garde-fou `npm run quality:coverage` → **0** anomalie, **§16.9 détail : 138** |
+| **État courant de la couverture** | **138** exigences (**133 ✅** · **5 ⚠️** · **0 ❌**) — amendement **CDC `v2.33`** (« gestion des caisses — postes de travail », **appliqué et ratifié le 25/12/2026**) ; garde-fou `npm run quality:coverage` → **0** anomalie, **§16.9 détail : 138**, **205** fichiers de preuve cités (**205** présents, **0** introuvable) |
+| **Révision** | **2026-12-25 — sous-lot `P13.7`** (*preuve HTTP, guides et clôture de la phase 13*) : la phase 13 est **close**. **Aucune** nouvelle mesure de performance n'est produite — les trois mesures de référence (`M1` panier, `M2` recherche, `M3` cycle serveur) **restent** celles du `P6.2` (§ 2.1 à § 2.3) et la re-mesure `P6.4` (§ 2.4) est **conservée telle quelle**. La preuve `src/lib/__tests__/p137-register-http-proof.test.ts` rejoue `GET /admin/registers` sur l'application **servie** : elle **prouve** la consolidation (état, CA encaissé, nombre de shifts, dernier fond déclaré) et l'**absence** d'écriture d'un refus — elle ne **mesure** **aucune** durée. L'écran `/admin/registers` reste donc **explicitement hors** des trois mesures (§ 4 et § 7) : **aucun** chiffre n'est avancé à son sujet (`D5`). |
 
 ---
 
@@ -201,6 +202,6 @@ npm run db:verify        # → 138/138
 | `P31_PERF_PROOF=1` (5 cas) | **5/5** verts · recherche : médiane **9,45 ms**, max **15,42 ms** → budget 200 ms **TENU** |
 | `P38C_TIMING_PROOF=1` (1 cas) | **1/1** vert · cycle serveur : médiane **165,3 ms**, max **413,4 ms** ; recherche HTTP médiane **66,3 ms** → budget 200 ms **TENU** |
 | `npm run db:verify` après chaque preuve | **138/138** |
-| Écran de gestion `/admin/registers` (console des caisses, livrée en `P13.3`, **consolidée** en `P13.5`) | **aucune** mesure de durée — **hors** des trois mesures de référence : le seuil `NFR-01` porte sur le **geste de vente** (voir § 4) |
+| Écran de gestion `/admin/registers` (console des caisses, livrée en `P13.3`, **consolidée** en `P13.5`, **prouvée** en `P13.7`) | **aucune** mesure de durée — **hors** des trois mesures de référence : le seuil `NFR-01` porte sur le **geste de vente** (voir § 4) |
 | `CTX-08` (60 FPS) | **réserve explicite** — non mesurable ici, action de levée nommée (§ 4) |
 | Re-mesure `P6.4` (2026-11-30, 4 exécutions par mesure) | panier **0,003 – 0,005 ms** (pire cas **1,861 ms**) · recherche **4,95 – 14,22 ms** (pire cas **29,81 ms**) · cycle serveur **90,0 – 217,1 ms** (pire cas **475,1 ms**) · recherche HTTP **35,7 – 85,1 ms** (pire cas **169,1 ms**) → **budgets `NFR-01` tenus au pire cas** ; la **mesure de référence reste celle du `P6.2`** (§ 2.4) |

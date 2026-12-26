@@ -123,6 +123,42 @@ monnaie » (`pos.shift.movement.quickReasons.*`).
 
 Voir section 16.
 
+### 4.4 Choisir sa caisse (poste de travail)
+
+**Écran** : `/pos/shift` · en-tête de l'application.
+
+| Élément | Libellé affiché | Clé i18n |
+| :--- | :--- | :--- |
+| Sélecteur | « Caisse (poste de travail) » | `pos.shift.opening.register` |
+| Option vide | « — Choisir la caisse — » | `pos.shift.opening.registerPlaceholder` |
+| Caisse courante (en-tête) | « Caisse : {name} » | `common.currentRegister` |
+
+- La **caisse** est le **poste de travail** : un comptoir, un téléphone. Le
+  sélecteur propose **toutes** les caisses **actives** de la boutique ; une
+  caisse **désactivée** n'y figure **jamais**.
+- Tant qu'aucune caisse n'est choisie, l'action « Ouvrir la caisse »
+  (`pos.shift.opening.submit`) reste **désactivée** : le système ne choisit
+  **jamais** à la place du caissier.
+- La **caisse courante** — celle sur laquelle le caissier encaisse — est
+  affichée **en permanence** dans l'en-tête de l'application
+  (`common.currentRegister`), sur **tous** les écrans. Tant que le caissier
+  n'a aucun shift ouvert, ce badge ne s'affiche pas.
+- Un caissier n'encaisse que sur **un** poste à la fois : « Vous avez déjà un
+  shift ouvert : clôturez-le avant d'en ouvrir un autre. »
+  (`pos.shift.errors.cashier-shift-already-open`). Pour changer de caisse, on
+  **clôture** le shift courant, puis on en ouvre un autre.
+- Une caisse **désactivée** ne peut pas être ouverte : « Cette caisse est
+  désactivée : ouvrez une caisse active. »
+  (`pos.shift.errors.register-disabled`). Le refus est **serveur** : il ne
+  dépend d'aucun état d'interface.
+- Le **dernier choix** est **mémorisé** sur le poste : il **pré-sélectionne**
+  le sélecteur au prochain écran d'ouverture. C'est une **commodité** — il ne
+  **contraint jamais** l'ouverture : une autre caisse reste ouvrable.
+- Un tiroir laissé ouvert par un **autre** caissier est annoncé : « Tiroir en
+  attente de clôture : le shift de cette caisse a été ouvert par {name}.
+  Clôturez-le pour réconcilier le tiroir. » (`pos.shift.state.pendingClose`) —
+  la clôture à l'aveugle est alors **proposée**, et non refusée (section 16).
+
 ---
 
 ## 5. Trouver un produit : grille, recherche, scan

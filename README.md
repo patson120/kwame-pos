@@ -216,11 +216,11 @@ de sortie **1** dès qu'une règle du cahier des charges régresse.
 | Commande | Ce qu'il contrôle |
 | :--- | :--- |
 | `npm run quality:todos` | **Zéro** marqueur de chantier dans le code livré (`NFR-05`, `AC-14`) |
-| `npm run quality:coverage` | Les **138** exigences du CDC sont routées vers une preuve, et chaque fichier cité existe |
+| `npm run quality:coverage` | Les **138** exigences du CDC sont routées vers une preuve, et chaque fichier cité existe (**205** fichiers de preuve cités, **205** présents) |
 | `npm run quality:security` | Actions sensibles, traçabilité d'audit, journal **append-only** (`SEC-01`…`SEC-05`) |
 | `npm run quality:a11y` | Cibles tactiles ≥ 48 px, contrastes AA, structure « une main » (`NFR-07`, `UI-07`) |
 | `npm run quality:code` | Type dynamique, instructions de débogage, désactivation de règles, code mort résiduel (`NFR-05`) |
-| `npm run quality:deadcode` | Audit du code mort : **612** modules, **2 054** exports, **525** sans consommateur, **0** code mort |
+| `npm run quality:deadcode` | Audit du code mort : **613** modules, **2 054** exports, **525** sans consommateur, **0** code mort |
 | `npm run quality:docs` | **Cette documentation décrit le code livré** : routes citées, commandes, clés d'interface, parité des deux guides, routes servies, liens |
 | `npm run quality:actions` | **Manifeste d'actions partagé** : tout composant client exposant un module `"use server"` est audité, et toute action exposée qui n'écrit pas sans relire session et permission **côté serveur** est signalée (`SEC-01`, `SEC-04`) |
 
@@ -627,6 +627,28 @@ L'analyse complète, avec les chiffres et les identifiants d'avis, est dans
 > (**10** cibles mesurées, **0** anomalie). **Non établi** : le **rendu** et
 > les **durées** sur poste réel, le **geste humain** de la vente (`AC-01`) et
 > l'**installation PWA** (`AC-13`) — les **deux** restent **entières**.
+
+### 9.6 Les limites propres à la **phase 13** (gestion des caisses)
+
+> **Ce que cette section est.** La phase 13 (« gestion des caisses — postes de
+> travail ») est **close** : son **interface**, son **domaine** et sa **preuve
+> HTTP** sont livrés. Les **deux** points ci-dessous ne sont **ni levés** **ni
+> simulés** — ils sont **institutionnels**, pas des défauts de code.
+
+| Limite | Ce qui reste | Pourquoi | Qui |
+| :--- | :--- | :--- | :--- |
+| **La campagne de preuve n'est pas rejouée** | la campagne de `scripts/replay-proofs.sh` passe à **42** preuves opt-in et **47** itérations ; elle **doit** être rejouée **en entier** avant la signature | le runner est **rendu rejouable** (entrée `P137_HTTP_PROOF` ajoutée, inventaire recalé), mais le sous-lot de clôture **ne rejoue pas** la campagne : il ne modifie **aucun** code de production | **Architecte** (rejeu de la campagne) |
+| **Le refus de l'action n'est pas observable au niveau HTTP** | l'appel **direct** d'une Server Action de caisse sans la permission est **refusé** (`403`, `{"error":"forbidden"}`) — **sans** création ni trace — mais le refus `{"ok":false,"code":"forbidden"}` **propre à l'action** ne l'est **pas** | la garde de **route** (middleware) s'applique **avant** la garde de l'**action**, et une Server Action n'est exécutable que depuis la page qui l'importe — dont la permission requise est **la même**. Le garde-fou de l'action est **conservé** dans les **4** actions et **relu** dans chacune | **Architecte** (arbitrage) |
+
+> **Ce qui est établi par la machine.** La phase 13 est prouvée sur
+> l'application **servie** : `src/lib/__tests__/p137-register-http-proof.test.ts`
+> — **6/6** cas (console servie **200** et sa consolidation ; **403** sans la
+> permission `cashRegisters` ; refus d'un appel **direct** sans la permission ;
+> refus `register-name-taken` ; **clôture à l'aveugle proposée** sur le tiroir
+> laissé ouvert par un autre caissier ; refus `cashier-shift-already-open` et
+> refus `register-disabled`). L'état du seed est **restauré** :
+> `npm run db:verify` → **138/138** avant **et** après. Détail :
+> [le journal de recette](docs/RECETTE.md) § 4.21.
 
 ---
 

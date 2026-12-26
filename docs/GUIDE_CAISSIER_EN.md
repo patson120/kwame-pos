@@ -121,6 +121,41 @@ The **reason is mandatory** ("Mandatory: meals, transport, ice…",
 
 See section 16.
 
+### 4.4 Choosing your till (workstation)
+
+**Screen**: `/pos/shift` · application header.
+
+| Element | Displayed label | i18n key |
+| :--- | :--- | :--- |
+| Selector | "Cash register (workstation)" | `pos.shift.opening.register` |
+| Empty option | "— Choose a register —" | `pos.shift.opening.registerPlaceholder` |
+| Current till (header) | "Register: {name}" | `common.currentRegister` |
+
+- The **cash register** is the **workstation**: a counter, a phone. The
+  selector proposes **every active** register of the shop; a **deactivated**
+  register never appears in it.
+- As long as no register is chosen, the "Open the till" action
+  (`pos.shift.opening.submit`) stays **disabled**: the system never chooses on
+  the cashier's behalf.
+- The **current till** — the one the cashier is ringing up on — is displayed
+  **permanently** in the application header (`common.currentRegister`), on
+  **every** screen. As long as the cashier has no open shift, the badge is
+  not displayed.
+- A cashier rings up on **one** workstation at a time: "You already have an
+  open shift: close it before opening another one."
+  (`pos.shift.errors.cashier-shift-already-open`). To change register, the
+  current shift is **closed**, then another one is opened.
+- A **deactivated** register cannot be opened: "This cash register is
+  disabled: open an active one." (`pos.shift.errors.register-disabled`). The
+  refusal is **server-side**: it does not depend on any interface state.
+- The **last choice** is **memorised** on the workstation: it **pre-selects**
+  the selector on the next opening screen. It is a **convenience** — it
+  **never** constrains the opening: another register stays openable.
+- A drawer left open by **another** cashier is announced: "Drawer pending
+  closure: this register's shift was opened by {name}. Close it to reconcile
+  the cash drawer." (`pos.shift.state.pendingClose`) — the blind close is then
+  **proposed**, and not refused (section 16).
+
 ---
 
 ## 5. Finding a product: grid, search, scan
