@@ -1,9 +1,0 @@
-
- RUN  v4.1.12 /home/patson/patson-dev/kwame
-
-
- Test Files  1 passed (1)
-      Tests  3 passed (3)
-   Start at  02:31:18
-   Duration  2.26s (transform 75ms, setup 0ms, import 142ms, tests 1.77s, environment 0ms)
-

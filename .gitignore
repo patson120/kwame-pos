@@ -50,3 +50,6 @@ next-env.d.ts
 .opencode/*.html
 .opencode/cookies.txt
 .opencode/replay*.sh
+.opencode/p*-journal.py
+.opencode/p91-ref/
+.opencode/p97-campaign-logs/
