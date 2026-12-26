@@ -1,0 +1,13 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p43bis-http-proof.test.ts (6 tests) 2444ms
+     ✓ (a) exclut la dépense contre-passée des charges, du seuil et du bénéfice net (D4)  1000ms
+     ✓ (d) n'écrit rien à la consultation du registre (D4)  307ms
+     ✓ (e) refuse la contre-passation à un profil sans « management » (D9)  510ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  02:28:35
+   Duration  3.06s (transform 159ms, setup 0ms, import 242ms, tests 2.44s, environment 0ms)
+

@@ -1,0 +1,15 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p41bis-http-proof.test.ts (5 tests) 2544ms
+     ✓ (a) sert l'écran de caisse et la section client de l'encaissement (D1)  690ms
+     ✓ (a2) l'entrée de conversion n'est proposée qu'au client qui a des points (D1)  474ms
+     ✓ (b) la conversion s'applique : remise, débit et points figés (D2, D5)  453ms
+     ✓ (c) une vente sans conversion ne porte aucune ligne de fidélité (D9)  433ms
+     ✓ (d) une conversion refusée fait échouer la vente entière, avec sa cause (C3)  327ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  02:27:27
+   Duration  3.09s (transform 130ms, setup 0ms, import 214ms, tests 2.54s, environment 0ms)
+

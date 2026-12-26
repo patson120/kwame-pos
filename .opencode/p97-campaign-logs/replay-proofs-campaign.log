@@ -1,0 +1,165 @@
+=== CAMPAGNE DE PREUVE — runner versionné ===
+base=http://127.0.0.1:3100 port=3100 contrôles db:verify attendus=137
+propagation BASE_URL → 36 variable(s) d'URL des preuves — variables explicites conservées : 0
+début=2026-12-20T02:20:47+01:00
+Contrôles préalables : base joignable · build présent · inventaire cohérent (42 entrées).
+--- reconstruction (npm run build) ---
+
+> kwame-pos-super-app@1.0.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Environments: .env
+✓ Running next.config.mjs took 227ms
+- Experiments (use with caution):
+  · serverActions
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+✓ (serwist) Bundling the service worker script with the URL '/sw.js' and the scope '/'...
+✓ Compiled successfully in 12.4s
+  Running TypeScript ...
+  Finished TypeScript in 6.1s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/2) ...
+✓ Generating static pages using 7 workers (2/2) in 914ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /admin/audit
+├ ƒ /admin/expenses
+├ ƒ /admin/roles
+├ ƒ /admin/settings
+├ ƒ /admin/users
+├ ƒ /analytics
+├ ƒ /analytics/print
+├ ƒ /api/auth/[...nextauth]
+├ ƒ /customers
+├ ƒ /customers/[id]
+├ ƒ /debts
+├ ƒ /inventory
+├ ƒ /inventory/movements
+├ ƒ /login
+├ ƒ /manifest.webmanifest
+├ ƒ /pos
+├ ƒ /pos/refunds
+├ ƒ /pos/shift
+├ ƒ /reports/shifts
+├ ƒ /reports/shifts/[id]
+├ ƒ /suppliers
+├ ƒ /switch-cashier
+└ ƒ /unauthorized
+
+
+ƒ Proxy (Middleware)
+
+ƒ  (Dynamic)  server-rendered on demand
+
+base de référence — Contrôles réussis : 137
+### P21_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P22_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P22_SCENARIO_PROOF |  Test Files  1 passed (1) |       Tests  1 passed (1) | Contrôles réussis : 137 | anomalies=0 | OK
+### P23_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  4 passed (4) | Contrôles réussis : 137 | anomalies=0 | OK
+### P23_SCENARIO_PROOF |  Test Files  2 passed (2) |       Tests  10 passed (10) | Contrôles réussis : 137 | anomalies=0 | OK
+### P24_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P24_SCENARIO_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P25_SUPPLIER_DEBT_PROOF |  Test Files  1 passed (1) |       Tests  3 passed (3) | Contrôles réussis : 137 | anomalies=0 | OK
+### P31_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  7 passed (7) | Contrôles réussis : 137 | anomalies=0 | OK
+### P31_PERF_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P32_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P33_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  14 passed (14) | Contrôles réussis : 137 | anomalies=0 | OK
+### P34_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  8 passed (8) | Contrôles réussis : 137 | anomalies=0 | OK
+### P34B_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  7 passed (7) | Contrôles réussis : 137 | anomalies=0 | OK
+### P35_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P35_SCENARIO_PROOF |  Test Files  1 passed (1) |       Tests  7 passed (7) | Contrôles réussis : 137 | anomalies=0 | OK
+### P36_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  12 passed (12) | Contrôles réussis : 137 | anomalies=0 | OK
+### P37_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  10 passed (10) | Contrôles réussis : 137 | anomalies=0 | OK
+### P38A_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  9 passed (9) | Contrôles réussis : 137 | anomalies=0 | OK
+### P38B_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P38C_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  7 passed (7) | Contrôles réussis : 137 | anomalies=0 | OK
+### P38C_PACK_SALE_PROOF |  Test Files  1 passed (1) |       Tests  3 passed (3) | Contrôles réussis : 137 | anomalies=0 | OK
+### P38C_TIMING_PROOF |  Test Files  1 passed (1) |       Tests  1 passed (1) | Contrôles réussis : 137 | anomalies=0 | OK
+### P41_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P41BIS_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P42A_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P42B_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P42C_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P43_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  7 passed (7) | Contrôles réussis : 137 | anomalies=0 | OK
+### P43BIS_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P44_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P51_HTTP_PROOF |  Test Files  1 failed (1) |       Tests  1 failed | 9 passed (10) | Contrôles réussis : 137 | anomalies=0 | ÉCHEC
+### P52_HTTP_PROOF |  Test Files  1 failed (1) |       Tests  1 failed | 5 passed (6) | Contrôles réussis : 137 | anomalies=0 | ÉCHEC
+### P53_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P62BIS_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P71_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  5 passed (5) | Contrôles réussis : 137 | anomalies=0 | OK
+### P72_HTTP_PROOF |  Test Files  1 failed (1) |       Tests  1 failed | 5 passed (6) | Contrôles réussis : 137 | anomalies=0 | ÉCHEC
+### P73_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  8 passed (8) | Contrôles réussis : 137 | anomalies=0 | OK
+### P75_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  10 passed (10) | Contrôles réussis : 137 | anomalies=0 | OK
+### P83_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P84_HTTP_PROOF |  Test Files  1 passed (1) |       Tests  6 passed (6) | Contrôles réussis : 137 | anomalies=0 | OK
+### P61_RECETTE_HTTP |  Test Files  1 passed (1) |       Tests  3 passed (3) | Contrôles réussis : 137 | anomalies=0 | OK
+### HORLOGE +0J |  Test Files  1 passed (1) |       Tests  8 passed (8) | Contrôles réussis : 137 | anomalies=0 | OK
+### HORLOGE +1J |  Test Files  1 passed (1) |       Tests  8 passed (8) | Contrôles réussis : 137 | anomalies=0 | OK
+### HORLOGE +45J |  Test Files  1 passed (1) |       Tests  8 passed (8) | Contrôles réussis : 137 | anomalies=0 | OK
+### HORLOGE +400J |  Test Files  1 passed (1) |       Tests  8 passed (8) | Contrôles réussis : 137 | anomalies=0 | OK
+--- restauration de la base (reset + seed) ---
+serveur redémarré (HTTP 200)
+=== RÉCAPITULATIF — nombre de tests par preuve ===
+preuve                     tests    db:verify  fichiers
+P21_HTTP_PROOF             6        137        src/lib/__tests__/product-http-proof.test.ts
+P22_HTTP_PROOF             5        137        src/lib/__tests__/pack-http-proof.test.ts
+P22_SCENARIO_PROOF         1        137        src/lib/__tests__/pack-scenario-proof.test.ts
+P23_HTTP_PROOF             4        137        src/lib/__tests__/batch-http-proof.test.ts
+P23_SCENARIO_PROOF         10       137        src/lib/__tests__/batch-scenario-proof.test.ts;src/lib/__tests__/pack-reconciliation-proof.test.ts
+P24_HTTP_PROOF             5        137        src/lib/__tests__/p24-http-proof.test.ts
+P24_SCENARIO_PROOF         5        137        src/lib/__tests__/p24-scenario-proof.test.ts
+P25_SUPPLIER_DEBT_PROOF    3        137        src/lib/__tests__/p25-supplier-debt-proof.test.ts
+P31_HTTP_PROOF             7        137        src/lib/__tests__/pos-http-proof.test.ts
+P31_PERF_PROOF             5        137        src/lib/__tests__/pos-performance.test.ts
+P32_HTTP_PROOF             6        137        src/lib/__tests__/p32-http-proof.test.ts
+P33_HTTP_PROOF             14       137        src/lib/__tests__/p33-http-proof.test.ts
+P34_HTTP_PROOF             8        137        src/lib/__tests__/p34-http-proof.test.ts
+P34B_HTTP_PROOF            7        137        src/lib/__tests__/p34b-http-proof.test.ts
+P35_HTTP_PROOF             6        137        src/lib/__tests__/p35-http-proof.test.ts
+P35_SCENARIO_PROOF         7        137        src/lib/__tests__/p35-scenario-proof.test.ts
+P36_HTTP_PROOF             12       137        src/lib/__tests__/p36-http-proof.test.ts
+P37_HTTP_PROOF             10       137        src/lib/__tests__/p37-http-proof.test.ts
+P38A_HTTP_PROOF            9        137        src/lib/__tests__/p38a-http-proof.test.ts
+P38B_HTTP_PROOF            5        137        src/lib/__tests__/p38b-http-proof.test.ts
+P38C_HTTP_PROOF            7        137        src/lib/__tests__/p38c-http-proof.test.ts
+P38C_PACK_SALE_PROOF       3        137        src/lib/__tests__/p38c-pack-sale-proof.test.ts
+P38C_TIMING_PROOF          1        137        src/lib/__tests__/p38c-sale-timing.test.ts
+P41_HTTP_PROOF             6        137        src/lib/__tests__/p41-http-proof.test.ts
+P41BIS_HTTP_PROOF          5        137        src/lib/__tests__/p41bis-http-proof.test.ts
+P42A_HTTP_PROOF            5        137        src/lib/__tests__/p42a-http-proof.test.ts
+P42B_HTTP_PROOF            6        137        src/lib/__tests__/p42b-http-proof.test.ts
+P42C_HTTP_PROOF            6        137        src/lib/__tests__/p42c-http-proof.test.ts
+P43_HTTP_PROOF             7        137        src/lib/__tests__/p43-http-proof.test.ts
+P43BIS_HTTP_PROOF          6        137        src/lib/__tests__/p43bis-http-proof.test.ts
+P44_HTTP_PROOF             6        137        src/lib/__tests__/p44-http-proof.test.ts
+P51_HTTP_PROOF             9        137        src/lib/__tests__/p51-http-proof.test.ts
+P52_HTTP_PROOF             5        137        src/lib/__tests__/p52-http-proof.test.ts
+P53_HTTP_PROOF             5        137        src/lib/__tests__/p53-http-proof.test.ts
+P62BIS_HTTP_PROOF          6        137        src/lib/__tests__/p62bis-http-proof.test.ts
+P71_HTTP_PROOF             5        137        src/lib/__tests__/p71-stock-in-proof.test.ts
+P72_HTTP_PROOF             5        137        src/lib/__tests__/p72-http-proof.test.ts
+P73_HTTP_PROOF             8        137        src/lib/__tests__/p73-tactile-width.test.ts
+P75_HTTP_PROOF             10       137        src/lib/__tests__/p75-local-surface.test.ts
+P83_HTTP_PROOF             6        137        tests/p83-action-manifest-http.test.ts
+P84_HTTP_PROOF             6        137        src/lib/__tests__/p84-pack-breakdown-proof.test.ts
+P61_RECETTE_HTTP           3        137        tests/p61-recette-http.test.ts
+HORLOGE +0J                8        137        src/lib/__tests__/batch-scenario-proof.test.ts
+HORLOGE +1J                8        137        src/lib/__tests__/batch-scenario-proof.test.ts
+HORLOGE +45J               8        137        src/lib/__tests__/batch-scenario-proof.test.ts
+HORLOGE +400J              8        137        src/lib/__tests__/batch-scenario-proof.test.ts
+=== BILAN : 46 itérations — 43 vertes — 3 rouges — db:verify non conforme : 0 ===
+fin=2026-12-20T02:32:18+01:00
+ÉCHECS : P51_HTTP_PROOF (      Tests  1 failed | 9 passed (10)) P52_HTTP_PROOF (      Tests  1 failed | 5 passed (6)) P72_HTTP_PROOF (      Tests  1 failed | 5 passed (6))

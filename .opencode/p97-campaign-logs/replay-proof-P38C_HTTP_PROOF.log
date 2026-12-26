@@ -1,0 +1,16 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p38c-http-proof.test.ts (7 tests) 5074ms
+     ✓ (a) encaisse une vente réelle de 11 500 FCFA  931ms
+     ✓ (b) refuse l'auto-validation du caissier (D3)  1093ms
+     ✓ (c) fait valider le remboursement par un responsable (D2, D3)  724ms
+     ✓ (d) écrit le remboursement : stock, lot, sortie de caisse, statut, audit  805ms
+     ✓ (e) sert l'écran /pos/refunds au caissier (D12)  560ms
+     ✓ (f) refuse un jeton lié à une autre vente (D2)  812ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  02:26:31
+   Duration  5.65s (transform 121ms, setup 0ms, import 210ms, tests 5.07s, environment 0ms)
+

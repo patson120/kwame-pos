@@ -1,0 +1,21 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p36-http-proof.test.ts (12 tests) 5691ms
+     ✓ (a) sert le panneau d'encaissement avec les cinq coupures  879ms
+     ✓ (b) calcule et affiche la monnaie avant validation  605ms
+     ✓ (c) refuse un paiement incomplet et n'écrit rien  466ms
+     ✓ (d) refuse une vente sans article  448ms
+     ✓ (e) refuse un paiement MoMo sans référence  443ms
+     ✓ (f) enregistre la référence MoMo dans le plan validé  429ms
+     ✓ (g) garde les flottants MoMo et OM distincts du solde espèces  421ms
+     ✓ (i) sert le bouton géant « PAYER » avec le total du ticket  503ms
+     ✓ (j) ouvre la modale d'encaissement et y sert les cinq coupures  478ms
+     ✓ (k) refuse un surpaiement mobile et n'écrit rien (G1)  450ms
+     ✓ (l) accepte un excès d'espèces et affiche la monnaie (G1, RG-012)  444ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  02:25:27
+   Duration  6.26s (transform 143ms, setup 0ms, import 221ms, tests 5.69s, environment 0ms)
+

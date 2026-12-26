@@ -1,0 +1,19 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+stdout | src/lib/__tests__/p38c-pack-sale-proof.test.ts > Vente d'un produit en rupture — décomposition du carton parent (P3.8c) > (c) restitue la base à son état initial (rejouabilité)
+Preuve HTTP — décomposition du carton parent sur une vente réelle :
+  vente REC-20261220-0001 : 3 boîtes vendues, détail en rupture (stock 0)
+  carton : 12 → 11 (mouvement PACK_BREAKDOWN −1)
+  détail : 0 → 21 (PACK_BREAKDOWN +24, SALE_OUT −3)
+  rollback : décomposition impossible → 0 écriture (ni vente, ni mouvement, ni stock)
+
+ ✓ src/lib/__tests__/p38c-pack-sale-proof.test.ts (3 tests) 1482ms
+     ✓ (a) décompose le carton parent et poursuit la vente  845ms
+     ✓ (b) annule tout quand la décomposition échoue (rollback intégral)  474ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  02:26:47
+   Duration  2.00s (transform 116ms, setup 0ms, import 185ms, tests 1.48s, environment 0ms)
+

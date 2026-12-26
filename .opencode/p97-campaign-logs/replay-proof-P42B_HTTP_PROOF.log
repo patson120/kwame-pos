@@ -1,0 +1,12 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p42b-http-proof.test.ts (6 tests) 2053ms
+     ✓ (a) rend l'action **comme le lien** wa.me : un clic suffit (FCT-705)  579ms
+     ✓ (e) n'écrit rien : ni dette, ni client, ni entrée d'audit (D12)  307ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  02:27:53
+   Duration  2.59s (transform 82ms, setup 0ms, import 155ms, tests 2.05s, environment 0ms)
+

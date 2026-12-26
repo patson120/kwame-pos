@@ -1,0 +1,15 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p44-http-proof.test.ts (6 tests) 3570ms
+     ✓ (a) protège le journal : 200 pour ADMIN et MANAGER, 403 sinon (D4)  1366ms
+     ✓ (b) restreint réellement la liste selon les filtres (D6)  457ms
+     ✓ (c) exporte un CSV conforme aux filtres actifs (D9)  345ms
+     ✓ (e) affiche les 3 graphiques et leurs données (FCT-803, D3, D11)  302ms
+     ✓ (f) propose la vue d'impression du rapport (FCT-804, D10)  664ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  02:28:49
+   Duration  4.12s (transform 122ms, setup 0ms, import 209ms, tests 3.57s, environment 0ms)
+

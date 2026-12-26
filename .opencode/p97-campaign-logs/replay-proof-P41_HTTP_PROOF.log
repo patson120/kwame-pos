@@ -1,0 +1,14 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p41-http-proof.test.ts (6 tests) 3234ms
+     ✓ (a) sert l'écran /customers aux profils porteurs de `debts`  1041ms
+     ✓ (d) refuse l'écriture d'un profil sans `management` (D9)  484ms
+     ✓ (e) accepte l'écriture d'un profil autorisé et la rend dans la liste  365ms
+     ✓ (f) sert l'écran /admin/settings aux profils porteurs de `settings`  791ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  02:27:13
+   Duration  3.81s (transform 109ms, setup 0ms, import 195ms, tests 3.23s, environment 0ms)
+

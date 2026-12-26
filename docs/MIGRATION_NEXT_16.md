@@ -16,7 +16,7 @@
 > de section** qu'il porte ont été **recalés** — la pile imposée est au **§ 4**
 > (le **§ 2** est le glossaire) — ; les **énoncés** qui décrivent la pile
 > imposée *au moment du relevé* (`next@14` + React 18) restent **ceux du
-> relevé** : l'état **courant** du CDC (`v2.33`) est la pile imposée
+> relevé** : l'état **courant** du CDC (`v2.34`) est la pile imposée
 > `next@16.4.6` + React 19 (§ 4), la pile **livrée** restant `next@14.2.35`
 > jusqu'à la montée de dépendance (`P9.3`).
 >
@@ -687,7 +687,7 @@ Chaque question est **bloquante** pour l'exécution de la migration, et
 | `Q3` | **Serwist : Turbopack ou webpack ?** | **Coût** : le chemin Turbopack impose Serwist 10 + `@serwist/turbopack` + une **route handler** + la **réécriture** de `src/app/sw.ts` (**305** lignes) + le **changement d'URL** du SW + la **reprise de la réserve `AC-13`** | **Conserver `@serwist/next` 9.5.15 + `--webpack`** au premier passage (coût nul côté PWA), et **reconsidérer** Turbopack plus tard |
 | `Q4` | **La campagne de terrain a-t-elle lieu avant ou après la migration ?** | **Coût** : avant = la campagne serve de **base de comparaison** ; après = il faut **rejouer** les deux réserves | **Avant** — sinon la mesure de `AC-01` / `AC-13` porte sur une pile abandonnée |
 | `Q5` | **Qui porte le budget de la phase de migration ?** | Organisation : la revalidation est **mesurée** (≈ **10 min** de rejeu automatisé + **8** garde-fous), mais la **lecture des écarts** et la **décision** ne le sont pas | Chef de projet — **à trancher avant** d'ouvrir la phase |
-| `Q6` | **L'amendement CDC v2.30 est-il acceptable dans le cycle de gestion ?** | Le CDC est en **v2.33** ; le § 4 impose `next@16.4.6` + React 19 — *le présent dossier est un relevé daté du 12/12/2026* (cf. la note de relecture en tête de document) | Oui si (B) est retenue : la migration **est** une divergence contractuelle |
+| `Q6` | **L'amendement CDC v2.30 est-il acceptable dans le cycle de gestion ?** | Le CDC est en **v2.34** ; le § 4 impose `next@16.4.6` + React 19 — *le présent dossier est un relevé daté du 12/12/2026* (cf. la note de relecture en tête de document) | Oui si (B) est retenue : la migration **est** une divergence contractuelle |
 | `Q7` | **La télémétrie de `Request Insights` (16.5.0) est-elle acceptable** pour un produit autohébergé en réseau local ? | **Vie privée / exploitation** : le CDC ne mentionne aucune télémétrie | Argument **contre** `16.5.0` ; si `16.5.0` est retenue, le point doit être instruit explicitement |
 | `Q8` | **Faut-il traiter `forwardRef` (9 fichiers) et `<Context.Provider>` (7 fichiers) dans la même phase ?** | **Coût** : ce sont des dépréciations **supportées** ; les traiter ajoute du bruit au diff de migration | **Non** — traiter `R3` (les **2** `startTransition(async …)`, seul changement de **comportement**) ; consigner `R1`/`R2` comme **dette** |
 | `Q9` | **Quelle est la distribution Linux du poste de déploiement ?** | `16.5.1` corrige `node-file-trace` sur **Ubuntu 26.04** ; le poste utilise PostgreSQL **embarqué** (`scripts/db.sh`) | À confirmer — c'est un **élément** de la décision `Q1` |

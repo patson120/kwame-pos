@@ -1,0 +1,16 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p34b-http-proof.test.ts (7 tests) 5221ms
+     ✓ (a) refuse le retour au prix de détail sans PIN Manager, et n'écrit rien  860ms
+     ✓ (b) émet un jeton DETAIL_PRICE lié à la ligne et l'accepte  850ms
+     ✓ (c) enregistre la ligne au prix de détail et la trace (RG-008, SEC-01)  743ms
+     ✓ (d) refuse un jeton rejoué, d'une autre portée ou expiré  1103ms
+     ✓ (e) annule la dérogation après un changement de quantité (RG-008)  743ms
+     ✓ (g) fige l'indicateur de dérogation et le restitue à la reprise  792ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  02:24:46
+   Duration  5.97s (transform 256ms, setup 0ms, import 367ms, tests 5.22s, environment 0ms)
+

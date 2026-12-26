@@ -167,14 +167,19 @@ La méthode appliquée est donc **statique et rejouable** :
 > **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une*
 > trace par opération ; ligne d'historique du **12/12/2026**) : la clôture est
 > **adossée au code livré et à sa preuve**, comme à l'amendement désormais
-> ratifié. L'amendement **courant** est `v2.33` (**appliqué et ratifié le
-> 25/12/2026**) : « gestion des caisses — postes de travail » (§ 6.4 · § 12 ·
-> § 14.2 · § 14.4 · § 16.9 · § 16.11) — **5** exigences créées (`FCT-206` →
-> `FCT-210`), **aucune** exigence modifiée ou supprimée, **aucune** réserve de
-> l'inventaire modifiée ; le compteur global des exigences passe de **133** à
-> **138** (famille `FCT` **68 → 73**). L'amendement précédent `v2.32`
-> (**appliqué et ratifié le 20/12/2026**) : « design system — claymorphic
-> modernisé » (§ 4.3) — **documentation seule** : **aucune** exigence créée,
+> ratifié. L'amendement **courant** est `v2.34` (**appliqué et ratifié le
+> 26/12/2026**) : « Déploiement en ligne (Vercel) — le build génère le client
+> Prisma » (§ 4.1 n° 8) — **documentation seule** : **aucune** exigence créée,
+> modifiée ou supprimée, **aucun** compteur modifié (**138** exigences ·
+> **16** `AC`), Prisma **v2.15** inchangé ; l'amendement précédent `v2.33`
+> (**appliqué et ratifié le 25/12/2026**) : « gestion des caisses — postes de
+> travail » (§ 6.4 · § 12 · § 14.2 · § 14.4 · § 16.9 · § 16.11) — **5**
+> exigences créées (`FCT-206` → `FCT-210`), **aucune** exigence modifiée ou
+> supprimée, **aucune** réserve de l'inventaire modifiée ; le compteur global
+> des exigences passe de **133** à **138** (famille `FCT` **68 → 73**).
+> L'amendement antérieur `v2.32` (**appliqué et ratifié le 20/12/2026**) :
+> « design system — claymorphic modernisé » (§ 4.3) — **documentation seule** :
+> **aucune** exigence créée,
 > modifiée ou supprimée, **aucune** réserve de l'inventaire modifiée, **aucun**
 > compteur modifié.
 > L'amendement précédent `v2.31` (`P9.2 bis`, **appliqué et ratifié le

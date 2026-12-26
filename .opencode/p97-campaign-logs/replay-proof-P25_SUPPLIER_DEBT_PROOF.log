@@ -1,0 +1,29 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+stdout | src/lib/__tests__/p25-supplier-debt-proof.test.ts > preuve d'execution — grand livre des dettes fournisseurs (FCT-603) > (a) reception : la dette est creee, rattachee au bon et reconciliee
+Preuve (a) — reception d'un bon (FCT-602, FCT-603) :
+  dette du bon : CMD-20261220-001 · total 1 182 FCFA · statut PENDING
+  solde d'ouverture : 50 000 FCFA
+  agregat : 51 182 FCFA = somme des dettes ouvertes 51 182 FCFA (ecart 0)
+
+stdout | src/lib/__tests__/p25-supplier-debt-proof.test.ts > preuve d'execution — grand livre des dettes fournisseurs (FCT-603) > (b) deux reglements partiels soldent la dette du bon
+Preuve (b) — reglements partiels de la dette du bon (FCT-603) :
+  reglement 1 : 500 FCFA → statut PARTIAL · reste du bon 50 682 FCFA
+  reglement 2 : 682 FCFA (MoMo, ref. MP-P2.5-0001) → statut PAID · bon entierement paye : true
+  agregat : 50 000 FCFA = somme des dettes ouvertes 50 000 FCFA (ecart 0)
+
+stdout | src/lib/__tests__/p25-supplier-debt-proof.test.ts > preuve d'execution — grand livre des dettes fournisseurs (FCT-603) > (c) le solde d'ouverture se regle et l'agregat tombe a zero
+Preuve (c) — reglement du solde d'ouverture (FCT-603) :
+  reglement 1 : 20 000 FCFA → statut PARTIAL
+  reglement 2 : 30 000 FCFA (Orange Money, ref. OM-P2.5-0001) → statut PAID
+  agregat final : 0 FCFA · dettes ouvertes : 0 FCFA · ecart : 0
+  vue du grand livre : 2 dettes, toutes soldees : true
+
+ ✓ src/lib/__tests__/p25-supplier-debt-proof.test.ts (3 tests) 233ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  02:23:14
+   Duration  925ms (transform 248ms, setup 0ms, import 349ms, tests 233ms, environment 0ms)
+

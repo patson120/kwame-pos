@@ -867,13 +867,18 @@ runner : **0 j** → **8** tests · **1 j** → **8** · **45 j** → **8** ·
 > **pile imposée** reste `next@16.4.6` + React 19 (§ 4) : rien de ce que décrit
 > ce § 7 n'est modifié.
 >
-> **Version courante du CDC — `v2.33`** : le CDC est désormais en **`v2.33`**
-> (« gestion des caisses — postes de travail », § 6.4 · § 12 · § 14.2 ·
-> § 14.4 · § 16.9 · § 16.11 — **appliqué et ratifié le 25/12/2026**) : **5**
-> exigences **créées** (`FCT-206` → `FCT-210`), **aucune** exigence modifiée
-> ou supprimée, **aucun** verdict touché ; le compteur global des exigences
-> passe de **133** à **138** (famille `FCT` **68 → 73**) ; la **pile imposée**
-> reste `next@16.4.6` + React 19 (§ 4) — l'amendement précédent `v2.32`
+> **Version courante du CDC — `v2.34`** : le CDC est désormais en **`v2.34`**
+> (« Déploiement en ligne (Vercel) — le build génère le client Prisma », § 4.1
+> n° 8 — **appliqué et ratifié le 26/12/2026**) : **documentation seule** —
+> **aucune** exigence créée, modifiée ou supprimée, **aucun** compteur modifié
+> (**138** exigences · **16** `AC`), Prisma **v2.15** inchangé ; l'amendement
+> précédent `v2.33` (« gestion des caisses — postes de travail », § 6.4 ·
+> § 12 · § 14.2 · § 14.4 · § 16.9 · § 16.11 — **appliqué et ratifié le
+> 25/12/2026**) : **5** exigences **créées** (`FCT-206` → `FCT-210`), **aucune**
+> exigence modifiée ou supprimée, **aucun** verdict touché ; le compteur global
+> des exigences passe de **133** à **138** (famille `FCT` **68 → 73**) ; la
+> **pile imposée** reste `next@16.4.6` + React 19 (§ 4) — l'amendement
+> antérieur `v2.32`
 > (« design system — claymorphic modernisé », § 4.3 — **appliqué et ratifié le
 > 20/12/2026**) était **documentation seule** : **aucune** exigence créée,
 > modifiée ou supprimée, **aucun** compteur modifié, **aucun** verdict touché.

@@ -3,7 +3,7 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Guide de déploiement pas à pas sur [Vercel](https://vercel.com/) |
-| **Version du projet** | CDC **`v2.33`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
+| **Version du projet** | CDC **`v2.34`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
 | **Destinataire** | Le responsable du déploiement (maître d'ouvrage ou développeur) |
 | **Date de rédaction** | 26/12/2026 |
 | **Source** | Faits relevés dans le dépôt livré (dépôt de travail : `prisma/`, `src/`, `scripts/`, `package.json`, `next.config.mjs`) |
@@ -26,15 +26,15 @@
 
 ### 1.1 Le build **doit** passer par `npm run build` — sinon la PWA est cassée
 
-`package.json` impose `--webpack` :
+`package.json` impose `--webpack` — et fait générer le client Prisma **avant** la compilation :
 
 ```json
-"build": "next build --webpack"
+"build": "prisma generate && next build --webpack"
 ```
 
 Pourquoi : le **Service Worker** est compilé **au build** par `@serwist/next` (stratégie `injectManifest`, `src/app/serwist.json` → `swDest: "public/sw.js"`). En `next@16`, `next build` **sans** `--webpack` utilise **Turbopack**, qui **ne supporte pas** `injectManifest` : le fichier `public/sw.js` **n'est pas produit** et l'application **n'est plus installable** (exigence `AC-13`, garde-fou § 4.1 n° 1 et n° 8).
 
-> ⚠️ **Piège n° 1** — Vercel, sur un projet Next.js, utilise **par défaut** la commande `next build` (donc Turbopack). **Il faut remplacer ce réglage** (étape 4).
+> ⚠️ **Piège n° 1** — sur un projet **Next.js**, Vercel exécute le script `build` du `package.json` **s'il existe**, et **retombe sur `next build`** (donc Turbopack) **sinon** (documentation Vercel, « Configuring a Build », mise à jour du **15/12/2026**). Le piège est donc le **script `build` manquant ou renommé** : le repli sur `next build` produirait une PWA **cassée**. Et surtout : **n'écrasez pas** le Build Command par `next build` (étape 4).
 
 ### 1.1 bis Le dépôt Git doit porter **le code livré**
 
@@ -61,7 +61,15 @@ auto-generation isn't triggered. To fix this, make sure to run the `prisma gener
 command during the build process.
 ```
 
-**Correction** : le **Build Command** commence par `npx prisma generate` (§ 5). C'est le message exact que Vercel affiche dans le cas le plus fréquent d'échec de déploiement.
+**Correction** : le dépôt livré porte la correction **côté projet** — le script `build` du `package.json` est
+
+```json
+"build": "prisma generate && next build --webpack"
+```
+
+La génération du client Prisma **précède** donc la compilation, **sur tout hébergeur**, sans réglage à faire dans l'interface Vercel : le **Build Command** par défaut (`npm run build`) suffit. Le message ci-dessus est exactement celui que Vercel affiche dans le cas le plus fréquent d'échec de déploiement ; il disparaît avec cette correction.
+
+> 🔎 **Contrôle dans le log** : la ligne `> kwame-pos-super-app@1.0.0 build` doit être suivie de `> prisma generate && next build --webpack`, puis de `✔ Generated Prisma Client (v5.22.0)`. Si elle affiche encore `> next build`, le dépôt deployed n'est pas à jour (cf. « Piège n° 0 »).
 
 ### 1.4 ter Les scripts d'installation sont **explicitement approuvés**
 
@@ -158,7 +166,7 @@ Dans **Project → Settings → General → Build & Development Settings** :
 | Réglage | Valeur | Pourquoi |
 | :--- | :--- | :--- |
 | **Framework Preset** | `Next.js` | détecté automatiquement |
-| **Build Command** | `npx prisma generate && npm run build` | 🔴 **indispensable, et à ne pas raccourcir** — les deux moitiés sont nécessaires : `npm run build` = `next build --webpack` (c'est ce qui produit `public/sw.js`, § 1.1) ; `npx prisma generate` génère le client Prisma **pendant** le build (§ 1.5). Remplacez `next build`. |
+| **Build Command** | `npm run build` *(valeur par défaut — ne la remplacez pas)* | le script du projet fait déjà les **deux** choses nécessaires : `prisma generate` (client Prisma, § 1.4 bis) puis `next build --webpack` (Service Worker, § 1.1). **Si vous écrasez cette valeur par `next build`, le build échoue** (§ 10). |
 | **Install Command** | `npm ci` *(valeur par défaut)* | l'installation est faite ; la génération du client Prisma est **assurée par le build** (voir ci-dessus). |
 | **Output Directory** | *(laisser vide / `.next`)* | App Router : Vercel le déduit |
 | **Node.js Version** | `22.x` | satisfy `engines >= 20.11` |
@@ -303,7 +311,7 @@ npx tsx scripts/verify-db.ts     # attendu : "Contrôles réussis : 138"
 
 | Symptôme (dans les logs Vercel ou sur le poste) | Cause probable | Correction |
 | :--- | :--- | :--- |
-| `PrismaClientInitializationError: Prisma has detected that this project was built on Vercel…` | client Prisma **non généré** pendant le build (Vercel met `node_modules` en cache) | **Build Command** = `npx prisma generate && npm run build` — c'est le correctif exact |
+| `PrismaClientInitializationError: Prisma has detected that this project was built on Vercel…` | client Prisma **non généré** pendant le build (Vercel met `node_modules` en cache) | le dépôt livré corrige le **script** (`prisma generate && next build --webpack`, § 1.4 bis) : vérifiez que le `Commit:` du log correspond bien à la version livrée (« Piège n° 0 »). Si vous déployez une version **antérieure**, le correctif est d'ajouter `npx prisma generate &&` devant le Build Command |
 | `Cannot find the query engine` pendant `prisma generate` | le `postinstall` de `@prisma/engines` n'a pas été exécuté | le dépôt livré porte `allowScripts` (§ 1.4 ter) : vérifiez le champ dans `package.json`, puis `npm ci` |
 | `Module not found: Can't find '@prisma/client'` | génération jamais faite | `npx prisma generate`, puis vérifiez que `node_modules/.prisma/client` existe |
 | `P3009` / `Can't reach database server` | `DATABASE_URL` absente ou fausse, ou **région** de la base injoignable | vérifiez la variable et la région (§ 5) |
@@ -348,7 +356,7 @@ git push
 - [ ] `DATABASE_URL` = URL **poolée** (Production + Preview + Development)
 - [ ] `AUTH_SECRET` = secret **aléatoire** de 32 octets (`openssl rand -base64 32`)
 - [ ] `NEXT_PUBLIC_APP_URL` = URL publique *(optionnel)*
-- [ ] **Build Command** = `npx prisma generate && npm run build` ← 🔴 indispensable
+- [ ] **Build Command** = `npm run build` *(valeur par défaut — le script du projet génère déjà le client Prisma)* ← 🔴 ne pas remplacer par `next build`
 - [ ] **Node.js Version** = `22.x`
 - [ ] `package.json` porte le champ **`allowScripts`** (livré) — sans lui, le moteur Prisma n'est pas téléchargé
 - [ ] **Région** de la fonction = région de la base
@@ -364,4 +372,4 @@ git push
 
 ---
 
-*Guide rédigé à partir du code livré (CDC `v2.33`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*
+*Guide rédigé à partir du code livré (CDC `v2.34`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*

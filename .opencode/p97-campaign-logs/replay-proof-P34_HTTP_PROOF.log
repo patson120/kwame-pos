@@ -1,0 +1,17 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p34-http-proof.test.ts (8 tests) 6358ms
+     ✓ (a) refuse une remise de ligne supérieure à 10 % sans PIN Manager  816ms
+     ✓ (b) le PIN Manager refuse un PIN de caissier et émet un jeton pour un responsable  1376ms
+     ✓ (c) applique la remise après validation correcte et la trace  841ms
+     ✓ (d) refuse un jeton forgé, expiré ou de mauvais périmètre  845ms
+     ✓ (e) annule un article d'un ticket suspendu : PIN, motif, totaux et trace  883ms
+     ✓ (f) sert l'écran de caisse avec la remise de ticket et le PIN Manager  640ms
+     ✓ (h) refuse l'action sensible dont le motif diffère du motif signé (E1)  825ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  02:24:28
+   Duration  7.05s (transform 204ms, setup 0ms, import 322ms, tests 6.36s, environment 0ms)
+

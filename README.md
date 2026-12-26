@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **Projet** | Kwamé POS Super-App |
 | **Version applicative** | 1.0.0 (`package.json`) |
-| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.33** consolidée |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.34** consolidée |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
 | **Couverture des exigences** | **138 / 138** exigences routées vers une preuve — **133** ✅ · **5** ⚠️ · **0** ❌ |
@@ -188,7 +188,7 @@ Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
 | Commande | Effet |
 | :--- | :--- |
 | `npm run dev` | Serveur de développement (rechargement à chaud) — `next dev --webpack` |
-| `npm run build` | Build de production — `next build --webpack` (le drapeau **explicite** est imposé par le garde-fou § 4.1 n° 8 du CDC : le Service Worker est produit **au build**) |
+| `npm run build` | Build de production — `prisma generate && next build --webpack` (le drapeau **explicite** `--webpack` est imposé par le garde-fou § 4.1 n° 8 du CDC : le Service Worker est produit **au build** ; la génération du client Prisma **précède** la compilation) |
 | `npm run start` | Démarre l'application servie par le build de production |
 | `npm run lint` | ESLint — doit sortir à **0 erreur / 0 avertissement** |
 | `npm run typecheck` | TypeScript strict (`tsc --noEmit`) — doit sortir à **0 erreur** |

@@ -1,0 +1,28 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+stdout | src/lib/__tests__/p38c-sale-timing.test.ts > Budget machine d'une vente complète — mesure HTTP (P3.8c) > (a) mesure le cycle serveur scan → recherche → split → reçu
+
+Mesure du budget machine — cycle serveur d'une vente complète
+  itérations : 5 · catalogue : 1000 produits · serveur : http://127.0.0.1:3100
+
+  étape            min (ms)   médiane (ms)   max (ms)
+  scan                  20.9           26.1       184.6
+  recherche             64.8           76.9       175.2
+  encaissement          43.9           53.7        80.3
+  reçu                  68.6           77.0        91.7
+  TOTAL serveur        208.5          227.4       531.8
+
+  budget NFR-01 (recherche < 200 ms sur 1000 produits) : médiane 76.9 ms → TENU
+  budget machine du cycle (< 5000 ms) : médiane 227.4 ms → TENU
+  marge sur le seuil AC-01 (30 000 ms) : 29468.2 ms sur le pire cas mesuré
+
+
+ ✓ src/lib/__tests__/p38c-sale-timing.test.ts (1 test) 2458ms
+     ✓ (a) mesure le cycle serveur scan → recherche → split → reçu  2065ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  02:26:59
+   Duration  3.00s (transform 116ms, setup 0ms, import 191ms, tests 2.46s, environment 0ms)
+

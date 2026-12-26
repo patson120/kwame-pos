@@ -13,10 +13,12 @@ import {
 import { serwistConfiguration } from "@/app/serwist";
 
 /**
- * Contrôle des **8 garde-fous du Service Worker** — §4.1 du CDC.
+ * Contrôle des **8 garde-fous du Service Worker** — §4.1 du CDC — et de leur
+ * **renfort de build**.
  *
  * Les garde-fous sont vérifiés **dans le code livré** : le Service Worker
- * (`src/app/sw.ts`) et sa configuration de build (`src/app/serwist.json`).
+ * (`src/app/sw.ts`), sa configuration de build (`src/app/serwist.json`) et les
+ * **scripts npm** du projet (`package.json`).
  * Un garde-fou qui disparaît du code fait donc échouer le test.
  *
  * | # | Garde-fou |
@@ -29,6 +31,12 @@ import { serwistConfiguration } from "@/app/serwist";
  * | 6 | Visuels 3D WebP : `CacheFirst`, 60 entrées, 30 jours, jamais précachés |
  * | 7 | Manifest Android (contrôlé par `pwa-manifest.test.ts`) |
  * | 8 | Build webpack (pas de Turbopack) |
+ * | 8bis | **Renfort de build** — le client Prisma est généré avant `next build` |
+ *
+ * `8bis` n'est **pas** un 9ᵉ garde-fou du CDC : c'est un **renfort** de la
+ * contrainte « le build produit **toujours** un client Prisma valide », imposé
+ * par le **fait mesuré** sur le déploiement **Vercel** (`node_modules` mis en
+ * cache → génération automatique non rejouée → `PrismaClientInitializationError`).
  */
 
 /** Code source du Service Worker. */
@@ -148,7 +156,14 @@ describe("Service Worker — garde-fous §4.1 du CDC", () => {
     // moteur par défaut et ne produit pas le Service Worker (le pipeline PWA
     // `injectManifest` s'exécute au build) — le drapeau `--webpack` porté par
     // les scripts npm est la garantie explicite de ce garde-fou.
-    expect(packageJson.scripts.build).toBe("next build --webpack");
+    //
+    // Le script `build` n'est **pas** une chaîne figée : il peut porter des
+    // étapes supplémentaires (génération du client Prisma — voir le renfort
+    // « 8bis »). Ce qui est vérifié ici est donc **l'intention** du garde-fou,
+    // pas sa rédaction : le build invoque bien `next build --webpack` et
+    // n'active jamais Turbopack.
+    expect(packageJson.scripts.build).toContain("next build --webpack");
+    expect(packageJson.scripts.build).not.toContain("turbo");
     expect(packageJson.scripts.dev).toBe("next dev --webpack");
     // Renfort : tout script invoquant `next build` ou `next dev` porte le drapeau.
     for (const script of scripts) {
@@ -156,6 +171,25 @@ describe("Service Worker — garde-fous §4.1 du CDC", () => {
         expect(script).toContain("--webpack");
       }
     }
+  });
+
+  it("n° 8bis — génère le client Prisma avant le build, car Vercel met node_modules en cache", () => {
+    // Fait mesuré sur le déploiement **Vercel** : `node_modules` y est **mis en
+    // cache**, la génération automatique du client par `@prisma/client` n'est
+    // donc pas rejouée au build, et Prisma refuse de s'initialiser
+    // (« run the `prisma generate` command during the build process »).
+    //
+    // Le script de build doit donc invoquer `prisma generate` **explicitement**,
+    // sans quoi le client Prisma peut manquer au moment de la compilation et
+    // le runtime échoue sur `PrismaClientInitializationError`.
+    const buildScript = packageJson.scripts.build ?? "";
+
+    expect(buildScript).toContain("prisma generate");
+    // La génération doit **précéder** la compilation : `next build` a besoin du
+    // client généré pour produire le bundle serveur et les types.
+    expect(buildScript.indexOf("prisma generate")).toBeLessThan(
+      buildScript.indexOf("next build"),
+    );
   });
 
   it("n° 8 — n'enregistre pas le Service Worker en développement", () => {

@@ -1,0 +1,22 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+stdout | src/lib/__tests__/pos-performance.test.ts > performance de la recherche (NFR-01) > résout un code-barres en moins de 200 ms
+[P3.1 perf] code-barres (O(1)) — médiane 1.31 ms sur 20 mesures (min 0.98 ms, max 11.02 ms)
+
+stdout | src/lib/__tests__/pos-performance.test.ts > performance de la recherche (NFR-01) > recherche par préfixe en moins de 200 ms
+[P3.1 perf] préfixe du nom — médiane 11.33 ms sur 20 mesures (min 8.36 ms, max 14.12 ms)
+
+stdout | src/lib/__tests__/pos-performance.test.ts > performance de la recherche (NFR-01) > replie sur « contient » en moins de 200 ms
+[P3.1 perf] repli « contient » — médiane 11.22 ms sur 20 mesures (min 8.26 ms, max 14.97 ms)
+
+stdout | src/lib/__tests__/pos-performance.test.ts > performance de la recherche (NFR-01) > filtre par catégorie en moins de 200 ms
+[P3.1 perf] catégorie + préfixe — médiane 11.15 ms sur 20 mesures (min 7.31 ms, max 19.15 ms)
+
+ ✓ src/lib/__tests__/pos-performance.test.ts (5 tests) 1112ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  02:23:41
+   Duration  1.66s (transform 107ms, setup 0ms, import 184ms, tests 1.11s, environment 0ms)
+

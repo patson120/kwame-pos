@@ -1,0 +1,18 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+stdout | src/lib/__tests__/pack-scenario-proof.test.ts > scénario de référence du §14 — RG-002 > décompose le carton Nido : −1 carton, +24 boîtes, 2 mouvements PACK_BREAKDOWN
+Scénario §14 — décomposition du carton Nido :
+  carton : 12 → 11
+  lot LOT-NIDO-001 : 12 → 11
+  détail : 0 → 24
+  mouvements : 2 (parent -1 @ 6500, détail 24 @ 290)
+  lot du détail créé : LOT-NIDO-001 × 24
+
+ ✓ src/lib/__tests__/pack-scenario-proof.test.ts (1 test) 146ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  02:22:12
+   Duration  692ms (transform 104ms, setup 0ms, import 184ms, tests 146ms, environment 0ms)
+

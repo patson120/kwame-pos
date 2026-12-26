@@ -1,0 +1,16 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p32-http-proof.test.ts (6 tests) 3541ms
+     ✓ (a) rend la région annoncée du panier sur tablette et desktop  852ms
+     ✓ (b) rend la feuille basse mobile avec son badge de total  543ms
+     ✓ (c) affiche explicitement l'état vide du panier  484ms
+     ✓ (d) affiche les totaux du panier en FCFA  473ms
+     ✓ (e) rend le panier en français et en anglais  559ms
+     ✓ (f) n'expose ni vente persistée ni montant de caisse (`AD-01`, `AD-16`, `RG-021`)  627ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  02:23:53
+   Duration  4.08s (transform 94ms, setup 0ms, import 179ms, tests 3.54s, environment 0ms)
+

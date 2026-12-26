@@ -1,0 +1,27 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+stdout | src/lib/__tests__/pack-http-proof.test.ts > décomposition carton → détail — preuve HTTP (P2.2) > (d) décompose le carton Nido depuis l'interface (ADMIN)
+Preuve HTTP — décomposition du carton Nido :
+  carton : 12 → 11
+  lot LOT-NIDO-001 : 12 → 11
+  détail : 0 → 24
+  mouvements : 2 (parent -1 @ 6500, détail 24 @ 290)
+
+stdout | src/lib/__tests__/pack-http-proof.test.ts > décomposition carton → détail — preuve HTTP (P2.2) > (e) répond 403 en JSON à une Server Action refusée, et 403 en page à un GET
+Preuve HTTP — protocole de refus du middleware :
+  POST /inventory (CASHIER) : 403 application/json {"error":"forbidden"} en 11.1 ms
+  GET /inventory (CASHIER) : 403 — page « Accès refusé »
+  POST /api/inventory (anonyme) : 401 JSON
+
+ ✓ src/lib/__tests__/pack-http-proof.test.ts (5 tests) 3234ms
+     ✓ (a) protège la route /inventory par la permission stock  1451ms
+     ✓ (c) refuse la décomposition à un caissier et n'écrit rien en base  468ms
+     ✓ (d) décompose le carton Nido depuis l'interface (ADMIN)  454ms
+     ✓ (e) répond 403 en JSON à une Server Action refusée, et 403 en page à un GET  491ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  02:21:58
+   Duration  3.79s (transform 115ms, setup 0ms, import 194ms, tests 3.23s, environment 0ms)
+

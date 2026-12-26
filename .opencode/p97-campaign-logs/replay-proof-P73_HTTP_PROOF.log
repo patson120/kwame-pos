@@ -1,0 +1,13 @@
+
+ RUN  v4.1.12 /home/patson/patson-dev/kwame
+
+ ✓ src/lib/__tests__/p73-tactile-width.test.ts (8 tests) 1548ms
+     ✓ (e) le garde-fou d'accessibilité tactile reste à 0 anomalie, sans réserve de largeur  411ms
+     ✓ (f) /pos rend les pastilles de catégorie avec la classe de garantie  734ms
+     ✓ (g) /pos/shift rend les coupures rapides avec la classe de garantie  372ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  02:30:24
+   Duration  2.15s (transform 111ms, setup 0ms, import 178ms, tests 1.55s, environment 0ms)
+
