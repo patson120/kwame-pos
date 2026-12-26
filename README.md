@@ -74,6 +74,12 @@ part** dans l'application :
 
 > **Aucun service externe n'est requis.** Pas de serveur à héberger, pas de
 > compte à créer, pas de connexion Internet : la base est locale.
+>
+> **Pour un déploiement en ligne (hébergement Vercel)** — installation sur un
+> poste de caisse distant : le guide pas à pas est
+> **[`docs/DEPLOIEMENT_VERCEL.md`](docs/DEPLOIEMENT_VERCEL.md)** (variables
+> d'environnement, base PostgreSQL managée, migrations, build command,
+> vérifications après mise en service, PWA sur Android, dépannage).
 
 ---
 
@@ -430,6 +436,7 @@ les classe en **dette** à traiter hors fenêtre de migration.
 | [Guide du caissier (FR)](docs/GUIDE_CAISSIER_FR.md) | Le parcours complet du caissier : connexion PIN, shift, grille et scan, panier, ticket suspendu, remise > 10 % et PIN Manager, encaissement multi-modes, fidélité, reçu et WhatsApp, remboursement, ENEO, hors-ligne, bascule de langue, dépannage |
 | [Guide du caissier (EN)](docs/GUIDE_CAISSIER_EN.md) | Le **même guide en anglais**, structurellement identique — c'est la traduction de la version française, pas un second document |
 | [Guide de l'administrateur](docs/GUIDE_ADMIN.md) | Comptes et permissions, stock et lots, fournisseurs, clients et dettes, dépenses, tableau de bord, Rapport Z, journal d'audit, paramètres, exploitation et sauvegardes |
+| [Guide de déploiement (Vercel)](docs/DEPLOIEMENT_VERCEL.md) | La mise en ligne pas à pas : variables d'environnement, base PostgreSQL managée (URL directe pour les migrations, URL poolée pour le runtime), **17** migrations, commande de build, amorçage et changement des identifiants par défaut, vérifications après déploiement, installation PWA sur Android, dépannage et checklist de mise en production |
 
 ### 8.2 Dossiers de recette
 

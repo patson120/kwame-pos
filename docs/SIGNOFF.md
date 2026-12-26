@@ -428,6 +428,18 @@
 | **Qui** | **Architecte** (rejeu de la campagne de **47** itérations · arbitrage de l'écart de mesure) · **Reccepteur** (relevé) |
 | **Source** | `docs/RECETTE.md` § 4.21 et § 5.9 · `docs/GUIDE_CAISSIER_FR.md` § 4.4 · `docs/GUIDE_CAISSIER_EN.md` § 4.4 · `docs/GUIDE_ADMIN.md` § 12.10 · `docs/COUVERTURE.md` § 18 — détail du relevé : `docs/RECETTE.md` § 4.21 |
 
+### 3.16 Le guide de déploiement Vercel — **consigné**, aucune réserve nouvelle
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Nature** | Le **26/12/2026**, l'**architecte** ajoute au dépôt le guide `docs/DEPLOIEMENT_VERCEL.md` — *guide de déploiement Vercel pas à pas : variables, base, migrations, build, vérifications, PWA, dépannage, checklist*. L'agent `p6-recette` assure le **recalage documentaire** : les **compteurs d'état courant** du garde-fou `quality:docs` sont mis à jour dans les dossiers de livraison, une **entrée datée** est consignée (§ 3.16 et § 5.1), et les **deux** erreurs factuelles relevées dans le guide sont **corrigées**. **Aucun** code de production n'est modifié. |
+| **Ce qui est établi par la machine** | `npm run quality:docs` → **0** anomalie — **20** documents Markdown analysés · **27** routes servies, **27** documentées · **25** routes citées · **878** commandes vérifiées · **865** clés i18n · **68** titres par guide, même ordre · **175** liens vérifiés ; le **lien** `README → docs/DEPLOIEMENT_VERCEL.md` est **résolu** (contrôle `D6`) et le guide figure à l'index des documents (README § 8.1 · § 8 de ce dossier). `npm run quality:coverage` → **0** anomalie (**138** exigences) · `npm run quality:todos` → **0** occurrence · `npm run db:verify` → **138/138**. Les **faits** énoncés par le guide ont été **contrôlés dans le dépôt** : **17** migrations versionnées · commande de build `npm run build` (`next build --webpack`) · `engines` `>=20.11` · **3** variables d'environnement (`DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_APP_URL` — cette dernière **n'est pas** lue par le code livré) · `AUTH_SECRET` lue en `src/server/auth/session-token.ts:144` · `trustHost: true` en `src/server/auth/config.ts:225` · `swDest: public/sw.js` · contenu du seed (**20** produits · **5** catégories · **4** fournisseurs · **7** lots · **6** clients · **4** dettes · **3** dépenses · **21** permissions · **1** caisse) · **138/138** pour `db:verify`. |
+| **Les deux erreurs factuelles corrigées dans le guide** | ① **§ 7.1** — le guide annonçait « **4** clients · **6** dettes » : le dépôt et la base de référence disent **6** clients et **4** dettes — **corrigé** (et les **4** fournisseurs ajoutés à la liste du seed) ; ② **§ 0 et § 8.3** — la **signature** du dossier de recette est au **§ 7** de ce dossier, pas au § 5 — **corrigé** aux **deux** occurrences. Un point **typographique** (« l'**première** visite » → « la **première** visite », § 9) a été corrigé au passage. |
+| **Ce qui reste** | les **gestes humains** énumérés par le guide (§ 8.3) restent **entiers** et **humains** : `AC-01` (chronométrage d'une vente complète sur poste réel), `AC-13` (installation PWA et lancement hors-ligne sur Android réel), revue perceptive, **deux** caisses en parallèle, signature du dossier — **inchangés**. Le guide **ne remplace** ni le protocole de recette terrain (`docs/RECETTE_TERRAIN.md`) ni la signature (§ 7 de ce dossier). |
+| **Traitement** | ✅ **CONSIGNÉ** — aucune des **138** exigences ni des **16** `AC` n'est modifiée par ce point (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **138** exigences : **133 ✅** / **5 ⚠️** / **0 ❌**). Les **re-mesures datées** des phases antérieures sont **conservées telles quelles** : un relevé daté reste vrai. Le **bloc de signature § 7** reste **INTACT** (aucune case cochée, aucun nom, aucune date, aucune signature). |
+| **Qui** | **Architecte** (auteur du guide · arbitrage sur les corrections) · **Reccepteur** (relevé) |
+| **Source** | `docs/DEPLOIEMENT_VERCEL.md` · `docs/RECETTE.md` § 4.22 · `docs/QUALITE.md` § 3.1 · `README.md` § 2 et § 8.1 — détail du relevé : `docs/RECETTE.md` § 4.22 |
+
 ---
 
 ## 4. Couverture des exigences
@@ -533,6 +545,27 @@ Les **5** exigences en réserve sont nommées et actionnées en § 3.2.
 > **Renvois chiffrés aux quatre dossiers — ils ne sont pas recopiés ici.**
 
 ### 5.1 Qualité — `docs/QUALITE.md`
+
+> **Re-mesure du 2026-12-26** — recalage documentaire (agent `p6-recette`) : le
+> guide de déploiement Vercel `docs/DEPLOIEMENT_VERCEL.md` est ajouté au dépôt
+> (auteur : l'**architecte**) ; `npm run quality:docs` → **0** anomalie —
+> **20** documents Markdown analysés (le compteur passe de **19** à **20** : le
+> guide est le **20ᵉ** document), **27** routes servies / **27** documentées,
+> **25** routes citées, **878** commandes vérifiées (de **859** à **878** :
+> **+11** citées par le guide lui-même, **+8** par les renvois de ce recalage),
+> **865** clés i18n (**inchangées**), **68** titres de guide dans le même ordre
+> (**inchangés** — la parité stricte `D4` est préservée), **175** liens vérifiés
+> (de **169** à **175** : **3** liens externes du guide, le renvoi
+> `README → docs/DEPLOIEMENT_VERCEL.md` et les **2** renvois d'index ajoutés par
+> ce recalage) ; le lien `README → docs/DEPLOIEMENT_VERCEL.md` est **résolu**
+> (`D6`) ; les **sept** autres garde-fous sont restés à **0** anomalie
+> (`quality:coverage` — **138** exigences · `quality:todos` — **0** occurrence ·
+> `quality:security` · `quality:a11y` · `quality:code` · `quality:deadcode` ·
+> `quality:actions`) ; `db:verify` → **138/138** ; **aucun** verdict de critère
+> ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌**) ; le
+> **bloc de signature § 7** reste **INTACT**. Les **re-mesures datées** des
+> phases antérieures sont **conservées telles quelles** : un relevé daté reste
+> vrai.
 
 > **Re-mesure du 2026-12-25** — passe *couverture, garde-fou et compteurs* (`P13.6`, agent `p6-recette`, **documentaire**) : `npm run quality:coverage` → **0** anomalie — « CDC (§16.9) : **138** exigences » · « §16.9 détail : **138** exigences énumérées par phase » · « docs/COUVERTURE.md : **138** lignes, **138** exigences distinctes » · « Statuts : ✅ **133** · ⚠️ **5** · ❌ **0** » · « Fichiers de preuve : **204** cités, **204** présents, **0** introuvables » ; le garde-fou est **durci** (reconnaissance de phase `P\d` → **`P\d{1,2}`** : **une phase peut porter deux chiffres**, `P13`) — *avant* : « §16.9 détail : **133** » + anomalie « *5 exigences non énumérées dans le détail du §16.9* » ; *après* : **138**, anomalie **disparue** ; `npm run quality:all` → **exit 0** sur les **huit** garde-fous ; `npm run quality:docs` → **0** anomalie (**790** commandes vérifiées) ; `npm run db:verify` → **138/138** ; `npm test` → **1 592** verts / **0** échec ; **aucun** verdict de critère ni d'exigence n'est modifié (**16** `AC` : **14 ✅** / **2 ⚠️** / **0 ❌** ; **138** exigences : **133 ✅** / **5 ⚠️** / **0 ❌**) ; le **bloc de signature § 7** reste **INTACT**.
 >
@@ -1356,6 +1389,7 @@ En signant, le receveur :
 | Question | Document |
 | :--- | :--- |
 | Ce que fait l'application, installation, commandes | `README.md` |
+| **Mise en ligne sur Vercel** (variables, base, migrations, build, vérifications, PWA, dépannage, checklist) | [docs/DEPLOIEMENT_VERCEL.md](DEPLOIEMENT_VERCEL.md) |
 | Gestes du caissier | `docs/GUIDE_CAISSIER_FR.md` · `docs/GUIDE_CAISSIER_EN.md` |
 | Gestion, exploitation, sauvegardes | `docs/GUIDE_ADMIN.md` |
 | Journal de recette, anomalies, réserves | `docs/RECETTE.md` |
