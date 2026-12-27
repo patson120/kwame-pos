@@ -2,10 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { PackagePlus } from "lucide-react";
 import { useState } from "react";
 
-import { InventorySection } from "@/components/inventory/inventory-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,11 +28,22 @@ import { selectHint } from "@/lib/select-hint";
 import { receiveBatchAction } from "@/server/stock/actions";
 
 /**
- * Panneau « Réception de lot » de l'écran `/inventory` — `FCT-505`, `RG-005`.
+ * Panneau « Réception de lot » — `FCT-505`, `RG-005`.
+ *
+ * ## Une **seule** implémentation du formulaire
+ *
+ * Le panneau porte **tout** le formulaire de réception : il est rendu soit
+ * dans la boîte de dialogue de l'écran `/inventory`, soit dans celle ouverte
+ * depuis la **fiche produit** (« Entrer du stock ») — dans les deux cas, c'est
+ * **ce** composant qui est rendu. Le formulaire n'est donc **jamais**
+ * dupliqué : une seule implémentation, un seul comportement, une seule
+ * correction à propager (`FCT-505`).
  *
  * ## Ce que fait l'utilisateur
  *
- * 1. il choisit le **produit** reçu ;
+ * 1. il choisit le **produit** reçu — la fiche produit **pré-sélectionne**
+ *    le sien (`initialProductId`), l'écran `/inventory` ne pré-sélectionne
+ *    rien ;
  * 2. il saisit la **quantité**, le **numéro de lot** et la **date de
  *    péremption** (`RG-005`) ;
  * 3. lorsque le produit **ne porte aucun lot** mais a du **stock**, il saisit
@@ -45,11 +54,12 @@ import { receiveBatchAction } from "@/server/stock/actions";
  *    écrit un mouvement `PURCHASE_IN` **valorisé au prix d'achat** — le tout
  *    dans **une seule transaction** (`RG-001`).
  *
- * ## Les produits éligibles
+ * ## Le produit **non éligible** est expliqué
  *
- * Tout produit **suivi en stock** peut recevoir un lot. Les produits dont le
- * stock n'est pas suivi sont proposés mais **désactivés**, avec l'explication
- * affichée.
+ * Un produit dont le stock n'est **pas suivi** ne peut pas recevoir de lot :
+ * le panneau affiche alors l'explication traduite et **neutralise** la
+ * validation. Le serveur tranche de toute façon (`stockNotTracked`) : l'interface
+ * ne fait qu'éviter un aller-retour inutile.
  *
  * ## Les écritures passent par une Server Action — `NFR-03`
  *
@@ -69,6 +79,13 @@ import { receiveBatchAction } from "@/server/stock/actions";
 export interface BatchReceiptPanelProps {
   /** Produits proposés. */
   readonly products: readonly BatchProductOption[];
+  /**
+   * Produit **pré-sélectionné** (`null` ou absent = aucun).
+   *
+   * La fiche produit passe ici l'identifiant du produit affiché : l'opérateur
+   * n'a plus à le choisir dans la liste.
+   */
+  readonly initialProductId?: string | null;
 }
 
 /**
@@ -77,12 +94,15 @@ export interface BatchReceiptPanelProps {
  * @param props Propriétés du panneau.
  * @returns Le panneau.
  */
-export function BatchReceiptPanel({ products }: BatchReceiptPanelProps) {
+export function BatchReceiptPanel({
+  products,
+  initialProductId = null,
+}: BatchReceiptPanelProps) {
   const t = useTranslations("batches");
   const router = useRouter();
   const toast = useToast();
 
-  const [productId, setProductId] = useState("");
+  const [productId, setProductId] = useState(initialProductId ?? "");
   const [quantity, setQuantity] = useState("1");
   const [batchNumber, setBatchNumber] = useState("");
   const [expirationDate, setExpirationDate] = useState("");
@@ -102,6 +122,15 @@ export function BatchReceiptPanel({ products }: BatchReceiptPanelProps) {
    */
   const requiresOpeningDate =
     selected?.requiresOpeningExpirationDate === true;
+
+  /**
+   * `true` si le produit choisi ne peut **pas** recevoir de lot.
+   *
+   * C'est le cas d'un produit dont le stock n'est pas suivi : la validation
+   * est neutralisée et l'explication est affichée.
+   */
+  const isIneligible =
+    selected !== undefined && !selected.canReceiveBatch;
 
   /** Stock du produit sélectionné, repris dans l'indication du lot d'ouverture. */
   const openingStock = selected?.currentStock ?? 0;
@@ -167,198 +196,202 @@ export function BatchReceiptPanel({ products }: BatchReceiptPanelProps) {
   }
 
   return (
-    <InventorySection
-      title={t("receipt.title")}
-      description={t("receipt.subtitle")}
-      icon={<PackagePlus aria-hidden="true" className="size-5 text-primary" />}
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        void handleSubmit(event);
+      }}
     >
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          void handleSubmit(event);
-        }}
-      >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="receipt-product">{t("receipt.product")}</Label>
-          <Select
-            value={productId === "" ? undefined : productId}
-            onValueChange={(value) => {
-              setProductId(value);
-              setOpeningExpirationDate("");
-            }}
-          >
-            <SelectTrigger id="receipt-product">
-              <SelectValue {...selectHint(t("receipt.product"))} />
-            </SelectTrigger>
-            <SelectContent>
-              {products.map((product) => (
-                <SelectItem
-                  key={product.id}
-                  value={product.id}
-                  disabled={!product.canReceiveBatch}
-                >
-                  {product.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="type-caption text-muted-foreground">
-            {t("receipt.productHint")}
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="receipt-quantity">{t("receipt.quantity")}</Label>
-          <Input
-            id="receipt-quantity"
-            name="quantity"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            value={quantity}
-            onChange={(event) => {
-              setQuantity(event.target.value);
-            }}
-            disabled={isSubmitting}
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="receipt-batch-number">
-            {t("receipt.batchNumber")}
-          </Label>
-          <Input
-            id="receipt-batch-number"
-            name="batchNumber"
-            type="text"
-            value={batchNumber}
-            onChange={(event) => {
-              setBatchNumber(event.target.value);
-            }}
-            disabled={isSubmitting}
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="receipt-expiration-date">
-            {t("receipt.expirationDate")}
-          </Label>
-          <Input
-            id="receipt-expiration-date"
-            name="expirationDate"
-            type="date"
-            value={expirationDate}
-            onChange={(event) => {
-              setExpirationDate(event.target.value);
-            }}
-            disabled={isSubmitting}
-          />
-        </div>
-
-        {requiresOpeningDate ? (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="receipt-opening-expiration-date">
-              {t("receipt.openingExpirationDate")}
-            </Label>
-            <Input
-              id="receipt-opening-expiration-date"
-              name="openingExpirationDate"
-              type="date"
-              value={openingExpirationDate}
-              onChange={(event) => {
-                setOpeningExpirationDate(event.target.value);
-              }}
-              disabled={isSubmitting}
-              aria-required="true"
-            />
-            <span className="type-caption text-muted-foreground">
-              {t("receipt.openingExpirationHint", {
-                quantity: openingStock,
-                unit: openingUnit,
-              })}
-            </span>
-          </div>
-        ) : null}
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="receipt-reason">{t("receipt.reason")}</Label>
-          <Input
-            id="receipt-reason"
-            name="reason"
-            type="text"
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value);
-            }}
-            disabled={isSubmitting}
-          />
-          <span className="type-caption text-muted-foreground">
-            {t("receipt.reasonHint", { code: BATCH_RECEIPT_REASON_CODE })}
-          </span>
-        </div>
-
-        {errorCode === null ? null : (
-          <p
-            role="alert"
-            className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
-          >
-            {t(BATCH_ERROR_MESSAGE_KEYS[errorCode])}
-          </p>
-        )}
-
-        {outcome === null ? null : (
-          <div
-            role="status"
-            className="flex flex-col gap-1 rounded-field border border-border-subtle bg-success-subtle px-4 py-3 type-body text-success"
-          >
-            <span className="type-body font-semibold">{t("receipt.resultTitle")}</span>
-            <span>
-              {t("receipt.resultStock", {
-                before: outcome.stockBefore,
-                after: outcome.stockAfter,
-                unit: outcome.unit,
-              })}
-            </span>
-            <span>
-              {t("receipt.resultBatch", {
-                batch: outcome.batchNumber,
-                quantity: outcome.quantity,
-                unit: outcome.unit,
-                date: outcome.expirationDate.slice(0, 10),
-              })}
-            </span>
-            {outcome.openingBatchNumber === null ? null : (
-              <span>
-                {t("receipt.resultOpening", {
-                  batch: outcome.openingBatchNumber,
-                  quantity: outcome.openingBatchQuantity ?? 0,
-                  unit: outcome.unit,
-                  date: (outcome.openingBatchExpirationDate ?? "").slice(0, 10),
-                })}
-              </span>
-            )}
-            <span className="text-amount tabular-nums">
-              {t("receipt.resultCost", {
-                cost: formatFCFA(outcome.totalCost),
-              })}
-            </span>
-            <span>{t("receipt.resultReason", { reason: outcome.reason })}</span>
-          </div>
-        )}
-
-        <Button
-          variant="outline"
-          type="submit"
-          disabled={
-            isSubmitting ||
-            productId === "" ||
-            (requiresOpeningDate && openingExpirationDate === "")
-          }
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="receipt-product">{t("receipt.product")}</Label>
+        <Select
+          value={productId === "" ? undefined : productId}
+          onValueChange={(value) => {
+            setProductId(value);
+            setOpeningExpirationDate("");
+          }}
         >
-          {t("receipt.submit")}
-        </Button>
-      </form>
-    </InventorySection>
+          <SelectTrigger id="receipt-product">
+            <SelectValue {...selectHint(t("receipt.product"))} />
+          </SelectTrigger>
+          <SelectContent>
+            {products.map((product) => (
+              <SelectItem
+                key={product.id}
+                value={product.id}
+                disabled={!product.canReceiveBatch}
+              >
+                {product.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="type-caption text-muted-foreground">
+          {t("receipt.productHint")}
+        </span>
+      </div>
+
+      {isIneligible ? (
+        <p
+          role="alert"
+          className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
+        >
+          {t("receipt.notEligible")}
+        </p>
+      ) : null}
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="receipt-quantity">{t("receipt.quantity")}</Label>
+        <Input
+          id="receipt-quantity"
+          name="quantity"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="any"
+          value={quantity}
+          onChange={(event) => {
+            setQuantity(event.target.value);
+          }}
+          disabled={isSubmitting}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="receipt-batch-number">
+          {t("receipt.batchNumber")}
+        </Label>
+        <Input
+          id="receipt-batch-number"
+          name="batchNumber"
+          type="text"
+          value={batchNumber}
+          onChange={(event) => {
+            setBatchNumber(event.target.value);
+          }}
+          disabled={isSubmitting}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="receipt-expiration-date">
+          {t("receipt.expirationDate")}
+        </Label>
+        <Input
+          id="receipt-expiration-date"
+          name="expirationDate"
+          type="date"
+          value={expirationDate}
+          onChange={(event) => {
+            setExpirationDate(event.target.value);
+          }}
+          disabled={isSubmitting}
+        />
+      </div>
+
+      {requiresOpeningDate ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="receipt-opening-expiration-date">
+            {t("receipt.openingExpirationDate")}
+          </Label>
+          <Input
+            id="receipt-opening-expiration-date"
+            name="openingExpirationDate"
+            type="date"
+            value={openingExpirationDate}
+            onChange={(event) => {
+              setOpeningExpirationDate(event.target.value);
+            }}
+            disabled={isSubmitting}
+            aria-required="true"
+          />
+          <span className="type-caption text-muted-foreground">
+            {t("receipt.openingExpirationHint", {
+              quantity: openingStock,
+              unit: openingUnit,
+            })}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="receipt-reason">{t("receipt.reason")}</Label>
+        <Input
+          id="receipt-reason"
+          name="reason"
+          type="text"
+          value={reason}
+          onChange={(event) => {
+            setReason(event.target.value);
+          }}
+          disabled={isSubmitting}
+        />
+        <span className="type-caption text-muted-foreground">
+          {t("receipt.reasonHint", { code: BATCH_RECEIPT_REASON_CODE })}
+        </span>
+      </div>
+
+      {errorCode === null ? null : (
+        <p
+          role="alert"
+          className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
+        >
+          {t(BATCH_ERROR_MESSAGE_KEYS[errorCode])}
+        </p>
+      )}
+
+      {outcome === null ? null : (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-field border border-border-subtle bg-success-subtle px-4 py-3 type-body text-success"
+        >
+          <span className="type-body font-semibold">{t("receipt.resultTitle")}</span>
+          <span>
+            {t("receipt.resultStock", {
+              before: outcome.stockBefore,
+              after: outcome.stockAfter,
+              unit: outcome.unit,
+            })}
+          </span>
+          <span>
+            {t("receipt.resultBatch", {
+              batch: outcome.batchNumber,
+              quantity: outcome.quantity,
+              unit: outcome.unit,
+              date: outcome.expirationDate.slice(0, 10),
+            })}
+          </span>
+          {outcome.openingBatchNumber === null ? null : (
+            <span>
+              {t("receipt.resultOpening", {
+                batch: outcome.openingBatchNumber,
+                quantity: outcome.openingBatchQuantity ?? 0,
+                unit: outcome.unit,
+                date: (outcome.openingBatchExpirationDate ?? "").slice(0, 10),
+              })}
+            </span>
+          )}
+          <span className="text-amount tabular-nums">
+            {t("receipt.resultCost", {
+              cost: formatFCFA(outcome.totalCost),
+            })}
+          </span>
+          <span>{t("receipt.resultReason", { reason: outcome.reason })}</span>
+        </div>
+      )}
+
+      <Button
+        variant="outline"
+        type="submit"
+        disabled={
+          isSubmitting ||
+          productId === "" ||
+          isIneligible ||
+          (requiresOpeningDate && openingExpirationDate === "")
+        }
+      >
+        {t("receipt.submit")}
+      </Button>
+    </form>
   );
 }

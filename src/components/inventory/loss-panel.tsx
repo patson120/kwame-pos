@@ -2,10 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { PackageMinus } from "lucide-react";
 import { useState } from "react";
 
-import { InventorySection } from "@/components/inventory/inventory-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,8 +31,15 @@ import { selectHint } from "@/lib/select-hint";
 import { recordLossAction } from "@/server/stock/actions";
 
 /**
- * Panneau « Sorties par perte » de l'écran `/inventory` — `FCT-504`, `RG-004`,
- * `CTX-02`, `SEC-01`.
+ * Panneau « Sorties par perte » — `FCT-504`, `RG-004`, `CTX-02`, `SEC-01`.
+ *
+ * ## Où il est rendu
+ *
+ * Le panneau porte le **formulaire** de la sortie par perte : il est rendu
+ * dans la boîte de dialogue ouverte par la rangée des **opérations de stock**
+ * (`stock-operations.tsx`), en tête de l'écran `/inventory`. Le **chrome**
+ * (titre, description) est porté par le dialogue ; le panneau porte le
+ * formulaire — comme le formulaire produit dans sa propre boîte de dialogue.
  *
  * ## Ce que fait l'utilisateur
  *
@@ -141,157 +146,151 @@ export function LossPanel({ products }: LossPanelProps) {
           .join(", ");
 
   return (
-    <InventorySection
-      title={t("loss.title")}
-      description={t("loss.subtitle")}
-      icon={<PackageMinus aria-hidden="true" className="size-5 text-primary" />}
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        void handleSubmit(event);
+      }}
     >
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          void handleSubmit(event);
-        }}
-      >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="loss-product">{t("loss.product")}</Label>
-          <Select
-            value={productId === "" ? undefined : productId}
-            onValueChange={(value) => {
-              setProductId(value);
-            }}
-          >
-            <SelectTrigger id="loss-product">
-              <SelectValue {...selectHint(t("loss.product"))} />
-            </SelectTrigger>
-            <SelectContent>
-              {products.map((product) => (
-                <SelectItem key={product.id} value={product.id}>
-                  {product.name} — {product.currentStock} {product.unit}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="loss-type">{t("loss.type")}</Label>
-          <Select
-            value={type}
-            onValueChange={(value) => {
-              setType(value);
-            }}
-          >
-            <SelectTrigger id="loss-type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LOSS_TYPES.map((lossType) => (
-                <SelectItem key={lossType} value={lossType}>
-                  {t(LOSS_TYPE_LABEL_KEYS[lossType])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="loss-quantity">{t("loss.quantity")}</Label>
-          <Input
-            id="loss-quantity"
-            name="quantity"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            value={quantity}
-            onChange={(event) => {
-              setQuantity(event.target.value);
-            }}
-            disabled={isSubmitting}
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="loss-reason">{t("loss.reason")}</Label>
-          <Input
-            id="loss-reason"
-            name="reason"
-            type="text"
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value);
-            }}
-            disabled={isSubmitting}
-            aria-required="true"
-          />
-          <span className="type-caption text-muted-foreground">
-            {t("loss.reasonHint")}
-          </span>
-        </div>
-
-        {errorCode === null ? null : (
-          <p
-            role="alert"
-            className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
-          >
-            {t(BATCH_ERROR_MESSAGE_KEYS[errorCode])}
-          </p>
-        )}
-
-        {outcome === null ? null : (
-          <div
-            role="status"
-            className="flex flex-col gap-1 rounded-field border border-border-subtle bg-success-subtle px-4 py-3 type-body text-success"
-          >
-            <span className="type-body font-semibold">{t("loss.resultTitle")}</span>
-            <span>
-              {t("loss.resultStock", {
-                before: outcome.stockBefore,
-                after: outcome.stockAfter,
-                unit: outcome.unit,
-              })}
-            </span>
-            <span className="text-amount tabular-nums">
-              {t("loss.resultAmount", {
-                amount: formatFCFA(outcome.lossAmount),
-              })}
-            </span>
-            {outcome.batches.length === 0 ? null : (
-              <span>
-                {t("loss.resultBatches", { batches: consumedBatches })}
-              </span>
-            )}
-            <span>{t("loss.resultReason", { reason: outcome.reason })}</span>
-            {outcome.audited ? (
-              <span>{t("loss.resultAudit")}</span>
-            ) : null}
-          </div>
-        )}
-
-        <Button
-          variant="outline"
-          type="submit"
-          disabled={isSubmitting || productId === ""}
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="loss-product">{t("loss.product")}</Label>
+        <Select
+          value={productId === "" ? undefined : productId}
+          onValueChange={(value) => {
+            setProductId(value);
+          }}
         >
-          {t("loss.submit")}
-        </Button>
+          <SelectTrigger id="loss-product">
+            <SelectValue {...selectHint(t("loss.product"))} />
+          </SelectTrigger>
+          <SelectContent>
+            {products.map((product) => (
+              <SelectItem key={product.id} value={product.id}>
+                {product.name} — {product.currentStock} {product.unit}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-        {selected === undefined ? null : (
-          <span className="flex flex-col gap-1 type-caption text-muted-foreground">
-            <span>
-              {t("loss.stockHint", {
-                quantity: selected.currentStock,
-                unit: selected.unit,
-              })}
-            </span>
-            <span>
-              {selected.hasBatches
-                ? t("loss.batchesHint")
-                : t("loss.noBatchesHint")}
-            </span>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="loss-type">{t("loss.type")}</Label>
+        <Select
+          value={type}
+          onValueChange={(value) => {
+            setType(value);
+          }}
+        >
+          <SelectTrigger id="loss-type">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LOSS_TYPES.map((lossType) => (
+              <SelectItem key={lossType} value={lossType}>
+                {t(LOSS_TYPE_LABEL_KEYS[lossType])}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="loss-quantity">{t("loss.quantity")}</Label>
+        <Input
+          id="loss-quantity"
+          name="quantity"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="any"
+          value={quantity}
+          onChange={(event) => {
+            setQuantity(event.target.value);
+          }}
+          disabled={isSubmitting}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="loss-reason">{t("loss.reason")}</Label>
+        <Input
+          id="loss-reason"
+          name="reason"
+          type="text"
+          value={reason}
+          onChange={(event) => {
+            setReason(event.target.value);
+          }}
+          disabled={isSubmitting}
+          aria-required="true"
+        />
+        <span className="type-caption text-muted-foreground">
+          {t("loss.reasonHint")}
+        </span>
+      </div>
+
+      {errorCode === null ? null : (
+        <p
+          role="alert"
+          className="rounded-field border border-border-subtle bg-destructive-subtle px-4 py-3 type-body font-medium text-destructive-text"
+        >
+          {t(BATCH_ERROR_MESSAGE_KEYS[errorCode])}
+        </p>
+      )}
+
+      {outcome === null ? null : (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-field border border-border-subtle bg-success-subtle px-4 py-3 type-body text-success"
+        >
+          <span className="type-body font-semibold">{t("loss.resultTitle")}</span>
+          <span>
+            {t("loss.resultStock", {
+              before: outcome.stockBefore,
+              after: outcome.stockAfter,
+              unit: outcome.unit,
+            })}
           </span>
-        )}
-      </form>
-    </InventorySection>
+          <span className="text-amount tabular-nums">
+            {t("loss.resultAmount", {
+              amount: formatFCFA(outcome.lossAmount),
+            })}
+          </span>
+          {outcome.batches.length === 0 ? null : (
+            <span>
+              {t("loss.resultBatches", { batches: consumedBatches })}
+            </span>
+          )}
+          <span>{t("loss.resultReason", { reason: outcome.reason })}</span>
+          {outcome.audited ? (
+            <span>{t("loss.resultAudit")}</span>
+          ) : null}
+        </div>
+      )}
+
+      <Button
+        variant="outline"
+        type="submit"
+        disabled={isSubmitting || productId === ""}
+      >
+        {t("loss.submit")}
+      </Button>
+
+      {selected === undefined ? null : (
+        <span className="flex flex-col gap-1 type-caption text-muted-foreground">
+          <span>
+            {t("loss.stockHint", {
+              quantity: selected.currentStock,
+              unit: selected.unit,
+            })}
+          </span>
+          <span>
+            {selected.hasBatches
+              ? t("loss.batchesHint")
+              : t("loss.noBatchesHint")}
+          </span>
+        </span>
+      )}
+    </form>
   );
 }

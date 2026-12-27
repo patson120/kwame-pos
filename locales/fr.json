@@ -855,7 +855,9 @@
       "create": "Créer le produit",
       "save": "Enregistrer les modifications",
       "cancel": "Annuler",
-      "history": "Historique"
+      "history": "Historique",
+      "receive": "Entrer du stock",
+      "receiveLabel": "Entrer du stock pour {name}"
     },
     "form": {
       "createTitle": "Créer un produit",
@@ -1186,6 +1188,14 @@
       "stockChanged": "Le stock a changé pendant l'opération : celle-ci a été annulée.",
       "unknown": "L'opération a échoué. Réessayez."
     }
+  },
+  "stockOperations": {
+    "title": "Opérations de stock",
+    "subtitle": "Le stock entre par un mouvement : réception d'un lot, sortie par perte, inventaire physique ou décomposition d'un carton.",
+    "receipt": "Réception de lot",
+    "loss": "Sortie par perte",
+    "stocktake": "Inventaire physique",
+    "pack": "Décomposition de carton"
   },
   "inventory": {
     "offline": {

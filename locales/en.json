@@ -855,7 +855,9 @@
       "create": "Create the product",
       "save": "Save the changes",
       "cancel": "Cancel",
-      "history": "History"
+      "history": "History",
+      "receive": "Add stock",
+      "receiveLabel": "Add stock for {name}"
     },
     "form": {
       "createTitle": "Create a product",
@@ -1186,6 +1188,14 @@
       "stockChanged": "The stock changed during the operation: it was cancelled.",
       "unknown": "The operation failed. Please try again."
     }
+  },
+  "stockOperations": {
+    "title": "Stock operations",
+    "subtitle": "Stock enters through a movement: batch receipt, stock loss, physical stocktake or carton breakdown.",
+    "receipt": "Batch receipt",
+    "loss": "Stock loss",
+    "stocktake": "Physical stocktake",
+    "pack": "Carton breakdown"
   },
   "inventory": {
     "offline": {

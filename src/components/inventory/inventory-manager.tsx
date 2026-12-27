@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { DeleteProductDialog } from "@/components/inventory/delete-product-dialog";
+import { BatchReceiptDialog } from "@/components/inventory/batch-receipt-dialog";
 import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
 import { InventorySection } from "@/components/inventory/inventory-section";
 import { ProductCard } from "@/components/inventory/product-card";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { callServerAction } from "@/lib/action-result";
+import type { BatchProductOption } from "@/lib/batch-types";
 import type { InventoryQueryState } from "@/lib/inventory-query";
 import type { ProductActionResult } from "@/lib/product-messages";
 import type {
@@ -52,8 +54,17 @@ import {
  * vivent dans la même carte, et l'**action primaire** de l'écran — « Nouveau
  * produit » — est portée par l'en-tête de la section, à droite du titre.
  * Aucune action secondaire n'est mise en avant : la fiche produit porte ses
- * propres gestes (historique, modification, suppression) en `outline` et en
- * `destructive`.
+ * propres gestes (entrer du stock, historique, modification, suppression) en
+ * `outline` et en `destructive`.
+ *
+ * ## La fiche porte le geste de **saisie du stock** — `FCT-505`
+ *
+ * Le produit n'a **pas** de champ « stock » (`FCT-502`) : le stock entre par
+ * un **mouvement**. La fiche porte donc un geste « Entrer du stock », qui
+ * ouvre la **réception de lot** avec le produit **pré-sélectionné**. La boîte
+ * de dialogue est **montée une seule fois** ici : elle porte l'état du
+ * produit visé, et le formulaire lui-même n'existe qu'en un seul endroit
+ * (`batch-receipt-panel.tsx`).
  *
  * ## La confirmation est un **toast** (`CDC v2.32` § 4.3)
  *
@@ -79,6 +90,14 @@ export interface InventoryManagerProps {
   readonly categories: readonly ProductCategoryOption[];
   /** Produits proposés comme détail d'un carton. */
   readonly childCandidates: readonly ProductChildOption[];
+  /**
+   * Produits proposés à la **réception de lot** (`FCT-505`).
+   *
+   * Ils servent à **pré-sélectionner** le produit dans le formulaire de
+   * réception ouvert depuis la fiche produit : l'administrateur n'a plus à
+   * choisir le produit qu'il vient d'ouvrir.
+   */
+  readonly batchProducts: readonly BatchProductOption[];
 }
 
 /**
@@ -95,6 +114,7 @@ export function InventoryManager({
   state,
   categories,
   childCandidates,
+  batchProducts,
 }: InventoryManagerProps) {
   const t = useTranslations("products");
   const tc = useTranslations("common");
@@ -104,6 +124,15 @@ export function InventoryManager({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editedProduct, setEditedProduct] = useState<ProductListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductListItem | null>(null);
+
+  /*
+   * Le produit visé par la réception de lot : la boîte de dialogue de
+   * réception est **montée une seule fois** (elle porte l'état de la fiche
+   * courante), et le produit y est **pré-sélectionné** (`FCT-505`).
+   */
+  const [receiveTarget, setReceiveTarget] = useState<ProductListItem | null>(
+    null,
+  );
 
   /*
    * L'état de navigation est **remonté** par la barre de filtres : pendant
@@ -234,6 +263,9 @@ export function InventoryManager({
                     onDelete={(target) => {
                       setDeleteTarget(target);
                     }}
+                    onReceive={(target) => {
+                      setReceiveTarget(target);
+                    }}
                   />
                 </li>
               ))}
@@ -275,6 +307,22 @@ export function InventoryManager({
         }}
         product={deleteTarget}
         onSubmit={handleDelete}
+      />
+
+      {/*
+        La réception de lot est **montée une seule fois** : la fiche produit
+        déclenche l'ouverture, la boîte de dialogue est **pré-sélectionnée**
+        sur le produit choisi (`FCT-505`).
+      */}
+      <BatchReceiptDialog
+        open={receiveTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReceiveTarget(null);
+          }
+        }}
+        products={batchProducts}
+        productId={receiveTarget?.id ?? null}
       />
     </>
   );

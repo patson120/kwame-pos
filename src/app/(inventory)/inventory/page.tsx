@@ -1,13 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { BatchReceiptPanel } from "@/components/inventory/batch-receipt-panel";
 import { ExpiryAlertPanel } from "@/components/inventory/expiry-alert-panel";
 import { InventoryKpiRow } from "@/components/inventory/inventory-kpi";
 import { InventoryManager } from "@/components/inventory/inventory-manager";
-import { LossPanel } from "@/components/inventory/loss-panel";
-import { PackBreakdownPanel } from "@/components/inventory/pack-breakdown-panel";
-import { StocktakePanel } from "@/components/inventory/stocktake-panel";
+import { StockOperations } from "@/components/inventory/stock-operations";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { INVENTORY_PAGE_SIZE, parseInventoryQuery } from "@/lib/inventory-query";
 import { auth } from "@/server/auth/config";
@@ -76,13 +73,23 @@ import { listStocktakeProductOptions } from "@/server/stock/stocktake";
  *
  * ## La structure de l'écran (`CDC v2.32` § 4.3)
  *
- * L'écran est hiérarchisé en trois temps : le **titre** (`type-title`), les
- * **indicateurs** (tuiles KPI — produits, ruptures, stock limite) puis le
- * **catalogue**, qui porte l'**action primaire** de l'écran (« Nouveau
- * produit »). Les **opérations sur le stock** (cartons, lots, pertes,
- * inventaire physique) sont regroupées dans une grille de cartes **en
- * dessous** du catalogue : elles sont des gestes d'exception, elles ne doivent
- * pas passer devant le travail quotidien du gérant.
+ * L'écran est hiérarchisé en quatre temps : le **titre** (`type-title`), les
+ * **indicateurs** (tuiles KPI — produits, ruptures, stock limite), la rangée
+ * des **opérations de stock**, puis le **catalogue**, qui porte l'**action
+ * primaire** de l'écran (« Nouveau produit »).
+ *
+ * ## Les opérations de stock sont **en tête**
+ *
+ * Le produit n'a **pas** de champ « stock » (`FCT-502`) : le stock entre par
+ * un **mouvement**. Les quatre opérations — réception de lot, sortie par
+ * perte, inventaire physique, décomposition de carton — sont donc portées par
+ * une **rangée d'actions secondaires** en tête d'écran : chacune ouvre sa
+ * boîte de dialogue, où le formulaire est rendu. Elles sont **atteignables
+ * sans faire défiler** le catalogue paginé, ce qui était le défaut reproché
+ * (« je ne vois pas le champ qui permet d'entrer du stock »).
+ *
+ * Les alertes de péremption (`RG-007`) restent, elles, **en bas** de l'écran :
+ * elles sont **lues**, pas actionnées.
  */
 export const dynamic = "force-dynamic";
 
@@ -217,6 +224,18 @@ export default async function InventoryPage({
         ]}
       />
 
+      {/*
+        Les **opérations sur le stock** sont portées par la rangée d'actions
+        placées en tête d'écran : chacune ouvre sa boîte de dialogue, où le
+        formulaire est rendu. Le stock entre par un **mouvement** — le
+        produit n'a pas de champ « stock » (`FCT-502`).
+      */}
+      <StockOperations
+        batchProducts={batchProducts}
+        stocktakeProducts={stocktakeProducts}
+        packs={packs}
+      />
+
       <InventoryManager
         items={result.items}
         total={result.total}
@@ -225,25 +244,15 @@ export default async function InventoryPage({
         state={state}
         categories={categories}
         childCandidates={childCandidates}
+        batchProducts={batchProducts}
       />
 
       {/*
-        Les **opérations sur le stock** sont des gestes d'exception : elles
-        sont regroupées dans une grille de cartes, **en dessous** du
-        catalogue, pour que le travail quotidien (consulter, corriger un
-        prix) reste au premier plan.
+        Les **alertes de péremption** (`RG-007`) restent en bas de l'écran :
+        elles sont **lues**, pas actionnées — les gestes qui les traitent sont
+        dans les opérations de stock, en tête.
       */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ExpiryAlertPanel alerts={alerts} />
-
-        <PackBreakdownPanel packs={packs} />
-
-        <BatchReceiptPanel products={batchProducts} />
-
-        <LossPanel products={batchProducts} />
-
-        <StocktakePanel products={stocktakeProducts} />
-      </div>
+      <ExpiryAlertPanel alerts={alerts} />
     </section>
   );
 }

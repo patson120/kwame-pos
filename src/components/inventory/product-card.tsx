@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { History, Package, Pencil, Trash2 } from "lucide-react";
+import { History, Package, PackagePlus, Pencil, Trash2 } from "lucide-react";
 
 import { ExpiryBadge } from "@/components/inventory/expiry-badge";
 import { StockLevelBadge } from "@/components/inventory/stock-level-badge";
@@ -36,11 +36,26 @@ import { cn } from "@/lib/utils";
  *
  * ## Les gestes sont **discrets**
  *
- * La fiche porte trois gestes — historique, modification, suppression. Aucun
- * n'est **primaire** : l'action primaire de l'écran (« Nouveau produit ») est
- * portée par l'en-tête de la section « Catalogue ». La suppression est
- * destructive : elle est demandée par un **dialogue de confirmation**, et
- * sa couleur destructrice est le seul indice (le libellé reste explicite).
+ * La fiche porte quatre gestes — **entrer du stock**, historique,
+ * modification, suppression. Aucun n'est **primaire** : l'action primaire de
+ * l'écran (« Nouveau produit ») est portée par l'en-tête de la section
+ * « Catalogue ». La suppression est destructive : elle est demandée par un
+ * **dialogue de confirmation**, et sa couleur destructrice est le seul indice
+ * (le libellé reste explicite).
+ *
+ * ## « Entrer du stock » — le geste qui manquait
+ *
+ * Le produit n'a **pas** de champ « stock » (`FCT-502` : ni le formulaire ni
+ * le modèle ne portent de quantité en stock) : le stock entre par un
+ * **mouvement**. Le geste « Entrer du stock » ouvre donc la **réception de
+ * lot** (`FCT-505`) avec le produit **déjà sélectionné** : l'administrateur
+ * n'a plus à choisir le produit, il n'a plus qu'à saisir la quantité, le
+ * numéro de lot et la date de péremption.
+ *
+ * Le geste est **secondaire** (`outline`), comme les trois autres, et il est
+ * **annoncé** (`aria-label` nommant le produit) : plusieurs fiches sont
+ * affichées sur la même page, l'action doit donc dire de quel produit elle
+ * parle (`NFR-07`, `I18N-03`).
  */
 
 /** Couleur du stock selon son état — `RG-003`. */
@@ -60,6 +75,14 @@ export interface ProductCardProps {
   readonly onEdit: (product: ProductListItem) => void;
   /** Demande l'ouverture de la confirmation de suppression. */
   readonly onDelete: (product: ProductListItem) => void;
+  /**
+   * Demande l'ouverture de la **réception de lot** sur ce produit.
+   *
+   * Le stock entre par un mouvement (`FCT-505`) : ce geste n'ouvre pas un
+   * formulaire de stock, il ouvre la réception **pré-sélectionnée** sur le
+   * produit affiché.
+   */
+  readonly onReceive: (product: ProductListItem) => void;
 }
 
 /**
@@ -68,7 +91,12 @@ export interface ProductCardProps {
  * @param props Propriétés de la fiche.
  * @returns La fiche.
  */
-export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
+export function ProductCard({
+  product,
+  onEdit,
+  onDelete,
+  onReceive,
+}: ProductCardProps) {
   const t = useTranslations("products");
 
   return (
@@ -181,6 +209,18 @@ export function ProductCard({ product, onEdit, onDelete }: ProductCardProps) {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t("actions.receiveLabel", { name: product.name })}
+            onClick={() => {
+              onReceive(product);
+            }}
+          >
+            <PackagePlus aria-hidden="true" />
+            {t("actions.receive")}
+          </Button>
+
           <Button variant="outline" size="sm" asChild>
             <Link
               href={`/inventory/movements?product=${encodeURIComponent(product.id)}`}
