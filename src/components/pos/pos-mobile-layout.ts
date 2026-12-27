@@ -9,14 +9,23 @@
  * | Couche | Dépôt | Hauteur | Position (du bas) |
  * | :--- | :--- | ---: | :--- |
  * | barre basse de navigation | `p1-socle` (`shell/bottom-nav.tsx`) | 68 px | 0 → 68 px |
- * | bouton « PAYER » | `p3-caisse` (`payment-modal.tsx`) | 64 px | 68 → 132 px |
- * | feuille basse du panier **repliée** | `p3-caisse` (`cart-bottom-sheet.tsx`) | 80 px | 140 → 220 px |
+ * | bouton « PAYER » | `p3-caisse` (`payment-modal.tsx`) | 56 px | 68 → 124 px |
+ * | feuille basse du panier **repliée** | `p3-caisse` (`cart-bottom-sheet.tsx`) | 80 px | 132 → 212 px |
  *
  * Le bouton « PAYER » est donc **posé sur la barre basse de navigation**, et
  * la feuille basse du panier **au-dessus** de lui : dans cet ordre, le bouton
  * n'est **jamais** masqué par la feuille, ni par son voile, et il reste à
  * portée de pouce (`NFR-07`). La feuille basse conserve son comportement :
  * badge du total, glissement pour fermer, `Échap` (`FCT-306`, `UI-07`).
+ *
+ * ## La hauteur du bouton « PAYER » est **dense sur mobile**
+ *
+ * Le bouton « PAYER » mesure **56 px** en dessous de 768 px (`h-14`) et
+ * **64 px** au-delà (`md:h-16`) : sa cible tactile reste **très** au-dessus
+ * de 48 px (`UI-07`), mais le chrome fixe rend **8 px de plus** à la grille
+ * sur un écran de 360 px. La géométrie ci-dessous est donc **mobile**
+ * (c'est le format qui porte le chrome fixe) : la feuille basse est posée à
+ * **132 px** du bas, soit 8 px au-dessus du bouton.
  *
  * Le shell ne réserve que **112 px** (`pb-28`) : le bas de l'écran `/pos`
  * (pagination, dernière rangée de produits) passait **sous** la feuille basse
@@ -28,22 +37,27 @@
  * ## Les valeurs sont **statiques**
  *
  * Les hauteurs sont celles du design system livré (barre basse : `min-h-touch`
- * + `pt-1` ; feuille repliée : `5rem` visibles ; bouton : `h-16`). Elles ne
- * dépendent d'aucune media query : la même valeur vaut sur mobile et sur
- * tablette. La seule partie variable est la **safe-area** du système, traitée
- * par `env(safe-area-inset-bottom, 0px)` dans les classes utilitaires.
+ * + `pt-1` ; feuille repliée : `5rem` visibles ; bouton : `h-14` sous
+ * 768 px). Elles ne dépendent d'aucune media query **à l'intérieur** d'un
+ * même format : la même valeur vaut sur mobile et sur tablette. La seule
+ * partie variable est la **safe-area** du système, traitée par
+ * `env(safe-area-inset-bottom, 0px)` dans les classes utilitaires.
+ *
+ * Le format **tablette** (`≥ 768 px`) est le seul à différer : la barre basse
+ * de navigation disparaît, le bouton « PAYER » reprend ses 64 px
+ * (`md:h-16`) et la feuille basse se repose à `4.5rem` du bas.
  *
  * @example
- * POS_FIXED_CHROME_HEIGHT_PX; // 220 — chrome fixe mobile
- * POS_CONTENT_RESERVE_PX; // 240 — réserve totale (shell + écran)
- * POS_SCREEN_RESERVE_PX; // 128 — réserve propre à l'écran (= 8rem)
+ * POS_FIXED_CHROME_HEIGHT_PX; // 212 — chrome fixe mobile
+ * POS_CONTENT_RESERVE_PX; // 232 — réserve totale (shell + écran)
+ * POS_SCREEN_RESERVE_PX; // 120 — réserve propre à l'écran (= 7.5rem)
  */
 
 /** Encombrement retenu pour la barre basse de navigation (`UI-07`). */
 export const POS_BOTTOM_NAV_HEIGHT_PX = 68;
 
-/** Hauteur du bouton « PAYER » (`h-16`). */
-export const POS_PAYER_BUTTON_HEIGHT_PX = 64;
+/** Hauteur du bouton « PAYER » sur mobile (`h-14`). */
+export const POS_PAYER_BUTTON_HEIGHT_PX = 56;
 
 /**
  * Décalage du bord inférieur du bouton « PAYER » par rapport au bas de la
@@ -100,8 +114,8 @@ export const POS_SHELL_RESERVE_PX = 112;
  * Réserve de défilement **propre à l'écran** `/pos` sur mobile : elle complète
  * la réserve du shell pour couvrir le chrome fixe.
  *
- * 240 px (réserve totale) − 112 px (réserve du shell) = **128 px**, soit
- * exactement les `8rem` portés par {@link POS_SCREEN_RESERVE_CLASS}.
+ * 232 px (réserve totale) − 112 px (réserve du shell) = **120 px**, soit
+ * exactement les `7.5rem` portés par {@link POS_SCREEN_RESERVE_CLASS}.
  */
 export const POS_SCREEN_RESERVE_PX =
   POS_CONTENT_RESERVE_PX - POS_SHELL_RESERVE_PX;
@@ -109,16 +123,16 @@ export const POS_SCREEN_RESERVE_PX =
 /**
  * Classe de **réserve de défilement** portée par l'écran `/pos`.
  *
- * - mobile (`< 768 px`) : `8rem` (128 px) + safe-area, à quoi s'ajoute les
- *   112 px du shell → 240 px, pour un chrome fixe de 220 px ;
- * - tablette (`≥ 768 px`) : `13rem` (208 px) + safe-area, à quoi s'ajoutent
- *   les 32 px (`md:pb-8`) du shell → 240 px ;
+ * - mobile (`< 768 px`) : `7.5rem` (120 px) + safe-area, à quoi s'ajoute les
+ *   112 px du shell → 232 px, pour un chrome fixe de 212 px ;
+ * - tablette (`≥ 768 px`) : `12.5rem` (200 px) + safe-area, à quoi s'ajoutent
+ *   les 32 px (`md:pb-8`) du shell → 232 px ;
  * - desktop (`≥ 1024 px`) : aucune réserve propre — il n'y a plus de chrome
  *   fixe (ni barre basse, ni feuille basse) et le bouton « PAYER » revient
  *   dans le flux.
  */
 export const POS_SCREEN_RESERVE_CLASS =
-  "pb-[calc(8rem+env(safe-area-inset-bottom,0px))] md:pb-[calc(13rem+env(safe-area-inset-bottom,0px))] lg:pb-0";
+  "pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-[calc(12.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0";
 
 /**
  * Classe du **dock** du bouton « PAYER ».
@@ -138,10 +152,10 @@ export const POS_PAYER_DOCK_CLASS =
 /**
  * Classe de **position basse** de la feuille basse du panier.
  *
- * - mobile : la feuille est posée à `8.75rem` (140 px) du bas, donc
- *   **au-dessus** du bouton « PAYER » (68 → 132 px) ;
+ * - mobile : la feuille est posée à `8.25rem` (132 px) du bas, donc
+ *   **au-dessus** du bouton « PAYER » (68 → 124 px) ;
  * - tablette (`≥ 768 px`) : la barre basse de navigation a disparu, la feuille
  *   se pose donc à `4.5rem` (72 px) du bas, au-dessus du bouton.
  */
 export const POS_CART_SHEET_BOTTOM_CLASS =
-  "bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] md:bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]";
+  "bottom-[calc(8.25rem+env(safe-area-inset-bottom,0px))] md:bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))]";

@@ -211,7 +211,21 @@ export default async function PosPage({ searchParams }: PosPageProps) {
               sans toucher au shell (`UI-07`, `NFR-07`).
             */}
             <section
-              className={cn("flex flex-col gap-4", POS_SCREEN_RESERVE_CLASS)}
+              /*
+               * La **densité mobile** de l'écran est **scopée** : l'attribut
+               * `data-pos-density="compact"` est lu par la feuille de style
+               * du design system (`src/app/globals.css`), qui resserre les
+               * six rôles typographiques **sous 768 px** (18 px pour `title`,
+               * 14 px pour `body`, 11 px pour `caption`…). Au-delà, l'écran
+               * retrouve l'**échelle normative** du § 4.3 (n° 4) : la
+               * surcharge est héritée par toute la descendance de cet
+               * élément, jamais appliquée à l'application entière.
+               */
+              data-pos-density="compact"
+              className={cn(
+                "flex flex-col gap-3 sm:gap-4",
+                POS_SCREEN_RESERVE_CLASS,
+              )}
             >
             {/*
               Le **titre** de l'écran ouvre la lecture : il porte le rôle
@@ -249,7 +263,7 @@ export default async function PosPage({ searchParams }: PosPageProps) {
             */}
             <PosKpiRow />
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] lg:gap-6">
               <PosTerminal />
 
               {/*

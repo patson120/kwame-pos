@@ -202,6 +202,7 @@ export function StationPreferencesButton() {
     <>
       <Button
         variant="outline"
+        className="px-3 py-2 text-sm sm:px-6 sm:py-3 sm:text-base"
         onClick={() => {
           setIsOpen(true);
         }}

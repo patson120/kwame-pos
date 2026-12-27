@@ -52,8 +52,8 @@ export async function ShiftStateBanner({
 
   if (shift === null) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning/40 bg-warning-subtle p-4">
-        <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-card border border-warning/40 bg-warning-subtle p-3 sm:gap-3 sm:p-4">
+        <div className="flex min-w-0 flex-col gap-1">
           <p className="type-heading text-foreground">{t("state.none")}</p>
           <p className="type-body text-muted-foreground">
             {t("state.warning")}
@@ -63,7 +63,7 @@ export async function ShiftStateBanner({
         {canManage ? (
           <Link
             href="/pos/shift"
-            className="inline-flex min-h-touch items-center justify-center rounded-control bg-primary px-6 py-3 type-body font-medium text-primary-foreground"
+            className="inline-flex min-h-touch items-center justify-center rounded-control bg-primary px-3 py-2 type-body font-medium text-primary-foreground sm:px-6 sm:py-3"
           >
             {t("state.manage")}
           </Link>
@@ -73,8 +73,8 @@ export async function ShiftStateBanner({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-success/40 bg-success-subtle p-4">
-      <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-card border border-success/40 bg-success-subtle p-3 sm:gap-3 sm:p-4">
+      <div className="flex min-w-0 flex-col gap-1">
         <p className="flex flex-wrap items-center gap-2 type-heading text-foreground">
           {t("state.open")}
           <Badge variant="success">{shift.registerName}</Badge>
@@ -95,7 +95,7 @@ export async function ShiftStateBanner({
       {canManage ? (
         <Link
           href="/pos/shift"
-          className="inline-flex min-h-touch items-center justify-center rounded-control bg-primary px-6 py-3 type-body font-medium text-primary-foreground"
+          className="inline-flex min-h-touch items-center justify-center rounded-control bg-primary px-3 py-2 type-body font-medium text-primary-foreground sm:px-6 sm:py-3"
         >
           {t("state.manage")}
         </Link>

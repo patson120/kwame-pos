@@ -139,7 +139,7 @@ export function CartBottomSheet() {
           "h-[75vh] max-h-[34rem]",
           /*
            * La feuille est posée **au-dessus** du bouton « PAYER »
-           * (`4.25rem` → 68 px, puis 64 px de bouton) : elle ne le chevauche
+           * (`4.25rem` → 68 px, puis 56 px de bouton) : elle ne le chevauche
            * donc jamais, et le bouton reste visible même feuille ouverte
            * (`UI-07`, `NFR-07`).
            */
@@ -167,7 +167,7 @@ export function CartBottomSheet() {
             onClick={toggle}
             aria-expanded={isOpen}
             aria-controls={CART_SHEET_ID}
-            className="flex min-h-touch w-full items-center justify-between gap-2 rounded-control border border-border-subtle bg-surface-2 px-4 py-2 text-left"
+            className="flex min-h-touch w-full items-center justify-between gap-2 rounded-control border border-border-subtle bg-surface-2 px-3 py-2 text-left sm:px-4"
           >
             <span className="flex shrink-0 items-center gap-2 type-body font-medium">
               <ShoppingCart className="size-5 shrink-0" aria-hidden="true" />

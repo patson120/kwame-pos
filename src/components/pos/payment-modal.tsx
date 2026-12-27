@@ -37,8 +37,16 @@ import { SaleSuccessOverlay } from "./sale-success-overlay";
  *
  * Sur mobile, le bouton est **fixe**, posé juste au-dessus de la barre basse
  * de navigation (68 px) : il ne chevauche **ni** la barre basse, **ni** la
- * feuille basse du panier — il est **au-dessus** d'elle (140 → 220 px), avec
+ * feuille basse du panier — il est **au-dessus** d'elle (132 → 212 px), avec
  * 8 px de respiration.
+ *
+ * ## Le bouton est **dense sur mobile**
+ *
+ * Il mesure **56 px** en dessous de 768 px (`h-14`) et **64 px** au-delà
+ * (`md:h-16`) : la cible tactile reste très au-dessus des 48 px exigés
+ * (`UI-07`, `NFR-07`), et le chrome fixe rend 8 px de plus à la grille sur
+ * un écran de 360 px. La géométrie exacte est portée par
+ * `src/components/pos/pos-mobile-layout.ts`.
  *
  * Son plan (`z-[45]`) est **au-dessus** de celui de la feuille (`z-40`) : le
  * bouton reste donc **visible et actionnable** même lorsque le caissier a
@@ -211,7 +219,7 @@ export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
           ref={triggerRef}
           variant="accent"
           size="lg"
-          className="h-16 w-full whitespace-normal type-title text-amount"
+          className="h-14 w-full whitespace-normal type-title text-amount md:h-16"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={PAYMENT_MODAL_ID}

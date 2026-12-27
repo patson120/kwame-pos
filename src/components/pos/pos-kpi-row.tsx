@@ -53,7 +53,7 @@ export function PosKpiRow() {
   const { totals } = usePosCart();
 
   return (
-    <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 sm:gap-3">
       <PosKpiTile
         label={t("payment.total")}
         value={formatCartFCFA(totals.totalCents)}

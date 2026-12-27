@@ -113,11 +113,11 @@ export function ProductGrid({
     return (
       <ul
         aria-hidden="true"
-        className="grid grid-cols-1 min-[460px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"
+        className="grid grid-cols-1 min-[460px]:grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4"
       >
         {Array.from({ length: SKELETON_TILES }, (_, index) => (
           <li key={index}>
-            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-32 w-full sm:h-40" />
           </li>
         ))}
       </ul>
@@ -125,13 +125,13 @@ export function ProductGrid({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
       <ul
         aria-label={t("grid.label")}
-        className="grid grid-cols-1 min-[460px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"
+        className="grid grid-cols-1 min-[460px]:grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4"
       >
         {highlighted !== null && !isHighlightedInPage ? (
-          <li>
+          <li className="min-w-0">
             <ProductTile
               product={highlighted}
               highlighted
@@ -142,7 +142,7 @@ export function ProductGrid({
         ) : null}
 
         {items.map((product) => (
-          <li key={product.id}>
+          <li key={product.id} className="min-w-0">
             <ProductTile
               product={product}
               highlighted={highlighted !== null && product.id === highlighted.id}

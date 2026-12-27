@@ -61,7 +61,7 @@ export function PosKpiTile({
     <div
       className={cn(
         "flex min-w-0 flex-col gap-1 rounded-card border border-border-subtle",
-        "bg-surface-1 px-4 py-3 shadow-elev-1",
+        "bg-surface-1 px-3 py-2 shadow-elev-1 sm:px-4 sm:py-3",
         className,
       )}
     >

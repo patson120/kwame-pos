@@ -393,7 +393,7 @@ export function PosTerminal() {
 
   return (
     <div
-      className="flex flex-col gap-4"
+      className="flex min-w-0 flex-col gap-3 sm:gap-4"
       aria-busy={
         isNavigating ||
         isResolving ||
@@ -406,9 +406,16 @@ export function PosTerminal() {
         du panier par son **plan** et sa bordure — pas par une ombre.
       */}
       <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
+        {/*
+          L'en-tête et le contenu de la carte se **resserrent** sur mobile :
+          lePadding passe de 24 px à 16 px, ce qui rend **32 px** de largeur
+          utile au contenu — c'est la moitié du gain de largeur nécessaire
+          pour que la section tienne dans 360 px sans défiler
+          horizontalement (`FCT-302`, `NFR-07`).
+        */}
+        <CardHeader className="p-4 sm:p-6">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2 sm:gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
               <CardTitle>{t("grid.label")}</CardTitle>
               <p className="type-caption text-muted-foreground">
                 {t("search.hint")}
@@ -419,20 +426,41 @@ export function PosTerminal() {
           </div>
         </CardHeader>
 
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex min-w-0 flex-col gap-3 p-4 pt-0 sm:gap-4 sm:p-6 sm:pt-0">
           <Label htmlFor="pos-search">{t("search.label")}</Label>
 
-          <div className="flex items-center gap-2">
-            <Input
-              id="pos-search"
-              type="search"
-              inputMode="search"
-              autoComplete="off"
-              value={term}
-              onChange={(event) => {
-                setTerm(event.target.value);
-              }}
-            />
+          {/*
+            La **recherche** ne déborde jamais : la ligne porte `min-w-0` et
+            le champ est posé dans un **conteneur** contraint (`min-w-0`),
+            faute de quoi la largeur intrinsèque d'un `<input>` (≈ 160 px)
+            empêcherait le champ de rétrécir sous 360 px — le bouton
+            d'effacement (48 px) et le champ se chevaucheraient alors
+            (`NFR-07`).
+
+            ## Le corps du champ est **compact**, mais **pas au focus**
+
+            Le champ passe à 14 px sur mobile (densité de l'écran) : iOS
+            zoome la page à la prise de focus d'un champ dont le corps est
+            inférieur à 16 px (règle documentée par le design system,
+            `src/components/ui/input.tsx`). Le corps remonte donc à 16 px
+            **au focus** (`focus:text-base`) : la page ne zoome pas, et le
+            champ reste lisible pendant la saisie.
+          */}
+
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Input
+                id="pos-search"
+                type="search"
+                inputMode="search"
+                autoComplete="off"
+                value={term}
+                onChange={(event) => {
+                  setTerm(event.target.value);
+                }}
+                className="px-3 py-2 text-sm focus:text-base sm:px-4 sm:py-3 sm:text-base"
+              />
+            </div>
             {/*
               Effacement de la recherche : cible tactile de 48 px (`NFR-07`),
               libellé **traduit** et annoncé par `aria-label` (`I18N-03`).
@@ -459,7 +487,7 @@ export function PosTerminal() {
             }}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
             <p className="type-caption text-muted-foreground">
               {t("grid.count", { count: total })}
               {" · "}
@@ -476,7 +504,7 @@ export function PosTerminal() {
           {scanIncident !== null ? (
             <p
               role="alert"
-              className="rounded-control border border-destructive/50 bg-surface-1 px-4 py-3 type-body font-medium text-foreground"
+              className="rounded-control border border-destructive/50 bg-surface-1 px-3 py-2 type-body font-medium text-foreground sm:px-4 sm:py-3"
             >
               {scanIncident === "not-found"
                 ? t("scan.unknownCode")
@@ -514,20 +542,30 @@ export function PosTerminal() {
           />
         </CardContent>
 
-        <CardFooter className="border-t border-border-subtle pt-4">
+        <CardFooter className="border-t border-border-subtle p-4 pt-0 sm:p-6 sm:pt-0">
           {/*
             La **pagination** reste **atteignable au pouce** sur un écran de
-            360 px : les boutons réduisent leurs marges latérales sous
-            640 px, sans jamais descendre sous la cible tactile de 48 px
-            (`min-h-touch` / `min-w-touch` sont conservés par la primitive).
+            360 px : les boutons réduisent leurs marges latérales et leur
+            corps sous 640 px, sans jamais descendre sous la cible tactile
+            de 48 px (`min-h-touch` / `min-w-touch` sont conservés par la
+            primitive).
+
+            ## Les libellés sont **longs** (« Page précédente »)
+
+            Les trois éléments ne tiennent pas sur une ligne à 360 px : la
+            ligne porte donc `flex-wrap` (elle **passe à la ligne** au lieu
+            de déborder) et l'indicateur de page est repositionné **sous** les
+            deux boutons grâce aux classes `order` — l'ordre de lecture
+            **visuel** reste « précédent · suivant », et l'ordre du **dom**
+            reste inchangé (`FCT-303`, `NFR-07`).
           */}
           <nav
             aria-label={t("pagination.pageInfo", { page, count: pageCount })}
-            className="flex w-full items-center justify-between gap-3"
+            className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2"
           >
             <Button
               variant="outline"
-              className="px-3 sm:px-6"
+              className="order-1 px-3 py-2 text-sm sm:px-6 sm:py-3 sm:text-base"
               disabled={page <= 1}
               onClick={() => {
                 navigate({ ...state, page: page - 1 });
@@ -536,13 +574,9 @@ export function PosTerminal() {
               {t("pagination.previous")}
             </Button>
 
-            <span className="type-body text-muted-foreground">
-              {t("pagination.pageInfo", { page, count: pageCount })}
-            </span>
-
             <Button
               variant="outline"
-              className="px-3 sm:px-6"
+              className="order-2 px-3 py-2 text-sm sm:order-3 sm:px-6 sm:py-3 sm:text-base"
               disabled={page >= pageCount}
               onClick={() => {
                 navigate({ ...state, page: page + 1 });
@@ -550,6 +584,16 @@ export function PosTerminal() {
             >
               {t("pagination.next")}
             </Button>
+
+            {/*
+              L'indicateur de page : il occupe **sa propre ligne** sur
+              mobile (`w-full`) et revient **entre** les deux boutons à partir
+              de 640 px (`sm:order-2`). Il peut réduire sa largeur
+              (`min-w-0`) : aucun texte n'est jamais tronqué.
+            */}
+            <span className="order-3 w-full min-w-0 text-center type-body text-muted-foreground sm:order-2 sm:w-auto">
+              {t("pagination.pageInfo", { page, count: pageCount })}
+            </span>
           </nav>
         </CardFooter>
       </Card>

@@ -66,7 +66,7 @@ export function CategoryFilter({
     <div
       role="group"
       aria-label={t("categories.label")}
-      className="flex gap-2 overflow-x-auto pb-1"
+      className="flex min-w-0 gap-2 overflow-x-auto pb-1"
     >
       <button
         type="button"
@@ -75,7 +75,7 @@ export function CategoryFilter({
           onSelect(null);
         }}
         className={cn(
-          "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-pill border px-4",
+          "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-pill border px-3 sm:px-4",
           "type-body font-medium transition-colors duration-fast ease-clay",
           selectedId === null
             ? "border-transparent bg-primary text-primary-foreground"
@@ -97,7 +97,7 @@ export function CategoryFilter({
               onSelect(isActive ? null : category.id);
             }}
             className={cn(
-              "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-pill border px-4",
+              "inline-flex min-h-touch min-w-touch shrink-0 items-center gap-2 rounded-pill border px-3 sm:px-4",
               "type-body font-medium transition-colors duration-fast ease-clay",
               isActive
                 ? "border-transparent bg-primary text-primary-foreground"
@@ -122,7 +122,7 @@ export function CategoryFilter({
                 aria-hidden="true"
                 width={24}
                 height={24}
-                className="size-6 shrink-0 rounded-control object-cover"
+                className="size-5 shrink-0 rounded-control object-cover sm:size-6"
               />
             )}
             {category.label}

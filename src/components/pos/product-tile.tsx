@@ -101,8 +101,8 @@ export function ProductTile({
       }}
       aria-current={highlighted ? "true" : undefined}
       className={cn(
-        "relative flex min-h-touch w-full flex-col gap-2 overflow-hidden rounded-card",
-        "border border-border-subtle bg-surface-1 p-3 text-left shadow-elev-1",
+        "relative flex min-h-touch w-full flex-col gap-1.5 overflow-hidden rounded-card",
+        "border border-border-subtle bg-surface-1 p-2 text-left shadow-elev-1 sm:gap-2 sm:p-3",
         "transition-colors duration-fast ease-clay",
         "enabled:hover:border-border enabled:active:border-border-strong",
         highlighted && "border-ring ring-2 ring-ring",
@@ -115,15 +115,15 @@ export function ProductTile({
         style={{ backgroundColor: product.categoryColor }}
       />
 
-      <span className="relative flex items-center gap-3">
-        <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border-subtle bg-surface-2">
+      <span className="relative flex items-center gap-2 sm:gap-3">
+        <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-control border border-border-subtle bg-surface-2 sm:size-14">
           {hasOwnVisual ? (
             <Image
               src={visualUrl}
               alt=""
               width={56}
               height={56}
-              className="size-14 object-cover"
+              className="size-12 object-cover sm:size-14"
             />
           ) : (
             <>
@@ -139,7 +139,7 @@ export function ProductTile({
                 width={56}
                 height={56}
                 aria-hidden="true"
-                className="absolute inset-0 size-14 object-cover opacity-30"
+                className="absolute inset-0 size-12 object-cover opacity-30 sm:size-14"
               />
               <span
                 aria-hidden="true"
@@ -166,14 +166,14 @@ export function ProductTile({
         tuile est étroite : le badge passe alors sous le prix au lieu d'être
         rogné par la tuile (`NFR-07`). Aucun texte n'est jamais coupé.
       */}
-      <span className="relative flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+      <span className="relative flex min-w-0 flex-wrap items-end justify-between gap-x-2 gap-y-1">
         <Amount
           value={product.sellPrice}
           size="title"
           className="text-foreground"
         />
 
-        <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-pill border border-border-subtle bg-surface-2 px-2 py-1 type-caption font-semibold uppercase tracking-wide text-foreground">
+        <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-pill border border-border-subtle bg-surface-2 px-1.5 py-0.5 type-caption font-semibold uppercase tracking-wide text-foreground sm:px-2 sm:py-1">
           <span aria-hidden="true" className="shrink-0">
             {STOCK_EMOJI[product.stockLevel]}
           </span>
@@ -182,7 +182,7 @@ export function ProductTile({
       </span>
 
       {pinned ? (
-        <span className="relative inline-flex w-fit items-center rounded-pill bg-primary px-2 py-1 type-caption font-semibold uppercase tracking-wide text-primary-foreground">
+        <span className="relative inline-flex w-fit items-center rounded-pill bg-primary px-1.5 py-0.5 type-caption font-semibold uppercase tracking-wide text-primary-foreground sm:px-2 sm:py-1">
           {t("scan.resultTitle")}
         </span>
       ) : null}

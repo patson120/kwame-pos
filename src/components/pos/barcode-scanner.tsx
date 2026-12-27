@@ -301,12 +301,13 @@ export function BarcodeScanner({
   return (
     <section
       aria-label={t("scan.title")}
-      className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface-1 p-4 shadow-elev-1"
+      className="flex min-w-0 flex-col gap-2 rounded-card border border-border-subtle bg-surface-1 p-3 shadow-elev-1 sm:gap-3 sm:p-4"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {isCameraActive ? (
           <Button
             variant="outline"
+            className="px-3 py-2 text-sm sm:px-6 sm:py-3 sm:text-base"
             onClick={() => {
               stopCamera();
             }}
@@ -316,6 +317,7 @@ export function BarcodeScanner({
           </Button>
         ) : (
           <Button
+            className="px-3 py-2 text-sm sm:px-6 sm:py-3 sm:text-base"
             onClick={() => {
               startCamera();
             }}
@@ -371,17 +373,37 @@ export function BarcodeScanner({
         }}
       >
         <Label htmlFor="pos-barcode-manual">{t("scan.manualLabel")}</Label>
-        <div className="flex gap-2">
-          <Input
-            id="pos-barcode-manual"
-            value={manualCode}
-            inputMode="numeric"
-            autoComplete="off"
-            onChange={(event) => {
-              setManualCode(event.target.value);
-            }}
-          />
-          <Button type="submit" variant="secondary">
+        {/*
+          La **saisie manuelle** ne déborde jamais : sur mobile, le bouton
+          passe **sous** le champ (`flex-col`), qui peut réduire sa largeur
+          (`min-w-0`) ; à partir de 640 px, les deux se retrouvent côte à côte
+          et le champ occupe la place restante (`sm:flex-1`). Le champ garde
+          sa hauteur tactile de 48 px (`min-h-touch`) et son bouton reste
+          « PAYER-sized » : 48 px de haut au minimum (`NFR-07`).
+
+          Le corps du champ est **compact** (14 px) mais **remonte à 16 px au
+          focus** (`focus:text-base`) : iOS ne zoome donc pas la page à la
+          prise de focus (règle du design system,
+          `src/components/ui/input.tsx`).
+        */}
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 sm:flex-1">
+            <Input
+              id="pos-barcode-manual"
+              value={manualCode}
+              inputMode="numeric"
+              autoComplete="off"
+              onChange={(event) => {
+                setManualCode(event.target.value);
+              }}
+              className="px-3 py-2 text-sm focus:text-base sm:px-4 sm:py-3 sm:text-base"
+            />
+          </div>
+          <Button
+            type="submit"
+            variant="secondary"
+            className="w-full px-3 py-2 text-sm sm:w-auto sm:px-6 sm:py-3 sm:text-base"
+          >
             <Camera aria-hidden="true" />
             {t("scan.manualSubmit")}
           </Button>
