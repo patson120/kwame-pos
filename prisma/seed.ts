@@ -248,6 +248,13 @@ async function main(): Promise<void> {
     const data = {
       name: product.name,
       categoryId,
+      /*
+       * Les produits amorcés sont **sans fournisseur** (`§14.10`) : le champ
+       * est posé explicitement à `null` — le seed **détache** ainsi un
+       * produit qui aurait reçu un fournisseur depuis, et converge vers l'état
+       * de référence quel que soit l'historique de la base.
+       */
+      supplierId: null,
       unit: product.unit,
       costPrice: product.costPrice,
       sellPrice: product.sellPrice,
