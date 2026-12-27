@@ -4,9 +4,17 @@ import { MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useReducer } from "react";
 
 import { SHELL_NAV_ICONS } from "@/components/shell/nav-icons";
+import {
+  PLUS_SHEET_BODY_CLASS,
+  PLUS_SHEET_CLOSE,
+  PLUS_SHEET_CONTENT_CLASS,
+  PLUS_SHEET_INITIAL_STATE,
+  PLUS_SHEET_OPEN,
+  plusSheetReducer,
+} from "@/components/shell/plus-sheet";
 import { SessionPanel } from "@/components/shell/session-panel";
 import { SignOutButton } from "@/components/shell/sign-out-button";
 import type { ShellUser } from "@/components/shell/types";
@@ -60,6 +68,21 @@ export interface BottomNavProps {
  * Les entrées affichées sont celles que la **session** autorise : le
  * filtrage est effectué côté serveur, avant le rendu (`FCT-116`).
  *
+ * ## La feuille « Plus » défile (`UI-07`, `NFR-07`)
+ *
+ * La feuille est **bornée** à la hauteur de l'écran (`max-h-[90dvh]`) et son
+ * **corps** défile (`overflow-y-auto`) : sur un écran court, ou avec huit
+ * destinations d'administration, la déconnexion reste **atteignable** — elle
+ * défile au lieu de passer sous le bord inférieur de l'écran. L'en-tête
+ * (« Plus ») reste **visible** : il n'est pas dans la zone de défilement.
+ *
+ * ## La feuille se referme à la sélection
+ *
+ * La navigation **client** ne démonte pas le shell : la feuille refermée
+ * d'elle-même resterait ouverte par-dessus la page d'arrivée. Chaque entrée
+ * — et la déconnexion — referme donc la feuille **avant** la navigation : le
+ * caissier arrive sur la page cible avec un écran propre.
+ *
  * ## Ce qui n'est pas livré ici
  *
  * Le **bottom sheet du panier** et les **gestes swipe** relèvent de `FCT-306`
@@ -70,7 +93,20 @@ export function BottomNav({ primary, admin, user }: BottomNavProps) {
   const t = useTranslations("nav");
   const tShell = useTranslations("shell");
   const pathname = usePathname();
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [sheetState, dispatchSheet] = useReducer(
+    plusSheetReducer,
+    PLUS_SHEET_INITIAL_STATE,
+  );
+
+  /**
+   * Referme la feuille « Plus ».
+   *
+   * Appelé par chaque entrée (et par la déconnexion) : la feuille disparaît
+   * **avant** que la navigation n'ait lieu.
+   */
+  const closeSheet = (): void => {
+    dispatchSheet(PLUS_SHEET_CLOSE);
+  };
 
   return (
     <>
@@ -88,10 +124,10 @@ export function BottomNav({ primary, admin, user }: BottomNavProps) {
             <button
               type="button"
               onClick={() => {
-                setIsSheetOpen(true);
+                dispatchSheet(PLUS_SHEET_OPEN);
               }}
               aria-haspopup="dialog"
-              aria-expanded={isSheetOpen}
+              aria-expanded={sheetState.isOpen}
               aria-label={tShell("openMenu")}
               className="flex min-h-touch w-full flex-col items-center justify-center gap-1 rounded-control px-2 py-2 type-caption font-medium text-foreground transition-colors duration-fast ease-clay enabled:hover:bg-surface-2 enabled:active:bg-surface-sunken"
             >
@@ -102,8 +138,19 @@ export function BottomNav({ primary, admin, user }: BottomNavProps) {
         </ul>
       </nav>
 
-      <Dialog open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-        <DialogContent className="bottom-0 left-0 top-auto w-full max-w-none translate-x-0 translate-y-0 gap-0 rounded-b-none rounded-t-dialog p-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom">
+      <Dialog
+        open={sheetState.isOpen}
+        onOpenChange={(nextOpen) => {
+          dispatchSheet(nextOpen ? PLUS_SHEET_OPEN : PLUS_SHEET_CLOSE);
+        }}
+      >
+        <DialogContent
+          className={cn(
+            "bottom-0 left-0 top-auto w-full max-w-none translate-x-0 translate-y-0 gap-0 rounded-b-none rounded-t-dialog p-0",
+            "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+            PLUS_SHEET_CONTENT_CLASS,
+          )}
+        >
           <DialogHeader className="p-6 pb-2">
             <DialogTitle>{t("more")}</DialogTitle>
             <DialogDescription className="sr-only">
@@ -111,14 +158,14 @@ export function BottomNav({ primary, admin, user }: BottomNavProps) {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-3 px-6 pb-8 pt-2">
+          <div className={PLUS_SHEET_BODY_CLASS}>
             {admin.map((entry) => (
-              <SheetLink key={entry.id} entry={entry} />
+              <SheetLink key={entry.id} entry={entry} onSelect={closeSheet} />
             ))}
 
             <SessionPanel user={user} />
 
-            <SignOutButton />
+            <SignOutButton onSelect={closeSheet} />
           </div>
         </DialogContent>
       </Dialog>
@@ -166,21 +213,30 @@ function BottomNavLink({ entry, pathname }: BottomNavLinkProps) {
 interface SheetLinkProps {
   /** Entrée affichée. */
   readonly entry: ShellNavEntry;
+  /** Referme la feuille — appelé **avant** la navigation. */
+  readonly onSelect: () => void;
 }
 
 /**
  * Entrée de la feuille « Plus ».
  *
- * @param props Entrée affichée.
+ * Le lien reste un lien (`next/link`) : le geste natif du navigateur est
+ * préservé (ouverture dans un nouvel onglet, copie du lien, etc.). La
+ * **fermeture** de la feuille est en revanche portée par le composant : la
+ * navigation cliente ne démonte pas le shell, la feuille resterait donc
+ * ouverte par-dessus la page d'arrivée.
+ *
+ * @param props Entrée affichée et fermeture de la feuille.
  * @returns Le lien.
  */
-function SheetLink({ entry }: SheetLinkProps) {
+function SheetLink({ entry, onSelect }: SheetLinkProps) {
   const t = useTranslations("nav");
   const Icon = SHELL_NAV_ICONS[entry.icon];
 
   return (
     <Link
       href={entry.href}
+      onClick={onSelect}
       className="flex min-h-touch items-center gap-3 rounded-control border border-border-subtle bg-surface-1 px-4 py-3 type-body font-medium shadow-elev-1 transition-colors duration-fast ease-clay enabled:hover:bg-surface-2"
     >
       <Icon className="size-5 shrink-0 text-brand-emerald" aria-hidden="true" />

@@ -18,6 +18,14 @@ export interface SignOutButtonProps {
    * perdue (`NFR-07`).
    */
   readonly compact?: boolean;
+  /**
+   * Rappelé quand la déconnexion est **déclenchée**.
+   *
+   * La feuille « Plus » s'en sert pour **refermer** la feuille avant que la
+   * session ne prenne fin : le caissier ne reste pas face à une feuille
+   * ouverte au-dessus de l'écran de connexion (`NFR-07`).
+   */
+  readonly onSelect?: () => void;
 }
 
 /**
@@ -32,8 +40,11 @@ export interface SignOutButtonProps {
  *
  * La purge est **best effort** : l'absence de Service Worker (navigateur non
  * pris en charge, mode privé) n'empêche jamais la déconnexion.
+ *
+ * @param props Options du bouton.
+ * @returns Le bouton.
  */
-export function SignOutButton({ compact = false }: SignOutButtonProps) {
+export function SignOutButton({ compact = false, onSelect }: SignOutButtonProps) {
   const t = useTranslations("nav");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -46,6 +57,7 @@ export function SignOutButton({ compact = false }: SignOutButtonProps) {
       disabled={isSubmitting}
       onClick={() => {
         setIsSubmitting(true);
+        onSelect?.();
         void purgeServiceWorkerNavigationCache();
         void signOutAction();
       }}
