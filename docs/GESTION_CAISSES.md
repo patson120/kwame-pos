@@ -146,7 +146,7 @@ réparties sur **12** fichiers de `src/**` (2 tests inclus) — la production en
 > **favorable** : la gestion des shifts est **incluse**, et l'exclusion «
 > multi-boutiques » ne dit rien des multi-postes. **Point à trancher** : si le
 > chef de projet a en tête un § 3.3 → § 3.14 dans une version antérieure du CDC,
-> il n'est pas dans le document en vigueur (**v2.34**).
+> il n'est pas dans le document en vigueur (**v2.35**).
 
 ### 1.5 La question « le CDC exige-t-il déjà cela ? » — réponse mesurée
 

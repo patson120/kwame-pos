@@ -198,7 +198,7 @@ EOF
 # 3. Appliquez les migrations (17 migrations versionnées)
 npx prisma migrate deploy
 
-# 4. Contrôlez la base face au CDC (§ 14) — attendu : 138/138
+# 4. Contrôlez la base face au CDC (§ 14) — attendu : 101/101
 npx tsx scripts/verify-db.ts
 ```
 
@@ -236,7 +236,7 @@ Le seed est **idempotent** : le rejouer ne crée pas de doublon. Il installe :
 
 ### 7.2 Choix 2 — une base **de production** (boutique réelle)
 
-Le seed installe des **données de démonstration** (clients, dettes, produits…). Pour une boutique réelle, **n'utilisez pas le seed tel quel** :
+Le seed installe un **catalogue de démonstration** (produits, lots, dépenses, 3 comptes). Pour une boutique réelle, **n'utilisez pas le seed tel quel** :
 
 1. Appliquez **seulement** les migrations (étape 5).
 2. Créez **un seul** compte administrateur, soit :
@@ -266,7 +266,7 @@ Dans l'ordre. Les deux premières sont **automatisables** en une commande.
 
 ```bash
 # DATABASE_URL = l'URL **directe**
-npx tsx scripts/verify-db.ts     # attendu : "Contrôles réussis : 138"
+npx tsx scripts/verify-db.ts     # attendu : "Contrôles réussis : 101"
 ```
 
 ### 8.2 Contrôles HTTP (dans le navigateur, sur l'URL de production)
@@ -337,7 +337,7 @@ npm ci
 
 # 2. migrations éventuelles (avec l'URL **directe**)
 npx prisma migrate deploy
-npx tsx scripts/verify-db.ts        # attendu : 138/138
+npx tsx scripts/verify-db.ts        # attendu : 101/101
 
 # 3. pousse, puis redéploie depuis Vercel (ou `vercel --prod`)
 git push
@@ -359,7 +359,7 @@ git push
 - [ ] **Node.js Version** = `22.x`
 - [ ] `package.json` porte le champ **`allowScripts`** (livré) — sans lui, le moteur Prisma n'est pas téléchargé
 - [ ] **Région** de la fonction = région de la base
-- [ ] Migrations appliquées (`prisma migrate deploy`) → `db:verify` **138/138**
+- [ ] Migrations appliquées (`prisma migrate deploy`) → `db:verify` **101/101**
 - [ ] Base amorcée (`npm run db:seed`) **ou** administrateur créé à la main
 - [ ] **PIN et mot de passe** de l'administrateur **changés** · comptes de démonstration **désactivés**
 - [ ] Premier déploiement **réussi** (log Vercel : *Build Completed*)
