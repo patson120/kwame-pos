@@ -268,6 +268,48 @@
     --row-height: 2.25rem;
   }
 
+  /*
+   * Densité **typographique** — écran `/pos` sur mobile.
+   *
+   * ## Pourquoi une portée **scopée**
+   *
+   * L'échelle typographique du § 4.3 est **normative** : les six rôles
+   * (`type-display`, `type-title`, `type-heading`, `type-body`, `type-label`,
+   * `type-caption`) portent des tailles **fixes**, afin que la même
+   * information se lise de la même façon sur tous les écrans. Les roles ne
+   * sont donc **jamais** redimensionnés à la main dans un composant.
+   *
+   * Sur un écran de **360 px**, en revanche, ces tailles rendent la section
+   * « grille de produits » de `/pos` illisible : le prix et le nom du produit
+   * se disputent la largeur, et la pagination déborde. L'écran a donc besoin
+   * d'une **densité** — c'est-à-dire d'une échelle **plus serrée** — sans
+   * que le design system soit alourdi d'une seconde échelle globale.
+   *
+   * ## Le mécanisme
+   *
+   * Les rôles lisent `var(--text-*)` : surcharger ces variables sur un
+   * **élément** suffit à resserrer toute sa descendance. La surcharge est
+   * donc portée par un attribut **explicite** (`data-pos-density="compact"`),
+   * posé par l'écran `/pos` sur sa racine, et **active sous 768 px** : au-delà,
+   * l'écran retrouve l'échelle normative du § 4.3.
+   *
+   * Les **cibles tactiles** ne bougent pas : `min-h-touch` / `min-w-touch`
+   * restent à 48 px (`UI-07`, `NFR-07`) — seule la **charge typographique**
+   * se resserre.
+   */
+  @media (max-width: 767px) {
+    [data-pos-density="compact"] {
+      --text-title: 18px;
+      --leading-title: 24px;
+      --text-heading: 15px;
+      --leading-heading: 21px;
+      --text-body: 14px;
+      --leading-body: 20px;
+      --text-caption: 11px;
+      --leading-caption: 15px;
+    }
+  }
+
   ::selection {
     background-color: rgb(var(--brand-emerald) / 0.24);
   }
