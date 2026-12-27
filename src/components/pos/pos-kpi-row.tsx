@@ -15,10 +15,17 @@ import { POS_MATCH_MODE_LABEL_KEYS } from "./pos-match-mode";
  *
  * ## Elle ne **vole** pas de place à la vente
  *
- * Deux tuiles seulement, en lecture seule, sur une seule ligne : le caissier
- * lit l'état du ticket et l'état du catalogue **sans** faire défiler la
- * grille. La rangée est donc **compacte** (deux colonnes, une seule ligne) et
- * elle est placée **au-dessus** de la grille, jamais dessus.
+ * Deux tuiles seulement, en lecture seule : le caissier lit l'état du ticket
+ * et l'état du catalogue **sans** faire défiler la grille. La rangée est donc
+ * **compacte** et elle est placée **au-dessus** de la grille, jamais dessus.
+ *
+ * ## Elle reste **lisible** sur un écran de 360 px (`NFR-07`)
+ *
+ * Le montant du ticket est un **chiffre tabulaire** de 20 px : à deux
+ * colonnes, une tuile ne dispose que de 126 px de largeur utile — un ticket
+ * de plus de 100 000 FCFA **déborderait** de la tuile. La rangée passe donc
+ * sur **une colonne** en dessous de 420 px, et retrouve ses deux colonnes dès
+ * que la largeur le permet. Aucun montant n'est jamais tronqué (`RG-029`).
  *
  * ## Les chiffres viennent de l'**état client**
  *
@@ -46,7 +53,7 @@ export function PosKpiRow() {
   const { totals } = usePosCart();
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
       <PosKpiTile
         label={t("payment.total")}
         value={formatCartFCFA(totals.totalCents)}

@@ -9,6 +9,7 @@ import { formatCartFCFA } from "@/lib/pos-cart";
 import { cn } from "@/lib/utils";
 
 import { PaymentPanel } from "./payment-panel";
+import { POS_PAYER_DOCK_CLASS } from "./pos-mobile-layout";
 import { usePosPayment } from "./pos-payment-provider";
 import { SaleSuccessOverlay } from "./sale-success-overlay";
 
@@ -31,6 +32,18 @@ import { SaleSuccessOverlay } from "./sale-success-overlay";
  * `Échap` la ferme, le focus y est **maîtrisé** (il entre dans la modale, il
  * y reste, puis revient sur le bouton), et le fond de page ne défile plus
  * tant qu'elle est ouverte.
+ *
+ * ## Le bouton « PAYER » est un **dock** fixe (`UI-07`, `NFR-07`)
+ *
+ * Sur mobile, le bouton est **fixe**, posé juste au-dessus de la barre basse
+ * de navigation (68 px) : il ne chevauche **ni** la barre basse, **ni** la
+ * feuille basse du panier — il est **au-dessus** d'elle (140 → 220 px), avec
+ * 8 px de respiration.
+ *
+ * Son plan (`z-[45]`) est **au-dessus** de celui de la feuille (`z-40`) : le
+ * bouton reste donc **visible et actionnable** même lorsque le caissier a
+ * ouvert le panier — il encaisse sans avoir à refermer la feuille, et le
+ * bouton ne disparaît jamais sans raison.
  *
  * ## Le refus est affiché **dedans** (`G2`, `AD-08`)
  *
@@ -183,12 +196,22 @@ export function PaymentModal({ defaultOpen = false }: PaymentModalProps) {
 
   return (
     <>
-      <div className="sticky bottom-[10rem] z-30 lg:bottom-6">
+      {/*
+        Le **dock** du bouton « PAYER » (`UI-07`, `NFR-07`).
+
+        Sur mobile, le bouton est **fixe**, posé juste au-dessus de la barre
+        basse de navigation : il ne chevauche ni la barre basse, ni la feuille
+        basse du panier (dont il est **au-dessus**). Son plan (`z-[45]`) est
+        **au-dessus** de celui de la feuille (`z-40`) : le bouton reste donc
+        visible et actionnable, y compris lorsque le panier est ouvert — le
+        caissier encaisse sans avoir à refermer la feuille.
+      */}
+      <div className={POS_PAYER_DOCK_CLASS}>
         <Button
           ref={triggerRef}
           variant="accent"
           size="lg"
-          className="h-16 w-full type-title text-amount"
+          className="h-16 w-full whitespace-normal type-title text-amount"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={PAYMENT_MODAL_ID}

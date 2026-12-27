@@ -367,6 +367,11 @@ export function PaymentPanel() {
       {/*
         Choix du mode de paiement — `FCT-402` (espèces), `FCT-403` (MTN
         MoMo / Orange Money) et `FCT-404` (crédit).
+
+        Les libellés **anglais** (« Orange Money ») sont plus longs que les
+        français : les boutons réduisent leurs marges latérales sous 640 px,
+        pour qu'aucun libellé ne soit rogné sur un écran de 360 px
+        (`I18N-03`, `NFR-07`). La cible tactile de 48 px est conservée.
       */}
       <div
         role="group"
@@ -380,6 +385,7 @@ export function PaymentPanel() {
             <Button
               key={mode}
               variant={payment.draftMethod === mode ? "default" : "outline"}
+              className="px-3 sm:px-6"
               aria-pressed={payment.draftMethod === mode}
               disabled={unavailable}
               onClick={() => {

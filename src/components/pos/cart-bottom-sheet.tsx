@@ -9,6 +9,7 @@ import { formatCartFCFA } from "@/lib/pos-cart";
 import { cn } from "@/lib/utils";
 
 import { CartPanel } from "./cart-panel";
+import { POS_CART_SHEET_BOTTOM_CLASS } from "./pos-mobile-layout";
 import { usePosCart } from "./pos-cart-provider";
 
 /**
@@ -136,11 +137,15 @@ export function CartBottomSheet() {
           "bg-surface-1 shadow-elev-2",
           "transition-transform duration-slow ease-clay lg:hidden",
           "h-[75vh] max-h-[34rem]",
+          /*
+           * La feuille est posée **au-dessus** du bouton « PAYER »
+           * (`4.25rem` → 68 px, puis 64 px de bouton) : elle ne le chevauche
+           * donc jamais, et le bouton reste visible même feuille ouverte
+           * (`UI-07`, `NFR-07`).
+           */
+          POS_CART_SHEET_BOTTOM_CLASS,
           isOpen ? "translate-y-0" : "translate-y-[calc(100%_-_5rem)]",
         )}
-        style={{
-          bottom: "calc(4.25rem + env(safe-area-inset-bottom, 0px))",
-        }}
       >
         <div
           onPointerDown={handlePointerDown}
@@ -164,19 +169,25 @@ export function CartBottomSheet() {
             aria-controls={CART_SHEET_ID}
             className="flex min-h-touch w-full items-center justify-between gap-2 rounded-control border border-border-subtle bg-surface-2 px-4 py-2 text-left"
           >
-            <span className="flex items-center gap-2 type-body font-medium">
-              <ShoppingCart className="size-5" aria-hidden="true" />
+            <span className="flex shrink-0 items-center gap-2 type-body font-medium">
+              <ShoppingCart className="size-5 shrink-0" aria-hidden="true" />
               {t("cart.count", { count: totals.lineCount })}
             </span>
 
-            <span className="type-title text-amount tabular-nums text-foreground">
+            {/*
+              Le total du ticket : il peut **réduire** sa largeur (`min-w-0`) et
+              se replier sur deux lignes plutôt que de déborder de la barre
+              repliée — un ticket de plusieurs centaines de milliers de FCFA
+              reste lisible sur un écran de 360 px (`RG-029`, `NFR-07`).
+            */}
+            <span className="min-w-0 type-title text-amount tabular-nums text-foreground">
               {formatCartFCFA(totals.totalCents)}
             </span>
 
             <ChevronUp
               aria-hidden="true"
               className={cn(
-                "size-5 transition-transform duration-slow ease-clay",
+                "size-5 shrink-0 transition-transform duration-slow ease-clay",
                 isOpen ? "rotate-180" : "rotate-0",
               )}
             />

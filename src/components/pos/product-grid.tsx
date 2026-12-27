@@ -20,6 +20,15 @@ import { ProductTile } from "./product-tile";
  * filtre CSS, aucune ombre animée : la composition d'une tuile reste celle
  * d'un `div`.
  *
+ * ## La grille **s'adapte** à la largeur (`NFR-07`)
+ *
+ * La tuile pose une **image de 56 px** et un **prix** de 20 px à côté du
+ * nom : il lui faut au moins 182 px de largeur pour rester lisible. La grille
+ * passe donc sur **une colonne** en dessous de 460 px — un écran de 360 px
+ * affiche alors des tuiles pleine largeur, dont le nom et le prix sont
+ * entièrement lisibles — et retrouve ses deux, trois puis quatre colonnes
+ * dès que la place le permet. Aucune tuile n'est jamais rognée.
+ *
  * ## Le produit scanné est **mis en évidence**
  *
  * Un produit lu par le scanner (caméra ou douchette) est épinglé **en tête**
@@ -104,7 +113,7 @@ export function ProductGrid({
     return (
       <ul
         aria-hidden="true"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+        className="grid grid-cols-1 min-[460px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"
       >
         {Array.from({ length: SKELETON_TILES }, (_, index) => (
           <li key={index}>
@@ -119,7 +128,7 @@ export function ProductGrid({
     <div className="flex flex-col gap-3">
       <ul
         aria-label={t("grid.label")}
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+        className="grid grid-cols-1 min-[460px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"
       >
         {highlighted !== null && !isHighlightedInPage ? (
           <li>

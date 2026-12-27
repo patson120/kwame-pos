@@ -13,6 +13,7 @@ import { PaymentModal } from "@/components/pos/payment-modal";
 import { PinManagerProvider } from "@/components/pos/pin-manager-provider";
 import { PosCartProvider } from "@/components/pos/pos-cart-provider";
 import { PosKpiRow } from "@/components/pos/pos-kpi-row";
+import { POS_SCREEN_RESERVE_CLASS } from "@/components/pos/pos-mobile-layout";
 import { PosPaymentProvider } from "@/components/pos/pos-payment-provider";
 import { PosSelectionProvider } from "@/components/pos/pos-selection-provider";
 import { PosTicketsProvider } from "@/components/pos/pos-tickets-provider";
@@ -22,6 +23,7 @@ import { ShiftStateBanner } from "@/components/pos/shift-state-banner";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { POS_PAGE_SIZE, parsePosQuery } from "@/lib/pos-query";
 import type { StockLevel } from "@/lib/stock-level";
+import { cn } from "@/lib/utils";
 import { auth } from "@/server/auth/config";
 import { getOpenShiftForCashier } from "@/server/cash/shifts";
 import { listPosCategories, listPosProducts } from "@/server/sales/catalog";
@@ -199,7 +201,18 @@ export default async function PosPage({ searchParams }: PosPageProps) {
             est transmis : la suspension **exige** un shift ouvert (`RG-020`).
           */}
           <PosTicketsProvider shiftId={openShift?.id ?? null}>
-            <section className="flex flex-col gap-4">
+            {/*
+              La **réserve de défilement** de l'écran est **propre à `/pos`** :
+              le chrome fixe mobile (barre basse 68 px + bouton « PAYER »
+              64 px + feuille basse repliée 80 px = 220 px) est plus haut que
+              la réserve du shell (112 px). Le bas de l'écran — pagination et
+              dernière rangée de produits — passait donc sous la feuille
+              basse. L'écran complète la réserve **dans son propre gabarit**,
+              sans toucher au shell (`UI-07`, `NFR-07`).
+            */}
+            <section
+              className={cn("flex flex-col gap-4", POS_SCREEN_RESERVE_CLASS)}
+            >
             {/*
               Le **titre** de l'écran ouvre la lecture : il porte le rôle
               `title` (20/28), le sous-titre le rôle `body` (CDC v2.32 § 4.3,

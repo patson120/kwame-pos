@@ -515,12 +515,19 @@ export function PosTerminal() {
         </CardContent>
 
         <CardFooter className="border-t border-border-subtle pt-4">
+          {/*
+            La **pagination** reste **atteignable au pouce** sur un écran de
+            360 px : les boutons réduisent leurs marges latérales sous
+            640 px, sans jamais descendre sous la cible tactile de 48 px
+            (`min-h-touch` / `min-w-touch` sont conservés par la primitive).
+          */}
           <nav
             aria-label={t("pagination.pageInfo", { page, count: pageCount })}
             className="flex w-full items-center justify-between gap-3"
           >
             <Button
               variant="outline"
+              className="px-3 sm:px-6"
               disabled={page <= 1}
               onClick={() => {
                 navigate({ ...state, page: page - 1 });
@@ -535,6 +542,7 @@ export function PosTerminal() {
 
             <Button
               variant="outline"
+              className="px-3 sm:px-6"
               disabled={page >= pageCount}
               onClick={() => {
                 navigate({ ...state, page: page + 1 });

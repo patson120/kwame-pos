@@ -161,15 +161,22 @@ export function ProductTile({
         </span>
       </span>
 
-      <span className="relative flex items-end justify-between gap-2">
+      {/*
+        La ligne du **prix** et de l'**état de stock** se **replie** quand la
+        tuile est étroite : le badge passe alors sous le prix au lieu d'être
+        rogné par la tuile (`NFR-07`). Aucun texte n'est jamais coupé.
+      */}
+      <span className="relative flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
         <Amount
           value={product.sellPrice}
           size="title"
           className="text-foreground"
         />
 
-        <span className="inline-flex items-center gap-1 rounded-pill border border-border-subtle bg-surface-2 px-2 py-1 type-caption font-semibold uppercase tracking-wide text-foreground">
-          <span aria-hidden="true">{STOCK_EMOJI[product.stockLevel]}</span>
+        <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-pill border border-border-subtle bg-surface-2 px-2 py-1 type-caption font-semibold uppercase tracking-wide text-foreground">
+          <span aria-hidden="true" className="shrink-0">
+            {STOCK_EMOJI[product.stockLevel]}
+          </span>
           {t(STOCK_LABEL_KEYS[product.stockLevel])}
         </span>
       </span>
