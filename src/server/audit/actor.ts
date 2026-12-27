@@ -1,5 +1,5 @@
-import { auth } from "@/server/auth/config";
 import type { Capability } from "@/server/auth/capabilities";
+import { resolveSessionUser } from "@/server/users/actor";
 
 /**
  * Résolution de l'auteur d'une action du module **audit** — `D4`, `D5` de
@@ -26,13 +26,18 @@ export interface AuditActor {
 /**
  * Lit l'auteur de l'action courante.
  *
- * @returns L'acteur, ou `null` si aucune session authentifiée n'est active.
+ * Le résolveur **commun** (`resolveSessionUser`) est utilisé : il vérifie que
+ * le compte de la session existe encore, de sorte qu'une session périmée est
+ * refusée explicitement (code `unauthenticated`) au lieu de produire un échec
+ * opaque.
+ *
+ * @returns L'acteur, ou `null` si aucune session authentifiée n'est active —
+ *          ou si le compte de la session n'existe plus (session périmée).
  */
 export async function resolveAuditActor(): Promise<AuditActor | null> {
-  const session = await auth();
-  const user = session?.user;
+  const user = await resolveSessionUser();
 
-  if (!user || typeof user.id !== "string" || user.id.length === 0) {
+  if (user === null) {
     return null;
   }
 

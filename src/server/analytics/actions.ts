@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { cameroonBusinessDate } from "@/lib/customers-debts";
 import type { CsvExportResult } from "@/lib/audit-types";
 import type { CsvTranslator } from "@/lib/audit-csv";
-import { auth } from "@/server/auth/config";
+import { resolveSessionUser } from "@/server/users/actor";
 
 import { buildDashboardReportCsv } from "./csv";
 import { buildAnalyticsDashboard } from "./service";
@@ -37,8 +37,12 @@ import { buildAnalyticsDashboard } from "./service";
 export async function exportDashboardReportCsvAction(
   _formData: FormData,
 ): Promise<CsvExportResult> {
-  const session = await auth();
-  const user = session?.user;
+  /*
+   * L'auteur vient du **résolveur commun** : la session est lue **et** le
+   * compte vérifié comme existant — une session périmée ne produit donc pas
+   * une action à moitié identifiée (`FCT-101`, `SEC-05`).
+   */
+  const user = await resolveSessionUser();
 
   if (!user) {
     return { ok: false, code: "unauthenticated", filename: null, content: null };
