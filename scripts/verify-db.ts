@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient, Prisma, Role, Language, DebtStatus } from "@prisma/client";
+import { PrismaClient, Prisma, Role, DebtStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -81,12 +81,12 @@ async function main(): Promise<void> {
 
   checkEqual("§14.9 · 20 produits", products, 20);
   checkEqual("§14.3 · 5 catégories", categories, 5);
-  checkEqual("§14.10 · 4 fournisseurs", suppliers, 4);
-  checkEqual("§14.6 · 6 clients", customers, 6);
-  checkEqual("§14.2 · 4 utilisateurs", users, 4);
+  checkEqual("§14.10 · aucun fournisseur amorcé", suppliers, 0);
+  checkEqual("§14.6 · aucun client amorcé", customers, 0);
+  checkEqual("§14.2 · 3 utilisateurs", users, 3);
   checkEqual("§14.5 · 7 lots de départ", batches, 7);
   checkEqual("§14.7 · 3 dépenses", expenses, 3);
-  checkEqual("§14.6 · 4 dettes en cours", debts, 4);
+  checkEqual("§14.6 · aucune dette client amorcée", debts, 0);
   check(
     "§14.2 · au moins une caisse, dont une active",
     registers >= 1 && activeRegisters >= 1,
@@ -147,37 +147,36 @@ async function main(): Promise<void> {
     7,
   );
 
-  const expectedCustomers = [
-    { phone: "677112233", lang: Language.FR, limit: 50000, points: 36, debt: 12000 },
-    { phone: "699445566", lang: Language.EN, limit: 100000, points: 12, debt: 0 },
-    { phone: "678778899", lang: Language.FR, limit: 30000, points: 3, debt: 8500 },
-    { phone: "690123456", lang: Language.EN, limit: 80000, points: 25, debt: 35000 },
-    { phone: "655001122", lang: Language.FR, limit: 50000, points: 5, debt: 0 },
-    { phone: "694445566", lang: Language.EN, limit: 25000, points: 0, debt: 22000 },
-  ];
-  for (const expected of expectedCustomers) {
-    const customer = await prisma.customer.findUniqueOrThrow({ where: { phone: expected.phone } });
-    checkEqual(`§14.6 · ${customer.name} langue`, customer.preferredLang, expected.lang);
-    checkEqual(`§14.6 · ${customer.name} plafond`, Number(customer.creditLimit), expected.limit);
-    checkEqual(`§14.6 · ${customer.name} points`, customer.loyaltyPoints, expected.points);
-    const outstanding = await prisma.debt.aggregate({
-      where: { customerId: customer.id },
-      _sum: { totalAmount: true, paidAmount: true },
-    });
-    const encours = Number(outstanding._sum.totalAmount ?? 0) - Number(outstanding._sum.paidAmount ?? 0);
-    checkEqual(`§14.6 · ${customer.name} encours`, encours, expected.debt);
-  }
+  /*
+   * Le jeu de démonstration ne contient **ni client ni fournisseur**
+   * (`§14.6`, `§14.10` amendés) : les données de tiers sont saisies par
+   * l'utilisateur. Les contrôles de structure ci-dessous restent vérifiés
+   * (schéma, agrégats, invariants du grand livre) — ils ne dépendent pas du
+   * contenu du seed.
+   */
+  const orphanClientDebts = await prisma.$queryRaw<Array<{ count: bigint }>>(Prisma.sql`
+    SELECT COUNT(*)::bigint AS count
+    FROM "Debt" d
+    LEFT JOIN "Customer" c ON d."customerId" = c."id"
+    WHERE c."id" IS NULL
+  `);
+  checkEqual(
+    "§14.6 · aucune dette client sans client",
+    Number(orphanClientDebts[0]?.count ?? 0),
+    0,
+  );
 
-  const expectedSuppliers = [
-    { name: "Grossiste Épicerie du Centre", balance: 0 },
-    { name: "SODIPRA Distribution", balance: 125000 },
-    { name: "Minoterie de la Sanaga", balance: 0 },
-    { name: "Boissons Nyong & Fils", balance: 48500 },
-  ];
-  for (const expected of expectedSuppliers) {
-    const supplier = await prisma.supplier.findFirstOrThrow({ where: { name: expected.name } });
-    checkEqual(`§14.10 · dette ${supplier.name}`, Number(supplier.unpaidBalance), expected.balance);
-  }
+  const orphanSupplierDebts = await prisma.$queryRaw<Array<{ count: bigint }>>(Prisma.sql`
+    SELECT COUNT(*)::bigint AS count
+    FROM "SupplierDebt" d
+    LEFT JOIN "Supplier" s ON d."supplierId" = s."id"
+    WHERE s."id" IS NULL
+  `);
+  checkEqual(
+    "FCT-603 · aucune dette fournisseur sans fournisseur",
+    Number(orphanSupplierDebts[0]?.count ?? 0),
+    0,
+  );
 
   // Grand livre des dettes fournisseurs (amendement CDC v2.7, schéma v2.5) —
   // FCT-603, RG-030. L'agrégat `Supplier.unpaidBalance` doit être réconcilié
@@ -190,7 +189,7 @@ async function main(): Promise<void> {
       totalAmount: true,
       paidAmount: true,
       status: true,
-      supplier: { select: { name: true, unpaidBalance: true } },
+      supplier: { select: { id: true, name: true, unpaidBalance: true } },
     },
   });
 
@@ -225,21 +224,24 @@ async function main(): Promise<void> {
     `)).length === 1,
   );
 
-  for (const expected of expectedSuppliers) {
-    const debts = supplierDebts.filter((debt) => debt.supplier.name === expected.name);
-    const openTotal = debts
+  /*
+   * `FCT-603` : l'agrégat `Supplier.unpaidBalance` est réconcilié avec la
+   * somme des dettes **ouvertes** du fournisseur — invariant vérifié pour
+   * **tout** fournisseur présent en base, indépendamment du seed.
+   */
+  for (const supplier of await prisma.supplier.findMany({
+    select: { id: true, name: true, unpaidBalance: true },
+  })) {
+    const openTotal = supplierDebts
+      .filter((debt) => debt.supplier.id === supplier.id)
       .map((debt) => Number(debt.totalAmount) - Number(debt.paidAmount))
       .filter((amount) => amount > 0)
       .reduce((total, amount) => total + amount, 0);
 
     checkEqual(
-      `FCT-603 · grand livre réconcilié avec l'agrégat (${expected.name})`,
+      `FCT-603 · grand livre réconcilié avec l'agrégat (${supplier.name})`,
       openTotal,
-      expected.balance,
-    );
-    check(
-      `FCT-603 · aucune dette fournisseur sans fournisseur (${expected.name})`,
-      debts.every((debt) => debt.supplier.name === expected.name),
+      Number(supplier.unpaidBalance),
     );
   }
 
@@ -255,18 +257,29 @@ async function main(): Promise<void> {
       (debt) => debt.status !== "PAID" || Number(debt.paidAmount) >= Number(debt.totalAmount),
     ),
   );
-  check(
+  /*
+   * `RG-030` : les dettes fournisseurs sont **distinctes** des dettes clients —
+   * aucun enregistrement ne peut appartenir aux deux grands livres.
+   */
+  const mixedDebts = await prisma.$queryRaw<Array<{ count: bigint }>>(Prisma.sql`
+    SELECT COUNT(*)::bigint AS count
+    FROM "Debt" d
+    JOIN "Supplier" s ON d."customerId" = s."id"
+    UNION ALL
+    SELECT COUNT(*)::bigint AS count
+    FROM "SupplierDebt" d
+    JOIN "Customer" c ON d."supplierId" = c."id"
+  `);
+  checkEqual(
     "RG-030 · les dettes fournisseurs ne sont pas des dettes clients",
-    (await prisma.debt.count()) === 4 &&
-      (await prisma.supplierDebt.count()) ===
-        supplierDebts.filter((debt) => Number(debt.totalAmount) > 0).length,
+    mixedDebts.reduce((total, row) => total + Number(row.count), 0),
+    0,
   );
 
   const expectedUsers = [
     { email: "admin@kwame.cm", pin: "1234", role: Role.ADMIN, password: "Admin@2026" },
     { email: "marie@kwame.cm", pin: "1111", role: Role.MANAGER, password: null },
     { email: "jean@kwame.cm", pin: "2222", role: Role.CASHIER, password: null },
-    { email: "awa@kwame.cm", pin: "3333", role: Role.CASHIER, password: null },
   ];
   for (const expected of expectedUsers) {
     const user = await prisma.user.findUniqueOrThrow({ where: { email: expected.email } });
@@ -417,11 +430,29 @@ async function main(): Promise<void> {
   check("RG-025 · Float MoMo suivi séparément", shiftColumnNames.includes("momoFloat"));
   check("RG-025 · Float Orange Money suivi séparément", shiftColumnNames.includes("orangeFloat"));
 
-  const debtStatuses = await prisma.debt.groupBy({ by: ["status"], _count: { _all: true } });
-  checkEqual(
-    "RG-018 · dettes en cours au statut PENDING",
-    debtStatuses.filter((group) => group.status === DebtStatus.PENDING).length,
-    1,
+  /*
+   * `RG-018` : le statut d'une dette client est **cohérent** avec son
+   * règlement — invariant vérifié pour toute dette présente en base,
+   * indépendamment du contenu du seed.
+   */
+  const clientDebts = await prisma.debt.findMany({
+    select: { status: true, totalAmount: true, paidAmount: true },
+  });
+  check(
+    "RG-018 · une dette client intégralement payée n'est pas PENDING",
+    clientDebts.every(
+      (debt) =>
+        debt.status !== DebtStatus.PENDING ||
+        Number(debt.paidAmount) < Number(debt.totalAmount),
+    ),
+  );
+  check(
+    "RG-018 · une dette client en PAID est intégralement réglée",
+    clientDebts.every(
+      (debt) =>
+        debt.status !== DebtStatus.PAID ||
+        Number(debt.paidAmount) >= Number(debt.totalAmount),
+    ),
   );
 
   // CDC v2.9 · `SaleItem.note` (FCT-305) et `Sale.paymentMethod` nullable

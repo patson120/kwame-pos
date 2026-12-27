@@ -334,8 +334,9 @@ model DebtPayment {
 // Dette FOURNISSEUR (stock reçu non payé) — FCT-603, RG-030.
 // Symétrique de Debt/DebtPayment (dettes clients) : un grand livre interrogeable,
 // distinct de l'AuditLog, qui ne conserve que la trace d'action (SEC-01).
-// `purchaseOrderId` est nul pour un solde d'ouverture (seed §14) ; il est
-// unique sinon : une réception de bon n'ouvre qu'une dette.
+// `purchaseOrderId` est nul pour une dette d'ouverture (créée à la création
+// du fournisseur, `FCT-601`) ; il est unique sinon : une réception de bon
+// n'ouvre qu'une dette.
 model SupplierDebt {
   id              String                @id @default(cuid())
   supplierId      String

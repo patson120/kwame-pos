@@ -1,4 +1,4 @@
-# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.34 CONSOLIDÉE & COMPLÈTE
+# 📘 CAHIER DES CHARGES DE RÉFÉRENCE — VERSION 2.35 CONSOLIDÉE & COMPLÈTE
 
 # 🇨🇲 KWAMÉ POS SUPER-APP
 
@@ -8,7 +8,7 @@
 | :--- | :--- |
 | **Document** | Cahier des Charges Fonctionnel & Technique (CDCFT) |
 | **Projet** | Kwamé POS Super-App |
-| **Version** | **2.34** — Consolidée, Complète & Valide |
+| **Version** | **2.35** — Consolidée, Complète & Valide |
 | **Statut** | ✅ Document de référence contractuel |
 | **Usage** | Référence unique en cas d'incompréhension — chaque exigence porte un identifiant unique (ex: `RG-012`) citable auprès de l'agent IA |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
@@ -52,6 +52,7 @@
 | **2.31** | 18/12/2026 | **Correction des compteurs, de la numérotation et de la feuille de route** | Le CDC portait **10** anomalies **préexistantes**, révélées par la vérification exhaustive de l'amendement `v2.30` (`P9.2`) : ① **compteurs périmés** — « Rappel des **14** critères de recette » (§ 15) et « Sign-off de la recette … **14/14** » (livrable `6.9`) alors qu'il existe **16** critères (`AC-01` → `AC-16`) ; « la matrice de couverture des **120** exigences » alors que le § 16.9 en énumère **133** ; et, dans la vue d'ensemble § 16.2, la phase 1 à **37** exigences au lieu de **32** (déjà rectifié au § 16.9 par l'amendement `v2.27`) ; ② **doublon** de ligne `AC-15` dans le tableau du § 15 ; ③ **versions de schéma périmées** — « Prisma **v2.5** » (sommaire) et « Schéma Prisma **v2.2** » (livrable `1.2`) alors que le § 12 est en **Prisma v2.14** ; ④ **feuille de route arrêtée aux phases 1 → 6** alors que le projet est en **phase 9** — les phases **7**, **8** et **9** (ouvertes sur mandat du chef de projet) étaient **absentes** du § 16 ; ⑤ **numérotation** — le § 16.11 était **placé avant** le § 16.9 et le **§ 16.10 était vacant** ; ⑥ **doublon de numérotation** dans le § 14 — `14.4` désignait **deux** contenus (matrice de permissions / fournisseurs) ; ⑦ **version de fichier** fausse dans l'annexe (`CRITERES_ACCEPTATION.md` annoncé en `v1.2`, le fichier se déclarant `v1.0`) ; ⑧ **en-tête** de l'historique des révisions à **4 colonnes** pour des lignes à **6** colonnes | `§12` `§14.4` `§16.2` `§16.9` `§16.10` `§16.11` `§4.1` `AC-15` `AC-16` | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (les **133** exigences et les **16** `AC` sont **inchangés**, aucun verdict touché) ; **aucun** changement de schéma (§ 12 intact, Prisma **v2.14**, `AuditLog` append-only) ; **aucun** renvoi cassé — `§ 16.9` (**36** renvois), `§ 16.11` (**116**), `§ 14.4` (**74**), `§ 4.1` (**93**), `§ 12` (**155**) sont **tous préservés** : **aucune section existante n'est renumérotée** (le `16.10`, vacant, est comblé ; le `14.4` est conservé pour la matrice de permissions, seul `14.10` — cité **0** fois — est ajouté) ; la numérotation du § 16 devient **strictement croissante** (`16.1` → `16.11`) et celle du § 14 **dérenkée d'un doublon** (`14.10` pour les fournisseurs) | Le CDC ne se contredit plus : ses **compteurs**, ses **versions de schéma** et sa **feuille de route** disent la même chose que le code livré et que le plan d'exécution ; les renvois internes restent **valides** |
 | **2.32** | 20/12/2026 | **Modernisation du design system — surfaces hiérarchisées, élévation 3D en accent** | Le design system livré reposait sur un langage **neumorphique** daté : **6** ombres à double diffusion avec **liseré blanc interne**, **3** niveaux de surface seulement (la séparation se faisait **par l'ombre**), **aucune** échelle typographique (`font-medium` uniforme, `text-sm` et `text-xs` représentant **87 %** des **725** occurrences de taille), **171** occurrences de deux rayons seulement, **33** états interactionnels dispersionnés et **un seul** `focus-visible`, des **mouvements** sans durées nommées, et **aucun** des **5** patterns d'interface attendus sur un produit de caisse (tuile KPI, squelette, état vide illustré, toast, en-tête collant). Le reproche du chef de projet — « *les designs n'ont pas été rendus plus moderne et attrayant* » — était fondé. L'amendement **modernise le mécanisme sans dissoudre l'identité** : l'identité **claymorphic 3D** (`UI-01`, `UI-02`) et la **palette de marque** (`UI-03`) sont **conservées à l'identique** ; c'est le **mécanisme** qui change — **6** plans de surfaces et **3** rôles de bordure (la séparation passe de l'ombre à la **surface**), **3** élévations **sans** liseré interne (l'ombré 3D devient un **accent**, non la séparation), **5** rayons **par rôle**, une **échelle typographique** de **6** rôles avec `tabular-nums` **généralisés**, des **états** systématiques avec un **focus visible** à anneau **2 px** + halo **4 px**, un **mouvement** borné à **3** durées (120 / 180 / 240 ms) annulé sous `prefers-reduced-motion`, **2** densités dont la compacte (**36 px**) **exclue** des cibles tactiles, et les **5** patterns d'interface créés. Les **36** paires de contraste (**19** clair + **17** OLED) ont été **recalculées** : toutes **≥ AA**, le Mode ENEO restant un **OLED pur** (`UI-09`) | `UI-01` `UI-03` `UI-04` `UI-07` `UI-09` `NFR-07` `CTX-08` §4 §4.1 | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (les **133** exigences et les **16** `AC` sont **inchangés**) ; **aucun** changement de schéma ; **aucun** changement de comportement métier ; les contraintes **inchangées** : cibles **≥ 48 px**, contrastes **AA**, OLED **pur**, WebP/PNG, **60 FPS**, i18n FR/EN | Le POS gagne en **modernité** et en **lisibilité** sans perdre son identité : la hiérarchie des surfaces se lit sur un écran **bas de gamme** en plein soleil là où une ombre douce ne suffisait pas, et les **5** patterns d'interface manquants font enfin de la caisse un produit « de classe mondiale » |
 | **2.33** | 25/12/2026 | **Gestion des caisses — postes de travail (postes mobiles)** | Le chef de projet a demandé (23/12/2026) « *oui il faut ouvrir la gestion de la caisse* » et « *les caisses peuvent être des postes mobiles* ». L'état mesuré est clair : le **modèle** `Register` existe (`§12`) et il est **déjà** branché — sélection à l'ouverture (`FCT-201`), nom dans le Rapport Z (`FCT-204`), filtre de l'historique (`FCT-205`), invariant « une caisse = un shift ouvert » (`Register.isOpen`) ; mais il n'existe **aucun** écran ni **aucune** Server Action d'administration des caisses : la seule façon d'obtenir une 2ᵉ caisse est une **insertion directe en base**, et **aucune** exigence du CDC ne demande à un administrateur de gérer plusieurs caisses. C'est donc une **fonctionnalité à créer**, non un défaut de livraison. L'amendement fixe **5** exigences (`FCT-206` → `FCT-210`) — référentiel des caisses, désactivation **jamais** suppression, refus d'ouverture sur caisse désactivée, traçabilité `AuditLog`, permission dédiée `cashRegisters` — et **1** règle normative (§ 6.4) : la caisse est un **poste de travail**, non un terminal ; la liaison est le **shift** ; le **dernier choix** est une commodité, jamais une contrainte ; le nom est **libre** et **unique** ; la caisse se **désactive** et ne se supprime **jamais** (la traçabilité comptable ne se réécrit pas) ; l'ouverture sur une caisse désactivée est refusée **côté serveur** ; un caissier ne porte qu'**un** shift ouvert ; l'invariant « une caisse = un shift ouvert » est **conservé**. **Changement de schéma limité à `Register`** : `isActive Boolean @default(true)` et `name` en `@unique` — sans ces **deux** ajustements, la désactivation et l'unicité du nom ne seraient **pas** exprimables en base (mesure : `prisma/schema.prisma`, modèle `Register`) ; **2** migrations ; Prisma **v2.14 → v2.15** ; **aucune autre table** touchée (`AuditLog` reste **append-only**, `Shift` et `Sale` inchangés). Le **seed** continue de créer **exactement 1** caisse « Caisse 1 » (`§14.2`) : aucune caisse fantôme. La permission `cashRegisters` est **dédiée** — ni `cashClose` (ouvrir **sa** caisse) ni `management` (administrer la boutique) — accordée à l'`ADMIN` **seul** par défaut (`§14.4`), applicable par le **middleware** (`/admin/registers` → `cashRegisters`, `§16.11`) et **revérifiée côté serveur** par chaque Server Action de gestion des caisses. **Documentation et code** : **0** exigence supprimée ou modifiée, **0** `AC` créé ou coché ; le compteur global passe de **133** à **138** exigences (famille `FCT` **68 → 73**). | `FCT-206` `FCT-207` `FCT-208` `FCT-209` `FCT-210` `FCT-201` `FCT-204` `FCT-205` `FCT-114` `FCT-115` `FCT-116` `SEC-01` `SEC-05` `NFR-03` `RG-014` `RG-020` `RG-029` §4 §6.4 §12 §14.4 §16.9 §16.11 | **Le référentiel des caisses devient gérable** : le gérant crée ses postes de travail (« Comptoir A », « Comptoir fruits »), les renomme, les **désactive** quand un poste ferme — sans jamais effacer son historique — et le caissier sait **en permanence** sur quel poste il encaisse |
+| **2.35** | 26/12/2026 | **Seed d'amorçage allégé — ni tiers, ni comptes superflus** | Le chef de projet a demandé (26/12/2026) de retirer du **seed d'amorçage** les données **fournisseurs** et **clients** : le jeu de démonstration amorçait **4** fournisseurs (avec leur **solde d'ouverture** porté par une `SupplierDebt` sans bon de commande) et **6** clients (avec **4** dettes) — des **données financières fictives** dans une base destinée à la production. Le seed n'amorce désormais **aucun tiers** : ni fournisseur, ni client, ni dette client, ni dette fournisseur — les produits restent **sans fournisseur** (`Product.supplierId` nul par construction) ; le catalogue, les lots, les dépenses, la caisse et la matrice de permissions sont **inchangés**. Le même jour, le chef de projet a demandé de réduire le jeu de comptes à **un compte par rôle** (`ADMIN` · `MANAGER` · `CASHIER`) : le **4ᵉ** compte amorce (un second `CASHIER`, de langue **EN**) est retiré — le seed amorce dèsormais **3** utilisateurs au lieu de **4** ; la **bascule FR/EN** reste vérifiable par le **sélecteur de langue permanent** de l'interface (`CTX-07`, `I18N-01`), qui ne dépend d'aucun compte de démonstration. Les paragraphes contractuels qui décrivaient le jeu retiré sont amendés (`§14.1` principes 4 et 7 · `§14.2` · `§14.6` · `§14.8` · `§14.9` · `§14.10`), ainsi que la checklist du point de validation `P1` (`§16`) — **aucune** section n'est supprimée ni renumérotée, **aucun** renvoi interne n'est cassé. Le contrôle `db:verify` passe de **138** à **101** contrôles : les contrôles **de données** (4 fournisseurs · 6 clients · 4 dettes · grand livre réconcilié par fournisseur nommé · 4 utilisateurs nommés) deviennent des contrôles **d'invariant structurel** (agrégat `Supplier.unpaidBalance` réconcilié avec le grand livre pour **tout** fournisseur présent · aucune dette client orpheline · aucune dette fournisseur orpheline · statut d'une dette client cohérent avec son règlement · dettes clients et dettes fournisseurs disjointes) — **aucun** invariant métier n'est perdu ; le second caissier de la preuve de bascule (`FCT-103`) devient une **fixture** créée et supprimée par le test lui-même | `§14.1` `§14.2` `§14.6` `§14.8` `§14.9` `§14.10` `§16` `FCT-101` `FCT-106` `FCT-107` `FCT-601` `FCT-603` `FCT-701` `FCT-704` `FCT-705` `RG-018` `RG-030` `I18N-03` `CTX-07` | **Documentation seule** — **aucune** exigence nouvelle, modifiée ou supprimée (**138** exigences · **16** `AC` **inchangés**, aucun verdict touché) ; **aucun** changement de schéma (`§12` intact, Prisma **v2.15**, `AuditLog` append-only) ; **aucune** section existante n'est renumérotée ; les paragraphes `§14.6` / `§14.10` **subsistent** (leur contenu change, leur numéro ne bouge pas) ; le **scénario de recette** (`§14.8`) reste jouable : il crée le client dont il a besoin avant de jouer le scénario ; le **schéma** est inchangé (seul le **commentaire** de `SupplierDebt.purchaseOrderId` est recalé : la dette d'ouverture est portée par la **création du fournisseur**, pas par le seed) |
 | **2.34** | 26/12/2026 | **Déploiement en ligne (Vercel) — le build génère le client Prisma** | Le premier déploiement sur Vercel a mis en évidence **deux** faits durcis par le code et le CDC : ① le **build** doit porter la génération du client Prisma **avant** la compilation — l'hébergeur **met `node_modules` en cache**, la génération automatique de `@prisma/client` n'est donc **pas** rejouée, et Prisma **refuse** de s'initialiser (*« Prisma has detected that this project was built on Vercel… »*) ; ② le script `build` du projet est désormais `prisma generate && next build --webpack` — le drapeau `--webpack` **exigé** par le garde-fou §4.1 n° 8 est **conservé**, la génération du client Prisma **précède** la compilation, et le Service Worker reste produit par le pipeline webpack (et non par Turbopack). Le script `dev` est **inchangé** (`next dev --webpack`) : le cycle de développement local ne régénère pas le client à chaque démarrage. Le dépôt porte en outre un champ `allowScripts` (`package.json`) qui **approuve explicitement** les scripts d'installation des paquets concernés (`@prisma/engines`, `@prisma/client`, `prisma`, `esbuild`, `@swc/core`, `@parcel/watcher`) : les gestionnaires de paquets récents **n'exécutent plus** un script d'installation sans approbation explicite. | `NFR-01` `NFR-05` `SEC-05` §4 §4.1 | **Documentation seule** : le **garde-fou** §4.1 n° 8 reste intégralement satisfait (le drapeau `--webpack` est porté explicitement, Turbopack reste interdit) ; **aucune** exigence créée, supprimée ou modifiée ; **aucun** compteur modifié (**138** exigences · **16** `AC`) ; **aucun** changement de schéma (Prisma reste **v2.15**) ; le CDC reste la source de vérité de la construction du Service Worker, qui ne change pas. La ligne de history du § 4.1 n° 8 est mise à jour pour citer le **script réel** du projet, et la preuve `src/lib/__tests__/service-worker-guardrails.test.ts` (cas « n° 8 ») passe d'une **égalité de chaîne** à une **vérification sémantique** (`toContain("next build --webpack")` + interdiction de `turbo`), renforcée par un cas « n° 8bis » qui exige que la génération du client Prisma **précède** la compilation. Le déploiement en ligne est désormais **reproductible** : le build produit le client Prisma, le Service Worker et le bundle applicatif sur **tout** hébergeur, sans réglage propre à un hébergeur. |
 
 ### 🔧 Corrections appliquées en v2.1
@@ -911,8 +912,9 @@ model DebtPayment {
 // Dette FOURNISSEUR (stock reçu non payé) — FCT-603, RG-030.
 // Symétrique de Debt/DebtPayment (dettes clients) : un grand livre interrogeable,
 // distinct de l'AuditLog, qui ne conserve que la trace d'action (SEC-01).
-// `purchaseOrderId` est nul pour un solde d'ouverture (seed §14) ; il est
-// unique sinon : une réception de bon n'ouvre qu'une dette.
+// `purchaseOrderId` est nul pour une dette d'ouverture (créée à la création
+// du fournisseur, `FCT-601`) ; il est unique sinon : une réception de bon
+// n'ouvre qu'une dette.
 model SupplierDebt {
   id              String                @id @default(cuid())
   supplierId      String
@@ -1414,10 +1416,10 @@ Solde restant dû .............. 5 500 FCFA
 | 1 | Le seed reproduit **exactement** le scénario du reçu de référence (`TEMPLATE_RECU.md`, §14.8) |
 | 2 | Les **PIN sont hashés en bcrypt** (`FCT-106`) — le tableau ci-dessous ne montre que les PIN en clair, à titre de documentation |
 | 3 | ⚠️ **PIN de démonstration** : ils doivent être changés avant toute mise en production |
-| 4 | Les stocks, lots et dettes sont initialisés à des valeurs réalistes pour un quartier au Cameroun |
+| 4 | Les stocks et lots sont initialisés à des valeurs réalistes pour un quartier au Cameroun — **aucune dette ni donnée de tiers n'est amorcée** (ni client, ni fournisseur, ni dette client, ni dette fournisseur) : les tiers sont saisis dans l'application (`FCT-601`, `FCT-701`) |
 | 5 | Un produit détail volontairement **en rupture** est fourni pour tester la décomposition carton→détail (`RG-002`) |
 | 6 | Un lot à **J-30** est fourni pour tester l'alerte de péremption (`RG-007`) |
-| 7 | Les **clients ont des langues préférées distinctes** pour tester la relance bilingue (`I18N-03`) |
+| 7 | Le **seed n'amorce aucun client** : la relance bilingue (`I18N-03`, `FCT-705`) se vérifie sur un client **créé pour la recette**, dont la langue préférée est choisie à la saisie |
 
 ### 14.2. Utilisateurs
 
@@ -1426,7 +1428,8 @@ Solde restant dû .............. 5 500 FCFA
 | `ADMIN` | Admin Kwamé | `admin@kwame.cm` | `1234` | `Admin@2026` | FR |
 | `MANAGER` | Marie Fotso | `marie@kwame.cm` | `1111` | — | FR |
 | `CASHIER` | Jean Bikoi | `jean@kwame.cm` | `2222` | — | FR |
-| `CASHIER` | Awa Njoya | `awa@kwame.cm` | `3333` | — | EN |
+
+> Le seed amorce **un compte par rôle** (`ADMIN` · `MANAGER` · `CASHIER`) : les autres employés sont créés dans l'écran « Utilisateurs / employés » (`FCT-107`→`FCT-113`, `§16.11`). La **bascule FR/EN** se vérifie par le sélecteur de langue permanent de l'interface (`CTX-07`, `I18N-01`) — elle ne dépend d'aucun compte de démonstration.
 
 > Le **mot de passe démo** n'existe que pour l'`ADMIN` (rôle `ADMIN`) : c'est l'identifiant de
 > connexion par **email + mot de passe** de `FCT-102`. Il est stocké **hashé en bcrypt** dans
@@ -1534,19 +1537,14 @@ Solde restant dû .............. 5 500 FCFA
 >    `LOT-NIDO-001`. La décomposition carton→détail prélève 1 carton sur ce lot et crée
 >    **24 unités loose** qui héritent de sa date de péremption.
 
-### 14.6. Clients (6)
+### 14.6. Clients (0 — aucun client amorcé)
 
-| Nom | Téléphone | Quartier | Langue | Plafond | Points | Dette en cours |
-| :--- | :--- | :--- | :---: | ---: | ---: | ---: |
-| Marthe Ngo Bassong | 677 11 22 33 | Bamboushe | FR | 50 000 | **36** | 12 000 |
-| Jean Tchoumi | 699 44 55 66 | Bonapriso | EN | 100 000 | 12 | 0 |
-| Awa Fotso | 678 77 88 99 | Mvan | FR | 30 000 | 3 | 8 500 |
-| Paul Etoga | 690 12 34 56 | Bonamoussadi | EN | 80 000 | 25 | 35 000 |
-| Clarisse Mengue | 655 00 11 22 | Akwa | FR | 50 000 | 5 | 0 |
-| Ibrahim Sali | 694 44 55 66 | Makepe | EN | 25 000 | 0 | 22 000 |
-
-> La moitié des clients ont `preferredLang = EN` → la relance WhatsApp est automatiquement
-> rédigée en anglais (`I18N-03`, `FCT-705`).
+> Le seed d'amorçage ne crée **aucun client** : les clients, leurs plafonds de crédit
+> (`FCT-701`), leurs dettes et leurs points de fidélité sont saisis dans l'application.
+> La base démarre donc avec **0** client et **0** dette client — le carnet de dettes
+> (`FCT-704`) et la relance WhatsApp (`FCT-705`) s'exercent sur les clients **réellement
+> enregistrés** par le gérant, dont la langue préférée est choisie à la saisie
+> (`I18N-03`).
 
 ### 14.7. Dépenses d'amorçage
 
@@ -1563,6 +1561,11 @@ Solde restant dû .............. 5 500 FCFA
 
 Le jeu de données est calibré pour reproduire **au FCFA près** le reçu de référence de `TEMPLATE_RECU.md` :
 
+> Le scénario suppose **un client** (vente à Points fidélité) : le seed n'en amorce aucun
+> (§14.6) — la recette le **crée** au préalable (nom, téléphone, langue préférée, plafond
+> de crédit). Les montants, eux, sont **inchangés** : le reçu de référence
+> (`TEMPLATE_RECU.md`) reste reproduit au FCFA près.
+
 | Ligne | Calcul | Montant |
 | :--- | :--- | ---: |
 | Riz Dinor 5kg | 2 × 3 800 (détail) | 7 600 |
@@ -1574,7 +1577,7 @@ Le jeu de données est calibré pour reproduire **au FCFA près** le reçu de r�
 | **TOTAL** | | **11 500 FCFA** |
 | Paiement | Cash 15 000 | 15 000 |
 | **Rendu** | 15 000 − 11 500 | **3 500 FCFA** |
-| Points fidélité | ⌊11 500 / 1 000⌋ = 11 (client à 36 → 47) | +11 |
+| Points fidélité | ⌊11 500 / 1 000⌋ = 11 (client de recette créé pour le scénario : 0 → 11) | +11 |
 | **Coût de revient** | 2 × 3 200 + 1 × 950 + 10 × 290 | 10 250 |
 | **Marge brute** | (3 800 − 3 200) × 2 + (1 100 − 950) × 1 + (320 − 290) × 10 | 1 650 |
 | **Marge nette** | 11 500 − 10 250 (remise de 400 déduite, `RG-026`) | **1 250 FCFA** |
@@ -1588,17 +1591,19 @@ npx prisma db seed        # ou : npm run db:seed
 | Contrôle | Attendu |
 | :--- | :--- |
 | Seed rejoué 3 fois | Aucune erreur, aucun doublon (idempotent) |
-| Comptage produits | 20 produits, 5 catégories, 4 fournisseurs, 6 clients, 4 utilisateurs |
+| Comptage produits | 20 produits, 5 catégories, **0 fournisseur, 0 client**, **3 utilisateurs** |
 | `prisma validate` | 0 erreur |
 
-### 14.10. Fournisseurs (4)
+### 14.10. Fournisseurs (0 — aucun fournisseur amorcé)
 
-| Nom | Téléphone | Contact | Dette initiale |
-| :--- | :--- | :--- | ---: |
-| Grossiste Épicerie du Centre | 677 00 11 22 | M. Etoga | 0 |
-| SODIPRA Distribution | 699 44 55 66 | Mme Kamdem | 125 000 |
-| Minoterie de la Sanaga | 678 77 88 99 | M. Tchoupo | 0 |
-| Boissons Nyong & Fils | 690 12 34 56 | Mme Eyenga | 48 500 |
+> Le seed d'amorçage ne crée **aucun fournisseur** : les fournisseurs (`FCT-601`), leurs
+> **soldes d'ouverture** et leurs dettes (`FCT-603`, `RG-030`) sont saisis dans
+> l'application. La base démarre donc avec **0** fournisseur et **0** dette fournisseur —
+> le grand livre des dettes fournisseurs reste **pleinement fonctionnel** (il se remplit à
+> la réception des bons de commande et au règlement des dettes).
+>
+> Les **produits** amorcés (§14.5) sont **sans fournisseur** (`Product.supplierId` nul) :
+> le fournisseur d'un produit est renseigné par le gérant.
 
 ---
 
@@ -1691,7 +1696,7 @@ npx prisma db seed        # ou : npm run db:seed
 **Point de validation P1**
 - [ ] `npm run build` sans erreur, `npm run lint` sans avertissement, `tsc --noEmit` = 0 erreur
 - [ ] `npx prisma validate` = 0 erreur ; migration appliquée ; seed rejoué 3 fois sans doublon
-- [ ] Connexion PIN fonctionnelle pour les 4 utilisateurs du seed, en FR et en EN
+- [ ] Connexion PIN fonctionnelle pour les 3 utilisateurs du seed (1 `ADMIN` · 1 `MANAGER` · 1 `CASHIER`) · bascule FR/EN vérifiée par le sélecteur de langue (`CTX-07`)
 - [ ] CRUD utilisateurs (création, rôle, désactivation, PIN, mot de passe) opérationnel et **tracé** dans `AuditLog` (`FCT-107`→`FCT-113`)
 - [ ] Matrice rôle → permission **modifiable** par l'`ADMIN` et **appliquée** par le middleware, garde-fou d'auto-protection effectif, chaque modification **tracée** (`FCT-114`→`FCT-119`)
 - [ ] Bascule FR↔EN instantanée sur l'ensemble de l'écran, sans rechargement de page

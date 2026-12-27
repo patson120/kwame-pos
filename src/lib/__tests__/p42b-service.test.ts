@@ -93,6 +93,9 @@ let invalidDebtId = "";
 /** Téléphone de la boutique **avant** la preuve (restitué à la fin). */
 let shopPhoneBefore = "";
 
+/** Téléphone de la boutique **masqué** — l'état vérifié par le cas (d). */
+const MASKED_SHOP_PHONE = "6XX XXX XXX";
+
 /**
  * Crée une dette de fixture.
  *
@@ -129,6 +132,18 @@ describe("service — composition serveur de la relance WhatsApp (P4.2b)", () =>
     });
 
     shopPhoneBefore = settings?.shopPhone ?? "";
+
+    /*
+     * Le téléphone de la boutique est **masqué** pendant la preuve : c'est
+     * l'état que le cas (d) vérifie — la phrase de contact doit être omise
+     * quand le téléphone est masqué (`D8`).
+     *
+     * La fixture **impose** cet état au lieu de le lire dans le seed : le
+     * test reste ainsi valable quel que soit le téléphone amorcé en base.
+     */
+    await prisma.shopSettings.updateMany({
+      data: { shopPhone: MASKED_SHOP_PHONE },
+    });
 
     const fr = await prisma.customer.create({
       data: {

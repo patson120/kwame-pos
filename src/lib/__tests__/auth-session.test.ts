@@ -1,6 +1,7 @@
 import "dotenv/config";
 
-import { Prisma } from "@prisma/client";
+import { Prisma, Role, Language } from "@prisma/client";
+import bcrypt from "bcryptjs";
 import { encode } from "next-auth/jwt";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -33,8 +34,21 @@ import {
 /** PIN de démonstration du caissier Jean Bikoi (`CASHIER`). */
 const CASHIER_PIN = "2222";
 
-/** PIN de démonstration de la caissière Awa Njoya (`CASHIER`). */
+/**
+ * PIN du **caissier anglophone de fixture** — le second caissier de la
+ * bascule (`FCT-103`).
+ *
+ * Le seed n'amorce qu'**un** caissier (`§14.2`) : le second caissier est donc
+ * une **fixture créée par le test** et supprimée en fin de test. Sa langue
+ * (`en`) prouve que la session émise porte bien la langue du caissier.
+ */
 const OTHER_CASHIER_PIN = "3333";
+
+/** Identifiant de la fixture — hors de la plage du seed (`§14.2`). */
+const OTHER_CASHIER_EMAIL = "caissier.en.fixture@kwame.cm";
+
+/** Nom de la fixture — sans parenté avec un compte du seed. */
+const OTHER_CASHIER_NAME = "Caissier EN (fixture)";
 
 /** Mot de passe de démonstration de l'administrateur (`ADMIN`). */
 const ADMIN_EMAIL = "admin@kwame.cm";
@@ -135,6 +149,7 @@ describe("auth — connexion par e-mail et mot de passe (FCT-102)", () => {
 
 describe("auth — bascule de caissier (FCT-103, NFR-04)", () => {
   let shiftId: string | null = null;
+  let otherCashierId: string | null = null;
 
   beforeAll(async () => {
     const register = await prisma.register.findFirst({
@@ -157,12 +172,37 @@ describe("auth — bascule de caissier (FCT-103, NFR-04)", () => {
     });
 
     shiftId = shift.id;
+
+    /*
+     * Second caissier de la bascule : **fixture** du test, absente du seed
+     * (`§14.2` n'amorce qu'un caissier). Elle est supprimée en fin de test —
+     * la base reste conforme au seed (contrôle `db:verify`).
+     */
+    const other = await prisma.user.create({
+      data: {
+        name: OTHER_CASHIER_NAME,
+        email: OTHER_CASHIER_EMAIL,
+        phone: "690000099",
+        pinCode: bcrypt.hashSync(OTHER_CASHIER_PIN, 10),
+        passwordHash: null,
+        role: Role.CASHIER,
+        language: Language.EN,
+        active: true,
+      },
+      select: { id: true },
+    });
+
+    otherCashierId = other.id;
   });
 
   afterAll(async () => {
     if (shiftId !== null) {
       await prisma.shift.delete({ where: { id: shiftId } });
       shiftId = null;
+    }
+    if (otherCashierId !== null) {
+      await prisma.user.delete({ where: { id: otherCashierId } });
+      otherCashierId = null;
     }
   });
 
@@ -177,7 +217,7 @@ describe("auth — bascule de caissier (FCT-103, NFR-04)", () => {
     const newCashier = await findUserByPin(OTHER_CASHIER_PIN);
 
     expect(newCashier).not.toBeNull();
-    expect(newCashier?.name).toBe("Awa Njoya");
+    expect(newCashier?.name).toBe(OTHER_CASHIER_NAME);
 
     const token = await issueSessionToken({
       id: newCashier?.id ?? "",
@@ -192,7 +232,7 @@ describe("auth — bascule de caissier (FCT-103, NFR-04)", () => {
 
     // La session porte bien le nouvel utilisateur…
     expect(claims?.id).toBe(newCashier?.id);
-    expect(claims?.name).toBe("Awa Njoya");
+    expect(claims?.name).toBe(OTHER_CASHIER_NAME);
     expect(claims?.role).toBe("CASHIER");
     expect(claims?.language).toBe("en");
 

@@ -3,7 +3,7 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Guide de déploiement pas à pas sur [Vercel](https://vercel.com/) |
-| **Version du projet** | CDC **`v2.34`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
+| **Version du projet** | CDC **`v2.35`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
 | **Destinataire** | Le responsable du déploiement (maître d'ouvrage ou développeur) |
 | **Date de rédaction** | 26/12/2026 |
 | **Source** | Faits relevés dans le dépôt livré (dépôt de travail : `prisma/`, `src/`, `scripts/`, `package.json`, `next.config.mjs`) |
@@ -229,8 +229,8 @@ Le seed est **idempotent** : le rejouer ne crée pas de doublon. Il installe :
 
 | Élément | Détail |
 | :--- | :--- |
-| 4 utilisateurs | `Admin Kwamé` (ADMIN) · `Marie Fotso` (MANAGER) · `Jean Bikoi` (CASHIER) · `Awa Njoya` (CASHIER, EN) |
-| 20 produits · 5 catégories · 4 fournisseurs · 7 lots · 6 clients · 4 dettes · 3 dépenses | données de démonstration |
+| 3 utilisateurs | `Admin Kwamé` (ADMIN) · `Marie Fotso` (MANAGER) · `Jean Bikoi` (CASHIER) |
+| 20 produits · 5 catégories · 7 lots · 3 dépenses | catalogue de démonstration (aucun client, aucun fournisseur) |
 | 21 permissions | matrice rôle → permission de référence (§ 14.4) |
 | 1 caisse | « Caisse 1 », **active**, fermée, sans shift ouvert |
 
@@ -240,7 +240,7 @@ Le seed installe des **données de démonstration** (clients, dettes, produits�
 
 1. Appliquez **seulement** les migrations (étape 5).
 2. Créez **un seul** compte administrateur, soit :
-   - via le seed puis **suppression des données de démonstration** (`npm run db:studio` → tables `Product`, `Customer`, `Debt`, `Expense`, `Sale`, `StockMovement`…), **soit** ;
+   - via le seed puis **suppression des données de démonstration** (`npm run db:studio` → tables `Product`, `ProductBatch`, `Expense`, `Sale`, `StockMovement`…), **soit** ;
    - en **insérant** l'administrateur à la main dans `User` (nom, e-mail, téléphone, **PIN haché en bcrypt**, rôle `ADMIN`) et la ligne `RolePermission` de la matrice (§ 14.4).
 3. Vérifiez avec `npx tsx scripts/verify-db.ts` : les contrôles qui comptent les produits **attendront 20** — c'est le contrat `db:verify` du **CDC § 14**, donc **la base de production n'est pas conforme à `db:verify`** tant qu'elle n'est pas amorcée. *(Réserve assumée : `db:verify` valide un jeu de données de démonstration, pas une base dégradée.)*
 
@@ -253,7 +253,6 @@ Le seed installe des identifiants **publics** :
 | `Admin Kwamé` (ADMIN) | `1234` | `Admin@2026` |
 | `Marie Fotso` (MANAGER) | `1111` | — |
 | `Jean Bikoi` (CASHIER) | `2222` | — |
-| `Awa Njoya` (CASHIER) | `3333` | — |
 
 > 🔴 **Piège n° 4** — Ces valeurs sont **dans le dépôt public**. Anyone qui connaît le projet peut ouvrir votre boutique. **Avant la mise en service** : connectez-vous en `ADMIN` (écran *Utilisateurs / employés* → `/admin/users`), changez **le PIN et le mot de passe** de l'administrateur, puis **désactivez** les comptes de démonstration que vous n'utilisez pas (désactivation = garde-fou d'auto-protection : le dernier `ADMIN` actif ne peut pas être désactivé).
 
@@ -372,4 +371,4 @@ git push
 
 ---
 
-*Guide rédigé à partir du code livré (CDC `v2.34`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*
+*Guide rédigé à partir du code livré (CDC `v2.35`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*

@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **Projet** | Kwamé POS Super-App |
 | **Version applicative** | 1.0.0 (`package.json`) |
-| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.34** consolidée |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.35** consolidée |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
 | **Couverture des exigences** | **138 / 138** exigences routées vers une preuve — **133** ✅ · **5** ⚠️ · **0** ❌ |
@@ -168,7 +168,6 @@ Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
 | `ADMIN` | Admin Kwamé | `admin@kwame.cm` | `1234` | `Admin@2026` |
 | `MANAGER` | Marie Fotso | `marie@kwame.cm` | `1111` | — |
 | `CASHIER` | Jean Bikoi | `jean@kwame.cm` | `2222` | — |
-| `CASHIER` | Awa Njoya | `awa@kwame.cm` | `3333` | — |
 
 > ⚠️ **Ce sont des comptes de démonstration.** Les codes PIN et le mot de
 > passe **doivent être changés avant toute mise en production** (écran
@@ -176,8 +175,8 @@ Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
 > passe »). Le mot de passe n'existe que pour l'`ADMIN` : c'est l'identifiant
 > de connexion par e-mail.
 >
-> La langue d'interface de Jean est le **français**, celle d'Awa est
-> l'**anglais** : c'est le moyen le plus rapide de vérifier le bilinguisme.
+> Le seed amorce **un compte par rôle** : les autres employés se créent dans
+> `/admin/users` (rôle, PIN, langue).
 
 ---
 
