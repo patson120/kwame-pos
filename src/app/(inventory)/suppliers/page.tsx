@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { InventoryKpiRow } from "@/components/inventory/inventory-kpi";
 import { PurchaseOrderManager } from "@/components/inventory/purchase-order-manager";
 import { SupplierDebtsPanel } from "@/components/inventory/supplier-debts-panel";
+import { SupplierCsvActions } from "@/components/inventory/supplier-csv-actions";
 import { SupplierManager } from "@/components/inventory/supplier-manager";
 import { formatFCFA } from "@/lib/format";
 import { auth } from "@/server/auth/config";
@@ -100,6 +101,13 @@ export default async function SuppliersPage() {
         <h2 className="type-title text-foreground">{t("title")}</h2>
         <p className="type-body text-muted-foreground">{t("subtitle")}</p>
       </header>
+
+      {/*
+       * Les gestes **CSV** et d'**impression** du module achats (`FCT-511`,
+       * `FCT-604`) : export des fournisseurs, des bons de commande et des
+       * dettes, import des fournisseurs, et vue imprimable.
+       */}
+      <SupplierCsvActions />
 
       <InventoryKpiRow
         items={[

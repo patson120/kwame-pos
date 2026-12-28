@@ -8,6 +8,7 @@ import { useState } from "react";
 import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
 import { InventorySection } from "@/components/inventory/inventory-section";
 import { MovementFilters } from "@/components/inventory/movement-filters";
+import { StockHistoryActions } from "@/components/inventory/stock-history-actions";
 import { Amount } from "@/components/ui/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -143,6 +144,13 @@ export function MovementHistory({
       }
     >
       <div className="flex flex-col gap-4">
+        {/*
+         * Les gestes d'export et d'impression portent les **mêmes filtres**
+         * que l'historique affiché : le fichier et le document imprimé
+         * décrivent donc exactement le périmètre lu à l'écran (`FCT-510`).
+         */}
+        <StockHistoryActions state={state} />
+
         <MovementFilters
           state={state}
           products={products}

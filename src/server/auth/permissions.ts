@@ -43,6 +43,7 @@ import type { Capability } from "./capabilities";
  * | `/suppliers` | `purchases` | `FCT-105` (Admin/Manager) |
  * | `/pos/shift` | `cashClose` | `FCT-201`…`FCT-203`, `RG-020`, `RG-021` (CDC v2.8) |
  * | `/reports/shifts` | `reports` | `FCT-204`, `FCT-205`, `§13.3` (CDC v2.8) |
+ * | `/reports/sales` | `reports` | `FCT-312` (journal des ventes, CDC v2.38) |
  * | `/pos/refunds` | `checkout` | `FCT-408` (CDC v2.19) |
  * | `/customers` | `debts` | `FCT-701`, `FCT-703` (CDC v2.20) |
  * | `/admin/settings` | `settings` | `FCT-702` (CDC v2.20) |
@@ -123,7 +124,13 @@ export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   { prefix: "/admin/registers", capability: "cashRegisters" },
   { prefix: "/admin", capability: "management" },
   { prefix: "/analytics", capability: "reports" },
+  // Toute la famille `/reports` exige `reports` : l'historique des shifts,
+  // le **journal des ventes** (`/reports/sales`, `FCT-312`) et leurs vues
+  // d'impression. La règle `/reports/shifts` devient **redondante** — elle est
+  // conservée telle quelle, la première règle satisfaite l'emportant et les
+  // deux exigeant la même permission (`FCT-105`, `FCT-116`, §16.11).
   { prefix: "/reports/shifts", capability: "reports" },
+  { prefix: "/reports", capability: "reports" },
   { prefix: "/inventory", capability: "stock" },
   { prefix: "/suppliers", capability: "purchases" },
 ];

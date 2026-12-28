@@ -14,6 +14,8 @@ import type { StocktakeActionResult } from "@/lib/stocktake-messages";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { resolveStockActor } from "@/server/stock/stock-actor";
 
+import { parseMovementQuery, toMovementDateRange } from "@/lib/movement-query";
+
 import { readBatchForm, readLossForm } from "./batch-form";
 import {
   receiveBatchStock,
@@ -22,11 +24,25 @@ import {
 import { parsePackCount, readPackForm } from "./pack-form";
 import { readFormValue, readProductForm, readTargetId } from "./product-form";
 import type { ProductCsvImportActionResult } from "./product-csv";
+import type { ReferenceImportActionResult } from "./reference-csv";
+import {
+  analyseCategoryCsvFile,
+  applyCategoryCsv,
+  exportCategoriesCsv,
+} from "./category-csv-import";
 import {
   analyseProductCatalogueCsv,
   applyProductCatalogueCsv,
 } from "./product-csv-import";
 import { exportProductCatalogueCsv } from "./product-csv-export";
+import {
+  buildExpiryAlertCsv,
+  buildStockBatchCsv,
+  buildStockMovementCsv,
+  listExpiryAlertHistory,
+  listStockBatchHistory,
+  listStockMovementHistory,
+} from "./stock-history";
 import { breakdownParentPack } from "./packs";
 import {
   createProduct,
@@ -478,6 +494,285 @@ export async function applyProductCatalogueCsvAction(
     resolution.actor,
     text,
     fileName.length > 0 ? fileName : "catalogue-produits.csv",
+  );
+
+  if (!result.ok) {
+    return {
+      ok: false,
+      code: result.code,
+      report: null,
+      missingColumns: result.missingColumns,
+    };
+  }
+
+  return {
+    ok: true,
+    code: null,
+    report: result.report,
+    missingColumns: [],
+  };
+}
+
+/**
+ * Exporte l'**historique des mouvements de stock** en CSV — `FCT-510`,
+ * `FCT-506`, `RG-014`, `RG-029`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle applique **exactement** les filtres de l'écran `/inventory/movements`
+ *   (produit, recherche, type, période) : le fichier porte donc le même
+ *   périmètre que l'historique affiché ;
+ * - elle produit le fichier **côté serveur** : l'historique complet ne
+ *   transite jamais par une page ;
+ * - elle n'écrit **rien** en base : c'est une **lecture** (`D5`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur** depuis
+ * la session : un profil `CASHIER` est **refusé** (`forbidden`) et ne reçoit
+ * aucun fichier (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (filtres de l'historique).
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportStockMovementsCsvAction(
+  formData: FormData,
+): Promise<CsvExportResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const state = parseMovementQuery({
+    product: readFormValue(formData, "product"),
+    q: readFormValue(formData, "q"),
+    type: readFormValue(formData, "type"),
+    from: readFormValue(formData, "from"),
+    to: readFormValue(formData, "to"),
+  });
+
+  const range = toMovementDateRange(state);
+
+  const rows = await listStockMovementHistory({
+    productId: state.productId,
+    search: state.search,
+    type: state.type,
+    from: range.from,
+    to: range.to,
+  });
+
+  const file = buildStockMovementCsv(rows, cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * Exporte les **lots de stock** en CSV — `FCT-510`, `RG-005`, `RG-006`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle produit **tous** les lots, triés par **FEFO** (du plus proche de la
+ *   péremption au plus lointain) ;
+ * - elle n'écrit **rien** en base : c'est une **lecture** (`D5`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportStockBatchesCsvAction(): Promise<CsvExportResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const rows = await listStockBatchHistory();
+  const file = buildStockBatchCsv(rows, cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * Exporte les **alertes de péremption** en CSV — `FCT-510`, `RG-007`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle produit les alertes **J-30** et les lots **périmés**, avec la
+ *   **suggestion de remise** calculée **côté serveur** (`RG-007`) ;
+ * - elle n'écrit **rien** en base : c'est une **lecture** (`D5`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportExpiryAlertsCsvAction(): Promise<CsvExportResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const rows = await listExpiryAlertHistory();
+  const file = buildExpiryAlertCsv(rows, cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * Exporte les **catégories** de produits en CSV — `FCT-511`, `FCT-502`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle produit **toutes** les catégories, dans un fichier **réimportable**
+ *   (en-têtes fixes et ordonnés) ;
+ * - elle n'écrit **rien** en base : c'est une **lecture** (`D5`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportCategoriesCsvAction(): Promise<CsvExportResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const file = await exportCategoriesCsv(cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * **Analyse** un fichier CSV de catégories — **sans rien écrire** (`FCT-511`).
+ *
+ * ## Le parcours est en **deux temps**
+ *
+ * Cette action est le **premier** temps : elle lit le fichier et rend un
+ * **rapport ligne par ligne** — pour chaque ligne, son état (créée, mise à
+ * jour) ou son **motif de refus**. **Aucune** écriture n'est produite : ni
+ * catégorie, ni mouvement, ni trace de journal.
+ *
+ * L'application (second temps) est portée par `applyCategoryCsvAction` : elle
+ * **relit** et **revalide** le fichier, l'analyse n'est donc jamais une
+ * autorisation.
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`csv` : contenu du fichier,
+ *                  `fileName` : nom du fichier).
+ * @returns Le rapport, ou le motif du refus.
+ */
+export async function analyseCategoryCsvAction(
+  formData: FormData,
+): Promise<ReferenceImportActionResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      code: resolution.code,
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const text = readFormValue(formData, "csv");
+
+  if (text.trim().length === 0) {
+    return {
+      ok: false,
+      code: "empty-file",
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const analysis = await analyseCategoryCsvFile(text);
+
+  if (!analysis.ok) {
+    return {
+      ok: false,
+      code: analysis.code,
+      report: null,
+      missingColumns: analysis.missingColumns,
+    };
+  }
+
+  return {
+    ok: true,
+    code: null,
+    report: analysis.report,
+    missingColumns: [],
+  };
+}
+
+/**
+ * **Applique** un fichier CSV de catégories — en **une seule transaction**
+ * (`FCT-511`, `RG-001`, `SEC-01`).
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle relit et **revalide** le fichier (l'analyse n'est pas une
+ *   autorisation) ;
+ * - elle crée ou met à jour chaque catégorie, **par nom** ;
+ * - elle n'écrit **aucun mouvement de stock**, **aucune dette** et **aucun
+ *   produit** (`D8`) ;
+ * - elle écrit **une** trace `AuditLog` (`SEC-01`), **dans la transaction** :
+ *   si une seule écriture échoue, **tout** est annulé (`RG-001`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`csv` : contenu du fichier,
+ *                  `fileName` : nom du fichier).
+ * @returns Le rapport final, ou le motif du refus.
+ */
+export async function applyCategoryCsvAction(
+  formData: FormData,
+): Promise<ReferenceImportActionResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      code: resolution.code,
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const text = readFormValue(formData, "csv");
+
+  if (text.trim().length === 0) {
+    return {
+      ok: false,
+      code: "empty-file",
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const fileName = readFormValue(formData, "fileName").trim();
+  const result = await applyCategoryCsv(
+    resolution.actor,
+    text,
+    fileName.length > 0 ? fileName : "categories.csv",
   );
 
   if (!result.ok) {

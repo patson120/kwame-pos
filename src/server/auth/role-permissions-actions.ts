@@ -1,14 +1,19 @@
 "use server";
 
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import type { CsvTranslator } from "@/lib/audit-csv";
+import type { CsvExportResult } from "@/lib/audit-types";
+import { cameroonBusinessDate } from "@/lib/customers-debts";
 import type { RolePermissionActionResult } from "@/lib/role-messages";
 
 import { resolveActor } from "@/server/users/actor";
 
 import { isCapability } from "./capabilities";
 import { isAppRole } from "./roles";
-import { applyRoleCapabilityChange } from "./role-permissions";
+import { buildRolePermissionMatrixCsv } from "./role-permissions-csv";
+import { applyRoleCapabilityChange, listRoleCapabilityMatrix } from "./role-permissions";
 
 /**
  * Server Action de la matrice des permissions — `FCT-115`, `FCT-117`,
@@ -34,6 +39,13 @@ import { applyRoleCapabilityChange } from "./role-permissions";
  * `/admin/roles?error=…` : l'écran y affiche le message **traduit** du
  * motif (`last-admin-permission`, `forbidden`…). Le refus du garde-fou
  * d'auto-protection (`FCT-117`) est, de plus, **tracé** dans `AuditLog`.
+ *
+ * ## L'**export CSV** est une lecture à part entière
+ *
+ * `exportRolePermissionMatrixCsvAction` ne modifie **rien** : elle produit
+ * le **fichier** de la matrice, que le client télécharge (`FCT-120`, `D5`).
+ * Elle renvoie donc une valeur à l'interface — contrairement à l'action de
+ * la case à cocher, qui redirige.
  */
 
 /**
@@ -108,4 +120,53 @@ export async function updateRolePermissionAction(
   if (!result.ok && result.code !== null) {
     redirect(`/admin/roles?error=${result.code}`);
   }
+}
+
+/**
+ * Exporte la **matrice des permissions** en CSV — `FCT-120`, `D4`, `D6`.
+ *
+ * ## Le fichier est produit **côté serveur** (`D6`)
+ *
+ * La matrice **dépasse une page** : elle est lue en base et mise en forme
+ * **ici**, et le client ne fait que **télécharger** le résultat.
+ *
+ * ## L'export est une **lecture** (`D5`)
+ *
+ * L'action n'écrit **rien** : la matrice n'est **pas** modifiée — elle reste
+ * configurable par l'`ADMIN` (`FCT-115`). Aucune trace d'audit n'est donc
+ * produite (`SEC-01`).
+ *
+ * ## La permission est **revérifiée côté serveur** (`FCT-116`, `SEC-05`)
+ *
+ * Le middleware exige déjà la permission `users` sur `/admin/roles`
+ * (`FCT-105`, `FCT-119`) : la revérification ci-dessous est une **défense
+ * en profondeur**.
+ *
+ * @param _formData Données du formulaire (inutilisées : l'export porte sur
+ *                  la matrice entière).
+ * @returns Le fichier CSV produit.
+ */
+export async function exportRolePermissionMatrixCsvAction(
+  _formData: FormData,
+): Promise<CsvExportResult> {
+  const actor = await resolveActor();
+
+  if (!actor) {
+    return { ok: false, code: "unauthenticated", filename: null, content: null };
+  }
+
+  if (!actor.capabilities.includes("users")) {
+    return { ok: false, code: "forbidden", filename: null, content: null };
+  }
+
+  const matrix = await listRoleCapabilityMatrix();
+  const t = await getTranslations("roles");
+
+  const file = buildRolePermissionMatrixCsv({
+    matrix,
+    t: t as unknown as CsvTranslator,
+    civilDate: cameroonBusinessDate(),
+  });
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
 }

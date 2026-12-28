@@ -5,6 +5,7 @@ import { CalendarClock } from "lucide-react";
 
 import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
 import { InventorySection } from "@/components/inventory/inventory-section";
+import { StockBatchesActions } from "@/components/inventory/stock-batches-actions";
 import { Badge } from "@/components/ui/badge";
 import { isOpeningBatchNumber } from "@/lib/batch-opening";
 import type { ExpiryAlertView } from "@/lib/batch-types";
@@ -72,6 +73,13 @@ export function ExpiryAlertPanel({ alerts }: ExpiryAlertPanelProps) {
       icon={<CalendarClock aria-hidden="true" className="size-5 text-primary" />}
     >
       <div className="flex flex-col gap-4">
+        {/*
+         * Les gestes d'export et d'impression des lots et des alertes
+         * (`FCT-510`) : ils portent les mêmes données que les listes
+         * ci-dessous — les lots **tous**, les alertes **J-30**.
+         */}
+        <StockBatchesActions />
+
         {alerts.length === 0 ? (
           <InventoryEmptyState variant="batches" title={t("alerts.empty")} />
         ) : null}

@@ -1,8 +1,12 @@
 "use server";
 
+import type { CsvExportResult } from "@/lib/audit-types";
+import { cameroonBusinessDate } from "@/lib/customers-debts";
 import type { PurchaseActionResult } from "@/lib/purchase-messages";
+import type { ReferenceImportActionResult } from "@/server/stock/reference-csv";
 
 import { resolvePurchaseActor } from "./actor";
+import { readFormValue } from "../stock/product-form";
 import { paySupplierDebt } from "./debts";
 import {
   readPurchaseOrderForm,
@@ -16,6 +20,15 @@ import {
   payPurchaseOrder,
   receivePurchaseOrder,
 } from "./orders";
+import {
+  exportPurchaseOrdersCsv,
+  exportSupplierDebtsCsv,
+} from "./purchase-reports";
+import {
+  analyseSupplierCsvFile,
+  applySupplierCsv,
+} from "./supplier-csv-import";
+import { exportSuppliersCsv } from "./supplier-csv-export";
 import { createSupplier, deleteSupplier, updateSupplier } from "./suppliers";
 
 /**
@@ -240,4 +253,232 @@ export async function paySupplierDebtAction(
   }
 
   return paySupplierDebt(resolution.actor, form.value);
+}
+
+/**
+ * Exporte les **fournisseurs** en CSV — `FCT-511`, `FCT-604`, `RG-030`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle produit **tous** les fournisseurs, dans un fichier **réimportable**
+ *   (en-têtes fixes et ordonnés) ;
+ * - elle n'écrit **rien** en base : c'est une **lecture** (`D5`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`purchases`**, revérifiée **côté serveur**
+ * depuis la session : un profil `CASHIER` est **refusé** (`forbidden`) et ne
+ * reçoit aucun fichier (`FCT-105`, `FCT-116`).
+ *
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportSuppliersCsvAction(): Promise<CsvExportResult> {
+  const resolution = await resolvePurchaseActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const file = await exportSuppliersCsv(cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * Exporte les **bons de commande** en CSV — `FCT-604`, `FCT-602`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle produit **tous** les bons de commande, **une ligne par ligne de bon**
+ *   ;
+ * - elle n'écrit **rien** en base : c'est une **lecture** (`D5`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`purchases`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportPurchaseOrdersCsvAction(): Promise<CsvExportResult> {
+  const resolution = await resolvePurchaseActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const file = await exportPurchaseOrdersCsv(cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * Exporte les **dettes fournisseurs** en CSV — `FCT-604`, `FCT-603`, `RG-030`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle produit le **grand livre** des dettes fournisseurs : aucune donnée
+ *   du modèle `Debt` (dettes **clients**) n'y figure — les deux dettes sont
+ *   distinctes par construction (`RG-030`) ;
+ * - elle n'écrit **rien** en base : c'est une **lecture** (`D5`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`purchases`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportSupplierDebtsCsvAction(): Promise<CsvExportResult> {
+  const resolution = await resolvePurchaseActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const file = await exportSupplierDebtsCsv(cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * **Analyse** un fichier CSV de fournisseurs — **sans rien écrire**
+ * (`FCT-511`).
+ *
+ * ## Le parcours est en **deux temps**
+ *
+ * Cette action est le **premier** temps : elle lit le fichier et rend un
+ * **rapport ligne par ligne** — pour chaque ligne, son état (créée, mise à
+ * jour) ou son **motif de refus**. **Aucune** écriture n'est produite : ni
+ * fournisseur, ni dette, ni mouvement de stock, ni trace de journal.
+ *
+ * L'application (second temps) est portée par `applySupplierCsvAction` : elle
+ * **relit** et **revalide** le fichier, l'analyse n'est donc jamais une
+ * autorisation.
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`purchases`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`csv` : contenu du fichier,
+ *                  `fileName` : nom du fichier).
+ * @returns Le rapport, ou le motif du refus.
+ */
+export async function analyseSupplierCsvAction(
+  formData: FormData,
+): Promise<ReferenceImportActionResult> {
+  const resolution = await resolvePurchaseActor();
+
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      code: resolution.code,
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const text = readFormValue(formData, "csv");
+
+  if (text.trim().length === 0) {
+    return {
+      ok: false,
+      code: "empty-file",
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const analysis = await analyseSupplierCsvFile(text);
+
+  if (!analysis.ok) {
+    return {
+      ok: false,
+      code: analysis.code,
+      report: null,
+      missingColumns: analysis.missingColumns,
+    };
+  }
+
+  return {
+    ok: true,
+    code: null,
+    report: analysis.report,
+    missingColumns: [],
+  };
+}
+
+/**
+ * **Applique** un fichier CSV de fournisseurs — en **une seule transaction**
+ * (`FCT-511`, `RG-001`, `SEC-01`, `RG-030`).
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle relit et **revalide** le fichier (l'analyse n'est pas une
+ *   autorisation) ;
+ * - elle crée ou met à jour chaque fournisseur, **par nom**, avec la
+ *   validation **du formulaire** (`FCT-601`) ;
+ * - elle **n'écrit aucune dette** : le solde impayé du fichier est **ignoré**,
+ *   et le rapport le dit ;
+ * - elle n'écrit **aucun mouvement de stock** et **aucun bon de commande** ;
+ * - elle écrit **une** trace `AuditLog` (`SEC-01`), **dans la transaction** :
+ *   si une seule écriture échoue, **tout** est annulé (`RG-001`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`purchases`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`csv` : contenu du fichier,
+ *                  `fileName` : nom du fichier).
+ * @returns Le rapport final, ou le motif du refus.
+ */
+export async function applySupplierCsvAction(
+  formData: FormData,
+): Promise<ReferenceImportActionResult> {
+  const resolution = await resolvePurchaseActor();
+
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      code: resolution.code,
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const text = readFormValue(formData, "csv");
+
+  if (text.trim().length === 0) {
+    return {
+      ok: false,
+      code: "empty-file",
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const fileName = readFormValue(formData, "fileName").trim();
+  const result = await applySupplierCsv(
+    resolution.actor,
+    text,
+    fileName.length > 0 ? fileName : "fournisseurs.csv",
+  );
+
+  if (!result.ok) {
+    return {
+      ok: false,
+      code: result.code,
+      report: null,
+      missingColumns: result.missingColumns,
+    };
+  }
+
+  return {
+    ok: true,
+    code: null,
+    report: result.report,
+    missingColumns: [],
+  };
 }

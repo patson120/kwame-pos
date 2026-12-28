@@ -550,6 +550,7 @@
     "notProvided": "Non renseigné",
     "columns": {
       "name": "Nom",
+      "email": "E-mail",
       "contact": "Contact",
       "phone": "Téléphone",
       "role": "Rôle",
@@ -557,6 +558,27 @@
       "status": "Statut",
       "actions": "Actions",
       "access": "Accès"
+    },
+    "csv": {
+      "headers": {
+        "name": "Nom",
+        "email": "E-mail",
+        "phone": "Téléphone",
+        "role": "Rôle",
+        "language": "Langue préférée",
+        "status": "Statut"
+      }
+    },
+    "exports": {
+      "csv": "Exporter les comptes (CSV)",
+      "exporting": "Préparation du fichier…",
+      "failed": "L'export des comptes n'a pas pu être produit.",
+      "print": "Imprimer / Enregistrer en PDF"
+    },
+    "print": {
+      "title": "Comptes et employés",
+      "generatedAt": "Liste éditée le {date}.",
+      "count": "{count, plural, one {# compte} other {# comptes}}"
     },
     "roles": {
       "ADMIN": "Administrateur",
@@ -710,6 +732,28 @@
     },
     "cellLabel": "{capability} — rôle {role}",
     "noRoute": "Aucune route dédiée",
+    "csv": {
+      "headers": {
+        "role": "Rôle",
+        "permission": "Permission",
+        "state": "État"
+      }
+    },
+    "states": {
+      "granted": "Accordée",
+      "revoked": "Retirée"
+    },
+    "exports": {
+      "csv": "Exporter la matrice (CSV)",
+      "exporting": "Préparation du fichier…",
+      "failed": "L'export de la matrice n'a pas pu être produit.",
+      "print": "Imprimer / Enregistrer en PDF"
+    },
+    "print": {
+      "title": "Matrice des permissions",
+      "generatedAt": "Matrice éditée le {date}.",
+      "legend": "✓ : permission accordée — — : permission retirée"
+    },
     "errors": {
       "unauthenticated": "Session absente ou expirée : reconnectez-vous.",
       "forbidden": "Action réservée à l'administrateur porteur de la permission « Gestion des utilisateurs ».",
@@ -981,7 +1025,11 @@
         "invalidFile": "Le fichier n'est pas un CSV lisible.",
         "unknownSupplier": "Le fournisseur nommé n'existe pas.",
         "invalidFormat": "La ligne est illisible : le nombre de champs ne correspond pas à l'en-tête."
-      }
+      },
+      "categoriesExport": "Exporter les catégories (CSV)",
+      "categoriesExportFailed": "L'export des catégories a échoué.",
+      "categoriesImport": "Importer des catégories (CSV)",
+      "categoriesActionsLabel": "Import et export CSV des catégories"
     }
   },
   "packs": {
@@ -1133,6 +1181,40 @@
       "noExpiredBatch": "Aucun lot périmé n'est disponible pour ce produit.",
       "unsupportedAdjustment": "Un ajustement positif sera traité par l'inventaire physique ; seule la diminution est disponible ici.",
       "unknown": "L'opération a échoué. Réessayez."
+    },
+    "csv": {
+      "actionsLabel": "Export et impression des lots",
+      "exportLots": "Exporter les lots (CSV)",
+      "exportAlerts": "Exporter les alertes (CSV)",
+      "exporting": "Export en cours…",
+      "exportFailed": "L'export a échoué."
+    },
+    "print": {
+      "title": "Lots et alertes de péremption",
+      "generatedAt": "Édité le {date}",
+      "printButton": "Imprimer / Enregistrer en PDF",
+      "lotsTitle": "Lots de stock",
+      "alertsTitle": "Alertes de péremption (J-30)",
+      "empty": "Aucun lot enregistré.",
+      "noAlerts": "Aucune alerte de péremption.",
+      "count": "{count, plural, =0 {Aucun lot} one {# lot} other {# lots}}",
+      "discount": "−{rate} % → {price}",
+      "notProfitable": "Remise non rentable",
+      "statusExpired": "Périmé",
+      "statusExpiring": "À écouler",
+      "statusOk": "Normal",
+      "columns": {
+        "product": "Produit",
+        "batch": "Lot",
+        "quantity": "Quantité",
+        "expiration": "Péremption",
+        "days": "Délai",
+        "status": "Statut",
+        "discount": "Remise conseillée",
+        "suggestedPrice": "Prix conseillé",
+        "sellPrice": "Prix de vente",
+        "costPrice": "Prix d'achat"
+      }
     }
   },
   "movements": {
@@ -1183,6 +1265,26 @@
     },
     "actions": {
       "backToInventory": "Retour au stock"
+    },
+    "csv": {
+      "actionsLabel": "Export et impression de l'historique",
+      "export": "Exporter l'historique (CSV)",
+      "exporting": "Export en cours…",
+      "exportFailed": "L'export de l'historique a échoué."
+    },
+    "print": {
+      "title": "Historique des mouvements",
+      "generatedAt": "Édité le {date}",
+      "printButton": "Imprimer / Enregistrer en PDF",
+      "count": "{count, plural, =0 {Aucun mouvement} one {# mouvement} other {# mouvements}}",
+      "empty": "Aucun mouvement ne correspond aux filtres.",
+      "filters": "Filtres appliqués",
+      "filterNone": "Aucun filtre — historique complet.",
+      "filterProduct": "Produit : {value}",
+      "filterType": "Type : {value}",
+      "filterPeriod": "Période : du {from} au {to}",
+      "filterProductAll": "tous les produits",
+      "filterTypeAll": "tous les types"
     }
   },
   "stocktake": {
@@ -1383,6 +1485,51 @@
       "openingBelowPaid": "Le nouveau solde impayé est inférieur au montant déjà réglé sur la dette d'ouverture : la variation n'est pas possible.",
       "hasDebtHistory": "Ce fournisseur porte un historique de dettes : sa suppression romprait la traçabilité des règlements.",
       "referenceUnavailable": "Le numéro du bon de commande n'a pas pu être attribué : trop de bons sont créés en même temps. Réessayez."
+    },
+    "csv": {
+      "actionsLabel": "Import, export et impression des achats",
+      "exportSuppliers": "Exporter les fournisseurs (CSV)",
+      "exportOrders": "Exporter les bons de commande (CSV)",
+      "exportDebts": "Exporter les dettes (CSV)",
+      "exporting": "Export en cours…",
+      "exportFailed": "L'export a échoué.",
+      "importSuppliers": "Importer des fournisseurs (CSV)",
+      "balanceIgnored": "La colonne « solde impayé » a été ignorée : une dette ne se modifie que par le formulaire fournisseur et par les bons de commande."
+    },
+    "print": {
+      "title": "Fournisseurs, bons de commande et dettes",
+      "generatedAt": "Édité le {date}",
+      "printButton": "Imprimer / Enregistrer en PDF",
+      "suppliersTitle": "Fournisseurs",
+      "ordersTitle": "Bons de commande",
+      "debtsTitle": "Dettes fournisseurs",
+      "empty": "Aucune donnée à imprimer.",
+      "count": "{count, plural, =0 {Aucun élément} one {# élément} other {# éléments}}",
+      "statusPaid": "Payé",
+      "statusUnpaid": "Impayé",
+      "statusPendingReceipt": "En attente de réception",
+      "debtTypeOpening": "Dette d'ouverture",
+      "debtTypeOrder": "Dette de bon de commande",
+      "totalGlobal": "Total des dettes fournisseurs",
+      "columns": {
+        "name": "Fournisseur",
+        "phone": "Téléphone",
+        "company": "Société",
+        "balance": "Solde impayé",
+        "orders": "Bons",
+        "reference": "Référence",
+        "date": "Date",
+        "product": "Produit",
+        "quantity": "Quantité",
+        "unitCost": "Coût unitaire",
+        "lineTotal": "Montant de la ligne",
+        "total": "Total",
+        "paid": "Payé",
+        "remaining": "Reste dû",
+        "status": "Statut",
+        "debt": "Dette",
+        "type": "Type"
+      }
     }
   },
   "customers": {
@@ -1642,6 +1789,73 @@
       "insufficientPoints": "Le client ne porte pas assez de points de fidélité.",
       "invalidPointValue": "La valeur du point de fidélité est invalide.",
       "unknown": "L'opération a échoué. Réessayez."
+    },
+    "csv": {
+      "actionsLabel": "Export, import et impression du carnet clients",
+      "exportBook": "Exporter le carnet clients (CSV)",
+      "exportDebts": "Exporter les dettes clients (CSV)",
+      "exporting": "Préparation du fichier…",
+      "exportFailed": "L'export n'a pas pu être produit.",
+      "import": "Importer des clients (CSV)",
+      "importTitle": "Importer des clients (CSV)",
+      "importDescription": "Le fichier est analysé sans rien écrire ; l'import n'est appliqué qu'après confirmation.",
+      "importDone": "Les clients ont été importés.",
+      "applyFailed": "L'import des clients a échoué.",
+      "fileLabel": "Fichier CSV",
+      "fileHint": "Séparateur point-virgule, encodage UTF-8. L'encours et les points de fidélité ne sont jamais importés : ils se déduisent des ventes et des dettes.",
+      "selectedFile": "Fichier sélectionné : {name}",
+      "analyse": "Analyser le fichier",
+      "analysing": "Analyse en cours…",
+      "apply": "Appliquer l'import",
+      "applying": "Import en cours…",
+      "close": "Fermer",
+      "summary": "{total} lignes analysées · {created} à créer · {updated} à mettre à jour · {rejected} refusées",
+      "ignoredColumns": "Colonnes ignorées : {columns} — elles ne sont jamais importées.",
+      "line": "Ligne {line}",
+      "statusCreated": "Création",
+      "statusUpdated": "Mise à jour",
+      "statusRejected": "Refusée",
+      "missingColumns": "Colonnes manquantes : {columns}",
+      "print": "Imprimer le carnet",
+      "errors": {
+        "fileTooLarge": "Fichier trop volumineux : 200 Kio maximum.",
+        "tooManyLines": "Fichier trop volumineux : 5 000 lignes maximum.",
+        "emptyFile": "Le fichier ne contient aucune ligne de client.",
+        "missingColumn": "Une colonne obligatoire est absente du fichier.",
+        "invalidFile": "Le fichier n'est pas un CSV lisible.",
+        "invalidFormat": "La ligne est illisible : le nombre de champs ne correspond pas à l'en-tête."
+      }
+    },
+    "print": {
+      "title": "Carnet clients et dettes clients",
+      "historyTitle": "Fiche client — {name}",
+      "printButton": "Imprimer / Enregistrer en PDF",
+      "generatedAt": "Document produit le {date}",
+      "customersTitle": "Clients",
+      "debtsTitle": "Dettes clients non soldées",
+      "identityTitle": "Identité",
+      "ledgerTitle": "Dettes",
+      "empty": "Aucune donnée à imprimer.",
+      "totalOutstanding": "Total des restes dus",
+      "daysLate": "{count, plural, one {# jour de retard} other {# jours de retard}}",
+      "columns": {
+        "name": "Client",
+        "phone": "Téléphone",
+        "district": "Quartier",
+        "language": "Langue",
+        "points": "Points",
+        "limit": "Plafond de crédit",
+        "outstanding": "Encours",
+        "dueDate": "Échéance",
+        "status": "Statut",
+        "total": "Montant total",
+        "paid": "Déjà réglé",
+        "remaining": "Reste dû",
+        "invoice": "Reçu",
+        "date": "Date",
+        "payment": "Paiement",
+        "cashier": "Caissier"
+      }
     }
   },
   "settings": {
@@ -2342,6 +2556,135 @@
           "cancelled-sale": "Vente annulée ou remboursée",
           "sensitive-action": "Action sensible tracée"
         }
+      },
+      "print": {
+        "button": "Imprimer / Enregistrer en PDF",
+        "generatedAt": "Document produit le {date}",
+        "filters": "Filtres appliqués",
+        "none": "Aucun filtre",
+        "footer": "KWAMÉ POS — consultation en lecture seule."
+      },
+      "historyPrint": {
+        "title": "Historique des shifts — impression",
+        "link": "Imprimer l'historique",
+        "empty": "Aucun shift ne correspond aux filtres.",
+        "totals": "Totaux"
+      },
+      "sales": {
+        "title": "Journal des ventes",
+        "subtitle": "Consultez les ventes une par une : filtrez, exportez, imprimez.",
+        "readOnly": "Consultation en lecture seule : le journal n'écrit rien.",
+        "filters": {
+          "title": "Filtres",
+          "from": "Du",
+          "to": "Au",
+          "register": "Caisse",
+          "allRegisters": "Toutes les caisses",
+          "cashier": "Caissier",
+          "allCashiers": "Tous les caissiers",
+          "payment": "Mode de paiement",
+          "allPayments": "Tous les modes",
+          "customer": "Client",
+          "allCustomers": "Tous les clients",
+          "status": "Statut",
+          "allStatuses": "Tous les statuts",
+          "apply": "Filtrer",
+          "reset": "Réinitialiser",
+          "hint": "Les filtres sont appliqués côté serveur ; l'URL reste partageable."
+        },
+        "columns": {
+          "invoiceNo": "N° de reçu",
+          "occurredAt": "Date / heure",
+          "register": "Caisse",
+          "cashier": "Caissier",
+          "customer": "Client",
+          "total": "Montant total",
+          "payment": "Mode de paiement",
+          "status": "Statut",
+          "actions": "Actions"
+        },
+        "statuses": {
+          "paid": "Encaissée",
+          "refunded": "Remboursée",
+          "suspended": "Suspendue",
+          "cancelled": "Annulée"
+        },
+        "methods": {
+          "cash": "Espèces",
+          "momo": "MTN MoMo",
+          "orange": "Orange Money",
+          "credit": "Crédit",
+          "split": "Paiement fractionné",
+          "none": "—"
+        },
+        "table": {
+          "title": "Ventes",
+          "empty": "Aucune vente ne correspond aux filtres.",
+          "total": "{count, plural, one {# vente} other {# ventes}}",
+          "view": "Voir le détail"
+        },
+        "pagination": {
+          "info": "Page {page} sur {count}",
+          "previous": "Précédent",
+          "next": "Suivant"
+        },
+        "detail": {
+          "title": "Vente {invoice}",
+          "back": "Retour au journal",
+          "identity": "Identité",
+          "invoiceNo": "N° de reçu",
+          "occurredAt": "Date / heure",
+          "register": "Caisse",
+          "cashier": "Caissier",
+          "customer": "Client",
+          "phone": "Téléphone",
+          "status": "Statut",
+          "payment": "Mode de paiement",
+          "items": "Lignes de la vente",
+          "itemsEmpty": "Cette vente ne porte aucune ligne.",
+          "product": "Produit",
+          "quantity": "Quantité",
+          "unitPrice": "Prix unitaire",
+          "discount": "Remise",
+          "lineTotal": "Total ligne",
+          "wholesale": "Prix gros",
+          "payments": "Encaissements",
+          "paymentsEmpty": "Aucun encaissement enregistré.",
+          "reference": "Référence",
+          "totals": "Totaux",
+          "subTotal": "Sous-total",
+          "ticketDiscount": "Remise de ticket",
+          "total": "Total",
+          "tendered": "Montant reçu",
+          "change": "Monnaie rendue",
+          "loyaltyEarned": "Points gagnés",
+          "loyaltyRedeemed": "Points consommés"
+        },
+        "exports": {
+          "csv": "Exporter le journal filtré (CSV)",
+          "exporting": "Préparation du fichier…",
+          "failed": "L'export n'a pas pu être produit.",
+          "print": "Imprimer le journal"
+        },
+        "csv": {
+          "headers": {
+            "invoiceNo": "N° de reçu",
+            "occurredAt": "Date / heure",
+            "register": "Caisse",
+            "cashier": "Caissier",
+            "customer": "Client",
+            "total": "Montant",
+            "currency": "Devise",
+            "payment": "Mode de paiement",
+            "status": "Statut"
+          }
+        },
+        "print": {
+          "title": "Journal des ventes — impression",
+          "empty": "Aucune vente à imprimer.",
+          "truncated": "Seules les {count} premières ventes sont imprimées : resserrez les filtres pour obtenir le journal complet.",
+          "total": "{count, plural, one {# vente imprimée} other {# ventes imprimées}}"
+        }
       }
     }
   },
@@ -2467,6 +2810,7 @@
     "errors": {
       "unauthenticated": "Session expirée : reconnectez-vous pour enregistrer une dépense.",
       "forbidden": "Vous n'avez pas l'autorisation d'enregistrer une dépense.",
+      "accessDenied": "Accès refusé : reconnectez-vous ou demandez l'autorisation à un administrateur.",
       "invalidTitle": "Le titre est obligatoire : de 2 à 120 caractères.",
       "invalidAmount": "Le montant est obligatoire et doit être strictement positif.",
       "invalidCategory": "Choisissez une catégorie de dépense.",
@@ -2476,6 +2820,55 @@
       "alreadyCounterpassed": "Cette dépense est déjà contre-passée : une dépense ne peut être contre-passée qu'une seule fois.",
       "unknownExpense": "Cette dépense n'existe pas.",
       "unknown": "La dépense n'a pas pu être enregistrée. Réessayez."
+    },
+    "csv": {
+      "actionsLabel": "Export, import et impression du registre des dépenses",
+      "export": "Exporter le registre des dépenses (CSV)",
+      "exporting": "Préparation du fichier…",
+      "exportFailed": "L'export n'a pas pu être produit.",
+      "import": "Importer des dépenses (CSV)",
+      "importTitle": "Importer des dépenses (CSV)",
+      "importDescription": "Le fichier est analysé sans rien écrire ; l'import n'est appliqué qu'après confirmation.",
+      "importDone": "Les dépenses ont été importées.",
+      "applyFailed": "L'import des dépenses a échoué.",
+      "fileLabel": "Fichier CSV",
+      "fileHint": "Séparateur point-virgule, encodage UTF-8. La contre-passation n'est jamais importée : elle reste le seul chemin de correction d'une dépense.",
+      "selectedFile": "Fichier sélectionné : {name}",
+      "analyse": "Analyser le fichier",
+      "analysing": "Analyse en cours…",
+      "apply": "Appliquer l'import",
+      "applying": "Import en cours…",
+      "close": "Fermer",
+      "summary": "{total} lignes analysées · {created} à enregistrer · {rejected} refusées",
+      "ignoredColumns": "Colonnes ignorées : {columns} — elles ne sont jamais importées.",
+      "line": "Ligne {line}",
+      "statusCreated": "Enregistrement",
+      "statusRejected": "Refusée",
+      "missingColumns": "Colonnes manquantes : {columns}",
+      "print": "Imprimer le registre",
+      "errors": {
+        "fileTooLarge": "Fichier trop volumineux : 200 Kio maximum.",
+        "tooManyLines": "Fichier trop volumineux : 5 000 lignes maximum.",
+        "emptyFile": "Le fichier ne contient aucune ligne de dépense.",
+        "missingColumn": "Une colonne obligatoire est absente du fichier.",
+        "invalidFile": "Le fichier n'est pas un CSV lisible.",
+        "invalidFormat": "La ligne est illisible : le nombre de champs ne correspond pas à l'en-tête.",
+        "duplicateExpense": "Cette dépense existe déjà à l'identique : elle ne peut pas être enregistrée une seconde fois."
+      }
+    },
+    "print": {
+      "title": "Registre des dépenses",
+      "printButton": "Imprimer / Enregistrer en PDF",
+      "generatedAt": "Document produit le {date}",
+      "ledgerTitle": "Dépenses",
+      "empty": "Aucune donnée à imprimer.",
+      "columns": {
+        "date": "Date",
+        "title": "Titre",
+        "category": "Catégorie",
+        "amount": "Montant",
+        "status": "Statut"
+      }
     }
   },
   "analytics": {
@@ -2727,6 +3120,13 @@
         "frequent": "Seuil d'alerte atteint : {threshold} occurrences",
         "belowThreshold": "Sous le seuil d'alerte ({threshold} occurrences)"
       }
+    },
+    "print": {
+      "action": "Imprimer le journal",
+      "title": "Journal d'audit et rapport d'anomalies",
+      "printButton": "Imprimer / Enregistrer en PDF",
+      "generatedAt": "Document produit le {date}",
+      "filtersTitle": "Filtres appliqués"
     }
   },
   "offline": {
@@ -2834,6 +3234,43 @@
       "errorTitle": "Une erreur est survenue",
       "errorDescription": "Cet écran d'administration n'a pas pu s'afficher. Réessayez : si le problème persiste, allez à la caisse, qui reste accessible.",
       "goToPos": "Aller à la caisse"
+    }
+  },
+  "referenceCsv": {
+    "importTitle": "Importer un référentiel (CSV)",
+    "importDescription": "Le fichier est d'abord analysé sans rien écrire : chaque ligne est acceptée ou refusée avec son motif. L'import n'est appliqué qu'après confirmation, en une seule transaction.",
+    "fileLabel": "Fichier CSV",
+    "fileHint": "Séparateur point-virgule, encodage UTF-8. Le fichier doit porter les colonnes attendues par le référentiel visé.",
+    "selectedFile": "Fichier sélectionné : {name}",
+    "close": "Fermer",
+    "analyse": "Analyser le fichier",
+    "analysing": "Analyse en cours…",
+    "apply": "Appliquer l'import",
+    "applying": "Import en cours…",
+    "summary": "{total} lignes analysées · {created} à créer · {updated} à mettre à jour · {rejected} refusées",
+    "line": "Ligne {line}",
+    "statusCreated": "Création",
+    "statusUpdated": "Mise à jour",
+    "statusRejected": "Refusée",
+    "importDone": "Le référentiel a été importé.",
+    "applyFailed": "L'import du référentiel a échoué.",
+    "missingColumns": "Colonnes manquantes : {columns}",
+    "errors": {
+      "fileTooLarge": "Fichier trop volumineux : 200 Kio maximum.",
+      "tooManyLines": "Fichier trop volumineux : 5 000 lignes maximum.",
+      "emptyFile": "Le fichier ne contient aucune ligne.",
+      "missingColumn": "Une colonne obligatoire est absente du fichier.",
+      "invalidFile": "Le fichier n'est pas un CSV lisible.",
+      "unauthenticated": "Session expirée : reconnectez-vous.",
+      "forbidden": "Action réservée aux profils autorisés.",
+      "accessDenied": "Accès refusé : reconnectez-vous ou demandez l'autorisation à un administrateur.",
+      "unknown": "L'opération a échoué.",
+      "invalidFormat": "La ligne est illisible : le nombre de champs ne correspond pas à l'en-tête.",
+      "invalidName": "Le nom est vide ou trop long.",
+      "invalidPhone": "Le téléphone est vide ou invalide.",
+      "invalidColor": "La couleur n'est pas un code hexadécimal exploitable.",
+      "duplicateName": "Ce nom apparaît déjà dans le fichier.",
+      "ambiguousName": "Ce nom correspond à deux référentiels distincts : la ligne est ambiguë."
     }
   }
 }

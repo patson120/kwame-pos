@@ -5,6 +5,7 @@ import { AnomalyReport } from "@/components/audit/anomaly-report";
 import { AuditExportButtons } from "@/components/audit/audit-export-buttons";
 import { AuditLogSection } from "@/components/audit/audit-log-section";
 import { AuditLogTable } from "@/components/audit/audit-log-table";
+import { AuditPrintLink } from "@/components/audit/audit-print-link";
 import { KpiTile } from "@/components/analytics/pattern-kit";
 import { parseAuditQuery, toAuditFilters } from "@/lib/audit-query";
 import { auth } from "@/server/auth/config";
@@ -58,6 +59,14 @@ import {
  *   est une **liste longue** de consultation, et aucune de ses lignes n'est
  *   une cible tactile ;
  * - **squelette** pendant le rechargement du journal.
+ *
+ * ## La **vue d'impression** (`FCT-807`)
+ *
+ * L'écran porte le lien vers `/admin/audit/print` : la vue d'impression
+ * rejoue **les filtres actifs côté serveur** et présente le journal filtré
+ * et le rapport d'anomalies **mis en page pour l'impression** (`print-sheet`,
+ * noir sur blanc, bouton `print:hidden`). Les exports **CSV** du journal et
+ * des anomalies existent déjà : ils ne sont pas refaits ici.
  */
 export const dynamic = "force-dynamic";
 
@@ -162,6 +171,14 @@ export default async function AdminAuditPage({
       >
         <AuditLogTable page={page} state={state} />
       </AuditLogSection>
+
+      {/*
+       * La **vue d'impression** du journal filtré et du rapport d'anomalies
+       * (`FCT-807`) : le lien porte les **mêmes filtres** que l'écran, et la
+       * vue les **rejoue côté serveur** — le document imprimé porte donc
+       * exactement les entrées affichées.
+       */}
+      <AuditPrintLink state={state} />
 
       <AnomalyReport report={report} />
     </section>

@@ -4,8 +4,8 @@
 | :--- | :--- |
 | **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
 | **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.37 — §16.9 (matrice de couverture) |
-| **Périmètre** | **140 exigences** (univers extrait du CDC) |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.38 — §16.9 (matrice de couverture) |
+| **Périmètre** | **149 exigences** (univers extrait du CDC) |
 | **Date de recette** | 2026-11-26 — dernière mise à jour : **2026-12-27** (recalage documentaire — amendement CDC `v2.35`) |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
@@ -48,8 +48,8 @@
 > **249** ignorés · **1 841** tests · **109** fichiers passés + **39** fichiers
 > de preuve volontairement ignorés (preuves HTTP et mesures opt-in — faute de
 > variable d'environnement). `npm run db:verify` → **138/138**. `npm run
-> quality:coverage` → **0** anomalie — **140** exigences (**135 ✅ / 5 ⚠️ /
-> 0 ❌**), **§16.9 détail : 140**, **140** lignes, **140** exigences
+> quality:coverage` → **0** anomalie — **149** exigences (**144 ✅ / 5 ⚠️ /
+> 0 ❌**), **§16.9 détail : 149**, **149** lignes, **149** exigences
 > distinctes, **204** fichiers de preuve cités, **204** présents, **0**
 > introuvable. `npm run quality:all` → **exit 0** sur les **huit** garde-fous
 > (`quality:todos` **0** occurrence · `quality:coverage` **0** anomalie ·
@@ -150,7 +150,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | **P4** — Clients, dettes, fidélité, dépenses, dashboard | 22 | 22 | 0 | 0 |
 | **P5** — Hors-ligne, PWA, Mode ENEO | 10 | 7 | 3 | 0 |
 | **P13** — Référentiel des caisses (postes de travail) | 5 | 5 | 0 | 0 |
-| **Total** | **140** | **135** | **5** | **0** |
+| **Total** | **149** | **144** | **5** | **0** |
 
 > **5 exigences avec réserve** : `NFR-01` · `CTX-08` (P3 — mesure des 60 FPS
 > sur smartphone réel) · `FCT-901` · `FCT-902` · `NFR-02` (P5 — installation
@@ -191,6 +191,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-117` | P1 | `src/lib/__tests__/role-permissions.test.ts` — garde-fou : aucun `ADMIN` actif ne perd `management` **et** `users` | `src/server/auth/role-permission-guards.ts` | ✅ | — |
 | `FCT-118` | P1 | `src/lib/__tests__/role-permissions.test.ts` — action `ROLE_PERMISSION_UPDATE` tracée (rôle, permission, nouvel état) | `src/server/auth/role-permission-audit.ts` | ✅ | — |
 | `FCT-119` | P1 | `src/lib/__tests__/role-permissions.test.ts` + `src/lib/__tests__/auth-permissions.test.ts` — écran `/admin/roles`, 403 sans la permission `users` | `src/app/admin/roles/page.tsx` | ✅ | — |
+| `FCT-120` | P1 | `src/lib/__tests__/admin-exports-csv.test.ts` — 5 cas : export **CSV** des comptes (jamais de PIN ni de secret) et de la matrice (une ligne par case), en-têtes **stables** et **ordonnés**, échappement RFC 4180, **aucune** écriture | `src/app/admin/users/print/page.tsx` | ✅ | — |
 | `NFR-04` | P1 | `src/lib/__tests__/auth-session.test.ts` — PIN et mot de passe hashés (bcrypt), session JWT signée | `src/server/auth/credentials.ts` | ✅ | — |
 | `NFR-05` | P1 | `npm run quality:todos` → **0 occurrence** ; `npx tsc --noEmit` → **0 erreur** ; `npm run lint` → **0 avertissement** ; `npm run build` → **succès** ; `npm run quality:code` → **0 anomalie** (**7** contrôles) ; `npm run quality:deadcode` → **0** code mort ; `npm run quality:all` → **0** anomalie (**8** garde-fous) ; `npm run quality:actions` → **0** anomalie (**34** composants clients · **22** modules `"use server"` · **55** actions exposées · **0** sans re-vérification de session **et** de permission) ; `scripts/audit-action-manifest.ts` ; `tests/p83-action-manifest-http.test.ts` — **6/6** (`P83_HTTP_PROOF=1`) ; `docs/MANIFESTE_ACTIONS.md` ; `docs/QUALITE.md` | `src/lib/quality/check-todos.ts` | ✅ | — |
 | `NFR-07` | P1 | `src/lib/__tests__/design-system.test.ts` — 13 cas : cibles tactiles ≥ 48 px, contrastes AA ; `src/lib/__tests__/p73-tactile-width.test.ts` — **8/8** (`P73_HTTP_PROOF=1`) : **largeur** ≥ 48 px garantie au même titre que la hauteur sur les cibles du geste de caisse (pastilles de catégorie, coupures rapides) ; `src/lib/__tests__/design-system-contrast.test.ts` — **36** paires de contraste recalculées sur la feuille de style livrée (**19** clair + **17** OLED) + **12** alias de rôle vérifiés ; le garde-fou traite une largeur non garantie (absence ou `min-w-0`) comme une **anomalie bloquante** (sortie **1**) et contrôle désormais la **densité compacte** (36 px, jamais sur une cible tactile) ; `docs/ACCESSIBILITE.md` § 3, § 4 et § 7 ; `npm run quality:a11y` — **292** cibles relevées, **288** conformes, **0** sous 48 px, **0** réserve de largeur, **48/48** couples ≥ AA (**24** par thème), **0** cible tactile en densité compacte — **+10** cibles de la couche hors-ligne désormais mesurées (`src/components/offline/**`), **+2** contrôles (couverture par dépôt · focus visible global) ; **phase 12 (`P12.2`)** : la **modale de ligne** est désormais **relevée par écran** (`src/components/pos/cart-line-popover.tsx` — **12** cibles : **9** `Button` · **2** `Input` · **1** `textarea`, **12/12** conformes, **0** exemptée) et un **contrôle dédié** à la modale s'ajoute (cible **48 px**, contraste, clavier `+`/`−`, focus, bornure) ; `src/lib/__tests__/p12-line-popover.test.ts` — cas (p), (q), (r), (s) : les **12** cibles de la modale sont **mesurées** et **contrôlées** ; **phase 12 (`P12.4`)** : la modale est **centrée** et **modale** — cas (t) structure **frère** voile / couche / boîte, cas (u) `aria-modal="true"` **réel** dans la **balise** du dialogue + fond **inerte** + `overflow` bloqué **et** restauré, cas (v) `Échap` fermant et clic **dans** la boîte ≠ fermer, cas (w) focus entrant, piégé et rendu à la ligne ; le garde-fou exige désormais l'**attribut** `aria-modal="true"` **dans la balise** et non plus une **mention de commentaire** (faux vert corrigé — mutant **16** détecté, `scripts/check-a11y.ts` sortie **1**) | `src/app/globals.css` | ✅ | — |
@@ -226,9 +227,12 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-507` | P2 | `src/lib/__tests__/stocktake.test.ts` — 9 cas : écarts d'inventaire générés en `ADJUSTMENT` | `src/components/inventory/stocktake-panel.tsx` | ✅ | — |
 | `FCT-508` | P2 | `src/lib/__tests__/product-csv-catalogue.test.ts` — 12 cas : analyse **sans écriture** (rapport ligne par ligne), refus motivé, upsert par code-barres (création + mise à jour), **aucun mouvement de stock**, **une** trace d'audit, aller-retour export → import | `src/components/inventory/product-catalogue-import-dialog.tsx` | ✅ | — |
 | `FCT-509` | P2 | `src/lib/__tests__/product-csv-catalogue.test.ts` — 12 cas : en-tête **stable** et **ordonné**, échappement RFC 4180, export du catalogue **entier** produit côté serveur | `src/components/inventory/product-catalogue-export-button.tsx` | ✅ | — |
+| `FCT-510` | P2 | `src/lib/__tests__/stock-history-csv.test.ts` — en-tête **stable** et **ordonné** des exports mouvements, lots et alertes J-30 ; montants **formatés** (jamais de `Float`) ; échappement RFC 4180 ; nom de fichier **daté et slugifié** | `src/app/(inventory)/inventory/movements/print/page.tsx` | ✅ | — |
+| `FCT-511` | P2 | `src/lib/__tests__/reference-csv-import.test.ts` — 8 cas : analyse **sans écriture** (rapport ligne par ligne), refus **motivé**, upsert par nom, **aucun** mouvement de stock et **aucune** dette écrits, **une** trace d'audit | `src/components/inventory/reference-csv-import-dialog.tsx` | ✅ | — |
 | `FCT-601` | P2 | `src/lib/__tests__/purchase-orders.test.ts` — 14 cas ; `src/lib/__tests__/p24-http-proof.test.ts` — CRUD fournisseurs | `src/app/(inventory)/suppliers/page.tsx` | ✅ | — |
 | `FCT-602` | P2 | `src/lib/__tests__/p24-scenario-proof.test.ts` — 5 cas : bon de commande, réception, stock + lots | `src/components/inventory/purchase-order-manager.tsx` | ✅ | — |
 | `FCT-603` | P2 | `src/lib/__tests__/supplier-debt-ledger.test.ts` — 16 cas ; `src/lib/__tests__/p25-supplier-debt-proof.test.ts` — 3 cas : grand livre des dettes fournisseurs | `src/components/inventory/supplier-debts-panel.tsx` | ✅ | — |
+| `FCT-604` | P2 | `src/lib/__tests__/stock-history-csv.test.ts` — exports fournisseurs, bons de commande (une ligne par ligne de bon) et dettes fournisseurs (grand livre, distinct des dettes clients) | `src/app/(inventory)/suppliers/print/page.tsx` | ✅ | — |
 | `CTX-02` | P2 | `src/lib/__tests__/batch-engine.test.ts` — mouvement `LOSS_DAMAGED` (décongélation) valorisé | `src/components/inventory/loss-panel.tsx` | ✅ | — |
 | `CTX-06` | P2 | `src/lib/__tests__/pack-scenario-proof.test.ts` — 1 cas (scénario §14) ; `src/lib/__tests__/p38c-pack-sale-proof.test.ts` — vente au détail depuis un carton | `src/components/inventory/pack-breakdown-dialog.tsx` | ✅ | — |
 
@@ -266,6 +270,8 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-308` | P3 | `src/lib/__tests__/p34-http-proof.test.ts` — cas (f) : remise de ticket (FCFA ou %) bornée à 10 % sans PIN Manager | `src/components/pos/ticket-discount-dialog.tsx` | ✅ | — |
 | `FCT-309` | P3 | `src/lib/__tests__/p33-wholesale.test.ts` — 32 cas ; `src/lib/__tests__/p34b-http-proof.test.ts` — 7 cas : retour au prix de détail refusé sans PIN Manager | `src/lib/pos-wholesale.ts` | ✅ | — |
 | `FCT-310` | P3 | `src/lib/__tests__/p38a-http-proof.test.ts` — 9 cas : client optionnel, points de fidélité et encours affichés | `src/components/pos/pos-customer-picker.tsx` | ✅ | — |
+| `FCT-311` | P3 | `src/lib/__tests__/p3-sales-journal.test.ts` — vue d'impression de l'historique des shifts (caisse, caissier, ventes, CA, écart) ; le CSV existant reste inchangé | `src/app/(pos)/reports/shifts/print/page.tsx` | ✅ | — |
+| `FCT-312` | P3 | `src/lib/__tests__/p3-sales-journal.test.ts` — 10 cas : filtrage et pagination **côté serveur**, état des filtres **dans l'URL**, en-tête CSV **stable** et **ordonné**, **aucune** écriture, fiche d'une vente | `src/app/(pos)/reports/sales/page.tsx` | ✅ | — |
 | `FCT-401` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — bouton « PAYER » ouvrant la modale d'encaissement | `src/components/pos/payment-modal.tsx` | ✅ | — |
 | `FCT-402` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — coupures 500 / 1 000 / 2 000 / 5 000 / 10 000, monnaie en temps réel | `src/components/pos/quick-denominations.tsx` | ✅ | — |
 | `FCT-403` | P3 | `src/lib/__tests__/p36-http-proof.test.ts` — référence de transaction obligatoire + flottants MoMo / OM | `src/components/pos/payment-panel.tsx` | ✅ | — |
@@ -310,11 +316,14 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-704` | P4 | `src/lib/__tests__/p42a-http-proof.test.ts` — 5 cas : remboursement échelonné avec mode de paiement et reçu ; `src/lib/__tests__/p72-http-proof.test.ts` — cas (b) à (e) : encaissement **depuis `/debts`**, **atomicité** de l'écriture (paiement + flottant + trace d'un seul tenant), **permission** requise (`debts`) | `src/components/customers/debt-refund-dialog.tsx` · `src/app/(admin)/debts/page.tsx` | ✅ | — |
 | `FCT-705` | P4 | `src/lib/__tests__/p42b-http-proof.test.ts` — 6 cas : lien `wa.me` **pré-rempli**, rédigé dans la langue du client | `src/components/customers/debt-whatsapp-reminder.tsx` | ✅ | — |
 | `FCT-706` | P4 | `src/lib/__tests__/p42c-http-proof.test.ts` — 6 cas : historique complet (achats, dettes, remboursements, points) | `src/components/customers/customer-history-view.tsx` | ✅ | — |
+| `FCT-707` | P4 | `src/lib/__tests__/p4-client-csv.test.ts` — 15 cas : export du carnet et des dettes, import **sans écriture** puis application (upsert par téléphone), **aucune** dette créée, points de fidélité non importés, **une** trace d'audit | `src/app/(admin)/customers/print/page.tsx` | ✅ | — |
 | `FCT-801` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (e) : dépense saisie → charges du mois et seuil | `src/app/(admin)/admin/expenses/page.tsx` | ✅ | — |
 | `FCT-802` | P4 | `src/lib/__tests__/p43-http-proof.test.ts` — cas (a) : marge brute **1 650**, marge nette **1 250** (CA 11 500 − coût 10 250) | `src/app/analytics/page.tsx` | ✅ | — |
 | `FCT-803` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (e) : les 3 graphiques et leurs données | `src/components/analytics/charts-section.tsx` | ✅ | — |
 | `FCT-804` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (f) ; `src/lib/__tests__/p44-domain.test.ts` — 22 cas : export CSV conforme aux filtres | `src/components/analytics/dashboard-export-button.tsx` | ✅ | — |
 | `FCT-805` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — cas (a) (b) (c) : journal filtrable par utilisateur / action / date, export CSV | `src/app/(admin)/admin/audit/page.tsx` | ✅ | — |
+| `FCT-806` | P4 | `src/lib/__tests__/p4-client-csv.test.ts` — export du registre des dépenses, import **sans écriture** puis application, **aucun** mouvement de stock et **aucune** contre-passation, doublon strict **refusé** | `src/app/(admin)/admin/expenses/print/page.tsx` | ✅ | — |
+| `FCT-807` | P4 | `src/lib/__tests__/p4-client-csv.test.ts` — journal d'audit **en lecture seule** ; la vue d'impression rejoue les filtres de l'écran et porte le rapport d'anomalies | `src/app/(admin)/admin/audit/print/page.tsx` | ✅ | — |
 | `SEC-04` | P4 | `src/lib/__tests__/p44-http-proof.test.ts` — rapport hebdomadaire des anomalies (écarts, annulations, remises excessives) ; `docs/DURCISSEMENT.md` § 5 — **45** actions d'audit écrites, **50/50** sites en transaction ; `npm run quality:actions` → **0** action exposée **sans re-vérification de permission** (les **55** actions du manifeste partagé **re-vérifient** toutes leur permission côté serveur, garde-fou cité en `fichier:ligne`) ; `scripts/audit-action-manifest.ts` ; `tests/p83-action-manifest-http.test.ts` — **6/6** (`P83_HTTP_PROOF=1`) ; `docs/MANIFESTE_ACTIONS.md` — sous-lot `P8.3` | `src/components/audit/anomaly-report.tsx` | ✅ | — |
 | `CTX-04` | P4 | `src/lib/__tests__/p41-http-proof.test.ts` + `src/lib/__tests__/p42b-http-proof.test.ts` — carnet de dettes avec plafonds et relances WhatsApp | `src/components/customers/customer-debts-panel.tsx` | ✅ | — |
 
@@ -347,9 +356,9 @@ Sortie attendue :
 
 ```text
 quality:coverage — matrice de couverture des exigences
-  CDC (§16.9)          : 140 exigences
-  §16.9 détail         : 140 exigences énumérées par phase
-  docs/COUVERTURE.md    : 140 lignes, 140 exigences distinctes
+  CDC (§16.9)          : 149 exigences
+  §16.9 détail         : 149 exigences énumérées par phase
+  docs/COUVERTURE.md    : 149 lignes, 149 exigences distinctes
   Statuts              : ✅ 133 · ⚠️ 5 · ❌ 0
   Fichiers de preuve   : 204 cités, 204 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.

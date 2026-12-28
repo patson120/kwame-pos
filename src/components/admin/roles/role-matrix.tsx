@@ -1,6 +1,8 @@
 "use client";
 
+import { Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 
 import { AdminEmptyState } from "@/components/admin/illustrated-empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +13,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { CsvExportButton } from "@/components/ui/csv-export-button";
 import {
   ROLE_CAPABILITY_DESCRIPTION_KEYS,
   ROLE_CAPABILITY_LABEL_KEYS,
@@ -23,7 +27,10 @@ import {
 import { cn } from "@/lib/utils";
 import { CAPABILITIES, type Capability } from "@/server/auth/capabilities";
 import { APP_ROLES, type AppRole } from "@/server/auth/permissions";
-import { updateRolePermissionAction } from "@/server/auth/role-permissions-actions";
+import {
+  exportRolePermissionMatrixCsvAction,
+  updateRolePermissionAction,
+} from "@/server/auth/role-permissions-actions";
 
 /**
  * Matrice des permissions par rôle — `FCT-119`, et `CDC v2.32` § 4.3
@@ -75,6 +82,14 @@ import { updateRolePermissionAction } from "@/server/auth/role-permissions-actio
  *   cibles tactiles — la densité compacte est donc exclue (`§ 4.3` n° 8) ;
  * - **journal d'audit** : tableau à en-tête collant, densité compacte (liste
  *   non interactive) et **état vide illustré**.
+ *
+ * ## Les **sorties de données** (`FCT-120`)
+ *
+ * L'écran propose l'**export CSV** de la matrice et sa **vue d'impression**
+ * (PDF par la voie du navigateur). Les deux sont des **lectures** (`D5`) :
+ * la matrice n'est pas modifiée par ces gestes, et aucune trace d'audit n'est
+ * produite (`SEC-01`). L'export est produit **côté serveur** (`D6`) et la
+ * permission `users` y est revérifiée (`FCT-116`, `SEC-05`).
  */
 
 /** Propriétés de l'écran de la matrice des permissions. */
@@ -187,9 +202,36 @@ export function RoleMatrix({
   return (
     <div className="flex flex-col gap-6">
       <Card>
-        <CardHeader>
-          <CardTitle>{t("matrixTitle")}</CardTitle>
-          <CardDescription>{t("nextLoginNotice")}</CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1.5">
+            <CardTitle>{t("matrixTitle")}</CardTitle>
+            <CardDescription>{t("nextLoginNotice")}</CardDescription>
+          </div>
+
+          {/*
+           * Les **sorties de données** (`FCT-120`) : l'export CSV de la
+           * matrice et sa vue d'impression (PDF par la voie du navigateur).
+           * Les deux sont des **lectures** (`D5`) : la matrice n'est pas
+           * modifiée — elle reste configurable par l'`ADMIN` (`FCT-115`) — et
+           * aucune trace d'audit n'est produite (`SEC-01`).
+           */}
+          <div className="flex flex-wrap items-center gap-2">
+            <CsvExportButton
+              label={t("exports.csv")}
+              pendingLabel={t("exports.exporting")}
+              errorLabel={t("exports.failed")}
+              onExport={() => {
+                return exportRolePermissionMatrixCsvAction(new FormData());
+              }}
+            />
+
+            <Button variant="outline" asChild>
+              <Link href="/admin/roles/print">
+                <Printer aria-hidden="true" />
+                {t("exports.print")}
+              </Link>
+            </Button>
+          </div>
         </CardHeader>
 
         <CardContent>

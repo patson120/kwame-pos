@@ -59,6 +59,67 @@ function toPrismaMovementType(type: MovementTypeKey): PrismaMovementType {
 }
 
 /**
+ * Filtres de l'**historique des mouvements** — les quatre filtres de l'écran
+ * `/inventory/movements`, sans la pagination.
+ *
+ * L'export CSV de l'historique (`FCT-510`) applique **exactement** les mêmes
+ * filtres : le filtre est donc construit **une seule fois**, par
+ * {@link buildStockMovementWhere}, et partagé par l'écran et l'export.
+ */
+export interface StockMovementFilter {
+  /** Produit filtré (`null` = tous les produits). */
+  readonly productId: string | null;
+  /** Recherche libre sur le nom du produit (vide = aucune recherche). */
+  readonly search: string;
+  /** Type de mouvement filtré (`null` = tous les types). */
+  readonly type: MovementTypeKey | null;
+  /** Début de période (inclus), `null` = aucune borne. */
+  readonly from: Date | null;
+  /** Fin de période (incluse), `null` = aucune borne. */
+  readonly to: Date | null;
+}
+
+/**
+ * Construit la **clause de filtrage** des mouvements — `FCT-506`.
+ *
+ * Les filtres sont **cumulables** : un mouvement n'est retenu que s'il
+ * satisfait **tous** les filtres actifs.
+ *
+ * @param filter Filtres de l'historique.
+ * @returns La clause Prisma.
+ */
+export function buildStockMovementWhere(
+  filter: StockMovementFilter,
+): Prisma.StockMovementWhereInput {
+  const search = filter.search.trim();
+
+  return {
+    ...(filter.productId === null ? {} : { productId: filter.productId }),
+    ...(search.length === 0
+      ? {}
+      : {
+          product: {
+            OR: [
+              { name: { contains: search, mode: "insensitive" } },
+              { barcode: { contains: search } },
+            ],
+          },
+        }),
+    ...(filter.type === null
+      ? {}
+      : { type: toPrismaMovementType(filter.type) }),
+    ...(filter.from === null && filter.to === null
+      ? {}
+      : {
+          createdAt: {
+            ...(filter.from === null ? {} : { gte: filter.from }),
+            ...(filter.to === null ? {} : { lte: filter.to }),
+          },
+        }),
+  };
+}
+
+/**
  * Liste une page de l'historique des mouvements — `FCT-506`.
  *
  * Les mouvements sont triés du **plus récent** au plus ancien : l'historique
@@ -70,32 +131,7 @@ function toPrismaMovementType(type: MovementTypeKey): PrismaMovementType {
 export async function listStockMovements(
   query: MovementListQuery,
 ): Promise<MovementListResult> {
-  const search = query.search.trim();
-
-  const where: Prisma.StockMovementWhereInput = {
-    ...(query.productId === null ? {} : { productId: query.productId }),
-    ...(search.length === 0
-      ? {}
-      : {
-          product: {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { barcode: { contains: search } },
-            ],
-          },
-        }),
-    ...(query.type === null
-      ? {}
-      : { type: toPrismaMovementType(query.type) }),
-    ...(query.from === null && query.to === null
-      ? {}
-      : {
-          createdAt: {
-            ...(query.from === null ? {} : { gte: query.from }),
-            ...(query.to === null ? {} : { lte: query.to }),
-          },
-        }),
-  };
+  const where = buildStockMovementWhere(query);
 
   const total = await prisma.stockMovement.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));

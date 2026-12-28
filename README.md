@@ -9,10 +9,10 @@
 | :--- | :--- |
 | **Projet** | Kwamé POS Super-App |
 | **Version applicative** | 1.0.0 (`package.json`) |
-| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.37** consolidée |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.38** consolidée |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
-| **Couverture des exigences** | **140 / 140** exigences routées vers une preuve — **135** ✅ · **5** ⚠️ · **0** ❌ |
+| **Couverture des exigences** | **149 / 149** exigences routées vers une preuve — **144** ✅ · **5** ⚠️ · **0** ❌ |
 | **Pile** | Next.js 16.4.6 (App Router) · React 19.3.1 · TypeScript strict · Prisma 5 · PostgreSQL 16 embarqué · Dexie · Serwist · next-intl |
 | **Design system** | « claymorphic modernisé » (`CDC v2.32` § 4.3) — **6** plans de surfaces · **3** élévations · **6** rôles typographiques · **5** rayons · **3** durées · **2** densités · **5** patterns — voir [§ 7](#7-le-design-system--claymorphic-modernisé) |
 
@@ -311,17 +311,30 @@ npx tsc --noEmit && npm run lint && npm run build && npx prisma validate \
 | `/pos/refunds` | Remboursements | `checkout` |
 | `/reports/shifts` | Historique des shifts | `reports` |
 | `/reports/shifts/[id]` | Rapport Z | `reports` |
+| `/reports/shifts/print` | Vue imprimable de l'historique des shifts (PDF par la voie du navigateur) | `reports` |
+| `/reports/sales` | Journal des ventes — filtres, pagination, export CSV | `reports` |
+| `/reports/sales/[id]` | Fiche d'une vente (lecture seule) | `reports` |
+| `/reports/sales/print` | Vue imprimable du journal des ventes (PDF par la voie du navigateur) | `reports` |
 | `/inventory` | Produits, lots, packs, pertes, inventaire | `stock` |
 | `/inventory/movements` | Grand livre du stock | `stock` |
+| `/inventory/movements/print` | Vue imprimable de l'historique des mouvements (PDF par la voie du navigateur) | `stock` |
+| `/inventory/batches/print` | Vue imprimable des lots et des alertes de péremption (PDF par la voie du navigateur) | `stock` |
 | `/suppliers` | Fournisseurs, bons de commande, dettes | `purchases` |
+| `/suppliers/print` | Vue imprimable des fournisseurs, des bons de commande et des dettes (PDF par la voie du navigateur) | `purchases` |
 | `/customers` | Carnet clients et dettes | `debts` |
 | `/customers/[id]` | Historique client (lecture) | `debts` |
+| `/customers/print` | Vue imprimable du carnet clients et des dettes clients (PDF par la voie du navigateur) | `debts` |
+| `/customers/[id]/print` | Vue imprimable de l'historique client (PDF par la voie du navigateur) | `debts` |
 | `/debts` | Vue dettes + encaissement d'un remboursement | `debts` |
 | `/admin/users` | Comptes et employés | `management` (écriture : `users`) |
+| `/admin/users/print` | Vue imprimable des comptes (PDF par la voie du navigateur) | `users` |
 | `/admin/roles` | Matrice des permissions | `users` |
+| `/admin/roles/print` | Vue imprimable de la matrice des permissions (PDF par la voie du navigateur) | `users` |
 | `/admin/registers` | Caisses — console de consolidation (état, CA encaissé, shifts, dernier fond déclaré) et création, renommage, désactivation, réactivation | `cashRegisters` |
 | `/admin/expenses` | Dépenses et contre-passation | `management` |
+| `/admin/expenses/print` | Vue imprimable du registre des dépenses (PDF par la voie du navigateur) | `management` |
 | `/admin/audit` | Journal d'audit (lecture seule) | `management` |
+| `/admin/audit/print` | Vue imprimable du journal d'audit filtré et du rapport d'anomalies (PDF par la voie du navigateur) | `management` |
 | `/admin/settings` | Paramètres de la boutique | `settings` |
 | `/analytics` | Tableau de bord | `reports` |
 | `/analytics/print` | Rapport imprimable du tableau de bord | `reports` |

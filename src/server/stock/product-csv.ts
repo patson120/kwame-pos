@@ -1,12 +1,15 @@
-import {
-  buildCsvDocument,
-  CSV_BOM,
-  CSV_SEPARATOR,
-} from "@/lib/audit-csv";
+import { buildCsvDocument } from "@/lib/audit-csv";
 import {
   PRODUCT_ERROR_MESSAGE_KEYS,
   type ProductErrorCode,
 } from "@/lib/product-messages";
+
+import {
+  parseCsvBoolean,
+  parseCsvFile,
+  resolveCsvMapping,
+  type CsvColumnDefinition,
+} from "./csv-records";
 
 /**
  * Vocabulaire **CSV** du catalogue produit — `FCT-508`, `FCT-509`.
@@ -57,18 +60,6 @@ export type ProductCsvColumnKey =
   | "childProduct"
   | "packSize";
 
-/** Colonne du catalogue CSV. */
-export interface ProductCsvColumn {
-  /** Clé logique de la colonne. */
-  readonly key: ProductCsvColumnKey;
-  /** En-tête **fixe** écrit dans le fichier (identifiant technique). */
-  readonly header: string;
-  /** `true` si la colonne doit figurer dans le fichier importé. */
-  readonly required: boolean;
-  /** En-têtes acceptés à l'import (en plus de l'en-tête canonique). */
-  readonly aliases: readonly string[];
-}
-
 /**
  * Colonnes du catalogue CSV, **dans l'ordre canonique**.
  *
@@ -76,7 +67,7 @@ export interface ProductCsvColumn {
  * de gestion (fournisseur, stock, relation carton → détail). Il est **fixe** :
  * l'export et l'import s'appuient dessus.
  */
-export const PRODUCT_CSV_COLUMNS: readonly ProductCsvColumn[] = [
+export const PRODUCT_CSV_COLUMNS: readonly CsvColumnDefinition<ProductCsvColumnKey>[] = [
   {
     key: "name",
     header: "nom",
@@ -312,25 +303,7 @@ export interface ProductCsvImportActionResult {
 }
 
 /**
- * Normalise un en-tête de colonne : minuscules, sans accent, séparateurs
- * ramenés au trait d'union.
- *
- * @param header En-tête lu dans le fichier.
- * @returns L'en-tête normalisé.
- */
-function normaliseProductCsvHeader(header: string): string {
-  return header
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_.]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-/**
- * Résultat de la résolution des colonnes d'un fichier CSV.
+ * Résultat de la résolution des colonnes d'un fichier CSV de catalogue.
  *
  * | Variante | Signification |
  * | :--- | :--- |
@@ -350,141 +323,12 @@ export type ProductCsvMappingResult =
     };
 
 /**
- * Associe les en-têtes lus aux colonnes du catalogue.
- *
- * @param headers En-têtes lus dans la première ligne du fichier.
- * @returns La correspondance, ou la liste des colonnes obligatoires
- *          manquantes.
- */
-export function resolveProductCsvMapping(
-  headers: readonly string[],
-): ProductCsvMappingResult {
-  const normalised = headers.map((header) => normaliseProductCsvHeader(header));
-  const indexes = new Map<ProductCsvColumnKey, number>();
-  const missing: string[] = [];
-
-  for (const column of PRODUCT_CSV_COLUMNS) {
-    const candidates = [column.header, ...column.aliases].map((candidate) =>
-      normaliseProductCsvHeader(candidate),
-    );
-
-    const index = normalised.findIndex((header) =>
-      candidates.includes(header),
-    );
-
-    if (index < 0) {
-      if (column.required) {
-        missing.push(column.header);
-      }
-
-      continue;
-    }
-
-    indexes.set(column.key, index);
-  }
-
-  if (missing.length > 0) {
-    return { ok: false, missing };
-  }
-
-  return { ok: true, indexes };
-}
-
-/**
- * Lit les enregistrements d'un texte CSV.
- *
- * ## La lecture suit **RFC 4180**
- *
- * - le séparateur est le **point-virgule** (`CSV_SEPARATOR`) ;
- * - un champ entre guillemets peut contenir le séparateur, un retour à la
- *   ligne ou un guillemet (**doublé**) ;
- * - une fin de ligne `CRLF` ou `LF` est acceptée ;
- * - le **BOM UTF-8** en tête de fichier est ignoré.
- *
- * @param text Contenu du fichier.
- * @returns Les enregistrements, ou `null` si le CSV est mal formé (guillemet
- *          non refermé).
- */
-function parseProductCsvRecords(
-  text: string,
-): readonly (readonly string[])[] | null {
-  const source = text.startsWith(CSV_BOM) ? text.slice(CSV_BOM.length) : text;
-  const records: string[][] = [];
-  let record: string[] = [];
-  let field = "";
-  let isQuoted = false;
-  let hasContent = false;
-  let index = 0;
-
-  while (index < source.length) {
-    const character = source[index] ?? "";
-
-    if (isQuoted) {
-      if (character === '"') {
-        if (source[index + 1] === '"') {
-          field += '"';
-          index += 2;
-          continue;
-        }
-
-        isQuoted = false;
-        index += 1;
-        continue;
-      }
-
-      field += character;
-      index += 1;
-      continue;
-    }
-
-    if (character === '"') {
-      if (field.length > 0) {
-        return null;
-      }
-
-      isQuoted = true;
-      hasContent = true;
-      index += 1;
-      continue;
-    }
-
-    if (character === CSV_SEPARATOR) {
-      record.push(field);
-      field = "";
-      hasContent = true;
-      index += 1;
-      continue;
-    }
-
-    if (character === "\r" || character === "\n") {
-      record.push(field);
-      records.push(record);
-      record = [];
-      field = "";
-      hasContent = false;
-      index += character === "\r" && source[index + 1] === "\n" ? 2 : 1;
-      continue;
-    }
-
-    field += character;
-    hasContent = true;
-    index += 1;
-  }
-
-  if (isQuoted) {
-    return null;
-  }
-
-  if (hasContent || field.length > 0 || record.length > 0) {
-    record.push(field);
-    records.push(record);
-  }
-
-  return records;
-}
-
-/**
  * Résultat de la lecture d'un fichier CSV de catalogue.
+ *
+ * | Variante | Signification |
+ * | :--- | :--- |
+ * | `ok: true` | en-têtes et lignes de données lus |
+ * | `ok: false` | le fichier est mal formé ou vide |
  */
 export type ProductCsvParseResult =
   | {
@@ -501,6 +345,25 @@ export type ProductCsvParseResult =
     };
 
 /**
+ * Associe les en-têtes lus aux colonnes du catalogue.
+ *
+ * @param headers En-têtes lus dans la première ligne du fichier.
+ * @returns La correspondance, ou la liste des colonnes obligatoires
+ *          manquantes.
+ */
+export function resolveProductCsvMapping(
+  headers: readonly string[],
+): ProductCsvMappingResult {
+  const mapping = resolveCsvMapping(headers, PRODUCT_CSV_COLUMNS);
+
+  if (!mapping.ok) {
+    return { ok: false, missing: mapping.missing };
+  }
+
+  return { ok: true, indexes: mapping.indexes };
+}
+
+/**
  * Lit un fichier CSV de catalogue : en-têtes et lignes de données.
  *
  * Les **lignes vides** sont ignorées : un saut de ligne final ne produit
@@ -510,27 +373,13 @@ export type ProductCsvParseResult =
  * @returns Les en-têtes et les lignes, ou le motif du refus.
  */
 export function parseProductCsv(text: string): ProductCsvParseResult {
-  const records = parseProductCsvRecords(text);
+  const parsed = parseCsvFile(text);
 
-  if (records === null) {
-    return { ok: false, code: "invalid-file" };
+  if (!parsed.ok) {
+    return { ok: false, code: parsed.code };
   }
 
-  const [headerRecord, ...dataRecords] = records;
-
-  if (headerRecord === undefined) {
-    return { ok: false, code: "empty-file" };
-  }
-
-  const rows = dataRecords.filter(
-    (record) => !(record.length === 1 && (record[0] ?? "").trim().length === 0),
-  );
-
-  if (rows.length === 0) {
-    return { ok: false, code: "empty-file" };
-  }
-
-  return { ok: true, headers: headerRecord, rows };
+  return { ok: true, headers: parsed.headers, rows: parsed.rows };
 }
 
 /**
@@ -544,33 +393,7 @@ export function parseProductCsv(text: string): ProductCsvParseResult {
  * @returns La valeur booléenne, ou `null` si la cellule est illisible.
  */
 export function parseProductCsvBoolean(value: string): boolean | null {
-  const normalised = value.trim().toLowerCase();
-
-  if (normalised.length === 0) {
-    return false;
-  }
-
-  if (
-    normalised === "1" ||
-    normalised === "oui" ||
-    normalised === "yes" ||
-    normalised === "true" ||
-    normalised === "vrai"
-  ) {
-    return true;
-  }
-
-  if (
-    normalised === "0" ||
-    normalised === "non" ||
-    normalised === "no" ||
-    normalised === "false" ||
-    normalised === "faux"
-  ) {
-    return false;
-  }
-
-  return null;
+  return parseCsvBoolean(value);
 }
 
 /**

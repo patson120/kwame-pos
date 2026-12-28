@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { Printer } from "lucide-react";
 
 import { CustomerHistoryPagination } from "@/components/customers/customer-history-pagination";
 import { Amount } from "@/components/ui/amount";
@@ -115,9 +116,23 @@ export async function CustomerHistoryView({
        * au carnet restent lisible pendant le défilement de l'historique.
        */}
       <header className="sticky top-16 z-20 -mx-4 flex flex-col gap-3 border-b border-border-subtle bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" asChild>
             <Link href="/customers">{t("history.back")}</Link>
+          </Button>
+
+          {/*
+           * La **vue d'impression** de la fiche (`FCT-707`) : elle porte
+           * l'historique complet du client, mis en page pour l'impression
+           * (`print-sheet`, noir sur blanc, bouton `print:hidden`). Le PDF
+           * passe par la **voie d'impression du navigateur** (`D1`) :
+           * aucune bibliothèque PDF n'est introduite.
+           */}
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/customers/${customer.id}/print`}>
+              <Printer aria-hidden="true" />
+              {t("csv.print")}
+            </Link>
           </Button>
         </div>
 

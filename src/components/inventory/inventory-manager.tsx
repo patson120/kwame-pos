@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { DeleteProductDialog } from "@/components/inventory/delete-product-dialog";
 import { BatchReceiptDialog } from "@/components/inventory/batch-receipt-dialog";
+import { CategoryCsvActions } from "@/components/inventory/category-csv-actions";
 import { ProductCatalogueCsvActions } from "@/components/inventory/product-catalogue-csv-actions";
 import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
 import { InventorySection } from "@/components/inventory/inventory-section";
@@ -249,6 +250,12 @@ export function InventoryManager({
             reste « Nouveau produit », dans l'en-tête de la section.
           */}
           <ProductCatalogueCsvActions />
+
+          {/*
+           * Le référentiel du catalogue — les **catégories** — se transporte
+           * avec lui : export et import CSV (`FCT-511`).
+           */}
+          <CategoryCsvActions />
 
           <ProductFilters
             state={state}

@@ -112,6 +112,7 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
       "/inventory",
       "/pos",
       "/pos/shift",
+      "/reports",
       "/reports/shifts",
       "/suppliers",
     ]);
@@ -169,6 +170,9 @@ describe("auth — routes protégées (FCT-105, FCT-116)", () => {
     // La caisse exige `cashClose`, les rapports exigent `reports`.
     expect(findRoutePermission("/pos/shift")?.capability).toBe("cashClose");
     expect(findRoutePermission("/reports/shifts")?.capability).toBe("reports");
+    // Toute la famille `/reports` exige `reports` (journal des ventes,
+    // `FCT-312`) : le middleware protège la route, pas seulement l'écran.
+    expect(findRoutePermission("/reports/sales")?.capability).toBe("reports");
 
     // La règle la plus spécifique l'emporte : `/pos/shift` n'est pas un
     // simple `/pos` (permission `checkout`).

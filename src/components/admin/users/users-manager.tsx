@@ -1,7 +1,8 @@
 "use client";
 
-import { KeyRound, LockKeyhole, Pencil, Plus, UserCheck, UserX } from "lucide-react";
+import { KeyRound, LockKeyhole, Pencil, Plus, Printer, UserCheck, UserX } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -21,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { CsvExportButton } from "@/components/ui/csv-export-button";
 import { useToast } from "@/components/ui/toast";
 import {
   USER_ROLE_LABEL_KEYS,
@@ -30,6 +32,7 @@ import type { DisplayedAuditEntry, ManagedUser } from "@/lib/user-types";
 import {
   createUserAction,
   deactivateUserAction,
+  exportManagedUsersCsvAction,
   reactivateUserAction,
   resetUserPasswordAction,
   resetUserPinAction,
@@ -66,6 +69,17 @@ import { roleAcceptsPassword } from "@/server/users/validation";
  * | **tableau lisible** | en-tête **collant**, lignes à 48 px, actions alignées à droite |
  * | **état vide illustré** | la liste des employés vide est **illustrée** (SVG inline) et propose l'action de création |
  * | **toast** | chaque écriture réussie est confirmée par un **toast** (`CDC v2.32` § 4.3) — le message reste dans le bandeau `role="status"` du toast |
+ *
+ * ## Les **sorties de données** (`FCT-120`)
+ *
+ * L'écran propose deux sorties : l'**export CSV** de la liste complète et la
+ * **vue d'impression** (PDF par la voie du navigateur). Les deux sont des
+ * **lectures** (`D5`) : ni l'une ni l'autre n'écrit, et ne produit donc
+ * **aucune** trace d'audit (`SEC-01`).
+ *
+ * Ces deux gestes exigent la permission `users` : ils ne sont donc proposés
+ * qu'à l'`ADMIN` (le `MANAGER` garde son accès **en lecture seule**), et
+ * l'export la revérifie **côté serveur** (`FCT-116`, `SEC-05`).
  */
 
 /** Propriétés de l'écran de gestion des utilisateurs. */
@@ -280,13 +294,37 @@ export function UsersManager({
              * compte ». Tant que la liste est vide, l'action est portée par
              * l'**état vide illustré** : l'écran ne porte donc **qu'une**
              * action primaire, jamais deux.
+             *
+             * L'**export CSV** et l'**impression** sont des sorties de
+             * données (`FCT-120`) : elles restent en `outline` — l'action
+             * primaire de l'écran reste la seule action **pleine** — et ne
+             * sont proposées qu'à l'`ADMIN` : l'export exige la permission
+             * `users`, revérifiée côté serveur (`FCT-116`).
              */
-            users.length > 0 ? (
-              <Button onClick={() => { setIsCreateOpen(true); }}>
-                <Plus aria-hidden="true" />
-                {t("createUser")}
+            <div className="flex flex-wrap items-center gap-2">
+              <CsvExportButton
+                label={t("exports.csv")}
+                pendingLabel={t("exports.exporting")}
+                errorLabel={t("exports.failed")}
+                onExport={() => {
+                  return exportManagedUsersCsvAction(new FormData());
+                }}
+              />
+
+              <Button variant="outline" asChild>
+                <Link href="/admin/users/print">
+                  <Printer aria-hidden="true" />
+                  {t("exports.print")}
+                </Link>
               </Button>
-            ) : null
+
+              {users.length > 0 ? (
+                <Button onClick={() => { setIsCreateOpen(true); }}>
+                  <Plus aria-hidden="true" />
+                  {t("createUser")}
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <Badge variant="outline">{t("readOnlyNotice")}</Badge>
           )}

@@ -5,6 +5,29 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 24** — établie le **2026-12-28** par la passe de **recalage
+> documentaire** (architecte) : l'amendement **CDC `v2.38`** (« Exports,
+> impressions et imports pour toutes les données de l'application », **appliqué et
+> ratifié le 27/12/2026**) est **consigné** — **9** exigences **nouvelles**
+> (`FCT-120` · `FCT-311` · `FCT-312` · `FCT-510` · `FCT-511` · `FCT-604` ·
+> `FCT-707` · `FCT-806` · `FCT-807`) : le compteur global passe de **140** à
+> **149** exigences (famille `FCT` **75 → 84**), **16** `AC` **inchangés**, aucun
+> verdict touché, Prisma **v2.15** inchangé, **aucun** changement de schéma,
+> **aucune** dépendance ajoutée. Les **5** règles normatives : **PDF = voie
+> d'impression du navigateur** (aucune bibliothèque PDF, la feuille porte sa règle
+> **noir sur blanc**) · **CSV = un seul vocabulaire** (`;`, BOM UTF-8, CRLF,
+> échappement RFC 4180, montants sans décimales, nom daté et slugifié) · les
+> **exports** sont **en lecture seule** (donc **aucune** trace d'audit) · les
+> **imports** se déroulent en **deux temps** (analyse sans écriture → application
+> confirmée, **une** transaction, **une** trace `AuditLog` dans **la même
+> transaction**) · **ce qui ne s'importe pas** : le stock, les dettes, les bons de
+> commande et les règlements. Le **journal des ventes** (`/reports/sales`,
+> `FCT-312`) comble un manque mesuré : les ventes n'étaient consultables qu'**agrégées**
+> ou via leurs traces d'audit. Le rattachement `/reports` → `reports` est ajouté au
+> `§16.11`. Les **compteurs d'état courant** sont **recalés** : `quality:coverage`
+> → **149** exigences (**144 ✅ / 5 ⚠️ / 0 ❌**), **222** fichiers de preuve cités
+> (**222** présents, **0** introuvable). **Aucun** verdict n'est modifié.
+>
 > **Révision 23** — établie le **2026-12-28** par la passe de **recalage
 > documentaire** (agent `p6-recette`) : l'amendement **CDC `v2.37`**
 > (« Import / export CSV du catalogue produit », **appliqué et ratifié le
@@ -686,7 +709,7 @@ alors imprimée, avec le contrôle, le fichier, la ligne et l'extrait).
 
 ```bash
 npm run quality:todos      # 3 marqueurs de chantier — délégué par quality:code
-npm run quality:coverage   # 140 exigences, 208 preuves
+npm run quality:coverage   # 149 exigences, 222 preuves
 npm run quality:security   # journal append-only, inventaire d'audit
 npm run quality:a11y       # cibles tactiles, contrastes AA
 npm run quality:code       # garde-fou élargi (7 contrôles)
@@ -734,7 +757,7 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **140** exigences · ✅ **135** · ⚠️ **5** · ❌ **0** · **208** preuves vérifiées | **0** |
+| Couverture des exigences | `quality:coverage` | **149** exigences · ✅ **144** · ⚠️ **5** · ❌ **0** · **222** preuves vérifiées | **0** |
 | Sécurité | `quality:security` | **446** modules · **63** Server Actions (**42** en écriture · **21** en lecture) · **55** sites d'écriture d'audit · **50** actions d'audit distinctes · inventaire **45** lignes (**45 ✅ · 0 ⚠️ · 0 ❌**) — **re-mesuré le 2026-12-25** (sous-lot `P13.5` : **444 → 446** modules analysés, l'écart portant sur la consolidation livrée ; **444** modules au relevé `P13.3`) | **0** |
 | Accessibilité | `quality:a11y` | **7** répertoires · **334** cibles interactives relevées (**292 → 334**) · **327** conformes (**288 → 327**) · **48/48** couples de couleur ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **`/admin/registers` : 11** cibles · **0** anomalie — **re-mesuré le 2026-12-24** (sous-lot `P13.3` : le périmètre est étendu à `src/components/admin`, l'écran est **relevé par écran** et le dépôt est sous **contrôle de couverture**) | **0** |
 | Qualité élargie | `quality:code` | **658** fichiers parcourus · **622** fichiers de code · **7** contrôles | **0** |
@@ -1567,7 +1590,7 @@ cas (a) à (g) : **7/7**), soit **17/17**. Les **dents** sont prouvées par
 retiré ⇒ **3** tests rouges ; `M-P75-M2` : restriction de méthode
 neutralisée ⇒ **4** tests rouges), **toutes retirées**.
 
-**La pile imposée par le CDC (`v2.37`, § 4) EST la pile livrée** :
+**La pile imposée par le CDC (`v2.38`, § 4) EST la pile livrée** :
 `next@16.4.6` + React 19.3.1, build **webpack explicite**. La montée a été
 **exécutée** par la phase 9 (`P9.3` → `P9.8`) : elle a repris les **26**
 routes, les **1 423** tests, le **middleware** et les **RSC**, et la

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { ExpenseCsvActions } from "@/components/expenses/expense-csv-actions";
 import { ExpenseLedger } from "@/components/expenses/expense-ledger";
 import { ExpenseSection } from "@/components/expenses/expense-section";
 import { KpiTile } from "@/components/analytics/pattern-kit";
@@ -69,6 +70,17 @@ import {
  *   alignés à droite et tabulaires (`UI-04`) ;
  * - **contre-passation visible** : l'écriture d'annulation reste affichée
  *   sous le registre (`D11`).
+ *
+ * ## Les gestes **CSV** et l'**impression** (`FCT-806`)
+ *
+ * L'écran porte les gestes d'**export CSV** du registre, d'**import CSV** des
+ * dépenses (parcours en **deux temps** : analyse **sans écriture**, puis
+ * application confirmée en **une seule transaction**) et le lien vers la
+ * **vue d'impression** du registre (`/admin/expenses/print`).
+ *
+ * L'import **n'écrit aucun mouvement de stock** et **n'annule jamais** une
+ * dépense : la contre-passation reste le **seul** chemin de correction
+ * (`FCT-801`).
  */
 export const dynamic = "force-dynamic";
 
@@ -140,6 +152,14 @@ export default async function AdminExpensesPage() {
           value={<Amount value={totals.other} />}
         />
       </div>
+
+      {/*
+       * Les **gestes CSV** et l'**impression** du registre (`FCT-806`) : ils
+       * sont posés **au-dessus** de la grappe de saisie et de registre — le
+       * formulaire garde la seule action primaire de l'écran (« Enregistrer la
+       * dépense », `CDC v2.32` § 4.3).
+       */}
+      <ExpenseCsvActions />
 
       {/*
        * La **grappe de saisie et de registre** : le formulaire (client) et

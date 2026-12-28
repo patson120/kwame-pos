@@ -7,6 +7,8 @@ import {
 
 import { parseExpirationDate, parseQuantity } from "../stock/batch-form";
 
+import { validateSupplierIdentity } from "./supplier-validation";
+
 /**
  * Lecture des formulaires du module **achats** — `FCT-601`, `FCT-602`,
  * `FCT-603`.
@@ -182,24 +184,25 @@ function readLineCount(formData: FormData): number | null {
 /**
  * Lit le formulaire **fournisseur** — `FCT-601`.
  *
+ * La validation de l'identité (nom, téléphone) est celle de
+ * `validateSupplierIdentity()` : c'est **la même** règle que celle appliquée
+ * par l'import CSV du référentiel (`FCT-511`) — l'import ne dispose donc
+ * d'aucun chemin de validation plus laxiste que la saisie manuelle.
+ *
  * @param formData Données du formulaire.
  * @returns Les données normalisées, ou le code d'erreur correspondant.
  */
 export function readSupplierForm(formData: FormData): PurchaseFormRead<SupplierFormInput> {
-  const name = readText(formData, "name");
+  const identity = validateSupplierIdentity({
+    name: readText(formData, "name"),
+    phone: readText(formData, "phone"),
+    company: readOptionalText(formData, "company"),
+    address: readOptionalText(formData, "address"),
+  });
 
-  if (name.length < 2 || name.length > 120) {
-    return { ok: false, code: "invalid-name" };
+  if (!identity.ok) {
+    return { ok: false, code: identity.code };
   }
-
-  const phone = readText(formData, "phone");
-
-  if (phone.length < 6 || phone.length > 30) {
-    return { ok: false, code: "invalid-phone" };
-  }
-
-  const company = readOptionalText(formData, "company");
-  const address = readOptionalText(formData, "address");
 
   const unpaidBalance = parseMoneyInput(readText(formData, "unpaidBalance"));
 
@@ -209,7 +212,7 @@ export function readSupplierForm(formData: FormData): PurchaseFormRead<SupplierF
 
   return {
     ok: true,
-    value: { name, phone, company, address, unpaidBalance },
+    value: { ...identity.value, unpaidBalance },
   };
 }
 

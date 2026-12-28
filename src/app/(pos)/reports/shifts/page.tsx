@@ -1,9 +1,13 @@
 import { getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Printer } from "lucide-react";
 
 import { PosToastProvider } from "@/components/pos/pos-toast";
 import { ShiftHistoryTable } from "@/components/pos/shift-history-table";
+import { Button } from "@/components/ui/button";
 import { parseShiftHistoryFilters } from "@/lib/pos-shift";
+import type { ShiftHistoryFilters } from "@/lib/pos-shift";
 import { auth } from "@/server/auth/config";
 import { listCashiers, listRegisters, listShiftHistory } from "@/server/cash/shifts";
 
@@ -24,7 +28,50 @@ import { listCashiers, listRegisters, listShiftHistory } from "@/server/cash/shi
  *
  * Caisse, caissier et période sont lus dans l'URL, validés, puis appliqués
  * par la requête Prisma : le client ne reçoit que les lignes demandées.
+ *
+ * ## L'impression de l'historique (`FCT-311`)
+ *
+ * Le lien « Imprimer » mène à la **vue d'impression** de l'historique
+ * (`/reports/shifts/print`) : il porte **les mêmes filtres** que l'écran,
+ * lus dans la même URL — le document montre donc exactement les shifts
+ * affichés. Le PDF lui-même est produit par la voie d'impression du
+ * navigateur (`D1` de l'architecte) : aucune dépendance.
  */
+
+/**
+ * Construit l'URL de la **vue d'impression** de l'historique.
+ *
+ * Les filtres appliqués sont repris tels quels : la vue d'impression lit
+ * les **mêmes** paramètres d'URL que cet écran.
+ *
+ * @param filters Filtres appliqués.
+ * @returns L'URL de la vue d'impression.
+ */
+function buildShiftHistoryPrintHref(filters: ShiftHistoryFilters): string {
+  const params = new URLSearchParams();
+
+  if (filters.registerId !== null) {
+    params.set("register", filters.registerId);
+  }
+
+  if (filters.cashierId !== null) {
+    params.set("cashier", filters.cashierId);
+  }
+
+  if (filters.from !== null) {
+    params.set("from", filters.from);
+  }
+
+  if (filters.to !== null) {
+    params.set("to", filters.to);
+  }
+
+  const query = params.toString();
+
+  return query.length > 0
+    ? `/reports/shifts/print?${query}`
+    : "/reports/shifts/print";
+}
 
 /**
  * Paramètres de requête de la page.
@@ -79,7 +126,22 @@ export default async function ShiftHistoryPage({
     <PosToastProvider>
       <section className="flex flex-col gap-4">
         <header className="flex flex-col gap-1">
-          <h2 className="type-title text-foreground">{t("title")}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="type-title text-foreground">{t("title")}</h2>
+
+            {/*
+              * L'impression de l'historique (`FCT-311`) : le lien porte les
+              **mêmes filtres** que l'écran — la vue d'impression les relit
+              dans l'URL.
+            */}
+            <Button variant="outline" asChild>
+              <Link href={buildShiftHistoryPrintHref(filters)}>
+                <Printer aria-hidden="true" />
+                {t("historyPrint.link")}
+              </Link>
+            </Button>
+          </div>
+
           <p className="type-body text-muted-foreground">{t("subtitle")}</p>
         </header>
 

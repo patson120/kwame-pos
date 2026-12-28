@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
+import { CustomerBookActions } from "@/components/customers/customer-book-actions";
 import { CustomerDebtsPanel } from "@/components/customers/customer-debts-panel";
 import { CustomersManager } from "@/components/customers/customers-manager";
 import { KpiTile } from "@/components/analytics/pattern-kit";
@@ -9,8 +10,12 @@ import { parseCustomersQuery } from "@/lib/customers-query";
 import { formatFCFA } from "@/lib/format";
 import { auth } from "@/server/auth/config";
 import {
+  analyseCustomerCsvAction,
+  applyCustomerCsvAction,
   createCustomerAction,
   deleteCustomerAction,
+  exportCustomerCsvAction,
+  exportCustomerDebtsCsvAction,
   updateCustomerAction,
 } from "@/server/customers/actions";
 import { recordDebtPaymentAction } from "@/server/customers/debt-payment-actions";
@@ -79,7 +84,18 @@ import { listDebtReminders } from "@/server/customers/whatsapp-reminder";
  *
  * L'état de recherche vit dans l'**URL** (`?q=…&sort=…&page=…`) : il est
  * interprété ici, puis appliqué **en base**. Le client ne reçoit jamais la
- * liste complète, mais **une page** de clients.
+ * liste complète, mais **une** page de clients.
+ *
+ * ## Les gestes **CSV** et l'**impression** (`FCT-707`)
+ *
+ * L'écran porte les gestes d'**export CSV** du carnet et du carnet de
+ * dettes, d'**import CSV** des clients (parcours en **deux temps** : analyse
+ * **sans écriture**, puis application confirmée en **une seule transaction**)
+ * et le lien vers la **vue d'impression** du carnet (`/customers/print`).
+ *
+ * Les Server Actions sont **injectées** dans le composant client : aucun
+ * composant client du module clients n'importe un module `"use server"`
+ * (`AN-P6.2BIS-1`).
  */
 export const dynamic = "force-dynamic";
 
@@ -193,6 +209,23 @@ export default async function CustomersPage({
           tone={overdueCount > 0 ? "destructive" : "primary"}
         />
       </div>
+
+      {/*
+       * Les **gestes CSV** et l'**impression** du carnet (`FCT-707`) : ils
+       * sont posés **au-dessus** de la liste, hors du panneau — l'action
+       * primaire unique de l'écran reste « Nouveau client » (`CDC v2.32`
+       * § 4.3).
+       *
+       * Les Server Actions sont **injectées** dans le composant client : il
+       * n'importe ainsi **aucun** module `"use server"` (`AN-P6.2BIS-1`).
+       */}
+      <CustomerBookActions
+        canImport={canManage}
+        onExportBook={() => exportCustomerCsvAction(new FormData())}
+        onExportDebts={() => exportCustomerDebtsCsvAction(new FormData())}
+        onAnalyse={analyseCustomerCsvAction}
+        onApply={applyCustomerCsvAction}
+      />
 
       <CustomersManager
         customers={customers.items}
