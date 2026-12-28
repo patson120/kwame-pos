@@ -29,6 +29,7 @@ import { findRoutePermission } from "@/server/auth/permissions";
  * | Fournisseurs (`/suppliers`) | `purchases` |
  * | Session de caisse (`/pos/shift`) | `cashClose` |
  * | Rapports de caisse (`/reports/shifts`) | `reports` |
+ * | Journal des ventes (`/reports/sales`) | `reports` |
  * | Utilisateurs (`/admin/users`) | `management` |
  * | Permissions des rôles (`/admin/roles`) | `users` |
  * | Caisses (`/admin/registers`) | `cashRegisters` |
@@ -64,6 +65,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       "/customers",
       "/suppliers",
       "/pos/shift",
+      "/reports/sales",
       "/reports/shifts",
       "/pos/refunds",
       "/admin/users",
@@ -105,6 +107,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     for (const href of [
       "/suppliers",
       "/pos/shift",
+      "/reports/sales",
       "/reports/shifts",
       "/admin/users",
       "/admin/roles",
@@ -218,14 +221,62 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
     const navigation = resolveShellNavigation(["reports"]);
 
     expect(navigation.admin.map((entry) => entry.id)).toEqual([
+      "salesJournal",
       "cashReports",
       "dashboard",
     ]);
     expect(navigation.admin.map((entry) => entry.href)).toEqual([
+      "/reports/sales",
       "/reports/shifts",
       "/analytics",
     ]);
     expect(navigation.primary).toEqual([]);
+  });
+
+  it("expose « Journal des ventes » aux porteurs de la permission « reports »", () => {
+    // Le journal des ventes (`FCT-312`) est protégé par la permission
+    // `reports` — le même rattachement que la route `/reports` (§16.11,
+    // amendement CDC v2.38). L'entrée est déclarée **juste avant** les
+    // rapports de caisse : le journal des ventes est le rapport le plus
+    // consulté des deux.
+    const navigation = resolveShellNavigation(["reports"]);
+
+    expect(
+      navigation.admin.find((entry) => entry.id === "salesJournal")?.href,
+    ).toBe("/reports/sales");
+    expect(
+      navigation.admin.find((entry) => entry.id === "salesJournal")?.group,
+    ).toBe("admin");
+    expect(
+      navigation.admin.map((entry) => entry.id).indexOf("salesJournal"),
+    ).toBeLessThan(
+      navigation.admin.map((entry) => entry.id).indexOf("cashReports"),
+    );
+  });
+
+  it("masque « Journal des ventes » aux sessions sans la permission « reports »", () => {
+    const navigation = resolveShellNavigation(["checkout", "stock", "debts"]);
+
+    expect(
+      navigation.admin.some((entry) => entry.href === "/reports/sales"),
+    ).toBe(false);
+  });
+
+  it("garde « Journal des ventes » hors de la barre de navigation basse", () => {
+    // `UI-07`, `UI-08` : la barre basse (mobile) reste « Caisse / Stock /
+    // Dettes / Plus » ; l'entrée « Journal des ventes » appartient au groupe
+    // `admin` (barre latérale « Administration » et feuille « Plus »).
+    const navigation = resolveShellNavigation(ALL_CAPABILITIES);
+
+    expect(navigation.primary.map((entry) => entry.id)).toEqual([
+      "pos",
+      "stock",
+      "debts",
+    ]);
+
+    expect(
+      navigation.admin.find((entry) => entry.id === "salesJournal")?.group,
+    ).toBe("admin");
   });
 
   it("masque « Rapports de caisse » aux sessions sans la permission « reports »", () => {
@@ -371,6 +422,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/customers", "debts"],
       ["/suppliers", "purchases"],
       ["/pos/shift", "cashClose"],
+      ["/reports/sales", "reports"],
       ["/reports/shifts", "reports"],
       ["/pos/refunds", "checkout"],
       ["/admin/users", "management"],
@@ -405,6 +457,19 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
 
     expect(activeOnReports).toEqual(["cashReports"]);
 
+    // Le **journal des ventes** (`/reports/sales`) est une destination
+    // distincte des rapports de caisse (`/reports/shifts`) : la frontière
+    // de segment les sépare, aucune des deux entrées ne s'active sur la
+    // route de l'autre.
+    const activeOnSalesJournal = SHELL_NAV_ENTRIES.filter((entry) =>
+      isShellEntryActive("/reports/sales", entry.href),
+    ).map((entry) => entry.id);
+
+    expect(activeOnSalesJournal).toEqual(["salesJournal"]);
+
+    expect(isShellEntryActive("/reports/sales", "/reports/shifts")).toBe(false);
+    expect(isShellEntryActive("/reports/shifts", "/reports/sales")).toBe(false);
+
     const activeOnReport = SHELL_NAV_ENTRIES.filter((entry) =>
       isShellEntryActive("/reports/shifts/cmwnkj4xt0005tdi5gewiuk2w", entry.href),
     ).map((entry) => entry.id);
@@ -418,6 +483,7 @@ describe("shell — navigation filtrée par les permissions (FCT-116)", () => {
       ["/debts", "debts"],
       ["/customers", "customers"],
       ["/suppliers", "suppliers"],
+      ["/reports/sales", "salesJournal"],
       ["/admin/users", "adminUsers"],
       ["/admin/roles", "adminRoles"],
       ["/admin/registers", "adminRegisters"],

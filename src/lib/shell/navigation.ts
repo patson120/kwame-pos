@@ -27,6 +27,7 @@ import type { Capability } from "@/server/auth/capabilities";
  * | Fournisseurs | `/suppliers` | `purchases` | `P2.4` ✅ |
  * | Session de caisse | `/pos/shift` | `cashClose` | `P3.5` ✅ |
  * | Rapports de caisse | `/reports/shifts` | `reports` | `P3.5` ✅ |
+ * | Journal des ventes | `/reports/sales` | `reports` | `FCT-312` ✅ |
  * | Utilisateurs / employés | `/admin/users` | `management` | `P1.6` ✅ |
  * | Permissions des rôles | `/admin/roles` | `users` | `P1.7` ✅ |
  * | Caisses (console d'administration) | `/admin/registers` | `cashRegisters` | `P13.3` ✅ |
@@ -63,13 +64,19 @@ import type { Capability } from "@/server/auth/capabilities";
  * `UI-08`), et ces deux destinations rejoignent la section « Administration »
  * de la barre latérale et la feuille « Plus ».
  *
+ * Le **journal des ventes** (`/reports/sales`, `FCT-312`) les rejoint : il est
+ * protégé par la permission `reports` — le même rattachement que la route
+ * `/reports` (§16.11, amendement CDC v2.38). Il est déclaré **juste avant**
+ * « Rapports de caisse », le journal des ventes étant le rapport le plus
+ * consulté des deux.
+ *
  * Le `CASHIER` de la matrice de référence (§14.4) ne porte **ni** `cashClose`
- * **ni** `reports` : ces deux entrées ne lui sont donc **pas** visibles — et
- * il ne peut pas les atteindre, le middleware refusant ces routes. L'`ADMIN`
- * peut en revanche les **accorder** au `CASHIER` depuis `/admin/roles`
- * (`FCT-115`) : les entrées apparaissent alors, et les routes s'ouvrent —
- * la navigation et le contrôle d'accès visant toujours **la même** route
- * avec **la même** permission.
+ * **ni** `reports` : les entrées concernées ne lui sont donc **pas**
+ * visibles — et il ne peut pas les atteindre, le middleware refusant ces
+ * routes. L'`ADMIN` peut en revanche les **accorder** au `CASHIER` depuis
+ * `/admin/roles` (`FCT-115`) : les entrées apparaissent alors, et les routes
+ * s'ouvrent — la navigation et le contrôle d'accès visant toujours **la
+ * même** route avec **la même** permission.
  *
  * ## Le libellé n'est pas la route
  *
@@ -87,6 +94,7 @@ export type ShellNavIcon =
   | "customers"
   | "suppliers"
   | "cashSession"
+  | "salesJournal"
   | "cashReports"
   | "refunds"
   | "adminUsers"
@@ -113,6 +121,7 @@ export type ShellNavLabelKey =
   | "clients"
   | "suppliers"
   | "cashSession"
+  | "salesJournal"
   | "cashReports"
   | "refunds"
   | "adminUsers"
@@ -205,6 +214,28 @@ export const SHELL_NAV_ENTRIES: readonly ShellNavEntry[] = [
     labelKey: "cashSession",
     icon: "cashSession",
     capability: "cashClose",
+    group: "admin",
+  },
+  {
+    /*
+     * Le **journal des ventes** (`FCT-312`) : consultation de l'historique
+     * des ventes de la boutique. L'écran est livré et fonctionne, mais il
+     * n'était atteignable que **par URL** — la navigation du shell ne
+     * déclarait aucun lien vers lui. Il est protégé par la permission
+     * `reports` — le même rattachement que la route `/reports` (§16.11,
+     * amendement CDC v2.38). Il rejoint le groupe `admin` : la barre de
+     * navigation basse (mobile) reste limitée à « Caisse / Stock / Dettes /
+     * Plus » (`UI-07`, `UI-08`), et l'entrée apparaît dans la section
+     * « Administration » de la barre latérale et dans la feuille « Plus ».
+     *
+     * Elle est déclarée **juste avant** « Rapports de caisse » : le journal
+     * des ventes est le rapport le plus consulté des deux.
+     */
+    id: "salesJournal",
+    href: "/reports/sales",
+    labelKey: "salesJournal",
+    icon: "salesJournal",
+    capability: "reports",
     group: "admin",
   },
   {
