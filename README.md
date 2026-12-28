@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **Projet** | Kwamé POS Super-App |
 | **Version applicative** | 1.0.0 (`package.json`) |
-| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.35** consolidée |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.36** consolidée |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
 | **Couverture des exigences** | **138 / 138** exigences routées vers une preuve — **133** ✅ · **5** ⚠️ · **0** ❌ |
@@ -116,8 +116,11 @@ npm run db:up
 ```
 
 Cette commande enchaîne trois opérations : démarrage du serveur PostgreSQL
-local, application des migrations Prisma, puis amorçage du jeu de données de
-démonstration (`prisma/seed.ts`).
+local, application des migrations Prisma, puis amorçage de l'**état de
+production** de la boutique (`prisma/seed.ts`) : les catégories, les comptes,
+les permissions, la caisse, les réglages et les charges — **aucun produit**,
+**aucun client**, **aucun fournisseur**. Le catalogue de la boutique est
+saisi par le gérant dans l'application (écran `/inventory`).
 
 ### 3.4 Construire et lancer
 
@@ -200,11 +203,14 @@ Ces comptes sont créés par le **seed** (`prisma/seed.ts`). Ils servent à
 | `npm run db:deploy` | Applique les migrations Prisma |
 | `npm run db:migrate` | Crée une migration à partir du schéma |
 | `npm run db:generate` | Régénère le client Prisma |
-| `npm run db:seed` | (Ré-)amorce le jeu de données |
+| `npm run db:seed` | (Ré-)amorce l'état de production (sans produit, sans client, sans fournisseur) |
+| `npm run db:seed:demo` | Charge le **catalogue de démonstration** (20 produits, 7 lots) — pour la recette |
+| `npm run db:purge-demo` | Purge le catalogue de démonstration — retour à l'état de production |
 | `npm run db:reset` | Réinitialise la base (migrations + seed) |
 | `npm run db:studio` | Explorateur de données Prisma Studio |
 | `npm run db:validate` | Valide le schéma Prisma |
-| `npm run db:verify` | Contrôle la base face au CDC §14 — **138 contrôles** |
+| `npm run db:verify` | Contrôle la base face au CDC §14 — **86 contrôles** (état de production) |
+| `npm run db:verify:demo` | Contrôle le catalogue de démonstration — **20 contrôles** |
 
 ### 5.3 Tests
 

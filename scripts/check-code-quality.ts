@@ -33,7 +33,8 @@
  * - `scripts/**` — les outils écrivent leur rapport ;
  * - `src/lib/quality/**`, `src/lib/pwa/**` — outils de contrôle et de
  *   génération d'icônes ;
- * - `prisma/seed.ts` — amorçage de base (journal de progression).
+ * - `prisma/seed.ts`, `prisma/seed-demo.ts`, `prisma/purge-demo.ts` — amorçage de base
+ *   et catalogue de démonstration (journal de progression).
  *
  * Partout ailleurs, c'est-à-dire dans le **code applicatif** livré
  * (`src/app/**`, `src/server/**`, `src/components/**`, `src/lib/**` hors
@@ -116,6 +117,8 @@ export const CONSOLE_EXCEPTIONS: readonly string[] = [
   "src/lib/quality/",
   "src/lib/pwa/",
   "prisma/seed.ts",
+  "prisma/seed-demo.ts",
+  "prisma/purge-demo.ts",
 ];
 
 /** Nombre minimal de mots significatifs d'une justification (`C6`). */

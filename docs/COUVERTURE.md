@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
 | **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.35 — §16.9 (matrice de couverture) |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.36 — §16.9 (matrice de couverture) |
 | **Périmètre** | **138 exigences** (univers extrait du CDC) |
 | **Date de recette** | 2026-11-26 — dernière mise à jour : **2026-12-27** (recalage documentaire — amendement CDC `v2.35`) |
 | **Recetteur** | Agent `p6-recette` |

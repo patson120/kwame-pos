@@ -3,7 +3,7 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Guide de déploiement pas à pas sur [Vercel](https://vercel.com/) |
-| **Version du projet** | CDC **`v2.35`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
+| **Version du projet** | CDC **`v2.36`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
 | **Destinataire** | Le responsable du déploiement (maître d'ouvrage ou développeur) |
 | **Date de rédaction** | 26/12/2026 |
 | **Source** | Faits relevés dans le dépôt livré (dépôt de travail : `prisma/`, `src/`, `scripts/`, `package.json`, `next.config.mjs`) |
@@ -198,7 +198,7 @@ EOF
 # 3. Appliquez les migrations (17 migrations versionnées)
 npx prisma migrate deploy
 
-# 4. Contrôlez la base face au CDC (§ 14) — attendu : 101/101
+# 4. Contrôlez la base face au CDC (§ 14) — attendu : 86/86
 npx tsx scripts/verify-db.ts
 ```
 
@@ -230,19 +230,26 @@ Le seed est **idempotent** : le rejouer ne crée pas de doublon. Il installe :
 | Élément | Détail |
 | :--- | :--- |
 | 3 utilisateurs | `Admin Kwamé` (ADMIN) · `Marie Fotso` (MANAGER) · `Jean Bikoi` (CASHIER) |
-| 20 produits · 5 catégories · 7 lots · 3 dépenses | catalogue de démonstration (aucun client, aucun fournisseur) |
+| 5 catégories · 3 dépenses | structure du catalogue et charges — **aucun produit, aucun client, aucun fournisseur** |
 | 21 permissions | matrice rôle → permission de référence (§ 14.4) |
 | 1 caisse | « Caisse 1 », **active**, fermée, sans shift ouvert |
 
+> Le seed installe l'**état de production** de la boutique : **aucun produit**.
+> Le catalogue réel est saisi par le gérant dans l'application (écran
+> `/inventory`). Le **catalogue de démonstration** (20 produits, 7 lots) existe
+> pour la **recette** seulement : `npm run db:seed:demo` le charge,
+> `npm run db:purge-demo` le purge.
+
 ### 7.2 Choix 2 — une base **de production** (boutique réelle)
 
-Le seed installe un **catalogue de démonstration** (produits, lots, dépenses, 3 comptes). Pour une boutique réelle, **n'utilisez pas le seed tel quel** :
+Le seed installe l'**état de production** : catégories, 3 comptes, permissions, caisse, réglages et charges — **aucun produit**, **aucun client**, **aucun fournisseur**. Pour une boutique réelle, le seed est donc **exactement** ce qu'il faut :
 
-1. Appliquez **seulement** les migrations (étape 5).
+1. Appliquez les migrations **et** le seed (étapes 5 et 6) : la base est amorcée **vide de catalogue**.
 2. Créez **un seul** compte administrateur, soit :
-   - via le seed puis **suppression des données de démonstration** (`npm run db:studio` → tables `Product`, `ProductBatch`, `Expense`, `Sale`, `StockMovement`…), **soit** ;
+   - via le seed (3 comptes de démonstration), puis **désactivez** les comptes dont vous ne voulez pas (écran « Utilisateurs / employés ») et **changez** les identifiants (étape 7.3) — **soit** ;
    - en **insérant** l'administrateur à la main dans `User` (nom, e-mail, téléphone, **PIN haché en bcrypt**, rôle `ADMIN`) et la ligne `RolePermission` de la matrice (§ 14.4).
-3. Vérifiez avec `npx tsx scripts/verify-db.ts` : les contrôles qui comptent les produits **attendront 20** — c'est le contrat `db:verify` du **CDC § 14**, donc **la base de production n'est pas conforme à `db:verify`** tant qu'elle n'est pas amorcée. *(Réserve assumée : `db:verify` valide un jeu de données de démonstration, pas une base dégradée.)*
+3. Saisissez le **catalogue réel** dans l'application (écran `/inventory`) : produits, lots, prix.
+4. Vérifiez avec `npm run db:verify` : le contrat `db:verify` du **CDC § 14** attend **0 produit** et **0 lot** — c'est bien l'état d'une boutique dont le catalogue vient d'être saisi par le gérant.
 
 ### 7.3 🔴 Changez **immédiatement** les identifiants par défaut
 
@@ -337,7 +344,7 @@ npm ci
 
 # 2. migrations éventuelles (avec l'URL **directe**)
 npx prisma migrate deploy
-npx tsx scripts/verify-db.ts        # attendu : 101/101
+npx tsx scripts/verify-db.ts        # attendu : 86/86
 
 # 3. pousse, puis redéploie depuis Vercel (ou `vercel --prod`)
 git push
@@ -359,7 +366,7 @@ git push
 - [ ] **Node.js Version** = `22.x`
 - [ ] `package.json` porte le champ **`allowScripts`** (livré) — sans lui, le moteur Prisma n'est pas téléchargé
 - [ ] **Région** de la fonction = région de la base
-- [ ] Migrations appliquées (`prisma migrate deploy`) → `db:verify` **101/101**
+- [ ] Migrations appliquées (`prisma migrate deploy`) → `db:verify` **86/86**
 - [ ] Base amorcée (`npm run db:seed`) **ou** administrateur créé à la main
 - [ ] **PIN et mot de passe** de l'administrateur **changés** · comptes de démonstration **désactivés**
 - [ ] Premier déploiement **réussi** (log Vercel : *Build Completed*)
@@ -371,4 +378,4 @@ git push
 
 ---
 
-*Guide rédigé à partir du code livré (CDC `v2.35`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*
+*Guide rédigé à partir du code livré (CDC `v2.36`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*

@@ -1,13 +1,54 @@
+/**
+ * Seed d'amorçage — **état de production** d'une boutique.
+ *
+ * ## Ce que le seed installe
+ *
+ * | Élément | Quantité | Rôle |
+ * | :--- | :---: | :--- |
+ * | Catégories | 5 | la grille du catalogue (`§14.3`) |
+ * | Utilisateurs | 3 | un `ADMIN`, un `MANAGER`, un `CASHIER` (`§14.2`) |
+ * | Permissions | 21 | la matrice de référence rôle → permission (`§14.4`) |
+ * | Caisse | 1 | « Caisse 1 », active, fermée, sans shift (`§14.2`) |
+ * | Réglages de boutique | 1 | nom, devise, règle de fidélité (`§14.1`) |
+ * | Charges | 3 | loyer, ENEO, Camwater (`§14.7`) |
+ *
+ * ## Ce que le seed n'installe **pas** — et pourquoi
+ *
+ * - **aucun produit** : le catalogue de la boutique réelle est **saisi par le
+ *   gérant** dans l'application (écran `/inventory`). L'amorçage ne doit pas
+ *   y laisser de marchandise fictive ;
+ * - **aucun client, aucune dette client** (`§14.6`), **aucun fournisseur,
+ *   aucune dette fournisseur** (`§14.10`) : ce sont des **données financières**
+ *   fictives, sans place dans une base de production ;
+ * - **aucune vente, aucun mouvement de stock, aucune trace d'audit** : une base
+ *   amorcée est une base **vierge** de toute écriture métier.
+ *
+ * ## Le catalogue de démonstration
+ *
+ * Les **20 produits** et les **7 lots** du § 14.5 ne sont pas perdus : ils
+ * sont le **référentiel de la recette** (scénario du reçu de référence,
+ * `TEMPLATE_RECU.md`, § 14.8) et vivent dans un module **pur**
+ * (`prisma/data/demo-catalogue.ts`), chargé **à la demande** :
+ *
+ * ```bash
+ * npm run db:seed:demo     # charge le catalogue de démonstration
+ * npm run db:purge-demo    # le repurge (retour à l'état de production)
+ * ```
+ *
+ * ## Idempotence
+ *
+ * Le seed est **idempotent** : catégories et utilisateurs sont upsertés (par
+ * nom, par e-mail), la caisse et les réglages par identifiant, les permissions
+ * par couple rôle → permission. Rejouer le seed ne crée **aucun** doublon.
+ */
+
 import "dotenv/config";
 import { PrismaClient, Role, Language } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const today = new Date();
-const atMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-const inDays = (days: number) => new Date(atMidnight.getTime() + days * DAY_IN_MS);
 
 type CategorySeed = {
   nameFr: string;
@@ -22,59 +63,6 @@ const categories: CategorySeed[] = [
   { nameFr: "Épicerie", nameEn: "Grocery", emoji: "🌾", color: "#059669" },
   { nameFr: "Boissons", nameEn: "Beverages", emoji: "🍾", color: "#FBBF24" },
   { nameFr: "Ménage", nameEn: "Household", emoji: "🧴", color: "#1E293B" },
-];
-
-type ProductSeed = {
-  name: string;
-  barcode: string;
-  categoryFr: string;
-  unit: string;
-  costPrice: number;
-  sellPrice: number;
-  wholesalePrice: number | null;
-  wholesaleMinQty: number;
-  currentStock: number;
-  alertThreshold: number;
-};
-
-const products: ProductSeed[] = [
-  { name: "Riz Dinor 5kg", barcode: "6134001234501", categoryFr: "Épicerie", unit: "sac", costPrice: 3200, sellPrice: 3800, wholesalePrice: null, wholesaleMinQty: 10, currentStock: 40, alertThreshold: 5 },
-  { name: "Huile Palme 1L", barcode: "6134001234502", categoryFr: "Épicerie", unit: "L", costPrice: 950, sellPrice: 1100, wholesalePrice: 1050, wholesaleMinQty: 12, currentStock: 60, alertThreshold: 8 },
-  { name: "Lait Nido (boîte)", barcode: "6134001234503", categoryFr: "Frais", unit: "boîte", costPrice: 290, sellPrice: 350, wholesalePrice: 320, wholesaleMinQty: 10, currentStock: 0, alertThreshold: 6 },
-  { name: "Carton Nido (24 boîtes)", barcode: "6134001234504", categoryFr: "Frais", unit: "carton", costPrice: 6500, sellPrice: 7200, wholesalePrice: 6900, wholesaleMinQty: 4, currentStock: 12, alertThreshold: 3 },
-  { name: "Maggi Cube x100", barcode: "6134001234505", categoryFr: "Épicerie", unit: "paquet", costPrice: 1800, sellPrice: 2100, wholesalePrice: null, wholesaleMinQty: 10, currentStock: 25, alertThreshold: 4 },
-  { name: "Sucre 1kg", barcode: "6134001234506", categoryFr: "Épicerie", unit: "kg", costPrice: 620, sellPrice: 750, wholesalePrice: 700, wholesaleMinQty: 10, currentStock: 35, alertThreshold: 6 },
-  { name: "Sel de Guérewol 1kg", barcode: "6134001234507", categoryFr: "Épicerie", unit: "kg", costPrice: 280, sellPrice: 400, wholesalePrice: null, wholesaleMinQty: 10, currentStock: 45, alertThreshold: 8 },
-  { name: "Riz parfumé 25kg", barcode: "6134001234508", categoryFr: "Épicerie", unit: "sac", costPrice: 14000, sellPrice: 16500, wholesalePrice: 15500, wholesaleMinQty: 4, currentStock: 8, alertThreshold: 2 },
-  { name: "Huile 5L", barcode: "6134001234509", categoryFr: "Épicerie", unit: "bidon", costPrice: 4500, sellPrice: 5400, wholesalePrice: 5100, wholesaleMinQty: 6, currentStock: 18, alertThreshold: 3 },
-  { name: "Baguette de pain", barcode: "6134001234510", categoryFr: "Boulangerie", unit: "pièce", costPrice: 100, sellPrice: 150, wholesalePrice: null, wholesaleMinQty: 12, currentStock: 60, alertThreshold: 15 },
-  { name: "Pain de mie 500g", barcode: "6134001234511", categoryFr: "Boulangerie", unit: "paquet", costPrice: 1250, sellPrice: 1600, wholesalePrice: 1500, wholesaleMinQty: 6, currentStock: 14, alertThreshold: 4 },
-  { name: "Croissant", barcode: "6134001234512", categoryFr: "Boulangerie", unit: "pièce", costPrice: 180, sellPrice: 250, wholesalePrice: null, wholesaleMinQty: 12, currentStock: 30, alertThreshold: 8 },
-  { name: "Yaourt 500ml", barcode: "6134001234513", categoryFr: "Frais", unit: "pot", costPrice: 300, sellPrice: 400, wholesalePrice: 370, wholesaleMinQty: 10, currentStock: 22, alertThreshold: 6 },
-  { name: "Fromage râpé 200g", barcode: "6134001234514", categoryFr: "Frais", unit: "sachet", costPrice: 1100, sellPrice: 1400, wholesalePrice: null, wholesaleMinQty: 8, currentStock: 9, alertThreshold: 3 },
-  { name: "Tomates fraîches", barcode: "6134001234515", categoryFr: "Frais", unit: "kg", costPrice: 250, sellPrice: 400, wholesalePrice: null, wholesaleMinQty: 10, currentStock: 18, alertThreshold: 5 },
-  { name: "Pommes de terre", barcode: "6134001234516", categoryFr: "Frais", unit: "kg", costPrice: 200, sellPrice: 320, wholesalePrice: null, wholesaleMinQty: 10, currentStock: 50, alertThreshold: 10 },
-  { name: "Bière Flag 33cl", barcode: "6134001234517", categoryFr: "Boissons", unit: "bouteille", costPrice: 350, sellPrice: 500, wholesalePrice: 450, wholesaleMinQty: 12, currentStock: 48, alertThreshold: 12 },
-  { name: "Sucrerie 33cl", barcode: "6134001234518", categoryFr: "Boissons", unit: "bouteille", costPrice: 150, sellPrice: 250, wholesalePrice: null, wholesaleMinQty: 12, currentStock: 60, alertThreshold: 15 },
-  { name: "Eau 1,5L", barcode: "6134001234519", categoryFr: "Boissons", unit: "bouteille", costPrice: 200, sellPrice: 300, wholesalePrice: null, wholesaleMinQty: 12, currentStock: 72, alertThreshold: 18 },
-  { name: "Gaz 12kg", barcode: "6134001234520", categoryFr: "Épicerie", unit: "bouteille", costPrice: 5200, sellPrice: 6500, wholesalePrice: 6200, wholesaleMinQty: 4, currentStock: 6, alertThreshold: 2 },
-];
-
-type BatchSeed = {
-  productBarcode: string;
-  batchNumber: string;
-  quantity: number;
-  expirationOffsetDays: number;
-};
-
-const batches: BatchSeed[] = [
-  { productBarcode: "6134001234504", batchNumber: "LOT-NIDO-001", quantity: 12, expirationOffsetDays: 30 },
-  { productBarcode: "6134001234501", batchNumber: "LOT-DINOR-001", quantity: 40, expirationOffsetDays: 180 },
-  { productBarcode: "6134001234502", batchNumber: "LOT-HUILE-001", quantity: 60, expirationOffsetDays: 240 },
-  { productBarcode: "6134001234513", batchNumber: "LOT-YAOURT-001", quantity: 22, expirationOffsetDays: 20 },
-  { productBarcode: "6134001234514", batchNumber: "LOT-FROMAGE-001", quantity: 9, expirationOffsetDays: 12 },
-  { productBarcode: "6134001234515", batchNumber: "LOT-TOMATE-001", quantity: 18, expirationOffsetDays: 7 },
-  { productBarcode: "6134001234516", batchNumber: "LOT-POMME-001", quantity: 50, expirationOffsetDays: 45 },
 ];
 
 /**
@@ -176,10 +164,6 @@ const expenses: ExpenseSeed[] = [
   { title: "Facture Camwater", category: "Camwater", amount: 3000, dayOfMonth: 5 },
 ];
 
-const PACK_PARENT_BARCODE = "6134001234504";
-const PACK_CHILD_BARCODE = "6134001234503";
-const PACK_SIZE = 24;
-
 async function upsertCategory(seed: CategorySeed): Promise<string> {
   const existing = await prisma.category.findFirst({ where: { nameFr: seed.nameFr } });
   if (existing) {
@@ -239,93 +223,6 @@ async function main(): Promise<void> {
     categoryIds.set(category.nameFr, await upsertCategory(category));
   }
 
-  const productIds = new Map<string, string>();
-  for (const product of products) {
-    const categoryId = categoryIds.get(product.categoryFr);
-    if (!categoryId) {
-      throw new Error(`Référence manquante pour le produit ${product.name}`);
-    }
-    const data = {
-      name: product.name,
-      categoryId,
-      /*
-       * Les produits amorcés sont **sans fournisseur** (`§14.10`) : le champ
-       * est posé explicitement à `null` — le seed **détache** ainsi un
-       * produit qui aurait reçu un fournisseur depuis, et converge vers l'état
-       * de référence quel que soit l'historique de la base.
-       */
-      supplierId: null,
-      unit: product.unit,
-      costPrice: product.costPrice,
-      sellPrice: product.sellPrice,
-      wholesalePrice: product.wholesalePrice,
-      wholesaleMinQty: product.wholesaleMinQty,
-      currentStock: product.currentStock,
-      alertThreshold: product.alertThreshold,
-      trackStock: true,
-    };
-    const existing = await prisma.product.findUnique({ where: { barcode: product.barcode } });
-    if (existing) {
-      const updated = await prisma.product.update({ where: { id: existing.id }, data });
-      productIds.set(product.barcode, updated.id);
-      continue;
-    }
-    const created = await prisma.product.create({
-      data: { ...data, barcode: product.barcode },
-    });
-    productIds.set(product.barcode, created.id);
-  }
-
-  const packParentId = productIds.get(PACK_PARENT_BARCODE);
-  const packChildId = productIds.get(PACK_CHILD_BARCODE);
-  if (!packParentId || !packChildId) {
-    throw new Error("Relation carton → détail introuvable");
-  }
-  await prisma.product.update({
-    where: { id: packParentId },
-    data: {
-      isParentPack: true,
-      childProductId: packChildId,
-      packSize: PACK_SIZE,
-    },
-  });
-
-  for (const batch of batches) {
-    const productId = productIds.get(batch.productBarcode);
-    if (!productId) {
-      throw new Error(`Produit introuvable pour le lot ${batch.batchNumber}`);
-    }
-    const expirationDate = inDays(batch.expirationOffsetDays);
-    /*
-     * `createdAt` vaut le **minuit du jour du seed** : il est ainsi
-     * l'**ancre** du lot, et non l'instant de l'écriture. L'écart entre
-     * l'ancre et la péremption est donc **exactement** l'offset prévu par le
-     * CDC (§14.5), et il **ne dépend pas** de l'âge de la base : le contrôle
-     * `db:verify` (`RG-006`, `RG-007`) reste exact même après plusieurs
-     * jours. Le ré-amorçage réactualise l'ancre **et** la péremption.
-     */
-    const anchor = atMidnight;
-    const existing = await prisma.productBatch.findFirst({
-      where: { productId, batchNumber: batch.batchNumber },
-    });
-    if (existing) {
-      await prisma.productBatch.update({
-        where: { id: existing.id },
-        data: { quantity: batch.quantity, expirationDate, createdAt: anchor },
-      });
-      continue;
-    }
-    await prisma.productBatch.create({
-      data: {
-        productId,
-        batchNumber: batch.batchNumber,
-        quantity: batch.quantity,
-        expirationDate,
-        createdAt: anchor,
-      },
-    });
-  }
-
   for (const user of users) {
     await upsertUser(user);
   }
@@ -374,10 +271,17 @@ async function main(): Promise<void> {
       prisma.debt.count(),
     ]);
 
-  console.log("Seed terminé — amorçage §14 du CDC");
-  console.log(`  produits=${String(productCount)} categories=${String(categoryCount)} fournisseurs=${String(supplierCount)}`);
-  console.log(`  clients=${String(customerCount)} utilisateurs=${String(userCount)} lots=${String(batchCount)} depenses=${String(expenseCount)} dettes=${String(debtCount)}`);
+  console.log("Seed terminé — amorçage §14 du CDC (état de production)");
+  console.log(
+    `  produits=${String(productCount)} (le catalogue est saisi par le gérant) categories=${String(categoryCount)} fournisseurs=${String(supplierCount)}`,
+  );
+  console.log(
+    `  clients=${String(customerCount)} utilisateurs=${String(userCount)} lots=${String(batchCount)} depenses=${String(expenseCount)} dettes=${String(debtCount)}`,
+  );
   console.log(`  permissions=${String(permissionCount)} (matrice §14.4)`);
+  console.log(
+    "  catalogue de démonstration : « npm run db:seed:demo » (recette) — « npm run db:purge-demo » (retour)",
+  );
 }
 
 main()

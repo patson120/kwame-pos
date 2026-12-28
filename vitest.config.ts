@@ -56,5 +56,6 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     reporters: ["default"],
     fileParallelism: false,
+    globalSetup: ["./vitest.global-setup.ts"],
   },
 });

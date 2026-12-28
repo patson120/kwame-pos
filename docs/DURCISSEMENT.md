@@ -167,9 +167,14 @@ La méthode appliquée est donc **statique et rejouable** :
 > **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une*
 > trace par opération ; ligne d'historique du **12/12/2026**) : la clôture est
 > **adossée au code livré et à sa preuve**, comme à l'amendement désormais
-> ratifié. L'amendement **courant** est `v2.35` (**appliqué et ratifié le
-> 26/12/2026**) : « Seed d'amorçage allégé — ni tiers, ni comptes superflus »
-> (§ 14.1 · § 14.2 · § 14.6 · § 14.8 · § 14.9 · § 14.10 · § 16) —
+> ratifié. L'amendement **courant** est `v2.36` (**appliqué et ratifié le
+> 27/12/2026**) : « Le seed n'amorce aucun produit — le catalogue est saisi par
+> le gérant » (§ 14.1 · § 14.5 · § 14.8 · § 14.9 · § 16) — **documentation
+> seule** : **aucune** exigence créée, modifiée ou supprimée, **aucun**
+> compteur modifié (**138** exigences · **16** `AC`), Prisma **v2.15** inchangé,
+> **aucune** section renumérotée. L'amendement précédent `v2.35` (**appliqué et
+> ratifié le 26/12/2026**) : « Seed d'amorçage allégé — ni tiers, ni comptes
+> superflus » (§ 14.1 · § 14.2 · § 14.6 · § 14.8 · § 14.9 · § 14.10 · § 16) —
 > **documentation seule** : **aucune** exigence créée,
 > modifiée ou supprimée, **aucun** compteur modifié (**138** exigences ·
 > **16** `AC`), Prisma **v2.15** inchangé, **aucune** section renumérotée.

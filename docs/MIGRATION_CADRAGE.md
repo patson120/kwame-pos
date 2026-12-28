@@ -867,12 +867,17 @@ runner : **0 j** → **8** tests · **1 j** → **8** · **45 j** → **8** ·
 > **pile imposée** reste `next@16.4.6` + React 19 (§ 4) : rien de ce que décrit
 > ce § 7 n'est modifié.
 >
-> **Version courante du CDC — `v2.35`** : le CDC est désormais en **`v2.35`**
-> (« Seed d'amorçage allégé — ni tiers, ni comptes superflus », § 14.1 ·
-> § 14.2 · § 14.6 · § 14.8 · § 14.9 · § 14.10 · § 16 — **appliqué et ratifié le
-> 26/12/2026**) : **documentation seule** —
+> **Version courante du CDC — `v2.36`** : le CDC est désormais en **`v2.36`**
+> (« Le seed n'amorce aucun produit — le catalogue est saisi par le gérant »,
+> § 14.1 · § 14.5 · § 14.8 · § 14.9 · § 16 — **appliqué et ratifié le
+> 27/12/2026**) : **documentation seule** —
 > **aucune** exigence créée, modifiée ou supprimée, **aucun** compteur modifié
 > (**138** exigences · **16** `AC`), Prisma **v2.15** inchangé ; l'amendement
+> précédent `v2.35` (« Seed d'amorçage allégé — ni tiers, ni comptes superflus »,
+> § 14.1 · § 14.2 · § 14.6 · § 14.8 · § 14.9 · § 14.10 · § 16 — **appliqué et
+> ratifié le 26/12/2026**) : **documentation seule** — **aucune** exigence
+> créée, modifiée ou supprimée, **aucun** compteur modifié (**138** exigences ·
+> **16** `AC`), Prisma **v2.15** inchangé ; l'amendement
 > précédent `v2.34` (« Déploiement en ligne (Vercel) — le build génère le
 > client Prisma », § 4.1
 > n° 8 — **appliqué et ratifié le 26/12/2026**) : **documentation seule** —

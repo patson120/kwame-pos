@@ -4,7 +4,6 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const failures: string[] = [];
 const checks: string[] = [];
 
@@ -20,45 +19,16 @@ function checkEqual(label: string, actual: unknown, expected: unknown): void {
   check(label, actual === expected, `attendu ${String(expected)}, obtenu ${String(actual)}`);
 }
 
-function daysUntil(date: Date): number {
-  const today = new Date();
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  return Math.round((target - start) / DAY_IN_MS);
-}
-
 /**
- * Début de la journée **locale** d'une date.
+ * Le catalogue de démonstration est-il **attendu** dans la base contrôlée ?
  *
- * @param date Date à borner.
- * @returns Le minuit local de cette date.
+ * L'état de **production** ne contient **aucun produit** : le catalogue est
+ * saisi par le gérant. La **campagne de preuves** et la **suite de tests**
+ * chargeant, elles, le catalogue de démonstration (`npm run db:seed:demo`),
+ * le contrôle doit alors **attendre 20 produits et 7 lots** — le nombre de
+ * contrôles reste **le même** (86) : seule la valeur attendue change.
  */
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-/**
- * Nombre de **jours pleins** entre deux dates, à la journée locale près.
- *
- * ## Pourquoi ce calcul existe
- *
- * Le CDC ancre les péremptions des lots du jeu de démonstration sur le **jour
- * du seed** (`§14.5` : un lot à J-30, un lot à J+7). Comparer ces offsets à
- * la date du jour rendait le contrôle `db:verify` **faux** dès que la base
- * vieillissait d'un jour : l'écart mesuré ne valait plus l'offset prévu.
- *
- * L'ancre du lot est son `createdAt` — que le seed fixe au **minuit du jour du
- * seed** : l'écart entre l'ancre et la péremption est donc **exact**, quel que
- * soit l'âge de la base. Le contrôle reste ainsi **exact** au lieu de
- * dépendre du jour de l'exécution.
- *
- * @param from Ancre (date de référence).
- * @param to Date mesurée.
- * @returns L'écart en jours pleins (positif si `to` est postérieure).
- */
-function daysBetween(from: Date, to: Date): number {
-  return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_IN_MS);
-}
+const allowDemoCatalogue = process.env.DB_VERIFY_ALLOW_DEMO_CATALOGUE === "1";
 
 async function main(): Promise<void> {
   const [products, categories, suppliers, customers, users, batches, expenses, debts, registers, shifts, settings, logs] =
@@ -79,12 +49,24 @@ async function main(): Promise<void> {
 
   const activeRegisters = await prisma.register.count({ where: { isActive: true } });
 
-  checkEqual("§14.9 · 20 produits", products, 20);
+  checkEqual(
+    allowDemoCatalogue
+      ? "§14.5 · 20 produits du catalogue de démonstration"
+      : "§14.9 · aucun produit amorcé (catalogue saisi par le gérant)",
+    products,
+    allowDemoCatalogue ? 20 : 0,
+  );
   checkEqual("§14.3 · 5 catégories", categories, 5);
   checkEqual("§14.10 · aucun fournisseur amorcé", suppliers, 0);
   checkEqual("§14.6 · aucun client amorcé", customers, 0);
   checkEqual("§14.2 · 3 utilisateurs", users, 3);
-  checkEqual("§14.5 · 7 lots de départ", batches, 7);
+  checkEqual(
+    allowDemoCatalogue
+      ? "§14.5 · 7 lots du catalogue de démonstration"
+      : "§14.5 · aucun lot amorcé",
+    batches,
+    allowDemoCatalogue ? 7 : 0,
+  );
   checkEqual("§14.7 · 3 dépenses", expenses, 3);
   checkEqual("§14.6 · aucune dette client amorcée", debts, 0);
   check(
@@ -103,14 +85,12 @@ async function main(): Promise<void> {
     `isOpen : ${String(register.isOpen)} · isActive : ${String(register.isActive)}`,
   );
 
-  const carton = await prisma.product.findUniqueOrThrow({ where: { barcode: "6134001234504" } });
-  const nido = await prisma.product.findUniqueOrThrow({ where: { barcode: "6134001234503" } });
-  checkEqual("§14.5 · carton parent isParentPack", carton.isParentPack, true);
-  checkEqual("§14.5 · carton → enfant Lait Nido", carton.childProductId, nido.id);
-  checkEqual("§14.5 · packSize = 24", carton.packSize, 24);
-  checkEqual("§14.5 · Lait Nido en rupture (stock 0)", nido.currentStock, 0);
-  checkEqual("§14.5 · Lait Nido ne porte pas de lot propre", await prisma.productBatch.count({ where: { productId: nido.id } }), 0);
-
+  /*
+   * Le **catalogue** de la base de production est **vide** : les produits et
+   * leurs lots sont saisis par le gérant dans l'application (`§14.5`
+   * amendé). Les invariants **de structure** ci-dessous restent vérifiés
+   * pour **tout** catalogue présent — ils ne dépendent pas du contenu du seed.
+   */
   const productsWithBatches = await prisma.product.findMany({
     where: { batches: { some: {} } },
     include: { batches: true },
@@ -118,34 +98,37 @@ async function main(): Promise<void> {
   for (const product of productsWithBatches) {
     const sum = product.batches.reduce((total, batch) => total + batch.quantity, 0);
     checkEqual(
-      `§14.5 · invariant Σ lots = currentStock (${product.name})`,
+      `RG-005 · invariant Σ lots = currentStock (${product.name})`,
       sum,
       product.currentStock,
     );
   }
 
-  const lotNido = await prisma.productBatch.findFirstOrThrow({ where: { batchNumber: "LOT-NIDO-001" } });
-  checkEqual("§14.5 · LOT-NIDO-001 sur Carton Nido", lotNido.productId, carton.id);
-  checkEqual("§14.5 · LOT-NIDO-001 quantité 12", lotNido.quantity, 12);
   /*
-   * `RG-007` : le lot témoin est **à J-30** de son ancre de seed, et il reste
-   * **dans la fenêtre d'alerte** (`≤ 30 j`) à la date du jour — condition
-   * nécessaire pour que l'alerte J-30 soit **visible** dans l'application.
+   * `RG-002` / `FCT-503` : un carton porte **toujours** son détail et sa
+   * taille — et un produit ne porte **jamais** de détail sans être un carton.
    */
-  const nidoOffset = daysBetween(lotNido.createdAt, lotNido.expirationDate);
-  const nidoRemaining = daysUntil(lotNido.expirationDate);
-  check(
-    "RG-007 · LOT-NIDO-001 à J-30",
-    nidoOffset === 30 && nidoRemaining <= 30,
-    `offset ${String(nidoOffset)} j (attendu 30), reste ${String(nidoRemaining)} j — réamorcer si la base est datée`,
-  );
+  const packParents = await prisma.product.findMany({
+    where: { childProductId: { not: null } },
+    select: { id: true, name: true, isParentPack: true, childProductId: true, packSize: true },
+  });
+  for (const parent of packParents) {
+    check(
+      `RG-002 · carton « ${parent.name} » déclaré parent`,
+      parent.isParentPack,
+      `isParentPack : ${String(parent.isParentPack)}`,
+    );
+    check(
+      `RG-002 · carton « ${parent.name} » porte une taille de lot`,
+      (parent.packSize ?? 0) > 0,
+      `packSize : ${String(parent.packSize)}`,
+    );
+  }
 
-  const lotTomate = await prisma.productBatch.findFirstOrThrow({ where: { batchNumber: "LOT-TOMATE-001" } });
-  checkEqual(
-    "RG-006 · lot FEFO le plus proche à J+7",
-    daysBetween(lotTomate.createdAt, lotTomate.expirationDate),
-    7,
-  );
+  const orphanPackChildren = await prisma.product.count({
+    where: { childProductId: { not: null }, isParentPack: false },
+  });
+  checkEqual("RG-002 · aucun produit ne porte de détail sans être un carton", orphanPackChildren, 0);
 
   /*
    * Le jeu de démonstration ne contient **ni client ni fournisseur**

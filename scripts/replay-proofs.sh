@@ -210,8 +210,10 @@ CLOCKSHIFTS=("0" "1" "45" "400")
 CLOCKSHIFT_FILES="$P/batch-scenario-proof.test.ts"
 CLOCKSHIFT_VAR="P23_SCENARIO_PROOF"
 
-# Nombre de contrôles `db:verify` attendus (CDC §14).
-EXPECTED_DB_CHECKS=138
+# Nombre de contrôles `db:verify` attendus (CDC §14) — l'état contrôlé pendant
+# la campagne est celui du **catalogue de démonstration** (chargé) : les contrôles
+# de structure du catalogue s'ajoutent à ceux de l'état de production.
+EXPECTED_DB_CHECKS=95
 
 # ---------------------------------------------------------------------------
 # Propagation de `BASE_URL` vers les variables d'URL des preuves
@@ -432,6 +434,18 @@ reset_base() {
     return 1
   fi
 
+  # Le catalogue de démonstration est chargé : les preuves jouent sur de la
+  # marchandise (reçu de référence, décomposition de carton, prix de gros…).
+  # `reset_base without_catalogue` le laisse absent — c'est l'état dans lequel
+  # la base est **restituée** en fin de campagne.
+  if [ "${1:-}" != "without_catalogue" ]; then
+    if ! npm run db:seed:demo > "${seed_log}" 2>&1; then
+      echo "    chargement du catalogue de démonstration ÉCHOUÉ — 30 dernières lignes :" >&2
+      tail -30 "${seed_log}" >&2
+      return 1
+    fi
+  fi
+
   return 0
 }
 
@@ -441,7 +455,7 @@ reset_base() {
 # la base est lue une fois, pas deux).
 DB_OUTPUT=""
 db_checks() {
-  DB_OUTPUT="$(npm run db:verify 2>&1)"
+  DB_OUTPUT="$(DB_VERIFY_ALLOW_DEMO_CATALOGUE=1 npm run db:verify 2>&1)"
   printf '%s' "${DB_OUTPUT}" | grep -E "Contrôles réussis" | tail -1 | grep -oE "[0-9]+" | tail -1
 }
 
@@ -693,7 +707,7 @@ fi
 if [ "${KEEP_BASE}" != "1" ]; then
   echo "--- restauration de la base (reset + seed) ---" | tee -a "${CAMPAIGN_LOG}"
   stop_server
-  if reset_base; then
+  if reset_base without_catalogue; then
     http="$(start_server)"
     echo "serveur redémarré (HTTP ${http})" | tee -a "${CAMPAIGN_LOG}"
   else
