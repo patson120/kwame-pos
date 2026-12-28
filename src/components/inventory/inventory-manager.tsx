@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { DeleteProductDialog } from "@/components/inventory/delete-product-dialog";
 import { BatchReceiptDialog } from "@/components/inventory/batch-receipt-dialog";
+import { ProductCatalogueCsvActions } from "@/components/inventory/product-catalogue-csv-actions";
 import { InventoryEmptyState } from "@/components/inventory/inventory-empty-state";
 import { InventorySection } from "@/components/inventory/inventory-section";
 import { ProductCard } from "@/components/inventory/product-card";
@@ -241,6 +242,14 @@ export function InventoryManager({
         }
       >
         <div className="flex flex-col gap-4">
+          {/*
+            Les gestes **CSV** du catalogue (`FCT-508`, `FCT-509`) sont
+            **secondaires** : ils sont portés par une rangée d'actions
+            placées au-dessus des filtres. L'action **primaire** de l'écran
+            reste « Nouveau produit », dans l'en-tête de la section.
+          */}
+          <ProductCatalogueCsvActions />
+
           <ProductFilters
             state={state}
             categories={categories}

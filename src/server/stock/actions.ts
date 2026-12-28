@@ -1,12 +1,17 @@
 "use server";
 
+import { getLocale } from "next-intl/server";
+
 import type {
   BatchActionResult,
   LossActionResult,
 } from "@/lib/batch-messages";
+import type { CsvExportResult } from "@/lib/audit-types";
+import { cameroonBusinessDate } from "@/lib/customers-debts";
 import type { PackActionResult } from "@/lib/pack-messages";
 import type { ProductActionResult } from "@/lib/product-messages";
 import type { StocktakeActionResult } from "@/lib/stocktake-messages";
+import { defaultLocale, isLocale } from "@/i18n/config";
 import { resolveStockActor } from "@/server/stock/stock-actor";
 
 import { readBatchForm, readLossForm } from "./batch-form";
@@ -15,7 +20,13 @@ import {
   recordStockLoss,
 } from "./batches";
 import { parsePackCount, readPackForm } from "./pack-form";
-import { readProductForm, readTargetId } from "./product-form";
+import { readFormValue, readProductForm, readTargetId } from "./product-form";
+import type { ProductCsvImportActionResult } from "./product-csv";
+import {
+  analyseProductCatalogueCsv,
+  applyProductCatalogueCsv,
+} from "./product-csv-import";
+import { exportProductCatalogueCsv } from "./product-csv-export";
 import { breakdownParentPack } from "./packs";
 import {
   createProduct,
@@ -307,4 +318,181 @@ export async function recordStocktakeAction(
   }
 
   return recordStocktakeStock(resolution.actor, form.value);
+}
+
+/**
+ * Exporte le **catalogue produit** en CSV — `FCT-509`, `RG-014`, `RG-029`.
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle produit le **catalogue entier** (pas seulement la page affichée),
+ *   dans un fichier **CSV** au format du projet : séparateur point-virgule,
+ *   BOM UTF-8, fins de ligne `CRLF` ;
+ * - le fichier est **daté** et slugifié (`buildCsvFileName`) ;
+ * - elle n'écrit **rien** en base : c'est une **lecture**.
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur** depuis
+ * la session : un profil `CASHIER` est **refusé** (`forbidden`) et ne reçoit
+ * aucun fichier (`FCT-105`, `FCT-116`).
+ *
+ * @param _formData Données du formulaire (inutilisées : l'export porte sur le
+ *                  catalogue entier).
+ * @returns Le fichier CSV produit, ou le motif du refus.
+ */
+export async function exportProductCatalogueCsvAction(
+  _formData: FormData,
+): Promise<CsvExportResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return { ok: false, code: resolution.code, filename: null, content: null };
+  }
+
+  const rawLocale = await getLocale();
+  const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
+
+  const file = await exportProductCatalogueCsv(locale, cameroonBusinessDate());
+
+  return { ok: true, code: null, filename: file.filename, content: file.content };
+}
+
+/**
+ * **Analyse** un fichier CSV de catalogue — **sans rien écrire** (`FCT-508`).
+ *
+ * ## Le parcours est en **deux temps**
+ *
+ * Cette action est le **premier** temps : elle lit le fichier et rend un
+ * **rapport ligne par ligne** — pour chaque ligne, son état (créée, mise à
+ * jour) ou son **motif de refus**. **Aucune** écriture n'est produite : ni
+ * produit, ni mouvement, ni trace de journal.
+ *
+ * L'application (second temps) est portée par
+ * `applyProductCatalogueCsvAction` : elle **relit** et **revalide** le
+ * fichier, l'analyse n'est donc jamais une autorisation.
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`csv` : contenu du fichier,
+ *                  `fileName` : nom du fichier).
+ * @returns Le rapport, ou le motif du refus.
+ */
+export async function analyseProductCatalogueCsvAction(
+  formData: FormData,
+): Promise<ProductCsvImportActionResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      code: resolution.code,
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const text = readFormValue(formData, "csv");
+
+  if (text.trim().length === 0) {
+    return {
+      ok: false,
+      code: "empty-file",
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const analysis = await analyseProductCatalogueCsv(text);
+
+  if (!analysis.ok) {
+    return {
+      ok: false,
+      code: analysis.code,
+      report: null,
+      missingColumns: analysis.missingColumns,
+    };
+  }
+
+  return {
+    ok: true,
+    code: null,
+    report: analysis.report,
+    missingColumns: [],
+  };
+}
+
+/**
+ * **Applique** un fichier CSV de catalogue — en **une seule transaction**
+ * (`FCT-508`, `RG-001`, `SEC-01`).
+ *
+ * ## Ce que fait l'action
+ *
+ * - elle relit et **revalide** le fichier (l'analyse n'est pas une
+ *   autorisation) ;
+ * - elle crée ou met à jour chaque ligne acceptée, **par code-barres** ;
+ * - elle n'écrit **aucun mouvement de stock** et ne touche **jamais** au
+ *   stock d'un produit existant (`FCT-504`, `FCT-505`) ;
+ * - elle écrit **une** trace `AuditLog` (`SEC-01`), **dans la transaction** :
+ *   si une seule écriture échoue, **tout** est annulé (`RG-001`).
+ *
+ * ## Permission
+ *
+ * L'action exige la permission **`stock`**, revérifiée **côté serveur**
+ * (`FCT-105`, `FCT-116`).
+ *
+ * @param formData Données du formulaire (`csv` : contenu du fichier,
+ *                  `fileName` : nom du fichier).
+ * @returns Le rapport final, ou le motif du refus.
+ */
+export async function applyProductCatalogueCsvAction(
+  formData: FormData,
+): Promise<ProductCsvImportActionResult> {
+  const resolution = await resolveStockActor();
+
+  if (!resolution.ok) {
+    return {
+      ok: false,
+      code: resolution.code,
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const text = readFormValue(formData, "csv");
+
+  if (text.trim().length === 0) {
+    return {
+      ok: false,
+      code: "empty-file",
+      report: null,
+      missingColumns: [],
+    };
+  }
+
+  const fileName = readFormValue(formData, "fileName").trim();
+  const result = await applyProductCatalogueCsv(
+    resolution.actor,
+    text,
+    fileName.length > 0 ? fileName : "catalogue-produits.csv",
+  );
+
+  if (!result.ok) {
+    return {
+      ok: false,
+      code: result.code,
+      report: null,
+      missingColumns: result.missingColumns,
+    };
+  }
+
+  return {
+    ok: true,
+    code: null,
+    report: result.report,
+    missingColumns: [],
+  };
 }

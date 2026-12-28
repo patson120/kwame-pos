@@ -946,6 +946,42 @@
       "usedAsChild": "Ce produit est le détail d'un carton : supprimez d'abord ce carton.",
       "hasHistory": "Suppression refusée : ce produit possède un historique (ventes, mouvements, lots ou achats).",
       "unknown": "L'opération a échoué. Réessayez."
+    },
+    "csv": {
+      "actionsLabel": "Import et export CSV du catalogue",
+      "export": "Exporter le catalogue (CSV)",
+      "exporting": "Export en cours…",
+      "exportDone": "Le catalogue a été exporté.",
+      "exportFailed": "L'export du catalogue a échoué.",
+      "import": "Importer un catalogue (CSV)",
+      "importTitle": "Importer un catalogue (CSV)",
+      "importDescription": "Le fichier est analysé sans rien écrire ; l'import n'est appliqué qu'après confirmation.",
+      "importDone": "Le catalogue a été importé.",
+      "applyFailed": "L'import du catalogue a échoué.",
+      "fileLabel": "Fichier CSV",
+      "fileHint": "Séparateur point-virgule, encodage UTF-8. Le stock n'est jamais importé : il entre par un mouvement.",
+      "selectedFile": "Fichier sélectionné : {name}",
+      "analyse": "Analyser le fichier",
+      "analysing": "Analyse en cours…",
+      "apply": "Appliquer l'import",
+      "applying": "Import en cours…",
+      "close": "Fermer",
+      "summary": "{total} lignes analysées · {created} à créer · {updated} à mettre à jour · {rejected} refusées",
+      "stockIgnored": "La colonne « stock » a été ignorée : le stock n'est jamais importé.",
+      "line": "Ligne {line}",
+      "statusCreated": "Création",
+      "statusUpdated": "Mise à jour",
+      "statusRejected": "Refusée",
+      "missingColumns": "Colonnes manquantes : {columns}",
+      "errors": {
+        "fileTooLarge": "Fichier trop volumineux : 200 Kio maximum.",
+        "tooManyLines": "Fichier trop volumineux : 5 000 lignes maximum.",
+        "emptyFile": "Le fichier ne contient aucune ligne de produit.",
+        "missingColumn": "Une colonne obligatoire est absente du fichier.",
+        "invalidFile": "Le fichier n'est pas un CSV lisible.",
+        "unknownSupplier": "Le fournisseur nommé n'existe pas.",
+        "invalidFormat": "La ligne est illisible : le nombre de champs ne correspond pas à l'en-tête."
+      }
     }
   },
   "packs": {

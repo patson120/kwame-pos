@@ -9,10 +9,10 @@
 | :--- | :--- |
 | **Projet** | Kwamé POS Super-App |
 | **Version applicative** | 1.0.0 (`package.json`) |
-| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.36** consolidée |
+| **Cahier des charges** | `CAHIER_DES_CHARGES.md` — **v2.37** consolidée |
 | **Critères d'acceptation** | `CRITERES_ACCEPTATION.md` — **16** critères (`AC-01` → `AC-16`) |
 | **État de la recette** | **14** ✅ · **2** ⚠️ · **0** ❌ — voir [le dossier de sign-off](docs/SIGNOFF.md) |
-| **Couverture des exigences** | **138 / 138** exigences routées vers une preuve — **133** ✅ · **5** ⚠️ · **0** ❌ |
+| **Couverture des exigences** | **140 / 140** exigences routées vers une preuve — **135** ✅ · **5** ⚠️ · **0** ❌ |
 | **Pile** | Next.js 16.4.6 (App Router) · React 19.3.1 · TypeScript strict · Prisma 5 · PostgreSQL 16 embarqué · Dexie · Serwist · next-intl |
 | **Design system** | « claymorphic modernisé » (`CDC v2.32` § 4.3) — **6** plans de surfaces · **3** élévations · **6** rôles typographiques · **5** rayons · **3** durées · **2** densités · **5** patterns — voir [§ 7](#7-le-design-system--claymorphic-modernisé) |
 

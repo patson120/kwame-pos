@@ -4,8 +4,8 @@
 | :--- | :--- |
 | **Document** | Matrice de couverture des exigences (`RG-` · `FCT-` · `NFR-` · `UI-` · `I18N-` · `SEC-` · `CTX-`) |
 | **Sous-lot** | `P6.1` — Revue de couverture (livrable CDC **6.1**) |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.36 — §16.9 (matrice de couverture) |
-| **Périmètre** | **138 exigences** (univers extrait du CDC) |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.37 — §16.9 (matrice de couverture) |
+| **Périmètre** | **140 exigences** (univers extrait du CDC) |
 | **Date de recette** | 2026-11-26 — dernière mise à jour : **2026-12-27** (recalage documentaire — amendement CDC `v2.35`) |
 | **Recetteur** | Agent `p6-recette` |
 | **Garde-fou** | `npm run quality:coverage` → `scripts/check-coverage.ts` |
@@ -26,7 +26,7 @@
 
 ## 1. Méthode de recette
 
-1. **Univers des exigences** — les 138 identifiants sont extraits du CDC par
+1. **Univers des exigences** — les 140 identifiants sont extraits du CDC par
    `scripts/check-coverage.ts`, **plages déplieries** : `FCT-101`…`FCT-106`
    (poubelle U+2026) et `FCT-107`→`FCT-113` (flèche U+2192).
 2. **Preuves rejouées** — **36 fichiers de preuve** ont été rejoués **une par
@@ -48,8 +48,8 @@
 > **249** ignorés · **1 841** tests · **109** fichiers passés + **39** fichiers
 > de preuve volontairement ignorés (preuves HTTP et mesures opt-in — faute de
 > variable d'environnement). `npm run db:verify` → **138/138**. `npm run
-> quality:coverage` → **0** anomalie — **138** exigences (**133 ✅ / 5 ⚠️ /
-> 0 ❌**), **§16.9 détail : 138**, **138** lignes, **138** exigences
+> quality:coverage` → **0** anomalie — **140** exigences (**135 ✅ / 5 ⚠️ /
+> 0 ❌**), **§16.9 détail : 140**, **140** lignes, **140** exigences
 > distinctes, **204** fichiers de preuve cités, **204** présents, **0**
 > introuvable. `npm run quality:all` → **exit 0** sur les **huit** garde-fous
 > (`quality:todos` **0** occurrence · `quality:coverage` **0** anomalie ·
@@ -150,7 +150,7 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | **P4** — Clients, dettes, fidélité, dépenses, dashboard | 22 | 22 | 0 | 0 |
 | **P5** — Hors-ligne, PWA, Mode ENEO | 10 | 7 | 3 | 0 |
 | **P13** — Référentiel des caisses (postes de travail) | 5 | 5 | 0 | 0 |
-| **Total** | **138** | **133** | **5** | **0** |
+| **Total** | **140** | **135** | **5** | **0** |
 
 > **5 exigences avec réserve** : `NFR-01` · `CTX-08` (P3 — mesure des 60 FPS
 > sur smartphone réel) · `FCT-901` · `FCT-902` · `NFR-02` (P5 — installation
@@ -224,6 +224,8 @@ Chaque ligne du tableau est une exigence. Le format est **strict** et
 | `FCT-505` | P2 | `src/lib/__tests__/batch-engine.test.ts` + `src/lib/__tests__/batch-http-proof.test.ts` — lots FEFO, réception, alerte J-30 ; `src/lib/__tests__/p71-stock-in-proof.test.ts` — **5** cas : trace `STOCK_IN` en liste blanche, consultabilité dans `/admin/audit`, atomicité de la réception (CDC **v2.28**) | `src/components/inventory/expiry-badge.tsx` | ✅ | — |
 | `FCT-506` | P2 | `src/lib/__tests__/movement-query.test.ts` — 6 cas ; `src/lib/__tests__/p24-http-proof.test.ts` — historique des mouvements | `src/app/(inventory)/inventory/movements/page.tsx` | ✅ | — |
 | `FCT-507` | P2 | `src/lib/__tests__/stocktake.test.ts` — 9 cas : écarts d'inventaire générés en `ADJUSTMENT` | `src/components/inventory/stocktake-panel.tsx` | ✅ | — |
+| `FCT-508` | P2 | `src/lib/__tests__/product-csv-catalogue.test.ts` — 12 cas : analyse **sans écriture** (rapport ligne par ligne), refus motivé, upsert par code-barres (création + mise à jour), **aucun mouvement de stock**, **une** trace d'audit, aller-retour export → import | `src/components/inventory/product-catalogue-import-dialog.tsx` | ✅ | — |
+| `FCT-509` | P2 | `src/lib/__tests__/product-csv-catalogue.test.ts` — 12 cas : en-tête **stable** et **ordonné**, échappement RFC 4180, export du catalogue **entier** produit côté serveur | `src/components/inventory/product-catalogue-export-button.tsx` | ✅ | — |
 | `FCT-601` | P2 | `src/lib/__tests__/purchase-orders.test.ts` — 14 cas ; `src/lib/__tests__/p24-http-proof.test.ts` — CRUD fournisseurs | `src/app/(inventory)/suppliers/page.tsx` | ✅ | — |
 | `FCT-602` | P2 | `src/lib/__tests__/p24-scenario-proof.test.ts` — 5 cas : bon de commande, réception, stock + lots | `src/components/inventory/purchase-order-manager.tsx` | ✅ | — |
 | `FCT-603` | P2 | `src/lib/__tests__/supplier-debt-ledger.test.ts` — 16 cas ; `src/lib/__tests__/p25-supplier-debt-proof.test.ts` — 3 cas : grand livre des dettes fournisseurs | `src/components/inventory/supplier-debts-panel.tsx` | ✅ | — |
@@ -345,9 +347,9 @@ Sortie attendue :
 
 ```text
 quality:coverage — matrice de couverture des exigences
-  CDC (§16.9)          : 138 exigences
-  §16.9 détail         : 138 exigences énumérées par phase
-  docs/COUVERTURE.md    : 138 lignes, 138 exigences distinctes
+  CDC (§16.9)          : 140 exigences
+  §16.9 détail         : 140 exigences énumérées par phase
+  docs/COUVERTURE.md    : 140 lignes, 140 exigences distinctes
   Statuts              : ✅ 133 · ⚠️ 5 · ❌ 0
   Fichiers de preuve   : 204 cités, 204 présents, 0 introuvables
 quality:coverage — 0 anomalie : couverture complète et vérifiable.

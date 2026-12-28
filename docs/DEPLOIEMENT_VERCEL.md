@@ -3,7 +3,7 @@
 | Méta-information | Valeur |
 | :--- | :--- |
 | **Document** | Guide de déploiement pas à pas sur [Vercel](https://vercel.com/) |
-| **Version du projet** | CDC **`v2.36`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
+| **Version du projet** | CDC **`v2.37`** · Next.js **`16.4.6`** · React **`19.3.1`** · Prisma **`5.22.0`** |
 | **Destinataire** | Le responsable du déploiement (maître d'ouvrage ou développeur) |
 | **Date de rédaction** | 26/12/2026 |
 | **Source** | Faits relevés dans le dépôt livré (dépôt de travail : `prisma/`, `src/`, `scripts/`, `package.json`, `next.config.mjs`) |
@@ -378,4 +378,4 @@ git push
 
 ---
 
-*Guide rédigé à partir du code livré (CDC `v2.36`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*
+*Guide rédigé à partir du code livré (CDC `v2.37`). Toute divergence entre ce guide et le dépôt est un **défaut du guide** : il doit être corrigé, pas contourné.*

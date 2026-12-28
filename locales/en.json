@@ -946,6 +946,42 @@
       "usedAsChild": "This product is the detail of a carton: delete that carton first.",
       "hasHistory": "Deletion refused: this product has a history (sales, movements, batches or purchases).",
       "unknown": "The operation failed. Please try again."
+    },
+    "csv": {
+      "actionsLabel": "CSV import and export of the catalogue",
+      "export": "Export the catalogue (CSV)",
+      "exporting": "Export in progress…",
+      "exportDone": "The catalogue has been exported.",
+      "exportFailed": "The catalogue export failed.",
+      "import": "Import a catalogue (CSV)",
+      "importTitle": "Import a catalogue (CSV)",
+      "importDescription": "The file is analysed without writing anything; the import is applied only after confirmation.",
+      "importDone": "The catalogue has been imported.",
+      "applyFailed": "The catalogue import failed.",
+      "fileLabel": "CSV file",
+      "fileHint": "Semicolon separator, UTF-8 encoding. Stock is never imported: it enters through a movement.",
+      "selectedFile": "Selected file: {name}",
+      "analyse": "Analyse the file",
+      "analysing": "Analysis in progress…",
+      "apply": "Apply the import",
+      "applying": "Import in progress…",
+      "close": "Close",
+      "summary": "{total} rows analysed · {created} to create · {updated} to update · {rejected} rejected",
+      "stockIgnored": "The “stock” column was ignored: stock is never imported.",
+      "line": "Row {line}",
+      "statusCreated": "Creation",
+      "statusUpdated": "Update",
+      "statusRejected": "Rejected",
+      "missingColumns": "Missing columns: {columns}",
+      "errors": {
+        "fileTooLarge": "File too large: 200 KiB maximum.",
+        "tooManyLines": "File too large: 5,000 rows maximum.",
+        "emptyFile": "The file contains no product row.",
+        "missingColumn": "A required column is missing from the file.",
+        "invalidFile": "The file is not a readable CSV.",
+        "unknownSupplier": "The named supplier does not exist.",
+        "invalidFormat": "The row is unreadable: the number of fields does not match the header."
+      }
     }
   },
   "packs": {

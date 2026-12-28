@@ -6,7 +6,7 @@
 | **Projet** | Kwamé POS Super-App |
 | **Version** | 1.0 |
 | **Statut** | ☐ En attente de recette |
-| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.36 — Consolidée, Complète & Valide |
+| **Source de vérité** | `CAHIER_DES_CHARGES.md` v2.37 — Consolidée, Complète & Valide |
 | **Périmètre** | 16 critères répartis en 7 domaines fonctionnels |
 | **Exécutant** | Agent IA (MiniMax) via OpenCode |
 

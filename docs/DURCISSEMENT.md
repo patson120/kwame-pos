@@ -167,12 +167,16 @@ La méthode appliquée est donc **statique et rejouable** :
 > **Amendement CDC `v2.29` — appliqué et ratifié** (règle normative : *une*
 > trace par opération ; ligne d'historique du **12/12/2026**) : la clôture est
 > **adossée au code livré et à sa preuve**, comme à l'amendement désormais
-> ratifié. L'amendement **courant** est `v2.36` (**appliqué et ratifié le
-> 27/12/2026**) : « Le seed n'amorce aucun produit — le catalogue est saisi par
-> le gérant » (§ 14.1 · § 14.5 · § 14.8 · § 14.9 · § 16) — **documentation
-> seule** : **aucune** exigence créée, modifiée ou supprimée, **aucun**
-> compteur modifié (**138** exigences · **16** `AC`), Prisma **v2.15** inchangé,
-> **aucune** section renumérotée. L'amendement précédent `v2.35` (**appliqué et
+> ratifié. L'amendement **courant** est `v2.37` (**appliqué et ratifié le
+> 27/12/2026**) : « Import / export CSV du catalogue produit » — **2** exigences
+> **nouvelles** (`FCT-508` · `FCT-509`), compteur global **138 → 140**
+> exigences (famille `FCT` **73 → 75**, phase `P2` **19 → 21**), **16** `AC`
+> inchangés, Prisma **v2.15** inchangé, **aucun** changement de schéma ; la
+> **règle normative** : le **stock n'est jamais importé** (il entre par un
+> mouvement, `FCT-504`/`FCT-505`), l'import est un **upsert par code-barres**
+> **analysé sans écriture** puis **appliqué en une seule transaction**
+> (`RG-001`), l'export porte des **colonnes stables** (fichier **réimportable
+> tel quel**). L'amendement précédent `v2.36` (**appliqué et
 > ratifié le 26/12/2026**) : « Seed d'amorçage allégé — ni tiers, ni comptes
 > superflus » (§ 14.1 · § 14.2 · § 14.6 · § 14.8 · § 14.9 · § 14.10 · § 16) —
 > **documentation seule** : **aucune** exigence créée,
@@ -261,6 +265,7 @@ dernière — la **décomposition de carton**, dont la traçabilité reposait su
 | `src/server/cash/actions.ts#closeShiftBlindAction` | `src/components/pos/blind-close-form.tsx` · `/pos/shift` | non — **Blind Close** (`SEC-03`) : la clôture est **aveugle**, toute validation du PIN Manager y contredirait l'exigence | `SHIFT_CLOSE` `CASH_DIFFERENCE` | `src/lib/__tests__/p35-http-proof.test.ts` — cas (d) ; `src/lib/__tests__/p35-shift-rules.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#createProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — création d'un produit : `SEC-01` range la **modification de prix** et l'**ajustement de stock** parmi les actions sensibles, pas la création | `PRODUCT_CREATE` | `src/lib/__tests__/product-catalog.test.ts` ; `src/lib/__tests__/product-http-proof.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#updateProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — la modification de prix est **tracée** (`PRICE_CHANGE`) et réservée à la permission `stock` ; le CDC n'exige le PIN Manager que pour les remises de vente | `PRODUCT_UPDATE` `PRICE_CHANGE` | `src/lib/__tests__/product-catalog.test.ts` | ✅ | — |
+| `src/server/stock/actions.ts#applyProductCatalogueCsvAction` | `src/components/inventory/product-catalogue-import-dialog.tsx` · `/inventory` | non — import du catalogue : le stock n'est **jamais** importé (il entre par un mouvement, `FCT-504`, `FCT-505`) ; l'action exige la permission `stock` et écrit **une** trace `PRODUCT_CSV_IMPORT` **dans la même transaction** que les écritures produit (`RG-001`, `NFR-03`), détail en **liste blanche** | `PRODUCT_CSV_IMPORT` | `src/lib/__tests__/product-csv-catalogue.test.ts` | ✅ | **Tracée** : une entrée `AuditLog` `PRODUCT_CSV_IMPORT` par **import** — lignes analysées, créées, mises à jour, refusées, nom du fichier, auteur ; les lignes **refusées** ne sont **pas** écrites |
 | `src/server/stock/actions.ts#deleteProductAction` | `src/components/inventory/inventory-manager.tsx` · `/inventory` | non — suppression **refusée** si le produit a un historique ; le refus et la suppression sont tracés | `PRODUCT_DELETE` | `src/lib/__tests__/product-catalog.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#receiveBatchAction` | `src/components/inventory/batch-receipt-panel.tsx` · `/inventory` | non — réception de lot : **entrée** de stock, tracée par l'action `STOCK_IN` écrite **dans la transaction** du mouvement `PURCHASE_IN` (`RG-001`) ; le motif reste obligatoire (`FCT-505`) | `STOCK_IN` | `src/lib/__tests__/batch-engine.test.ts` ; `src/lib/__tests__/batch-http-proof.test.ts` ; `src/lib/__tests__/p71-stock-in-proof.test.ts` | ✅ | — |
 | `src/server/stock/actions.ts#recordLossAction` | `src/components/inventory/loss-panel.tsx` · `/inventory` | non — sortie par perte : **motif obligatoire** (`RG-004`), action tracée | `STOCK_ADJUST` | `src/lib/__tests__/batch-engine.test.ts` ; `src/lib/__tests__/stocktake.test.ts` | ✅ | — |
@@ -335,7 +340,7 @@ transaction métier :
 | `LINE_*` (dérogations) | `LINE_DISCOUNT_AUTHORIZED` `LINE_DETAIL_PRICE_AUTHORIZED` |
 | `SALE_*` (vente) | `SALE_VALIDATED` `SALE_REFUNDED` `LOYALTY_CONVERSION_APPLIED` `OFFLINE_SALE_PARTIAL` |
 | `STOCK_*` / `PRICE_*` | `STOCK_ADJUST` `STOCK_IN` `STOCK_PACK_BREAKDOWN` `PRICE_CHANGE` |
-| `PRODUCT_*` | `PRODUCT_CREATE` `PRODUCT_UPDATE` `PRODUCT_DELETE` |
+| `PRODUCT_*` | `PRODUCT_CREATE` `PRODUCT_UPDATE` `PRODUCT_DELETE` `PRODUCT_CSV_IMPORT` |
 | `USER_*` (comptes) | `USER_CREATE` `USER_UPDATE` `USER_DEACTIVATE` `USER_REACTIVATE` `USER_PIN_RESET` `USER_PASSWORD_RESET` |
 | `ROLE_PERMISSION_*` | `ROLE_PERMISSION_UPDATE` `ROLE_PERMISSION_UPDATE_REJECTED` |
 | `CUSTOMER_*` / `SETTINGS_*` | `CUSTOMER_CREATE` `CUSTOMER_UPDATE` `CUSTOMER_DELETE` `DEBT_PAYMENT_RECORDED` `SETTINGS_UPDATE` |

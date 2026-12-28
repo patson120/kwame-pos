@@ -5,6 +5,23 @@
 > **Exigences** `NFR-05`, `AC-14`, `I18N-03`, `NFR-07` ·
 > **Agent** `p6-recette` · **Base de l'audit** : commit `9f2656e` + les apports de `P6.3`.
 >
+> **Révision 23** — établie le **2026-12-28** par la passe de **recalage
+> documentaire** (agent `p6-recette`) : l'amendement **CDC `v2.37`**
+> (« Import / export CSV du catalogue produit », **appliqué et ratifié le
+> 27/12/2026** par l'architecte) est **consigné** — **2** exigences
+> **nouvelles** (`FCT-508` import CSV du catalogue · `FCT-509` export CSV du
+> catalogue) : le compteur global passe de **138** à **140** exigences (famille
+> `FCT` **73 → 75**, phase `P2` **19 → 21**), **16** `AC` **inchangés**, aucun
+> verdict touché, Prisma **v2.15** inchangé, **aucun** changement de schéma. La
+> **règle normative** est explicite : le **stock n'est jamais importé** — il
+> entre par un **mouvement** (`FCT-504`, `FCT-505`) ; l'import est un **upsert
+> par code-barres**, **analysé sans écriture** avant d'être **appliqué en une
+> seule transaction** (`RG-001`) ; l'export porte des **colonnes stables** et
+> le fichier exporté est **réimportable tel quel**. Les **compteurs d'état
+> courant** sont **recalés** : `quality:coverage` → **140** exigences
+> (**135 ✅ / 5 ⚠️ / 0 ❌**), **208** fichiers de preuve cités (**208**
+> présents, **0** introuvable). **Aucun** verdict n'est modifié.
+>
 > **Révision 22** — établie le **2026-12-28** par la passe de **recalage
 > documentaire** (agent `p6-recette`) : l'amendement **CDC `v2.36`**
 > (« Le seed n'amorce aucun produit — le catalogue est saisi par le gérant »,
@@ -669,7 +686,7 @@ alors imprimée, avec le contrôle, le fichier, la ligne et l'extrait).
 
 ```bash
 npm run quality:todos      # 3 marqueurs de chantier — délégué par quality:code
-npm run quality:coverage   # 138 exigences, 204 preuves
+npm run quality:coverage   # 140 exigences, 208 preuves
 npm run quality:security   # journal append-only, inventaire d'audit
 npm run quality:a11y       # cibles tactiles, contrastes AA
 npm run quality:code       # garde-fou élargi (7 contrôles)
@@ -717,7 +734,7 @@ fichier de preuve de l'audit du manifeste, dans `tests/` — §7.3).
 | `C5` journalisation de débogage hors code applicatif | `quality:code` | **0** occurrence hors zones d'exception | **0** |
 | `C6` désactivation de règle sans justification | `quality:code` | **3** directives, **3** justifiées | **0** |
 | `C7` fichier vide ou vide de code | `quality:code` | **0** fichier | **0** |
-| Couverture des exigences | `quality:coverage` | **138** exigences · ✅ **133** · ⚠️ **5** · ❌ **0** · **205** preuves vérifiées | **0** |
+| Couverture des exigences | `quality:coverage` | **140** exigences · ✅ **135** · ⚠️ **5** · ❌ **0** · **208** preuves vérifiées | **0** |
 | Sécurité | `quality:security` | **446** modules · **63** Server Actions (**42** en écriture · **21** en lecture) · **55** sites d'écriture d'audit · **50** actions d'audit distinctes · inventaire **45** lignes (**45 ✅ · 0 ⚠️ · 0 ❌**) — **re-mesuré le 2026-12-25** (sous-lot `P13.5` : **444 → 446** modules analysés, l'écart portant sur la consolidation livrée ; **444** modules au relevé `P13.3`) | **0** |
 | Accessibilité | `quality:a11y` | **7** répertoires · **334** cibles interactives relevées (**292 → 334**) · **327** conformes (**288 → 327**) · **48/48** couples de couleur ≥ AA (**24** par thème) · **9** régions compactes · **0** cible tactile servie par une ligne de 36 px · **modale de ligne : 12** cibles · **12** conformes · **0** exemptée · **`/admin/registers` : 11** cibles · **0** anomalie — **re-mesuré le 2026-12-24** (sous-lot `P13.3` : le périmètre est étendu à `src/components/admin`, l'écran est **relevé par écran** et le dépôt est sous **contrôle de couverture**) | **0** |
 | Qualité élargie | `quality:code` | **658** fichiers parcourus · **622** fichiers de code · **7** contrôles | **0** |
@@ -1550,7 +1567,7 @@ cas (a) à (g) : **7/7**), soit **17/17**. Les **dents** sont prouvées par
 retiré ⇒ **3** tests rouges ; `M-P75-M2` : restriction de méthode
 neutralisée ⇒ **4** tests rouges), **toutes retirées**.
 
-**La pile imposée par le CDC (`v2.36`, § 4) EST la pile livrée** :
+**La pile imposée par le CDC (`v2.37`, § 4) EST la pile livrée** :
 `next@16.4.6` + React 19.3.1, build **webpack explicite**. La montée a été
 **exécutée** par la phase 9 (`P9.3` → `P9.8`) : elle a repris les **26**
 routes, les **1 423** tests, le **middleware** et les **RSC**, et la

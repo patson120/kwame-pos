@@ -867,7 +867,10 @@ runner : **0 j** → **8** tests · **1 j** → **8** · **45 j** → **8** ·
 > **pile imposée** reste `next@16.4.6` + React 19 (§ 4) : rien de ce que décrit
 > ce § 7 n'est modifié.
 >
-> **Version courante du CDC — `v2.36`** : le CDC est désormais en **`v2.36`**
+> **Version courante du CDC — `v2.37`** : le CDC est désormais en **`v2.37`**
+> (« Import / export CSV du catalogue produit », **2** exigences nouvelles
+> `FCT-508` · `FCT-509`, compteur **140** exigences — **appliqué et ratifié le
+> 27/12/2026**) ; l'amendement précédent `v2.36`
 > (« Le seed n'amorce aucun produit — le catalogue est saisi par le gérant »,
 > § 14.1 · § 14.5 · § 14.8 · § 14.9 · § 16 — **appliqué et ratifié le
 > 27/12/2026**) : **documentation seule** —
