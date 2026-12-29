@@ -14,13 +14,23 @@ import type { CustomerCsvImportActionResult } from "@/server/customers/customer-
  * Gestes **CSV** et **impression** du **carnet clients** — `FCT-707`,
  * `FCT-701`, `FCT-703`.
  *
- * ## Les Server Actions sont **injectées** (`AN-P6.2BIS-1`)
+ * ## Les Server Actions sont **injectées par référence** (`AN-P6.2BIS-1`)
  *
  * Le composant **n'importe aucun module `"use server"`** : les actions lui
- * sont **injectées** par la page `/customers` (composant serveur). Un
+ * sont **injectées par la page** `/customers` (composant serveur), qui passe
+ * les **références** des actions — et non des fonctions ordinaires. Un
  * composant client qui importe un module `"use server"` expose le manifeste
  * d'actions du module au navigateur — la discipline du module clients est donc
  * respectée (`D1` de `P4.2`).
+ *
+ * ## Pourquoi des **références**, et non des fonctions (`RSC`)
+ *
+ * Une **fonction ordinaire** ne franchit pas la frontière serveur → client :
+ * React la refuse (*Event handlers cannot be passed to Client Component
+ * props*) et le composant client est rendu **en erreur**. Une **Server
+ * Action**, elle, est **sérialisable** : la page peut donc la transmettre
+ * telle quelle, et c'est **ici**, dans le composant client, que le
+ * `FormData` attendu par l'action est construit.
  *
  * ## Les gestes sont **secondaires**
  *
@@ -44,10 +54,20 @@ import type { CustomerCsvImportActionResult } from "@/server/customers/customer-
 
 /** Propriétés des gestes CSV et impression du carnet clients. */
 export interface CustomerBookActionsProps {
-  /** Export du carnet clients (lecture seule). */
-  readonly onExportBook: () => Promise<CsvExportResult>;
-  /** Export du carnet de dettes (lecture seule). */
-  readonly onExportDebts: () => Promise<CsvExportResult>;
+  /**
+   * Export du carnet clients (lecture seule).
+   *
+   * La prop reçoit la **référence** de la Server Action : l'action attend un
+   * `FormData`, que le composant client construit au moment du clic.
+   */
+  readonly onExportBook: (formData: FormData) => Promise<CsvExportResult>;
+  /**
+   * Export du carnet de dettes (lecture seule).
+   *
+   * La prop reçoit la **référence** de la Server Action : l'action attend un
+   * `FormData`, que le composant client construit au moment du clic.
+   */
+  readonly onExportDebts: (formData: FormData) => Promise<CsvExportResult>;
   /** Analyse d'un fichier de clients (dry-run, aucune écriture). */
   readonly onAnalyse: (
     formData: FormData,
@@ -91,14 +111,14 @@ export function CustomerBookActions({
         label={t("csv.exportBook")}
         pendingLabel={t("csv.exporting")}
         errorLabel={t("csv.exportFailed")}
-        onExport={onExportBook}
+        onExport={() => onExportBook(new FormData())}
       />
 
       <CsvExportButton
         label={t("csv.exportDebts")}
         pendingLabel={t("csv.exporting")}
         errorLabel={t("csv.exportFailed")}
-        onExport={onExportDebts}
+        onExport={() => onExportDebts(new FormData())}
       />
 
       {canImport ? (

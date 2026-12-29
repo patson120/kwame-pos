@@ -216,13 +216,17 @@ export default async function CustomersPage({
        * primaire unique de l'écran reste « Nouveau client » (`CDC v2.32`
        * § 4.3).
        *
-       * Les Server Actions sont **injectées** dans le composant client : il
-       * n'importe ainsi **aucun** module `"use server"` (`AN-P6.2BIS-1`).
+       * Les Server Actions sont **injectées par référence** dans le
+       * composant client : il n'importe ainsi **aucun** module
+       * `"use server"` (`AN-P6.2BIS-1`). Les props sont les **références**
+       * des actions — une fonction ordinaire ne franchirait pas la frontière
+       * serveur → client (React la refuse : *Event handlers cannot be passed
+       * to Client Component props*).
        */}
       <CustomerBookActions
         canImport={canManage}
-        onExportBook={() => exportCustomerCsvAction(new FormData())}
-        onExportDebts={() => exportCustomerDebtsCsvAction(new FormData())}
+        onExportBook={exportCustomerCsvAction}
+        onExportDebts={exportCustomerDebtsCsvAction}
         onAnalyse={analyseCustomerCsvAction}
         onApply={applyCustomerCsvAction}
       />
